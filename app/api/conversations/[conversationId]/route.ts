@@ -54,6 +54,16 @@ export async function PATCH(req: Request, props: Params) {
         },
         data: { state: 'resolved', resolvedAt: new Date() },
       }),
+      // The AI owns the chat again, so its «منتقل شد» alert is stale.
+      prisma.notification.updateMany({
+        where: {
+          workspaceId: user.workspaceId,
+          type: 'HANDOFF',
+          link: `/conversations/${existing.id}`,
+          read: false,
+        },
+        data: { read: true },
+      }),
     ])
     return NextResponse.json({ conversation: { id: existing.id, status: 'OPEN' } })
   }
@@ -76,6 +86,15 @@ export async function PATCH(req: Request, props: Params) {
           state: { in: ['open', 'claimed'] },
         },
         data: { state: 'resolved', resolvedAt: new Date() },
+      })
+      await tx.notification.updateMany({
+        where: {
+          workspaceId: user.workspaceId,
+          type: 'HANDOFF',
+          link: `/conversations/${params.conversationId}`,
+          read: false,
+        },
+        data: { read: true },
       })
     }
     return conversation

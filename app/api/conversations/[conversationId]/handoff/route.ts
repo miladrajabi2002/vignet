@@ -57,6 +57,8 @@ export async function POST(req: Request, props: Params) {
 		contactPhone: conversation.contact?.phone ?? null,
 		reason,
 		summary: conversation.summary ?? null,
+		// The operator did this themselves; telling them again is noise.
+		notify: false,
 	})
 
     await prisma.conversation.update({

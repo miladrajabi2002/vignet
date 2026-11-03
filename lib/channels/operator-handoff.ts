@@ -58,6 +58,11 @@ export interface HandoffContext {
         summary?: string | null
         /** 'order' = an in-chat pre-order the customer confirmed. */
         kind?: 'handoff' | 'order'
+        /**
+         * false when staff hand the chat over themselves: they already know,
+         * so no bell notification and no operator-bot push. Default true.
+         */
+        notify?: boolean
 }
 
 /**
@@ -140,6 +145,8 @@ export async function createHandoffAlert(ctx: HandoffContext): Promise<string | 
                                 })
                         })
                         .catch(() => {})
+
+                if (ctx.notify === false) return alert.id
 
                 // External fan-out must not delay the customer's chat response.
                 // The database alert, activity, and fallback summary are durable.
