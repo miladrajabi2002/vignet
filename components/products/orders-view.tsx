@@ -1,12 +1,10 @@
 import type { Prisma } from '@prisma/client'
-import { ShoppingBag, UtensilsCrossed } from 'lucide-react'
+import { ShoppingBag } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { CommerceTabs } from '@/components/products/commerce-tabs'
-import { MenuTabs } from '@/components/menu/menu-tabs'
-import { getDashboardModuleLabel } from '@/lib/verticals/registry'
 import { Pagination } from '@/components/ui/pagination'
 import { displayPhone } from '@/lib/phone'
 import { BulkDeleteMenu } from '@/components/ui/bulk-delete-menu'
@@ -55,15 +53,13 @@ export type OrdersSearchParams = { q?: string; status?: string; page?: string }
  * is only its digital menu reads the same list as a tab of the menu.
  */
 export async function OrdersView({
-  scope,
   workspaceId,
   searchParams: params,
 }: {
-  scope: 'products' | 'menu'
   workspaceId: string
   searchParams: OrdersSearchParams
 }) {
-  const basePath = scope === 'menu' ? '/menu/orders' : '/products/orders'
+  const basePath = '/products/orders'
   const t = await getTranslations('products.orders')
   const productsT = await getTranslations('products')
   const locale = await getLocale()
@@ -304,8 +300,8 @@ export async function OrdersView({
   return (
     <div className="mx-auto max-w-none space-y-6">
       <PageHeader
-        icon={scope === 'menu' ? UtensilsCrossed : ShoppingBag}
-        title={scope === 'menu' ? getDashboardModuleLabel('menu', null, locale, t('title')) : t('title')}
+        icon={ShoppingBag}
+        title={t('title')}
         subtitle={t('subtitle')}
         actions={
           <>
@@ -321,9 +317,7 @@ export async function OrdersView({
                 { scope: 'all', label: t('deleteAll'), hint: locale === 'en' ? 'Every order, whatever its status' : 'همهٔ سفارش‌ها با هر وضعیتی' },
               ]}
               extraWarning={[
-                scope === 'products'
-                  ? (locale === 'en' ? 'Store orders: only the copy in Vigent is removed; they stay in your store' : 'از سفارش‌های فروشگاه فقط نسخهٔ ویجنت حذف می‌شود و در فروشگاه شما می‌مانند')
-                  : null,
+                locale === 'en' ? 'Store orders: only the copy in Vigent is removed; they stay in your store' : 'از سفارش‌های فروشگاه فقط نسخهٔ ویجنت حذف می‌شود و در فروشگاه شما می‌مانند',
                 locale === 'en' ? 'Orders paid through the Vigent gateway also leave the payment gateway tab' : 'سفارش‌هایی که با درگاه ویجنت پرداخت شده‌اند از تب «درگاه پرداخت» هم برداشته می‌شوند',
               ].filter(Boolean).join('. ')}
             />
@@ -334,18 +328,14 @@ export async function OrdersView({
         }
       />
 
-      {scope === 'menu' ? (
-        <MenuTabs active="orders" showOrders ordersCount={attention.orders} />
-      ) : (
-        <CommerceTabs
-          active="orders"
-          productsLabel={productsT('title')}
-          ordersLabel={t('title')}
-          requestsLabel={t('requestsTab')}
-          attention={attention}
-          locale={locale}
-        />
-      )}
+      <CommerceTabs
+        active="orders"
+        productsLabel={productsT('title')}
+        ordersLabel={t('title')}
+        requestsLabel={t('requestsTab')}
+        attention={attention}
+        locale={locale}
+      />
 
       {!orderCapacity.allowed && (
         <PlanLimitNotice limit={orderLimit} locale={locale === 'en' ? 'en' : 'fa'} syncContext />

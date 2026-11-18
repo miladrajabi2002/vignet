@@ -22,9 +22,9 @@ const TABS: Array<{ key: PaymentsTab; href: string; icon: typeof ListChecks; fa:
 ]
 
 const PILL = {
-	live: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200',
-	setup: 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200',
-	danger: 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200',
+	live: 'bg-emerald-50 text-emerald-800',
+	setup: 'bg-amber-50 text-amber-900',
+	danger: 'bg-red-50 text-red-800',
 	neutral: 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
 } as const
 
@@ -89,7 +89,7 @@ export function PaymentsShell({ active, overview, locale, action, children }: { 
 						strokeWidth={current ? 2.2 : 1.9}
 						aria-hidden
 					/>
-					{missing[item.key] ? <span aria-hidden className="absolute -end-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-white dark:ring-neutral-900" /> : null}
+					{missing[item.key] ? <span aria-hidden className="absolute -end-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-white" /> : null}
 				</span>
 				<span className="flex max-w-full min-w-0 items-center justify-center gap-1.5">
 					<span className="min-w-0 truncate">{fa ? item.fa : item.en}</span>
@@ -111,7 +111,7 @@ export function PaymentsShell({ active, overview, locale, action, children }: { 
 						</div>
 						<span className="absolute -end-1 -top-1 flex h-3.5 w-3.5">
 							{state.light === 'live' ? <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75 motion-reduce:animate-none" /> : null}
-							<span className={cn('relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white dark:border-neutral-900', LIGHT[state.light])} />
+							<span className={cn('relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white', LIGHT[state.light])} />
 						</span>
 					</div>
 					<div className="min-w-0 flex-1">
@@ -129,10 +129,10 @@ export function PaymentsShell({ active, overview, locale, action, children }: { 
 				</div>
 				{settingUp ? null : (
 					<>
-						<nav className="grid grid-cols-4 gap-1 border-t border-black/[0.055] px-1.5 md:hidden dark:border-white/[0.06]" aria-label={fa ? 'بخش‌های درگاه پرداخت' : 'Payment gateway sections'}>
+						<nav className="grid grid-cols-4 gap-1 border-t border-black/[0.055] px-1.5 md:hidden" aria-label={fa ? 'بخش‌های درگاه پرداخت' : 'Payment gateway sections'}>
 							{TABS.map((item) => tab(item, true))}
 						</nav>
-						<nav className="scrollbar-none hidden gap-1 overflow-x-auto border-t border-black/[0.055] px-2.5 md:flex dark:border-white/[0.06]" aria-label={fa ? 'بخش‌های درگاه پرداخت' : 'Payment gateway sections'}>
+						<nav className="scrollbar-none hidden gap-1 overflow-x-auto border-t border-black/[0.055] px-2.5 md:flex" aria-label={fa ? 'بخش‌های درگاه پرداخت' : 'Payment gateway sections'}>
 							{TABS.map((item) => tab(item, false))}
 						</nav>
 					</>
@@ -140,7 +140,7 @@ export function PaymentsShell({ active, overview, locale, action, children }: { 
 			</section>
 
 			{overview.suspended ? (
-				<div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+				<div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
 					<b>{fa ? 'درگاه پرداخت شما از طرف ویجنت متوقف شده است.' : 'Vigent has paused your payment gateway.'}</b>{' '}
 					{fa ? 'تا وقتی توقف برداشته نشود، کارتی برای پرداخت فرستاده نمی‌شود و ایجنت سفارش را مثل قبل می‌گیرد.' : 'Until it is resumed no card is sent and the agent takes orders the previous way.'}
 					{overview.suspended.reason ? <span className="mt-1 block">{fa ? 'دلیل: ' : 'Reason: '}{overview.suspended.reason}</span> : null}
@@ -160,7 +160,7 @@ export function PaymentsShell({ active, overview, locale, action, children }: { 
 			) : (
 				<>
 					{justActivated && (active === 'payments' || active === 'settings') ? (
-						<div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13.5px] leading-7 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-100">
+						<div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13.5px] leading-7 text-emerald-900">
 							<PartyPopper className="mt-1 size-5 shrink-0" aria-hidden />
 							<p>
 								<b>{fa ? 'درگاه پرداخت شما فعال شد.' : 'Your payment gateway is live.'}</b>{' '}
@@ -169,7 +169,7 @@ export function PaymentsShell({ active, overview, locale, action, children }: { 
 						</div>
 					) : null}
 					{overview.platformEnabled && !overview.suspended && (!hasCard || !setup.done.phone) && !(hasCard ? ['devices', 'settings'] : ['cards']).includes(active) ? (
-						<Link href={hasCard ? '/payments/devices' : '/payments/cards'} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] leading-6 text-amber-900 transition-colors hover:bg-amber-100/70 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+						<Link href={hasCard ? '/payments/devices' : '/payments/cards'} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] leading-6 text-amber-900 transition-colors hover:bg-amber-100/70">
 							<span aria-hidden className="size-2 shrink-0 rounded-full bg-amber-500" />
 							<span className="min-w-0 flex-1">
 								{!hasCard

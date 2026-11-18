@@ -10,12 +10,12 @@ import { cardPayStatusLabel, minutesLeft, type CardPayStatus, type CardPayView a
 const OPEN: CardPayStatus[] = ['PENDING', 'CLAIMED']
 
 const TONE: Record<CardPayStatus, string> = {
-	PENDING: 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200',
-	CLAIMED: 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-200',
-	PAID: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200',
-	EXPIRED: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
-	FAILED: 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-200',
-	CANCELLED: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
+	PENDING: 'bg-amber-50 text-amber-800',
+	CLAIMED: 'bg-red-50 text-red-700',
+	PAID: 'bg-emerald-50 text-emerald-700',
+	EXPIRED: 'bg-neutral-100 text-neutral-600',
+	FAILED: 'bg-red-50 text-red-700',
+	CANCELLED: 'bg-neutral-100 text-neutral-600',
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -41,10 +41,10 @@ export async function copyText(text: string): Promise<boolean> {
 function CopyRow({ label, shown, value, fa }: { label: string; shown: string; value: string; fa: boolean }) {
 	const [done, setDone] = useState(false)
 	return (
-		<div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-default,#e5e7eb)] bg-neutral-50 py-2 pe-2 ps-3 dark:border-neutral-700 dark:bg-neutral-800/60">
+		<div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-default,#e5e7eb)] bg-neutral-50 py-2 pe-2 ps-3">
 			<span className="min-w-0">
-				<span className="block text-[11.5px] leading-5 text-neutral-500 dark:text-neutral-400">{label}</span>
-				<span dir="ltr" className="block truncate font-mono text-[16px] font-semibold tabular-nums text-neutral-900 dark:text-neutral-50">{shown}</span>
+				<span className="block text-[12px] leading-5 text-neutral-500">{label}</span>
+				<span dir="ltr" className="block truncate font-mono text-[16px] font-semibold tabular-nums text-neutral-900">{shown}</span>
 			</span>
 			<button
 				type="button"
@@ -54,7 +54,7 @@ function CopyRow({ label, shown, value, fa }: { label: string; shown: string; va
 						window.setTimeout(() => setDone(false), 1500)
 					}
 				}}
-				className={`min-h-[36px] shrink-0 rounded-xl border px-3 text-[12.5px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${done ? 'border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-200' : 'border-[var(--border-default,#e5e7eb)] bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200'}`}
+				className={`min-h-[36px] shrink-0 rounded-xl border px-3 text-[12.5px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${done ? 'border-transparent bg-emerald-50 text-emerald-700' : 'border-[var(--border-default,#e5e7eb)] bg-white text-neutral-700 hover:bg-neutral-100'}`}
 			>
 				{done ? (fa ? 'کپی شد' : 'Copied') : (fa ? 'کپی' : 'Copy')}
 			</button>
@@ -176,17 +176,17 @@ export function CardPayCardView({
 	return (
 		<div
 			dir={fa ? 'rtl' : 'ltr'}
-			className="flex w-full max-w-[340px] flex-col gap-2.5 rounded-3xl border border-[var(--border-default,#e5e7eb)] bg-white p-3.5 shadow-[0_12px_32px_-20px_rgba(0,0,0,.35)] dark:border-neutral-700 dark:bg-neutral-900"
+			className="flex w-full max-w-[340px] flex-col gap-2.5 rounded-3xl border border-[var(--border-default,#e5e7eb)] bg-white p-3.5 shadow-[0_12px_32px_-20px_rgba(0,0,0,.35)]"
 		>
 			<div className="flex items-center justify-between gap-2">
-				<span className="text-[15px] font-extrabold text-neutral-900 dark:text-neutral-50">{card.title ? card.title : <>{fa ? 'سفارش' : 'Order'} <span dir="ltr" className="font-mono">{card.code}</span></>}</span>
-				<span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11.5px] text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{fa ? 'کارت‌به‌کارت' : 'Card transfer'}</span>
+				<span className="text-[15px] font-extrabold text-neutral-900">{card.title ? card.title : <>{fa ? 'سفارش' : 'Order'} <span dir="ltr" className="font-mono">{card.code}</span></>}</span>
+				<span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[12px] text-neutral-600">{fa ? 'کارت‌به‌کارت' : 'Card transfer'}</span>
 			</div>
 			{status === 'PAID' ? (
-				<div className="grid justify-items-center gap-1.5 rounded-2xl bg-emerald-50 px-3 py-5 text-center dark:bg-emerald-950/40">
+				<div className="grid justify-items-center gap-1.5 rounded-2xl bg-emerald-50 px-3 py-5 text-center">
 					<span className="grid size-12 place-items-center rounded-full bg-emerald-600 text-white shadow-[0_0_0_6px_rgba(16,185,129,.15)]"><Check className="size-6" strokeWidth={3} aria-hidden /></span>
-					<p className="mt-1 text-[15px] font-extrabold text-emerald-800 dark:text-emerald-200">{fa ? 'پرداخت تأیید شد' : 'Payment confirmed'}</p>
-					<p className="text-[13px] text-emerald-900/80 dark:text-emerald-100/80"><span dir="ltr" className="font-mono font-bold tabular-nums">{groupDigits(card.amount)}</span> {fa ? 'تومان' : 'Toman'}</p>
+					<p className="mt-1 text-[15px] font-extrabold text-emerald-800">{fa ? 'پرداخت تأیید شد' : 'Payment confirmed'}</p>
+					<p className="text-[13px] text-emerald-900/80"><span dir="ltr" className="font-mono font-bold tabular-nums">{groupDigits(card.amount)}</span> {fa ? 'تومان' : 'Toman'}</p>
 				</div>
 			) : (
 				<BankCardFace bankKey={card.bankKey} pan={card.pan} holder={card.holder} lang={card.lang} muted={!open} />
@@ -197,7 +197,7 @@ export function CardPayCardView({
 					{unit === 'rial' ? (
 						<>
 							<CopyRow label={fa ? 'مبلغ دقیق (ریال)' : 'Exact amount (Rial)'} shown={groupDigits(card.amount * 10)} value={String(card.amount * 10)} fa={fa} />
-							<p className="text-[12px] leading-6 text-neutral-500 dark:text-neutral-400">
+							<p className="text-[12px] leading-6 text-neutral-500">
 								{fa ? 'همین عدد را به ریال، بدون رُند کردن واریز کنید. به تومان: ' : 'Transfer exactly this many rials, not rounded. In tomans: '}
 								<span dir="ltr" className="font-mono tabular-nums">{groupDigits(card.amount)}</span>
 							</p>
@@ -205,7 +205,7 @@ export function CardPayCardView({
 					) : (
 						<>
 							<CopyRow label={fa ? 'مبلغ دقیق (تومان)' : 'Exact amount (Toman)'} shown={groupDigits(card.amount)} value={String(card.amount)} fa={fa} />
-							<p className="text-[12px] leading-6 text-neutral-500 dark:text-neutral-400">
+							<p className="text-[12px] leading-6 text-neutral-500">
 								{fa ? 'همین مبلغ را بدون رُند کردن واریز کنید؛ پرداخت از روی همین عدد شناخته می‌شود. به ریال: ' : 'Transfer exactly this amount; the payment is recognised by it. In rials: '}
 								<span dir="ltr" className="font-mono tabular-nums">{groupDigits(card.amount * 10)}</span>
 							</p>

@@ -8,7 +8,7 @@
  * here. Prisma-backed read/write lives in commercial-config.ts, which
  * re-exports this module's surface for server callers.
  */
-import { MODEL_ALIASES, type ModelAlias } from '@/lib/ai/models'
+import type { ModelAlias } from '@/lib/ai/models'
 import { DEFAULT_PROVIDER_ROUTING, type ProviderRouting } from '@/lib/ai/provider-routing'
 
 export const PLATFORM_STT_MODEL = 'openai/gpt-transcribe'

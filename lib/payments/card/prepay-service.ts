@@ -5,8 +5,8 @@
  *            purpose BOOKING | COURSE carries the card to the customer
  *   settle → PAID confirms the booking/seat; EXPIRED or FAILED releases it
  *
- * Called from the payment state changes in service.ts, so a deposit SMS, the
- * owner's tap in the dashboard and the manager bot all settle the same way.
+ * Called from the payment state changes in service.ts, so a deposit SMS and the
+ * owner's tap in the dashboard settle the same way.
  */
 import crypto from 'node:crypto'
 import type { CardPayment } from '@prisma/client'
@@ -178,7 +178,6 @@ async function settleBooking(payment: CardPayment, status: 'PAID' | 'EXPIRED' | 
         title: `بیعانهٔ دیررس برای نوبت آزادشده`,
         body: `${payToman(payment.baseAmount, 'fa')} برای «${payment.description ?? payment.reference}» بعد از پایان مهلت رسید. نوبت قبلاً آزاد شده بود؛ با مشتری هماهنگ کنید یا دوباره ثبتش کنید.`,
         link: '/appointments',
-        operatorTelegram: 'payments',
       })
     }
     return
@@ -207,7 +206,6 @@ async function settleSeat(payment: CardPayment, status: 'PAID' | 'EXPIRED' | 'FA
           title: 'پرداخت دیررس برای دورهٔ پرشده',
           body: `${payToman(payment.baseAmount, 'fa')} برای «${payment.description ?? payment.reference}» بعد از پایان مهلت رسید و دوره دیگر جا ندارد. با مشتری هماهنگ کنید.`,
           link: '/courses',
-          operatorTelegram: 'payments',
         })
       }
     }

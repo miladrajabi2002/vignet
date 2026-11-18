@@ -41,7 +41,8 @@ interface WooCategory {
 }
 
 interface WooProduct {
-  id: number
+  /** Woo's numeric id; a site-catalog product uses a stable string key. */
+  id: number | string
   name: string
   sku?: string
   type?: string // WooCommerce product type: 'simple', 'variable', 'grouped', 'external'
@@ -620,7 +621,7 @@ async function assignProduct(productId: string, agentIds: string[]): Promise<voi
 async function upsertProductFromWoo(
   integration: StoreIntegrationInput,
   product: WooProduct,
-  options: { agentIds?: string[]; changedAt?: string } = {},
+  options: { agentIds?: string[]; changedAt?: string; adoptLegacy?: boolean } = {},
 ): Promise<{ productId: string; changed: boolean }> {
   if (!product?.id || !product.name?.trim()) throw new Error('INVALID_PRODUCT_PAYLOAD')
   const externalId = String(product.id)
@@ -672,7 +673,8 @@ async function upsertProductFromWoo(
       categoryId: true,
     },
   })
-  if (!existing) existing = await findLegacyProduct(integration.workspaceId, mapped.sku, mapped.name)
+  // A site-catalog read never adopts a product the owner added by hand.
+  if (!existing && options.adoptLegacy !== false) existing = await findLegacyProduct(integration.workspaceId, mapped.sku, mapped.name)
 
   if (existing?.sourceUpdatedAt && updatedAt && updatedAt < existing.sourceUpdatedAt) {
     await assignProduct(existing.id, options.agentIds ?? await allAgentIds(integration.workspaceId))
@@ -1514,3 +1516,14 @@ async function markSync(
     console.error('[woocommerce] failed to mark sync status:', updateError)
   }
 }
+
+/* ── Shared with the site-catalog reader (lib/integrations/site-catalog.ts) ── */
+
+/** One product in the Woo payload shape; other sources map into it. */
+export type StoreProductPayload = WooProduct
+
+/** The one product write path: plan limit, hash, embedding and agent catalog. */
+export const upsertStoreProduct = upsertProductFromWoo
+export const writeStoreSyncLog = writeSyncLog
+export const markStoreSync = markSync
+export const storeAgentIds = allAgentIds

@@ -1,7 +1,7 @@
 /**
  * Low-stock alerts: when a tracked product's stock falls to its alert level
  * (the product's own, else the workspace default), the owner hears once — in
- * the panel bell and the manager Telegram bot («موجودی کم محصول»). The mark
+ * the panel bell and a push notification («موجودی کم محصول»). The mark
  * clears when stock is back above the level, so the next drop alerts again.
  * Untracked stock (null) never alerts; a level of 0 turns the alert off.
  */
@@ -85,7 +85,6 @@ export async function sweepLowStockAlerts(): Promise<number> {
       title,
       body,
       link: list.length === 1 ? `/products/${list[0].id}` : '/products?stock=low_stock',
-      operatorTelegram: 'stock',
     }).catch((error) => captureError('commerce:low-stock-notify', error, { workspaceId }))
   }
   return rows.length

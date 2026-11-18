@@ -1,7 +1,7 @@
 /**
  * Smoke of the gateway's newer paths against a real database: advance payment
  * for a booking and a course seat (held → paid → confirmed; held → expired →
- * released), the manager bot's payment screens and the admin loaders.
+ * released), an unmatched deposit and the admin loaders.
  * Run: tsx -r dotenv/config scripts/pay-gateway-prepay-smoke.ts   (never against production)
  */
 import assert from 'node:assert/strict'
@@ -14,14 +14,7 @@ import { executeBookingAgentTool } from '@/lib/bookings/agent-tools'
 import { executeCourseAgentTool } from '@/lib/courses/agent-tools'
 import { dateKeyInTimeZone } from '@/lib/bookings/time'
 import { shiftDateKey } from '@/components/bookings/booking-model'
-import {
-  payHomeScreen, paymentConfirmScreen, paymentListScreen, paymentScreen, payLinkCreatedScreen, smsListScreen, smsScreen,
-} from '@/lib/channels/operator-bot-pay'
-import { dailyReportScreen, homeScreen } from '@/lib/channels/operator-bot-screens'
 import { loadGatewayBusinesses, loadGatewaySummary } from '@/lib/admin/payment-gateway'
-
-const callbacks = (screen: { keyboard: { inline_keyboard: Array<Array<{ callback_data?: string }>> } }) =>
-  screen.keyboard.inline_keyboard.flat().map((button) => button.callback_data).filter(Boolean) as string[]
 
 async function main() {
   if (!/paydev|test/.test(process.env.DATABASE_URL ?? '')) throw new Error('Refusing to run outside a test database')
@@ -94,23 +87,9 @@ async function main() {
     await sweepCardPayments(new Date(seatHeld.expiresAt.getTime() + 60_000))
     assert.equal((await prisma.courseEnrollment.findUniqueOrThrow({ where: { id: seatHeld.enrollmentId! } })).status, 'CANCELLED')
 
-    // ── 5) manager bot payment screens ──────────────────────────────────────
+    // ── 5) a deposit that matches no payment waits for the owner ──────────
     const unmatched = await ingestBankSms(device, 'SMS', deposit(333_000))
     assert.equal(unmatched.status, 'unmatched')
-    const home = await payHomeScreen(wid)
-    assert(home.text.includes('درگاه پرداخت') && home.text.includes('۷۷۰٬۰۰۰'), 'today’s received total is shown')
-    assert(callbacks(home).includes('ps:l') && callbacks(home).includes('pn:new'))
-    const list = await paymentListScreen(wid, 'p', 0)
-    assert.equal(callbacks(list).filter((data) => data.startsWith('py:v:')).length, 2)
-    assert((await paymentScreen(wid, bookingPayment.id))!.text.includes('خودکار از روی پیامک بانک'))
-    assert((await paymentConfirmScreen(wid, heldPayment.id, 'confirm'))!.text.includes('تأیید شود'))
-    assert((await smsListScreen(wid)).text.includes('۳۳۳٬۰۰۰'))
-    assert(unmatched.status === 'unmatched' && (await smsScreen(wid, unmatched.smsId))!.text.includes('واریز'))
-    const link = await payLinkCreatedScreen(wid, { amount: 250_000, description: 'سفارش تلفنی' })
-    assert(link.text.includes('6104337712345675') && link.text.includes('/pay/'))
-    const controlCenter = await homeScreen({ id: 'op', workspaceId: wid, active: true, prefs: {} })
-    assert(callbacks(controlCenter).includes('m:pay') && controlCenter.text.includes('دریافتی درگاه'))
-    assert((await dailyReportScreen({ id: 'op', workspaceId: wid, active: true, prefs: {} })).text.length > 0)
 
     // ── 6) admin: the business is listed live; suspension and cap override bite ──
     const row = (await loadGatewayBusinesses()).find((item) => item.workspaceId === wid)
@@ -124,7 +103,7 @@ async function main() {
     // A suspended gateway books without a deposit instead of failing.
     const noDeposit = await book(840, `conv-${stamp}-5`)
     assert.equal(noDeposit.status, 'CONFIRMED')
-    console.log('payment gateway prepay/bot/admin smoke: all 6 paths passed')
+    console.log('payment gateway prepay/admin smoke: all 6 paths passed')
   } finally {
     await prisma.workspace.delete({ where: { id: wid } })
   }

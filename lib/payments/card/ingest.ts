@@ -139,11 +139,6 @@ export async function ingestBankSms(device: PayDevice, via: 'SMS' | 'URL', rawTe
       ? `${payToman(amount, 'fa')} واریز شد که با هیچ پرداختی دقیقاً برابر نیست؛ شاید برای ${options.join(' یا ')} باشد.`
       : `یک پیامک واریز رسید که مبلغش خوانده نشد؛ شاید برای ${options.join(' یا ')} باشد.`,
     link: '/payments',
-    operatorTelegram: 'payments',
-    operatorButtons: [
-      ...near.map((payment) => [{ text: `🔗 #${payment.reference} · ${payment.payAmount.toLocaleString('fa-IR')}`, callback_data: `ps:a:${smsId}:${payment.id}` }]),
-      [{ text: '🗑 نادیده بگیر', callback_data: `ps:i:${smsId}` }],
-    ],
   }).catch((error) => captureError('cardpay:unmatched', error, { workspaceId: device.workspaceId }))
   return { status: 'unmatched', smsId }
 }
@@ -239,7 +234,7 @@ export function depositFit(deposit: number | null, due: number): { kind: 'SHORT'
  * A deposit short of what is due keeps the payment open for the rest; a
  * larger one confirms it and records the extra.
  */
-export async function resolveBankSms(workspaceId: string, smsId: string, paymentId: string | null, by: 'OWNER' | 'OPERATOR' | 'ADMIN' = 'OWNER'): Promise<boolean> {
+export async function resolveBankSms(workspaceId: string, smsId: string, paymentId: string | null, by: 'OWNER' | 'ADMIN' = 'OWNER'): Promise<boolean> {
   const sms = await prisma.bankSms.findFirst({ where: { id: smsId, workspaceId, status: 'UNMATCHED' } })
   if (!sms) return false
   if (paymentId) {

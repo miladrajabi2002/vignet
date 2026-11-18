@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import { Headset, Loader2, Lock, Shuffle, Store, WalletCards } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CheckoutSwitchNote, type CheckoutSwitchView } from '@/components/payments/checkout-switch-note'
 
 export type ChatPaymentMethod = 'operator' | 'card' | 'site' | 'both'
 
@@ -33,8 +34,9 @@ export function PaymentMethodPicker({
 	initial: { cardPayEnabled: boolean; payLinkEnabled: boolean }
 	/** The payment gateway is on and has an active card. */
 	gatewayReady: boolean
-	/** Connected WooCommerce store; `ready` once its plugin takes payments. */
-	store: { host: string; ready: boolean } | null
+	/** Connected WooCommerce store; `ready` once its plugin takes payments,
+	 *  `checkoutSwitch` as its plugin last reported the payment-link switch. */
+	store: { host: string; ready: boolean; checkoutSwitch?: CheckoutSwitchView | null } | null
 	/** The whole choice is locked (e.g. the agent does not take orders in chat). */
 	disabledReason?: string
 	onChange?: (flags: { cardPayEnabled: boolean; payLinkEnabled: boolean }) => void
@@ -50,7 +52,7 @@ export function PaymentMethodPicker({
 		{
 			key: 'operator',
 			icon: Headset,
-			title: fa ? 'هماهنگی با اپراتور' : 'Arranged by your operator',
+			title: fa ? 'هماهنگی توسط شما' : 'Arranged by you',
 			body: fa ? 'سفارش در «درخواست‌های چت» ثبت می‌شود و همکار شما پرداخت و ارسال را با مشتری هماهنگ می‌کند.' : 'The order is filed in chat requests and your colleague arranges payment and delivery with the customer.',
 		},
 		{
@@ -107,7 +109,21 @@ export function PaymentMethodPicker({
 					<p className="mt-1 max-w-3xl text-xs leading-6 text-[var(--text-secondary)]">{fa ? 'بعد از این‌که مشتری خلاصهٔ سفارش را تأیید کرد، پرداخت چطور انجام شود؟ یکی را انتخاب کنید.' : 'Once the customer confirms the order summary, how is it paid? Choose one.'}</p>
 				</div>
 			)}
-			<div role="radiogroup" aria-label={fa ? 'روش پرداخت سفارش‌های چت' : 'Payment method for chat orders'} className="grid gap-2">
+			<div
+				role="radiogroup"
+				aria-label={fa ? 'روش پرداخت سفارش‌های چت' : 'Payment method for chat orders'}
+				className="grid gap-2"
+				onKeyDown={(event) => {
+					// Arrow keys move between the choices; Space or Enter picks one.
+					const step = event.key === 'ArrowDown' || event.key === (fa ? 'ArrowLeft' : 'ArrowRight') ? 1 : event.key === 'ArrowUp' || event.key === (fa ? 'ArrowRight' : 'ArrowLeft') ? -1 : 0
+					if (!step) return
+					const radios = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]:not([disabled])'))
+					const index = radios.indexOf(document.activeElement as HTMLButtonElement)
+					if (index < 0) return
+					event.preventDefault()
+					radios[(index + step + radios.length) % radios.length]?.focus()
+				}}
+			>
 				{options.map((option) => {
 					const Icon = option.icon
 					const selected = current === option.key
@@ -118,6 +134,7 @@ export function PaymentMethodPicker({
 								type="button"
 								role="radio"
 								aria-checked={selected}
+								tabIndex={selected || (!current && option === options[0]) ? 0 : -1}
 								disabled={locked && !selected}
 								onClick={() => choose(option.key)}
 								className="flex w-full items-start gap-3 p-3.5 text-start disabled:cursor-not-allowed disabled:opacity-60"
@@ -131,6 +148,9 @@ export function PaymentMethodPicker({
 								</span>
 								<span aria-hidden className={cn('mt-1 grid size-[18px] shrink-0 place-items-center rounded-full border-2', selected ? 'border-[var(--text-primary)]' : 'border-[var(--border-strong)]')}>{selected && <span className="size-2 rounded-full bg-[var(--text-primary)]" />}</span>
 							</button>
+							{option.key === 'site' && store?.ready && (
+								<CheckoutSwitchNote host={store.host} initial={store.checkoutSwitch ?? null} className="border-t border-[var(--border-subtle)] px-3.5 py-1.5" />
+							)}
 							{option.locked && (
 								<p className="flex flex-wrap items-center gap-x-2 border-t border-[var(--border-subtle)] px-3.5 py-2 text-[12.5px] text-[var(--text-muted)]">
 									{selected ? (fa ? 'انتخاب شده ولی هنوز کار نمی‌کند: ' : 'Selected, but not working yet: ') : ''}{option.locked.text}

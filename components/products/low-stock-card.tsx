@@ -15,7 +15,7 @@ function num(value: number, fa: boolean) {
 
 /**
  * Products page strip: how many tracked products are running low, and the
- * level that triggers the owner alert (panel + manager bot). The level is
+ * level that triggers the owner alert (panel bell + push). The level is
  * edited in place and saved on leaving the field (or Enter; Escape takes the
  * edit back); each product can still override it in its own form.
  */
@@ -23,13 +23,11 @@ export function LowStockCard({
   fa,
   lowCount,
   threshold: initialThreshold,
-  telegramConnected,
   filtering,
 }: {
   fa: boolean
   lowCount: number
   threshold: number
-  telegramConnected: boolean
   filtering: boolean
 }) {
   const router = useRouter()
@@ -106,8 +104,8 @@ export function LowStockCard({
             {off
               ? (fa ? 'با روشن کردن، وقتی موجودی محصولی کم شود در پنل خبر می‌دهیم.' : 'Turn it on to hear when a product runs low.')
               : fa
-                ? `وقتی موجودی محصولی به ${num(threshold, fa)} عدد یا کمتر برسد، در پنل${telegramConnected ? ' و ربات تلگرام مدیریت' : ''} خبر می‌دهیم.`
-                : `You hear in the panel${telegramConnected ? ' and the manager bot' : ''} when a product drops to ${threshold} or fewer.`}
+                ? `وقتی موجودی محصولی به ${num(threshold, fa)} عدد یا کمتر برسد، در پنل و با اعلان گوشی خبر می‌دهیم.`
+                : `You hear in the panel and on your phone when a product drops to ${threshold} or fewer.`}
           </p>
         )}
         <AutoSaveStatus status={auto.status} onRetry={auto.flush} idleLabel={null} className="-ms-2.5 mt-1" />

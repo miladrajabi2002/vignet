@@ -3,8 +3,7 @@ import { composeOrderUpdate, followLine, orderChange } from '@/lib/commerce/orde
 import { holdEndedText, holdReminderText, sumHeld, withHeldStock } from '@/lib/commerce/cart-hold'
 import { decodeAttributeText, extractTypedVariations } from '@/lib/products/description'
 import { matchVariantInText, nextVariantQuestion } from '@/lib/products/variant-match'
-import { badgesFromTags, openState, readMenuSettings, readTable, readableOn, withoutBadge } from '@/lib/menu/settings'
-import { buildMenuSections, toMenuItem } from '@/lib/menu/public-data'
+import { openState } from '@/lib/chat-link/open-hours'
 import { storeCartId } from '@/lib/products/presentation'
 
 const order = { externalOrderId: '1048', status: 'processing', trackingCode: null, courierName: null, trackingLink: null }
@@ -88,43 +87,11 @@ describe('variations', () => {
   })
 })
 
-describe('digital menu settings', () => {
-  it('falls back field by field', () => {
-    const settings = readMenuSettings({ theme: 'night', accent: 'red', openAt: '25:00', tagline: 'نان تازه' })
-    expect(settings.theme).toBe('night')
-    expect(settings.accent).toBeNull()
-    expect(settings.openAt).toBe('')
-    expect(settings.tagline).toBe('نان تازه')
-  })
+describe('chat link opening hours', () => {
   it('opening hours, including closing after midnight (Tehran time)', () => {
     // 21:30 UTC = 01:00 Tehran
     expect(openState({ openAt: '12:00', closeAt: '02:00' }, new Date('2026-09-30T21:30:00Z'))).toEqual({ open: true, until: '02:00' })
     expect(openState({ openAt: '12:00', closeAt: '23:00' }, new Date('2026-09-30T21:30:00Z'))).toEqual({ open: false, until: '12:00' })
     expect(openState({ openAt: '', closeAt: '' }, new Date())).toBeNull()
-  })
-  it('badges from tags, table numbers, readable text colour', () => {
-    expect(badgesFromTags(['پیشنهاد سرآشپز', 'spicy', 'مهم'])).toEqual(['chef', 'spicy'])
-    expect(withoutBadge(['تند', 'hot', 'ناهار'], 'spicy')).toEqual(['ناهار'])
-    expect(readTable('۱۲')).toBe('12')
-    expect(readTable('<script>')).toBeNull()
-    expect(readableOn('#ffffff')).toBe('#141414')
-    expect(readableOn('#17171a')).toBe('#ffffff')
-  })
-  it('sized dishes show their lowest open price; sections keep category order', () => {
-    const pizza = toMenuItem({
-      id: 'p', name: 'پیتزا', description: '<p>خمیر تازه</p>', price: null, comparePrice: null, stock: null, images: [], categoryId: 'c2', tags: ['جدید'],
-      attributes: { _variations: [
-        { id: 1, attributes: { اندازه: 'کوچک' }, price: 320_000, manageStock: false, inStock: true },
-        { id: 2, attributes: { اندازه: 'بزرگ' }, price: 450_000, manageStock: false, inStock: true },
-      ] },
-    })
-    expect(pizza.price).toBe(320_000)
-    expect(pizza.description).toBe('خمیر تازه')
-    expect(pizza.badges).toEqual(['new'])
-    const sections = buildMenuSections([{ id: 'c1', name: 'پیش‌غذا' }, { id: 'c2', name: 'پیتزا' }], [
-      { id: 'p', name: 'پیتزا', description: null, price: 1, comparePrice: null, stock: null, images: [], categoryId: 'c2' },
-      { id: 'x', name: 'بدون دسته', description: null, price: 1, comparePrice: null, stock: null, images: [], categoryId: null },
-    ])
-    expect(sections.map((section) => section.name)).toEqual(['پیتزا', 'منو'.replace('منو', 'سایر')])
   })
 })

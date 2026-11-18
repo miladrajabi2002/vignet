@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -73,7 +74,7 @@ export function PaymentStatusChip({ status, confirmedBy, size = 'md' }: { status
 	const tone = STATUS[status] ?? STATUS.CANCELLED
 	const byHand = status === 'PAID' && confirmedBy && confirmedBy !== 'AUTO'
 	return (
-		<StatusChip tone={tone.tone} dot pulse={status === 'PENDING' || status === 'CLAIMED'} className={size === 'sm' ? 'text-[11.5px]' : undefined}>
+		<StatusChip tone={tone.tone} dot pulse={status === 'PENDING' || status === 'CLAIMED'} className={size === 'sm' ? 'text-[12px]' : undefined}>
 			{fa ? tone.fa : tone.en}{byHand ? (fa ? ' · دستی' : ' · by hand') : ''}
 		</StatusChip>
 	)
@@ -83,7 +84,7 @@ export function PaymentStatusChip({ status, confirmedBy, size = 'md' }: { status
 function FromChip({ conversation }: { conversation: NonNullable<PaymentRowData['conversation']> }) {
 	const { fa } = useFormat()
 	return (
-		<span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--bg-muted)] py-0.5 pe-2 ps-0.5 text-[11.5px] font-medium text-[var(--text-primary)]">
+		<span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--bg-muted)] py-0.5 pe-2 ps-0.5 text-[12px] font-medium text-[var(--text-primary)]">
 			<ContactAvatar src={conversation.avatar} alt="" size="xs" className="!size-[18px] border-0" />
 			<span className="truncate">{conversation.name}</span>
 			<ChannelGlyph type={conversation.channel} className="[&>svg]:size-3" />
@@ -95,9 +96,9 @@ function FromChip({ conversation }: { conversation: NonNullable<PaymentRowData['
 function StoreOrderChip({ order }: { order: PaymentRowData['storeOrder'] }) {
 	const { fa } = useFormat()
 	if (!order) return null
-	if (order.number) return <span className="inline-flex items-center gap-1 rounded-full bg-[#f1eeff] px-2 py-0.5 text-[11.5px] font-medium text-[#4c2fd0] dark:bg-[#5b3de8]/20 dark:text-[#b9adff]"><PackageCheck className="size-3.5" aria-hidden />{fa ? 'ووکامرس' : 'WooCommerce'} #{order.number}</span>
-	if (order.queued) return <span title={order.error ?? undefined} className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[11.5px] text-[var(--text-secondary)]"><PackageCheck className="size-3.5" aria-hidden />{fa ? 'در صف ووکامرس' : 'Queued for WooCommerce'}</span>
-	if (order.error) return <span title={order.error} className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11.5px] font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300"><PackageX className="size-3.5" aria-hidden />{fa ? 'در ووکامرس ثبت نشد' : 'Not on WooCommerce'}</span>
+	if (order.number) return <span className="inline-flex items-center gap-1 rounded-full bg-[#f1eeff] px-2 py-0.5 text-[12px] font-medium text-[#4c2fd0]"><PackageCheck className="size-3.5" aria-hidden />{fa ? 'ووکامرس' : 'WooCommerce'} #{order.number}</span>
+	if (order.queued) return <span title={order.error ?? undefined} className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[12px] text-[var(--text-secondary)]"><PackageCheck className="size-3.5" aria-hidden />{fa ? 'در صف ووکامرس' : 'Queued for WooCommerce'}</span>
+	if (order.error) return <span title={order.error} className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[12px] font-medium text-red-700"><PackageX className="size-3.5" aria-hidden />{fa ? 'در ووکامرس ثبت نشد' : 'Not on WooCommerce'}</span>
 	return null
 }
 
@@ -106,8 +107,8 @@ type Action = 'confirm' | 'cancel' | 'reject'
 /** Money that does not fit the amount: part received so far, or the extra beyond it. */
 function MoneyChip({ row }: { row: PaymentRowData }) {
 	const { fa, num } = useFormat()
-	if (row.overpaidAmount) return <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">{fa ? `${num(row.overpaidAmount)} اضافه` : `${num(row.overpaidAmount)} extra`}</span>
-	if (row.partialAmount && row.status !== 'PAID') return <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11.5px] font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">{fa ? `${num(row.partialAmount)} رسیده` : `${num(row.partialAmount)} received`}</span>
+	if (row.overpaidAmount) return <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-800">{fa ? `${num(row.overpaidAmount)} اضافه` : `${num(row.overpaidAmount)} extra`}</span>
+	if (row.partialAmount && row.status !== 'PAID') return <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[12px] font-medium text-amber-800">{fa ? `${num(row.partialAmount)} رسیده` : `${num(row.partialAmount)} received`}</span>
 	return null
 }
 
@@ -154,7 +155,7 @@ function CopyLinkButton({ url, compact }: { url: string; compact?: boolean }) {
 				event.stopPropagation()
 				if (await copyText(url)) { setDone(true); window.setTimeout(() => setDone(false), 1500) }
 			}}
-			className={cn('inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]', done ? 'border-transparent bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:border-[var(--border-hover)] dark:bg-neutral-900', compact && 'size-9 justify-center px-0')}
+			className={cn('inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]', done ? 'border-transparent bg-emerald-50 text-emerald-700' : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:border-[var(--border-hover)]', compact && 'size-9 justify-center px-0')}
 		>
 			{done ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
 			{compact ? <span className="sr-only">{label}</span> : label}
@@ -174,11 +175,11 @@ function DecisionButtons({ row, size = 'row', onDone }: { row: PaymentRowData; s
 	const stop: Action = review ? 'reject' : 'cancel'
 	return (
 		<div className={cn('flex items-center gap-1.5', big && 'grid grid-cols-2 gap-2')} onClick={(event) => event.stopPropagation()}>
-			<button type="button" disabled={busy !== null} onClick={() => run('confirm')} className={cn(base, confirmArmed ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200')}>
+			<button type="button" disabled={busy !== null} onClick={() => run('confirm')} className={cn(base, confirmArmed ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100')}>
 				<Check className="size-4" strokeWidth={2.6} aria-hidden />
 				{busy === 'confirm' ? '…' : confirmArmed ? (fa ? 'بله، واریز رسیده' : 'Yes, it arrived') : review ? (fa ? 'واریز رسیده' : 'It arrived') : (fa ? 'تأیید دستی' : 'Confirm')}
 			</button>
-			<button type="button" disabled={busy !== null} onClick={() => run(stop)} className={cn(base, stopArmed ? 'border-red-600 bg-red-600 text-white' : 'border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300')}>
+			<button type="button" disabled={busy !== null} onClick={() => run(stop)} className={cn(base, stopArmed ? 'border-red-600 bg-red-600 text-white' : 'border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100')}>
 				<X className="size-4" strokeWidth={2.6} aria-hidden />
 				{busy === stop ? '…' : stopArmed ? (fa ? 'بله، لغو شود' : 'Yes, withdraw') : review ? (fa ? 'نیامده، رد' : 'Reject') : (fa ? 'لغو' : 'Withdraw')}
 			</button>
@@ -205,7 +206,7 @@ function LateConfirm({ row, onDone }: { row: PaymentRowData; onDone?: () => void
 				{fa ? `${why}؛ اگر پولش به حسابتان آمده، تأییدش کنید` : `${why}; if the money reached your account, confirm it`}
 				{follows ? (fa ? ` — ${follows} و همه‌چیز مثل یک پرداخت موفق پیش می‌رود.` : ` — ${follows} and it goes on like any paid one.`) : (fa ? '.' : '.')}
 			</p>
-			<button type="button" disabled={busy !== null} onClick={() => run('confirm')} className={cn('inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border px-4 text-[14px] font-bold transition-[background-color,border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60', confirmArmed ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200')}>
+			<button type="button" disabled={busy !== null} onClick={() => run('confirm')} className={cn('inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border px-4 text-[14px] font-bold transition-[background-color,border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60', confirmArmed ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100')}>
 				<Check className="size-4" strokeWidth={2.6} aria-hidden />
 				{busy === 'confirm' ? '…' : confirmArmed ? (fa ? 'بله، واریز رسیده؛ تأیید شود' : 'Yes, it arrived; confirm') : (fa ? 'واریز رسیده، تأیید دستی' : 'It arrived, confirm by hand')}
 			</button>
@@ -273,8 +274,8 @@ function DeletePaymentButton({ row, variant, onDone }: { row: PaymentRowData; va
 				className={cn(
 					'inline-flex items-center justify-center gap-1.5 border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
 					variant === 'icon'
-						? 'size-9 shrink-0 rounded-full border-[var(--border-default)] bg-white text-[var(--text-muted)] hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:bg-neutral-900 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300'
-						: 'min-h-11 w-full rounded-2xl border-red-200 bg-white px-4 text-[13.5px] font-bold text-red-700 hover:border-red-300 hover:bg-red-50 dark:border-red-900 dark:bg-transparent dark:text-red-300 dark:hover:bg-red-950/40',
+						? 'size-9 shrink-0 rounded-full border-[var(--border-default)] bg-white text-[var(--text-muted)] hover:border-red-300 hover:bg-red-50 hover:text-red-700'
+						: 'min-h-11 w-full rounded-2xl border-red-200 bg-white px-4 text-[13.5px] font-bold text-red-700 hover:border-red-300 hover:bg-red-50',
 				)}
 			>
 				<Trash2 className="size-4" aria-hidden />
@@ -326,7 +327,7 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 				<div className="grid gap-2">
 					<DecisionButtons row={row} size="sheet" onDone={onClose} />
 					<CopyLinkButton url={row.payUrl} />
-					<p className="text-center text-[11.5px] leading-5 text-[var(--text-muted)]">{fa ? 'برای حذف این تراکنش، اول «لغو» را بزنید.' : 'To delete this payment, withdraw it first.'}</p>
+					<p className="text-center text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'برای حذف این تراکنش، اول «لغو» را بزنید.' : 'To delete this payment, withdraw it first.'}</p>
 				</div>
 			) : (
 				<div className="grid gap-2">
@@ -351,14 +352,14 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 						{row.status === 'PENDING' && minutes > 0 ? <> · {fa ? `${num(minutes)} دقیقه مانده` : `${minutes} min left`}</> : null}
 					</p>
 					{row.partialAmount ? (
-						<p className="text-[12.5px] text-amber-800 dark:text-amber-300">
+						<p className="text-[12.5px] text-amber-800">
 							{row.status === 'PAID'
 								? (fa ? `در دو مرحله رسید: اول ${num(row.partialAmount)} تومان، بعد بقیه` : `Arrived in two parts: ${num(row.partialAmount)} Toman first, then the rest`)
 								: (fa ? `${num(row.partialAmount)} تومان رسیده؛ بقیه از مشتری خواسته شده` : `${num(row.partialAmount)} Toman received; the customer was asked for the rest`)}
 						</p>
 					) : null}
 					{row.overpaidAmount ? (
-						<p className="text-[12.5px] text-amber-800 dark:text-amber-300">{fa ? `مشتری ${num(row.overpaidAmount)} تومان بیشتر واریز کرده؛ برگردانید یا در خرید بعدی حساب کنید.` : `The customer sent ${num(row.overpaidAmount)} Toman more; return it or count it toward the next purchase.`}</p>
+						<p className="text-[12.5px] text-amber-800">{fa ? `مشتری ${num(row.overpaidAmount)} تومان بیشتر واریز کرده؛ برگردانید یا در خرید بعدی حساب کنید.` : `The customer sent ${num(row.overpaidAmount)} Toman more; return it or count it toward the next purchase.`}</p>
 					) : null}
 					<StoreOrderChip order={row.storeOrder} />
 				</div>
@@ -366,10 +367,10 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 				{row.conversation ? (
 					<div className="grid gap-2">
 						<p className="text-[12px] font-medium text-[var(--text-muted)]">{fa ? 'گفتگو' : 'Conversation'}</p>
-						<Link href={`/conversations/${row.conversation.id}`} className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-3 transition-colors hover:border-[var(--border-hover)] dark:bg-neutral-900">
+						<Link href={`/conversations/${row.conversation.id}`} className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-3 transition-colors hover:border-[var(--border-hover)]">
 							<span className="relative">
 								<ContactAvatar src={row.conversation.avatar} alt="" size="md" />
-								<span className="absolute -bottom-0.5 -end-1 grid size-5 place-items-center rounded-full border-2 border-white bg-white dark:border-neutral-900 dark:bg-neutral-900"><ChannelGlyph type={row.conversation.channel} /></span>
+								<span className="absolute -bottom-0.5 -end-1 grid size-5 place-items-center rounded-full border-2 border-white bg-white"><ChannelGlyph type={row.conversation.channel} /></span>
 							</span>
 							<span className="min-w-0">
 								<b className="block truncate text-[13.5px] text-[var(--text-primary)]">{row.conversation.name}</b>
@@ -389,7 +390,7 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 						<ul className="grid gap-0 rounded-2xl border border-[var(--border-default)] px-3.5">
 							{row.items.map((item, index) => (
 								<li key={index} className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] py-2.5 text-[13px] last:border-b-0">
-									<span className="min-w-0"><span className="block truncate text-[var(--text-primary)]">{item.name}</span><span className="text-[11.5px] text-[var(--text-muted)]">{fa ? `${num(item.quantity)} عدد` : `× ${item.quantity}`}</span></span>
+									<span className="min-w-0"><span className="block truncate text-[var(--text-primary)]">{item.name}</span><span className="text-[12px] text-[var(--text-muted)]">{fa ? `${num(item.quantity)} عدد` : `× ${item.quantity}`}</span></span>
 									{item.unitPrice != null ? <span className="shrink-0 tabular-nums font-medium">{num(item.unitPrice * item.quantity)}</span> : null}
 								</li>
 							))}
@@ -403,9 +404,9 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 					<ol className="grid gap-0">
 						{steps.map((step, index) => (
 							<li key={index} className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 py-1.5 text-[13px] text-[var(--text-secondary)]">
-								<span className={cn('mx-auto size-2.5 rounded-full', step.state === 'done' ? 'bg-emerald-500' : step.state === 'now' ? 'animate-pulse bg-amber-500 ring-4 ring-amber-100 motion-reduce:animate-none dark:ring-amber-950' : 'bg-[var(--border-strong)]')} />
+								<span className={cn('mx-auto size-2.5 rounded-full', step.state === 'done' ? 'bg-emerald-500' : step.state === 'now' ? 'animate-pulse bg-amber-500 ring-4 ring-amber-100 motion-reduce:animate-none' : 'bg-[var(--border-strong)]')} />
 								<span>{step.label}</span>
-								<time className="text-[11.5px] tabular-nums text-[var(--text-muted)]" title={step.at ? time(step.at) : undefined}>{step.at ? clock(step.at) : '—'}</time>
+								<time className="text-[12px] tabular-nums text-[var(--text-muted)]" title={step.at ? time(step.at) : undefined}>{step.at ? clock(step.at) : '—'}</time>
 							</li>
 						))}
 					</ol>
@@ -460,7 +461,7 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 								<div className="min-w-0">
 									<p className="flex min-w-0 items-center gap-2">
 										<span className="truncate text-[13.5px] font-bold text-[var(--text-primary)]">{row.title}</span>
-										<span dir="ltr" className="hidden shrink-0 font-mono text-[11.5px] text-[var(--text-muted)] sm:inline">#{displayOrderCode(row.reference)}</span>
+										<span dir="ltr" className="hidden shrink-0 font-mono text-[12px] text-[var(--text-muted)] sm:inline">#{displayOrderCode(row.reference)}</span>
 									</p>
 									<p className="mt-0.5 hidden min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)] md:flex">
 										{row.conversation ? <FromChip conversation={row.conversation} /> : null}
@@ -468,7 +469,7 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 									</p>
 								</div>
 								<div className="text-end md:text-start">
-									<p className="whitespace-nowrap text-[14px] font-bold tabular-nums text-[var(--text-primary)]">{num(row.baseAmount)} <span className="text-[11.5px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span></p>
+									<p className="whitespace-nowrap text-[14px] font-bold tabular-nums text-[var(--text-primary)]">{num(row.baseAmount)} <span className="text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span></p>
 									<p className="hidden truncate text-[12px] text-[var(--text-muted)] md:block">{fa ? 'واریز دقیق' : 'Exact'} <span className="tabular-nums">{num(row.payAmount)}</span> · <span dir="ltr" className="font-mono">••{row.last4}</span></p>
 								</div>
 								{/* Phones: status and where it came from on the second line, a chevron at the end. */}
@@ -476,7 +477,7 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 									<PaymentStatusChip status={row.status} confirmedBy={row.confirmedBy} size="sm" />
 									<MoneyChip row={row} />
 									<span className="hidden md:inline-flex"><StoreOrderChip order={row.storeOrder} /></span>
-									<span className="flex min-w-0 md:hidden">{row.conversation ? <FromChip conversation={row.conversation} /> : <span className="truncate text-[11.5px] text-[var(--text-muted)]">{row.subject}</span>}</span>
+									<span className="flex min-w-0 md:hidden">{row.conversation ? <FromChip conversation={row.conversation} /> : <span className="truncate text-[12px] text-[var(--text-muted)]">{row.subject}</span>}</span>
 									<ChevronLeft className="ms-auto size-4 shrink-0 text-[var(--text-hint)] md:hidden ltr:rotate-180" aria-hidden />
 								</div>
 								<div className="hidden items-center justify-end gap-1.5 md:flex">
@@ -497,7 +498,9 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 					)
 				})}
 			</ul>
+			<AnimatePresence>
 			{selected ? <Detail row={selected} onClose={() => setOpenId(null)} /> : null}
+			</AnimatePresence>
 		</>
 	)
 }

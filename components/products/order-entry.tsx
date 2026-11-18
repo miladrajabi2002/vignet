@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useState, type ReactNode } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -91,7 +92,7 @@ export function OrderEntry({
         <article className="spatial-surface overflow-hidden rounded-card !bg-white">
           <button
             {...triggerProps}
-            className="spatial-press block w-full p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+            className="spatial-press spatial-press--surface block w-full p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
           >
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
@@ -126,6 +127,7 @@ export function OrderEntry({
         </article>
       )}
 
+      <AnimatePresence>
       {open && (
       <SideSheet
         title={`#${orderNumber}`}
@@ -146,6 +148,7 @@ export function OrderEntry({
         {children}
       </SideSheet>
       )}
+      </AnimatePresence>
     </>
   )
 }

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Fragment } from 'react'
 import { cookies } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { Plus, Package, FolderTree, Store, ChevronLeft } from 'lucide-react'
+import { Plus, Package, FolderTree } from 'lucide-react'
 import type { Prisma } from '@prisma/client'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
@@ -18,7 +18,7 @@ import { productsDailyByWorkspace } from '@/lib/dashboard/charts'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { dateLocaleTag } from '@/lib/localized-date'
 import type { WooIntegrationState } from '@/components/products/woo-setup-card'
-import { WOO_LINK_CARD, WOO_TINT } from '@/components/integrations/woo-styles'
+import { ProductSourceCard, type ProductSource } from '@/components/products/product-source-card'
 import { CommerceTabs } from '@/components/products/commerce-tabs'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
 import { BulkDeleteMenu } from '@/components/ui/bulk-delete-menu'
@@ -60,7 +60,7 @@ export default async function ProductsPage(
 
   const stockAlert = await prisma.workspace.findUnique({
     where: { id: user.workspaceId },
-    select: { lowStockThreshold: true, operatorChannels: { where: { active: true }, select: { operatorChatId: true }, take: 1 } },
+    select: { lowStockThreshold: true },
   })
   const lowStockThreshold = stockAlert?.lowStockThreshold ?? 3
 
@@ -253,30 +253,30 @@ export default async function ProductsPage(
       <p className="ms-auto hidden min-w-0 shrink-[100] truncate text-[13px] text-[var(--text-muted)] xl:block">{activeTab.hint}</p>
     </>
   )
-  const storeLabel = !wooIntegration
-    ? (fa ? 'اتصال فروشگاه' : 'Connect a store')
-    : wooIntegration.active
+  // O-11: a non-WordPress site whose product pages are read every 24 hours.
+  const siteSource = wooIntegration ? null : await prisma.storeIntegration.findFirst({
+    where: { workspaceId: user.workspaceId, type: 'CUSTOM_URL', active: true },
+    select: { id: true, storeUrl: true, lastSyncAt: true, lastSyncError: true, pollIntervalMinutes: true, _count: { select: { products: { where: { active: true } } } } },
+  })
+  const productSource: ProductSource = wooIntegration
+    ? { kind: 'woo', storeUrl: wooIntegration.storeUrl, active: wooIntegration.active, lastSyncAt: wooIntegration.lastSyncAt, error: wooIntegration.lastSyncError, pollMinutes: wooIntegration.pollIntervalMinutes }
+    : siteSource
+      ? { kind: 'site', storeUrl: siteSource.storeUrl, lastSyncAt: siteSource.lastSyncAt?.toISOString() ?? null, error: siteSource.lastSyncError, products: siteSource._count.products, intervalMinutes: siteSource.pollIntervalMinutes }
+      : { kind: 'none' }
+  const storeLabel = wooIntegration
+    ? wooIntegration.active
       ? (wooIntegration.lastSyncStatus === 'error' || wooIntegration.lastSyncError ? (fa ? 'فروشگاه: خطا در همگام‌سازی' : 'Store: sync error') : (fa ? 'فروشگاه: همگام' : 'Store: synced'))
       : (fa ? 'فروشگاه: همگام‌سازی خاموش' : 'Store: sync is off')
-  const storeTone: 'ok' | 'warn' | 'neutral' = !wooIntegration || !wooIntegration.active ? 'neutral' : wooIntegration.lastSyncError ? 'warn' : 'ok'
-  // The store is managed in its own tab; here it is one line that opens it.
-  const storeCard = (
-    <Link href="/store" className={cn(WOO_LINK_CARD, 'group flex flex-wrap items-center gap-3 p-4')}>
-      <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl', WOO_TINT)}><Store className="h-5 w-5" /></span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-[var(--text-primary)]">{wooIntegration ? storeLabel : (fa ? 'فروشگاه ووکامرس دارید؟' : 'Have a WooCommerce store?')}</span>
-        <span className="mt-0.5 block text-[13px] leading-6 text-[var(--text-muted)]">
-          {wooIntegration
-            ? (fa ? 'اتصال، همگام‌سازی و فروش در گفتگو را از تب «ووکامرس» مدیریت کنید.' : 'Connection, sync and in-chat selling are managed in the WooCommerce tab.')
-            : (fa ? 'با افزونهٔ ویجنت وصلش کنید تا محصولات و موجودی خودکار همگام شوند.' : 'Connect it with the Vigent plugin so products and stock sync automatically.')}
-        </span>
-      </span>
-      <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[var(--text-primary)]">
-        {wooIntegration ? (fa ? 'باز کردن' : 'Open') : (fa ? 'اتصال' : 'Connect')}
-        <ChevronLeft aria-hidden className="h-4 w-4 text-[var(--text-hint)] transition-transform group-hover:-translate-x-0.5 ltr:rotate-180" />
-      </span>
-    </Link>
-  )
+    : siteSource
+      ? (siteSource.lastSyncError ? (fa ? 'سایت: خواندن ناقص' : 'Site: read incomplete') : (fa ? 'سایت: هر ۲۴ ساعت' : 'Site: every 24h'))
+      : (fa ? 'اتصال فروشگاه' : 'Connect a store')
+  const storeTone: 'ok' | 'warn' | 'neutral' = wooIntegration
+    ? (!wooIntegration.active ? 'neutral' : wooIntegration.lastSyncError ? 'warn' : 'ok')
+    : siteSource
+      ? (siteSource.lastSyncError ? 'warn' : 'ok')
+      : 'neutral'
+  // Where the catalog comes from and how often it is refreshed.
+  const storeCard = <ProductSourceCard source={productSource} fa={fa} />
   const emptyCatalog = products.length === 0 && !q && !categoryId && !stock
 
   return (
@@ -371,7 +371,6 @@ export default async function ProductsPage(
               fa={fa}
               lowCount={lowStockCount}
               threshold={lowStockThreshold}
-              telegramConnected={Boolean(stockAlert?.operatorChannels[0]?.operatorChatId)}
               filtering
             />
           )}

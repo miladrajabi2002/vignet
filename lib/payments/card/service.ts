@@ -23,7 +23,6 @@ import { cardPayMarker, composeCardPayNotice, payToman, type CardPayStatus, type
 import { getGatewayUsage, getPlatformGatewaySettings } from '@/lib/payments/card/platform'
 import { LATE_SMS_GRACE_MS, readPayGatewaySettings, type PayGatewaySettings } from '@/lib/payments/card/settings'
 import { paymentSubject, readPurpose, settlePaymentPurpose } from '@/lib/payments/card/prepay-service'
-import { paymentAlertButtons } from '@/lib/payments/card/bot-buttons'
 
 export const OPEN_PAYMENT_STATUSES = ['PENDING', 'CLAIMED']
 /** OrderDraft.status values owned by the gateway (checkoutMode CARD_TRANSFER). */
@@ -310,7 +309,7 @@ async function syncDraft(payment: CardPayment, status: string, extra: Prisma.Ord
   }).catch((error) => captureError('cardpay:draft', error, { workspaceId: payment.workspaceId }))
 }
 
-export type ConfirmedBy = 'AUTO' | 'OWNER' | 'OPERATOR' | 'ADMIN'
+export type ConfirmedBy = 'AUTO' | 'OWNER' | 'ADMIN'
 
 /**
  * Closed payments a person (never the SMS) may still confirm: the money came
@@ -363,10 +362,8 @@ export async function confirmCardPayment(paymentId: string, by: ConfirmedBy, now
     workspaceId: payment.workspaceId,
     type: 'SYSTEM',
     title: `پرداخت ${paymentSubject(payment)} رسید`,
-    body: `${payToman(payment.baseAmount, 'fa')}${payment.customerName ? ` · ${payment.customerName}` : ''}${by === 'AUTO' ? ' · تأیید خودکار از روی پیامک بانک' : by === 'OPERATOR' ? ' · تأیید از ربات مدیر' : ' · تأیید دستی'}${payment.overpaidAmount ? ` · ${payToman(payment.overpaidAmount, 'fa')} اضافه واریز شده که باید برگردانده یا حساب شود` : ''}`,
+    body: `${payToman(payment.baseAmount, 'fa')}${payment.customerName ? ` · ${payment.customerName}` : ''}${by === 'AUTO' ? ' · تأیید خودکار از روی پیامک بانک' : ' · تأیید دستی'}${payment.overpaidAmount ? ` · ${payToman(payment.overpaidAmount, 'fa')} اضافه واریز شده که باید برگردانده یا حساب شود` : ''}`,
     link: payment.conversationId ? `/conversations/${payment.conversationId}` : '/payments',
-    operatorTelegram: 'payments',
-    operatorButtons: paymentAlertButtons(payment),
   })
   await sendPaymentCallback(payment.id).catch((error) => captureError('cardpay:callback', error, { workspaceId: payment.workspaceId }))
   return { changed: true, payment }
@@ -423,8 +420,6 @@ export async function claimCardPayment(paymentId: string, opts: { tellCustomer?:
     title: `بررسی پرداخت ${paymentSubject(payment)}`,
     body: `مشتری می‌گوید ${payToman(payment.payAmount, 'fa')} واریز کرده ولی پیامک واریز هنوز نرسیده. حساب را نگاه کنید و تأیید یا رد کنید.`,
     link: payment.conversationId ? `/conversations/${payment.conversationId}` : '/payments',
-    operatorTelegram: 'payments',
-    operatorButtons: paymentAlertButtons(payment),
   })
   // Two claims in a row with no SMS in between: the phone has stopped forwarding.
   const devices = await prisma.payDevice.findMany({ where: { workspaceId: payment.workspaceId, active: true }, select: { id: true, silentClaims: true } })
@@ -437,7 +432,6 @@ export async function claimCardPayment(paymentId: string, opts: { tellCustomer?:
         title: 'گوشی پیامک واریز را نمی‌فرستد',
         body: 'دو مشتری پشت‌سرهم گفته‌اند پرداخت کرده‌اند ولی پیامکی نرسیده. اینترنت، شارژ پیامک و اپ فوروارد گوشی را بررسی کنید؛ تا آن موقع پرداخت‌ها را دستی تأیید کنید.',
         link: '/payments/settings',
-        operatorTelegram: 'payments',
       })
     }
   }

@@ -17,12 +17,17 @@ export interface GatewaySetupState {
 }
 
 export function gatewaySetupState(overview: Pick<GatewayOverview, 'cards' | 'devices' | 'enabled' | 'platformEnabled'>): GatewaySetupState {
+  const card = overview.cards.some((item) => item.active)
+  // Registered is enough here: the test transfer is what proves the phone works.
+  const phone = overview.devices.some((device) => device.active)
+  const test = overview.devices.some((device) => device.verifiedAt)
   const done: Record<GatewaySetupStep, boolean> = {
-    card: overview.cards.some((card) => card.active),
-    // Registered is enough here: the test transfer is what proves the phone works.
-    phone: overview.devices.some((device) => device.active),
-    test: overview.devices.some((device) => device.verifiedAt),
-    switch: overview.enabled && overview.platformEnabled,
+    card,
+    phone,
+    test,
+    // The switch is the last step: a gateway flag left on (an older setup, the
+    // retired Telegram manager bot) must not tick it while a step before it is still open.
+    switch: card && phone && test && overview.enabled && overview.platformEnabled,
   }
   const current = GATEWAY_SETUP_STEPS.find((step) => !done[step]) ?? null
   const doneCount = GATEWAY_SETUP_STEPS.filter((step) => done[step]).length

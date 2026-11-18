@@ -71,7 +71,7 @@ function ProductSearch({ fa, onPick, onClose }: { fa: boolean; onPick: (product:
 	}, [query])
 	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
 	return (
-		<div className="grid gap-1.5 rounded-2xl border border-[var(--border-default)] bg-white p-2 shadow-[var(--elev-2)] dark:bg-neutral-900">
+		<div className="grid gap-1.5 rounded-2xl border border-[var(--border-default)] bg-white p-2 shadow-[var(--elev-2)]">
 			<div className="flex items-center gap-1.5">
 				<div className="relative min-w-0 flex-1">
 					<Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
@@ -131,7 +131,7 @@ export function ItemsEditor({ items, onChange, fa, disabled }: { items: EditorIt
 								{item.productId ? (
 									<>
 										<p className="truncate text-[13px] font-medium text-[var(--text-primary)]">{item.name}</p>
-										<p className="text-[11.5px] tabular-nums text-[var(--text-muted)]">{item.unitPrice != null ? `${nf.format(item.unitPrice)} ${fa ? 'تومان' : 'Toman'}` : (fa ? 'بدون قیمت' : 'No price')}</p>
+										<p className="text-[12px] tabular-nums text-[var(--text-muted)]">{item.unitPrice != null ? `${nf.format(item.unitPrice)} ${fa ? 'تومان' : 'Toman'}` : (fa ? 'بدون قیمت' : 'No price')}</p>
 									</>
 								) : (
 									<div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-1.5">
@@ -190,11 +190,11 @@ export function RecipientRow({ recipient, fa }: { recipient: Recipient; fa: bool
 		<>
 			<span className="relative shrink-0">
 				<ContactAvatar src={recipient.avatar} alt="" size="sm" />
-				<span className="absolute -bottom-0.5 -end-1 grid size-[18px] place-items-center rounded-full border-2 border-white bg-white dark:border-neutral-900 dark:bg-neutral-900"><ChannelGlyph type={recipient.channel} className="[&>svg]:size-3" /></span>
+				<span className="absolute -bottom-0.5 -end-1 grid size-[18px] place-items-center rounded-full border-2 border-white bg-white"><ChannelGlyph type={recipient.channel} className="[&>svg]:size-3" /></span>
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-[13px] font-bold text-[var(--text-primary)]">{recipient.name}</span>
-				<span className="block truncate text-[11.5px] text-[var(--text-muted)]">
+				<span className="block truncate text-[12px] text-[var(--text-muted)]">
 					{channelLabel(recipient.channel, fa ? 'fa' : 'en')}
 					{recipient.handle ? <> · <bdi dir="ltr">@{recipient.handle.replace(/^@/, '')}</bdi></> : null}
 					{recipient.lastMessageAt ? ` · ${ago(recipient.lastMessageAt, fa)}` : ''}
@@ -245,7 +245,7 @@ export function RecipientPicker({ value, onChange, fa }: { value: Recipient | nu
 						<li key={recipient.conversationId}>
 							<button type="button" disabled={recipient.blocked !== null} onClick={() => onChange(recipient)} className="flex w-full items-center gap-3 rounded-xl p-2 text-start hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-50" title={recipient.blocked ? (fa ? 'اینستاگرام فقط تا ۲۴ ساعت بعد از آخرین پیام مشتری اجازهٔ پیام می‌دهد.' : 'Instagram allows messages only within 24 hours of the customer’s last one.') : undefined}>
 								<RecipientRow recipient={recipient} fa={fa} />
-								{recipient.blocked ? <span className="shrink-0 rounded-full bg-[var(--bg-muted)] px-2 text-[11px] leading-5 text-[var(--text-muted)]">{fa ? 'بیش از ۲۴ ساعت' : '24h passed'}</span> : null}
+								{recipient.blocked ? <span className="shrink-0 rounded-full bg-[var(--bg-muted)] px-2 text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'بیش از ۲۴ ساعت' : '24h passed'}</span> : null}
 							</button>
 						</li>
 					))}

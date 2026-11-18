@@ -39,7 +39,7 @@ export function PaymentActions({ paymentId, mode, compact = false }: { paymentId
 						{busy === 'confirm' ? null : <Check className="size-4" strokeWidth={2.6} aria-hidden />}
 						{fa ? 'واریز رسیده، تأیید' : 'It arrived, confirm'}
 					</Button>
-					<Button size="md" variant="outline" loading={busy === 'reject'} disabled={busy !== null} onClick={() => act('reject')} className="border-red-200 text-[14px] text-red-700 hover:border-red-300 hover:bg-red-50 hover:text-red-800 sm:min-w-36 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40">
+					<Button size="md" variant="outline" loading={busy === 'reject'} disabled={busy !== null} onClick={() => act('reject')} className="border-red-200 text-[14px] text-red-700 hover:border-red-300 hover:bg-red-50 hover:text-red-800 sm:min-w-36">
 						{busy === 'reject' ? null : <X className="size-4" strokeWidth={2.6} aria-hidden />}
 						{fa ? 'نیامده، رد' : 'Not there, reject'}
 					</Button>
@@ -109,8 +109,8 @@ export function CustomerCardPaySwitch({ paymentId, blocked, variant = 'row' }: {
 		)
 	}
 	return (
-		<div className={cn('flex items-center gap-3 rounded-2xl border p-3 transition-colors', allowed ? 'border-[var(--border-default)]' : 'border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30')}>
-			<span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', allowed ? 'bg-[var(--bg-muted)] text-[var(--text-primary)]' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-200')}>
+		<div className={cn('flex items-center gap-3 rounded-2xl border p-3 transition-colors', allowed ? 'border-[var(--border-default)]' : 'border-amber-200 bg-amber-50/70')}>
+			<span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', allowed ? 'bg-[var(--bg-muted)] text-[var(--text-primary)]' : 'bg-amber-100 text-amber-800')}>
 				{allowed ? <CreditCard className="size-4" aria-hidden /> : <Ban className="size-4" aria-hidden />}
 			</span>
 			<span className="min-w-0 flex-1">
@@ -163,7 +163,7 @@ export function UnmatchedSmsActions({ smsId, smsText, suggestions }: { smsId: st
 					type="button"
 					disabled={busy !== null}
 					onClick={() => resolve(suggestion.id)}
-					className="spatial-press group grid w-full gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-3 text-start shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60 sm:flex sm:items-center dark:bg-neutral-900"
+					className="spatial-press group grid w-full gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-3 text-start shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60 sm:flex sm:items-center"
 				>
 					<span className="grid min-w-0 flex-1 gap-1">
 						<span className="flex items-baseline justify-between gap-3">
@@ -174,7 +174,7 @@ export function UnmatchedSmsActions({ smsId, smsText, suggestions }: { smsId: st
 							<span className="shrink-0 text-[14px] font-bold tabular-nums text-[var(--text-primary)]">{suggestion.amount}</span>
 						</span>
 						{suggestion.hint ? (
-							<span className={cn('flex items-start gap-1.5 text-[12px] leading-5', suggestion.short ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300')}>
+							<span className={cn('flex items-start gap-1.5 text-[12px] leading-5', suggestion.short ? 'text-amber-700' : 'text-emerald-700')}>
 								<span aria-hidden className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', suggestion.short ? 'bg-amber-500' : 'bg-emerald-500')} />
 								{suggestion.hint}
 							</span>
@@ -193,7 +193,7 @@ export function UnmatchedSmsActions({ smsId, smsText, suggestions }: { smsId: st
 						{fa ? 'متن پیامک بانک' : 'Bank SMS'}
 					</button>
 				) : <span />}
-				<Button size="sm" variant="ghost" loading={busy === 'none'} disabled={busy !== null} onClick={() => resolve(null)} className={cn(armed ? 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 dark:bg-red-950/40 dark:text-red-300' : 'text-[var(--text-muted)] hover:text-red-700')}>
+				<Button size="sm" variant="ghost" loading={busy === 'none'} disabled={busy !== null} onClick={() => resolve(null)} className={cn(armed ? 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800' : 'text-[var(--text-muted)] hover:text-red-700')}>
 					{busy === 'none' ? null : <Trash2 className="size-4" aria-hidden />}
 					{armed ? (fa ? 'بله، نادیده بگیر' : 'Yes, dismiss it') : (fa ? 'هیچ‌کدام؛ نادیده بگیر' : 'None of these; dismiss')}
 				</Button>
@@ -201,7 +201,7 @@ export function UnmatchedSmsActions({ smsId, smsText, suggestions }: { smsId: st
 			{showSms && smsText ? (
 				<p dir="auto" className="whitespace-pre-line break-words rounded-xl bg-[var(--bg-muted)] p-3 text-[12.5px] leading-6 text-[var(--text-secondary)]">{smsText}</p>
 			) : null}
-			{failed ? <span role="alert" className="text-[12px] text-red-700 dark:text-red-300">{fa ? 'انجام نشد؛ شاید قبلاً رسیدگی شده.' : 'It did not go through; it may be settled already.'}</span> : null}
+			{failed ? <span role="alert" className="text-[12px] text-red-700">{fa ? 'انجام نشد؛ شاید قبلاً رسیدگی شده.' : 'It did not go through; it may be settled already.'}</span> : null}
 		</div>
 	)
 }
@@ -253,14 +253,14 @@ export function CardPayOwnerActions({ authority, status, onStatus }: { authority
 	}
 
 	const base = 'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-2xl border px-3 text-[13px] font-bold transition-[background-color,border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60'
-	const confirmClass = cn(base, armed === 'confirm' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200')
+	const confirmClass = cn(base, armed === 'confirm' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100')
 	const failed = error ? <span role="alert" className="col-span-2 text-[12px] text-red-600">{error}</span> : null
 
 	if (!open) {
 		const why = status === 'EXPIRED' ? (fa ? 'مهلتش تمام شده' : 'It expired') : status === 'FAILED' ? (fa ? 'رد شده بود' : 'It was rejected') : (fa ? 'لغو شده بود' : 'It was withdrawn')
 		return (
 			<div className="grid gap-2">
-				<p className="text-[12px] leading-6 text-neutral-500 dark:text-neutral-400">
+				<p className="text-[12px] leading-6 text-neutral-500">
 					{fa ? `${why}؛ اگر پولش به حسابتان آمده، تأییدش کنید — پیام تأیید برای مشتری می‌رود.` : `${why}; if the money reached your account, confirm it — the customer is told it is confirmed.`}
 				</p>
 				<button type="button" disabled={busy !== null} onClick={() => run('confirm')} className={confirmClass}>
@@ -278,7 +278,7 @@ export function CardPayOwnerActions({ authority, status, onStatus }: { authority
 				<Check className="size-4" strokeWidth={2.6} aria-hidden />
 				{busy === 'confirm' ? '…' : armed === 'confirm' ? (fa ? 'بله، واریز رسیده' : 'Yes, it arrived') : review ? (fa ? 'واریز رسیده' : 'It arrived') : (fa ? 'تأیید دستی' : 'Confirm')}
 			</button>
-			<button type="button" disabled={busy !== null} onClick={() => run(stop)} className={cn(base, stopArmed ? 'border-red-600 bg-red-600 text-white' : 'border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300')}>
+			<button type="button" disabled={busy !== null} onClick={() => run(stop)} className={cn(base, stopArmed ? 'border-red-600 bg-red-600 text-white' : 'border-red-200 bg-red-50 text-red-700 hover:border-red-300 hover:bg-red-100')}>
 				<X className="size-4" strokeWidth={2.6} aria-hidden />
 				{busy === stop ? '…' : stopArmed ? (fa ? 'بله، لغو شود' : 'Yes, withdraw') : review ? (fa ? 'نیامده، رد' : 'Reject') : (fa ? 'لغو' : 'Withdraw')}
 			</button>
@@ -315,7 +315,7 @@ export function PaymentHandledButton({ paymentId, handled, size = 'sm', classNam
 	return (
 		<span className={cn('inline-grid gap-1', className)}>
 			{handled ? (
-				<Button size={size} variant="outline" loading={busy} onClick={toggle} title={fa ? 'برگرداندن به «منتظر رسیدگی»' : 'Back to «to handle»'} className="bg-white dark:bg-transparent">
+				<Button size={size} variant="outline" loading={busy} onClick={toggle} title={fa ? 'برگرداندن به «منتظر رسیدگی»' : 'Back to «to handle»'} className="bg-white">
 					{busy ? null : <RotateCcw className="size-4" aria-hidden />}
 					{fa ? 'لغو رسیدگی' : 'Not handled yet'}
 				</Button>

@@ -31,26 +31,26 @@ export function CheckoutCardView({ card, accent, onAccent }: { card: CheckoutCar
 	return (
 		<div
 			dir={fa ? 'rtl' : 'ltr'}
-			className="w-full max-w-[340px] rounded-3xl border border-[var(--border-default,#e5e7eb)] bg-white p-4 shadow-[0_12px_32px_-20px_rgba(0,0,0,.35)] dark:bg-neutral-900"
+			className="w-full max-w-[340px] rounded-3xl border border-[var(--border-default,#e5e7eb)] bg-white p-4 shadow-[0_12px_32px_-20px_rgba(0,0,0,.35)]"
 		>
 			<div className="mb-2 flex flex-col gap-0.5">
-				<span className="text-[15px] font-extrabold text-neutral-900 dark:text-neutral-50">
+				<span className="text-[15px] font-extrabold text-neutral-900">
 					{fa ? 'سفارش' : 'Order'} {card.code}
 				</span>
 				<span className="text-[12px] text-neutral-500">
 					{fa ? 'پرداخت امن روی' : 'Secure payment on'} {card.storeHost}
 				</span>
 			</div>
-			<div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+			<div className="divide-y divide-neutral-100">
 				{rows.map((row, index) => (
 					<div
 						key={index}
 						className={`flex justify-between gap-3 py-2 text-[13px] leading-6 ${
 							row.tone === 'total'
-								? 'font-extrabold text-neutral-900 dark:text-neutral-50'
+								? 'font-extrabold text-neutral-900'
 								: row.tone === 'muted'
 									? 'text-neutral-500'
-									: 'text-neutral-800 dark:text-neutral-200'
+									: 'text-neutral-800'
 						}`}
 					>
 						<span className="min-w-0 [overflow-wrap:anywhere]">{row.label}</span>

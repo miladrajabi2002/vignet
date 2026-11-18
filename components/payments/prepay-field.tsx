@@ -80,7 +80,7 @@ export function PrepayField({
 							'min-h-10 rounded-xl border px-2 text-[13px] font-semibold transition',
 							mode === key
 								? 'border-[var(--accent,#7c3aed)] bg-[var(--accent-soft,rgba(124,58,237,.08))] text-[var(--text-primary)]'
-								: 'border-[var(--border-subtle)] bg-white text-[var(--text-secondary)] hover:border-[var(--border-default)] dark:bg-transparent',
+								: 'border-[var(--border-subtle)] bg-white text-[var(--text-secondary)] hover:border-[var(--border-default)]',
 						)}
 					>
 						{fa ? MODE_LABEL[key].fa : MODE_LABEL[key].en}
@@ -110,7 +110,7 @@ export function PrepayField({
 			) : null}
 			<p className={cn('text-[12.5px] leading-6', active ? 'text-[var(--text-primary)]' : 'text-[var(--text-tertiary,var(--text-secondary))]')}>{hint}</p>
 			{notReady ? (
-				<p className="rounded-xl bg-amber-50 px-3 py-2 text-[12.5px] leading-6 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+				<p className="rounded-xl bg-amber-50 px-3 py-2 text-[12.5px] leading-6 text-amber-900">
 					{fa ? 'درگاه پرداخت هنوز آماده نیست؛ تا وقتی روشن نشود، ' : 'The payment gateway is not ready; until it is, '}
 					{kind === 'booking' ? (fa ? 'نوبت‌ها مثل قبل بدون پیش‌پرداخت ثبت می‌شوند.' : 'bookings are made without payment as before.') : (fa ? 'ثبت‌نام‌ها مثل قبل منتظر تأیید شما می‌مانند.' : 'sign-ups wait for your confirmation as before.')}{' '}
 					<Link href="/payments" className="font-bold underline underline-offset-4">{fa ? 'راه‌اندازی درگاه' : 'Set up the gateway'}</Link>

@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { describePrepay, prepayAmount } from '@/lib/payments/card/prepay'
-import { parseOperatorBotCallback } from '@/lib/channels/operator-bot'
-import { readPayLinkInput } from '@/lib/channels/operator-bot-pay'
 import { cardPayHeading, composeCardPayNotice, parseCardPayDirective, cardPayMarker, type CardPayView } from '@/lib/payments/card/pay-card'
-import { paymentAlertButtons } from '@/lib/payments/card/bot-buttons'
 import { CARD_PAY_ATTACHMENT, paymentSubject, takeCardPayAttachment } from '@/lib/payments/card/prepay-service'
-
-const ID = 'cmabcdefghijklmnopqrstuvw'
 
 describe('advance payment amount', () => {
   it('fixed, percent and full', () => {
@@ -26,48 +21,6 @@ describe('advance payment amount', () => {
   it('explains itself', () => {
     expect(describePrepay('PERCENT', 30, 900_000, 'fa')).toContain('۲۷۰٬۰۰۰')
     expect(describePrepay('PERCENT', 30, null, 'fa')).toContain('قیمت')
-  })
-})
-
-describe('manager bot payment buttons', () => {
-  it('parses every payment callback', () => {
-    expect(parseOperatorBotCallback('m:pay')).toEqual({ type: 'screen', screen: 'pay' })
-    expect(parseOperatorBotCallback('py:l:r:2')).toEqual({ type: 'payList', filter: 'r', page: 2 })
-    expect(parseOperatorBotCallback(`py:v:${ID}`)).toEqual({ type: 'payment', action: 'view', paymentId: ID })
-    expect(parseOperatorBotCallback(`py:y:${ID}`)).toMatchObject({ action: 'askConfirm' })
-    expect(parseOperatorBotCallback(`py:Y:${ID}`)).toMatchObject({ action: 'confirm' })
-    expect(parseOperatorBotCallback(`py:N:${ID}`)).toMatchObject({ action: 'reject' })
-    expect(parseOperatorBotCallback(`py:X:${ID}`)).toMatchObject({ action: 'cancel' })
-    expect(parseOperatorBotCallback('ps:l')).toEqual({ type: 'smsList' })
-    expect(parseOperatorBotCallback(`ps:i:${ID}`)).toEqual({ type: 'sms', action: 'ignore', smsId: ID })
-    expect(parseOperatorBotCallback(`ps:a:${ID}:${ID}`)).toEqual({ type: 'smsAttach', smsId: ID, paymentId: ID })
-    expect(parseOperatorBotCallback('pn:new')).toEqual({ type: 'payLink' })
-    expect(parseOperatorBotCallback('pg:p')).toEqual({ type: 'gateway', action: 'pause' })
-    expect(parseOperatorBotCallback('p:payments')).toEqual({ type: 'pref', key: 'payments' })
-    expect(parseOperatorBotCallback('py:l:d:0')).toEqual({ type: 'payList', filter: 'd', page: 0 })
-    expect(parseOperatorBotCallback(`py:h:${ID}`)).toEqual({ type: 'payment', action: 'handled', paymentId: ID })
-    expect(parseOperatorBotCallback(`py:u:${ID}`)).toEqual({ type: 'payment', action: 'unhandled', paymentId: ID })
-    expect(parseOperatorBotCallback('py:l:z:0')).toBeNull()
-  })
-  it('callback data fits Telegram’s 64 bytes', () => {
-    for (const data of [`ps:a:${ID}:${ID}`, `py:Y:${ID}`]) expect(Buffer.byteLength(data)).toBeLessThanOrEqual(64)
-    for (const row of paymentAlertButtons({ id: ID, status: 'CLAIMED' })) {
-      for (const button of row) expect(Buffer.byteLength(button.callback_data ?? '')).toBeLessThanOrEqual(64)
-    }
-  })
-  it('approve/reject only while the payment is open', () => {
-    expect(paymentAlertButtons({ id: ID, status: 'CLAIMED' }).flat().map((b) => b.callback_data)).toContain(`py:y:${ID}`)
-    expect(paymentAlertButtons({ id: ID, status: 'PAID' }).flat().map((b) => b.callback_data)).toEqual([`py:v:${ID}`])
-  })
-  it('a paid order not yet delivered can be marked handled from the alert', () => {
-    expect(paymentAlertButtons({ id: ID, status: 'PAID', purpose: 'ORDER', handledAt: null }).flat().map((b) => b.callback_data)).toEqual([`py:h:${ID}`, `py:v:${ID}`])
-    expect(paymentAlertButtons({ id: ID, status: 'PAID', purpose: 'ORDER', handledAt: new Date() }).flat().map((b) => b.callback_data)).toEqual([`py:v:${ID}`])
-    expect(paymentAlertButtons({ id: ID, status: 'PAID', purpose: 'BOOKING', handledAt: null }).flat().map((b) => b.callback_data)).toEqual([`py:v:${ID}`])
-  })
-  it('reads a typed amount', () => {
-    expect(readPayLinkInput('250000')).toEqual({ amount: 250_000, description: null })
-    expect(readPayLinkInput('۲۵۰,۰۰۰ سفارش تلفنی خانم احمدی')).toEqual({ amount: 250_000, description: 'سفارش تلفنی خانم احمدی' })
-    expect(readPayLinkInput('سلام')).toBeNull()
   })
 })
 

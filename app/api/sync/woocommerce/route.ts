@@ -24,6 +24,7 @@ import {
 } from '@/lib/queue/jobs'
 import { readBoundedRequestBody, RequestBodyTooLargeError } from '@/lib/security/request-body'
 import { getCurrentUser } from '@/lib/session'
+import { checkoutSwitchFromHeaders, recordCheckoutSwitch } from '@/lib/commerce/checkout-switch'
 
 export const dynamic = 'force-dynamic'
 
@@ -196,6 +197,8 @@ export async function POST(req: Request) {
   if (catalogSize !== undefined) {
     await recordCatalogSize(integration.id, catalogSize).catch(() => undefined)
   }
+  const checkoutOn = checkoutSwitchFromHeaders(req)
+  if (checkoutOn !== undefined) await recordCheckoutSwitch(integration.id, checkoutOn, 'webhook')
 
   let json: unknown
   try {

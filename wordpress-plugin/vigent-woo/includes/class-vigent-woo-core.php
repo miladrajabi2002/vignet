@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Vigent_Woo_Core {
         /** Release this file shipped in; vigent-woo.php will not boot a mix of releases. */
-        const RELEASE = '5.2.2';
+        const RELEASE = '5.3.0';
 
         private static $instance = null;
 
@@ -274,6 +274,53 @@ class Vigent_Woo_Core {
                 );
         }
 
+        // ─── Site widget (P-1) ────────────────────────────────────────────────
+
+        /**
+         * Turn the Vigent chat widget on this site on or off. The request is
+         * signed with the webhook secret; turning it on also switches the web
+         * widget on in the Vigent panel and allows this domain there.
+         */
+        public function set_widget_enabled( $enable ) {
+                $s = $this->get_settings();
+                if ( empty( $s['webhook_url'] ) || empty( $s['webhook_secret'] ) ) {
+                        return array( 'success' => false, 'message' => __( 'ابتدا افزونه را به ویجنت وصل کنید.', 'vigent-woo' ) );
+                }
+                $parts = wp_parse_url( $s['webhook_url'] );
+                $base  = ( isset( $parts['scheme'] ) ? $parts['scheme'] : 'https' ) . '://' . ( isset( $parts['host'] ) ? $parts['host'] : 'vigent.ir' ) . ( isset( $parts['port'] ) ? ':' . $parts['port'] : '' );
+                $body  = wp_json_encode( array( 'site_url' => untrailingslashit( home_url() ), 'enable' => (bool) $enable ), JSON_UNESCAPED_SLASHES );
+                $response = wp_remote_post( $base . '/api/integrations/woo-widget', array(
+                        'timeout' => 20,
+                        'headers' => array(
+                                'Content-Type'           => 'application/json; charset=utf-8',
+                                'X-WC-Webhook-Signature' => hash_hmac( 'sha256', $body, $s['webhook_secret'] ),
+                        ),
+                        'body'    => $body,
+                ) );
+                if ( is_wp_error( $response ) ) {
+                        return array( 'success' => false, 'message' => __( 'ارتباط با ویجنت برقرار نشد.', 'vigent-woo' ) );
+                }
+                $code = (int) wp_remote_retrieve_response_code( $response );
+                $data = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+                if ( 200 !== $code || ! is_array( $data ) || empty( $data['agent_id'] ) ) {
+                        return array( 'success' => false, 'message' => sprintf( __( 'ویجنت درخواست را نپذیرفت (کد %d).', 'vigent-woo' ), $code ) );
+                }
+                $s['show_widget']       = $enable ? '1' : '';
+                $s['widget_agent_id']   = sanitize_text_field( $data['agent_id'] );
+                $s['widget_script_url'] = esc_url_raw( isset( $data['script_url'] ) ? $data['script_url'] : '' );
+                $this->update_settings( $s );
+                return array( 'success' => true, 'message' => $enable ? __( 'ویجت روی سایت روشن شد.', 'vigent-woo' ) : __( 'ویجت از سایت برداشته شد.', 'vigent-woo' ) );
+        }
+
+        /** The script tag printed in the footer of every front-end page. */
+        public function widget_tag() {
+                $s = $this->get_settings();
+                if ( empty( $s['show_widget'] ) || empty( $s['widget_agent_id'] ) || empty( $s['widget_script_url'] ) ) {
+                        return '';
+                }
+                return '<script src="' . esc_url( $s['widget_script_url'] ) . '" data-agent-id="' . esc_attr( $s['widget_agent_id'] ) . '" async></script>' . "\n";
+        }
+
         // ─── Disconnect from Vigent ──────────────────────────────────────────
 
         /**
@@ -360,6 +407,17 @@ class Vigent_Woo_Core {
          *
          * @return string
          */
+        /**
+         * «پذیرش لینک پرداخت از گفتگو» as the panel shows it: '1' when payment
+         * links from chat build orders on this site, '0' when they do not.
+         */
+        private function checkout_switch_header() {
+                $s  = $this->get_settings();
+                $on = class_exists( 'Vigent_Woo_Checkout', false ) && Vigent_Woo_Checkout::wc_supported()
+                        && '1' === (string) ( isset( $s['checkout_enabled'] ) ? $s['checkout_enabled'] : '1' );
+                return $on ? '1' : '0';
+        }
+
         private function catalog_size() {
                 if ( ! $this->has_wc() ) {
                         return '';
@@ -447,6 +505,7 @@ class Vigent_Woo_Core {
                                                 'X-WC-Webhook-Signature' => $signature,
                                                 'X-Vigent-Plugin-Version' => defined( 'VIGENT_WOO_VERSION' ) ? VIGENT_WOO_VERSION : '',
                                                 'X-Vigent-Catalog-Size'   => $this->catalog_size(),
+                                                'X-Vigent-Checkout'       => $this->checkout_switch_header(),
                                         ),
                                         'body'        => $body,
                                 )
@@ -847,6 +906,7 @@ class Vigent_Woo_Core {
                                                 'X-WC-Webhook-Signature' => $signature,
                                                 'X-Vigent-Plugin-Version' => defined( 'VIGENT_WOO_VERSION' ) ? VIGENT_WOO_VERSION : '',
                                                 'X-Vigent-Catalog-Size'   => $this->catalog_size(),
+                                                'X-Vigent-Checkout'       => $this->checkout_switch_header(),
                                         ),
                                         'body'    => $item['body'],
                                 )

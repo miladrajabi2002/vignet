@@ -35,7 +35,7 @@ export function ChatCheckoutChoice({ agents }: { agents: GatewayAgentRow[] }) {
 
 	if (!agents.length) return null
 	return (
-		<div className="grid gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-4 dark:bg-neutral-900">
+		<div className="grid gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-4">
 			<div className="flex items-start gap-3">
 				<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><MessageSquareMore className="size-5" aria-hidden /></span>
 				<div className="min-w-0">

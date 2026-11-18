@@ -3,7 +3,7 @@
  * Plugin Name:       ویجنت — اتصال وردپرس و ووکامرس
  * Plugin URI:        https://vigent.ir/docs/woocommerce
  * Description:       سایت وردپرس شما را به ایجنت هوشمند ویجنت متصل می‌کند، محصولات و سفارش‌ها را همگام می‌سازد و خرید داخل گفتگو را روی صفحهٔ پرداخت خود سایت ثبت می‌کند.
- * Version:           5.2.2
+ * Version:           5.3.0
  * Update URI:        https://vigent.ir/api/wordpress-plugin/info
  * Author:            Vigent
  * Author URI:        https://vigent.ir
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
         exit;
 }
 
-define( 'VIGENT_WOO_VERSION', '5.2.2' );
+define( 'VIGENT_WOO_VERSION', '5.3.0' );
 define( 'VIGENT_WOO_FILE', __FILE__ );
 define( 'VIGENT_WOO_OPTION', 'vigent_woo_settings' );
 define( 'VIGENT_WOO_NONCE', 'vigent_woo_nonce' );
@@ -445,3 +445,17 @@ if ( ! function_exists( 'vigent_woo_capture_shutdown' ) ) {
         }
 }
 register_shutdown_function( 'vigent_woo_capture_shutdown' );
+
+// P-1: the Vigent chat widget on every front-end page, when switched on in
+// the plugin settings («نمایش ویجت روی سایت»).
+add_action(
+        'wp_footer',
+        function () {
+                if ( is_admin() || ! class_exists( 'Vigent_Woo_Core' ) ) {
+                        return;
+                }
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in widget_tag().
+                echo Vigent_Woo_Core::instance()->widget_tag();
+        },
+        100
+);

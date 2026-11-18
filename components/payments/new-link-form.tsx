@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -117,6 +118,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 			<Button onClick={() => setOpen(true)} aria-label={fa ? 'ساخت پرداخت تازه' : 'Create a payment'} className="max-sm:size-11 max-sm:px-0">
 				<Plus className="size-4" aria-hidden /><span className="max-sm:sr-only">{fa ? 'پرداخت تازه' : 'New payment'}</span>
 			</Button>
+			<AnimatePresence>
 			{open && (
 				<SideSheet
 					title={made ? (made.recipient ? (fa ? 'درخواست پرداخت فرستاده شد' : 'Payment request sent') : (fa ? 'لینک پرداخت آماده است' : 'The payment link is ready')) : (fa ? 'پرداخت تازه' : 'New payment')}
@@ -124,7 +126,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 					onClose={close}
 					closeLabel={fa ? 'بستن' : 'Close'}
 					className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8] dark:bg-[#5b3de8]/20 dark:text-[#b9adff]"><Link2 className="size-5" /></span>}
+					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8]"><Link2 className="size-5" /></span>}
 					footer={made ? (
 						<div className="flex flex-wrap gap-2">
 							<Button onClick={reset}><Plus className="size-4" aria-hidden />{fa ? 'یک پرداخت دیگر' : 'Another payment'}</Button>
@@ -143,7 +145,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 					{made ? (
 						// grid-cols-1 (minmax(0,1fr)): the long link truncates instead of widening the sheet past a phone's edge.
 						<div className="grid grid-cols-1 gap-4">
-							<div className="grid justify-items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-6 text-center dark:bg-emerald-950/40">
+							<div className="grid justify-items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-6 text-center">
 								<span className="grid size-12 place-items-center rounded-full bg-emerald-600 text-white"><CheckCircle2 className="size-6" aria-hidden /></span>
 								<p className="text-[22px] font-extrabold tabular-nums text-[var(--text-primary)]">{made.amount.toLocaleString(numbers)} <span className="text-[13px] font-medium text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span></p>
 								{made.description ? <p className="text-[13px] text-[var(--text-secondary)]">{made.description}</p> : null}
@@ -152,8 +154,8 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 								<div className="grid gap-2">
 									<div className="flex items-center gap-3 rounded-2xl border border-[var(--border-default)] p-2.5"><RecipientRow recipient={made.recipient} fa={fa} /></div>
 									{made.delivery === 'failed'
-										? <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[12.5px] leading-6 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{fa ? 'پرداخت ساخته شد ولی پیام به کانال نرسید؛ لینک زیر را دستی بفرستید.' : 'The payment was created but the channel did not take the message; send the link below yourself.'}</p>
-										: <p className="flex items-center gap-2 text-[13px] text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="size-4" aria-hidden />{fa ? 'کارت پرداخت در گفتگو فرستاده شد؛ با واریز، به مشتری هم خبر می‌دهیم.' : 'The payment card was sent in the conversation; the customer hears when it lands.'}</p>}
+										? <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[12.5px] leading-6 text-amber-900"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{fa ? 'پرداخت ساخته شد ولی پیام به کانال نرسید؛ لینک زیر را دستی بفرستید.' : 'The payment was created but the channel did not take the message; send the link below yourself.'}</p>
+										: <p className="flex items-center gap-2 text-[13px] text-emerald-700"><CheckCircle2 className="size-4" aria-hidden />{fa ? 'کارت پرداخت در گفتگو فرستاده شد؛ با واریز، به مشتری هم خبر می‌دهیم.' : 'The payment card was sent in the conversation; the customer hears when it lands.'}</p>}
 									<Link href={`/conversations/${made.recipient.conversationId}`} className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3.5 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)]"><MessageSquareText className="size-4" aria-hidden />{fa ? 'دیدن گفتگو' : 'Open the conversation'}</Link>
 								</div>
 							) : null}
@@ -182,7 +184,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 								<span className="ui-field-label">{fa ? 'به چه کسی؟' : 'For whom?'}</span>
 								<div role="radiogroup" aria-label={fa ? 'به چه کسی؟' : 'For whom?'} className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--bg-muted)] p-1">
 									{([['link', Link2, fa ? 'فقط لینک بساز' : 'Just a link'], ['chat', MessageSquareText, fa ? 'بفرست برای مشتری' : 'Send to a customer']] as const).map(([key, Icon, label]) => (
-										<button key={key} type="button" role="radio" aria-checked={target === key} disabled={locked !== null} onClick={() => { setTarget(key); setError(null) }} className={cn('inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-[13px] transition-colors', target === key ? 'bg-white font-bold text-[var(--text-primary)] shadow-[0_1px_2px_rgba(17,17,17,.1)] dark:bg-neutral-800' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]')}>
+										<button key={key} type="button" role="radio" aria-checked={target === key} disabled={locked !== null} onClick={() => { setTarget(key); setError(null) }} className={cn('inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-[13px] transition-colors', target === key ? 'bg-white font-bold text-[var(--text-primary)] shadow-[0_1px_2px_rgba(17,17,17,.1)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]')}>
 											<Icon className="size-4" aria-hidden />{label}
 										</button>
 									))}
@@ -216,6 +218,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 					)}
 				</SideSheet>
 			)}
+			</AnimatePresence>
 		</>
 	)
 }

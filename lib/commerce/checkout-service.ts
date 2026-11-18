@@ -36,6 +36,7 @@ import {
 } from '@/lib/commerce/checkout-link'
 import { checkoutEntryUrl, entryFromIntegration, resolveCheckoutEntry, type CheckoutEntry } from '@/lib/commerce/checkout-entry'
 import { findIranianCity } from '@/lib/ai/fact-capture'
+import { recordCheckoutSwitch } from '@/lib/commerce/checkout-switch'
 import { cancelStoreCheckout, quoteStore, STORE_CHECKOUT_DISABLED, StoreApiError, storeCheckoutStatus, type StoreEndpoint } from '@/lib/commerce/store-api'
 import type { OrderDraftItem, OrderDraftState, OrderLang, ShippingOption } from '@/lib/commerce/order-capture'
 import { orderRef } from '@/lib/commerce/order-ref'
@@ -277,12 +278,14 @@ export async function quoteDraft(ctx: CheckoutContext, draftId: string, state: O
   } catch (error) {
     if (error instanceof StoreApiError && error.message === STORE_CHECKOUT_DISABLED) {
       ctx.storeDisabled = true
+      void recordCheckoutSwitch(ctx.integrationId, false, 'runtime')
       return null
     }
     captureError('checkout:quote', error, { metadata: { draftId, integrationId: ctx.integrationId } })
     return null
   }
   if (!quote?.ok) return null
+  void recordCheckoutSwitch(ctx.integrationId, true, 'runtime')
   // The store is reachable: learn now where its payment links must point, so
   // the confirmation turn does not wait for it.
   void resolveCheckoutEntry(ctx.integrationId).then((entry) => { ctx.entry = entry }).catch(() => {})
@@ -772,7 +775,6 @@ export async function applyCheckoutEvent(
         `ایجنت: ${draft.agent.name}`,
       ].filter(Boolean).join('\n'),
       link: `/conversations/${draft.conversationId}`,
-      operatorTelegram: 'orders',
     })
   }
   return true

@@ -400,7 +400,6 @@ export async function sweepRestockAlerts(limit = 300): Promise<RestockSweepStats
       title: `«${entry.name}» دوباره موجود شد`,
       body: parts.join(' '),
       link: '/products/requests',
-      operatorTelegram: entry.followUp.length > 0 ? 'orders' : false,
     }).catch(() => {})
   }
   return stats

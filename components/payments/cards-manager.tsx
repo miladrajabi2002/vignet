@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
@@ -118,9 +119,9 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 
 	if (cards.length === 0) {
 		return (
-			<form onSubmit={add} className={embedded ? 'overflow-hidden rounded-2xl border border-[var(--border-default)] bg-white dark:bg-neutral-900' : 'spatial-surface overflow-hidden rounded-card'}>
+			<form onSubmit={add} className={embedded ? 'overflow-hidden rounded-2xl border border-[var(--border-default)] bg-white' : 'spatial-surface overflow-hidden rounded-card'}>
 				<div className="flex items-start gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5">
-					<span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8] dark:bg-[#5b3de8]/20 dark:text-[#b9adff]"><CreditCard className="size-[18px]" /></span>
+					<span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8]"><CreditCard className="size-[18px]" /></span>
 					<div className="min-w-0">
 						<h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'کارت مقصد' : 'Destination card'}</h2>
 						<p className="text-[13px] leading-6 text-[var(--text-secondary)]">{fa ? 'کارتی را بدهید که پیامک واریزش به گوشی خودتان می‌آید.' : 'Use a card whose deposit SMS comes to your own phone.'}</p>
@@ -188,6 +189,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 				onClose={() => { if (!busy) setConfirmDelete(null) }}
 			/>
 
+			<AnimatePresence>
 			{open && (
 				<SideSheet
 					title={fa ? 'کارت تازه' : 'New card'}
@@ -195,7 +197,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 					onClose={close}
 					closeLabel={fa ? 'بستن' : 'Close'}
 					className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8] dark:bg-[#5b3de8]/20 dark:text-[#b9adff]"><CreditCard className="size-5" /></span>}
+					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8]"><CreditCard className="size-5" /></span>}
 					footer={(
 						<div className="flex flex-wrap items-center gap-2">
 							<Button type="submit" form="pay-card-new" loading={adding} disabled={!canAdd}><Plus className="size-4" aria-hidden />{fa ? 'افزودن کارت' : 'Add card'}</Button>
@@ -210,6 +212,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 					</form>
 				</SideSheet>
 			)}
+			</AnimatePresence>
 		</div>
 	)
 }

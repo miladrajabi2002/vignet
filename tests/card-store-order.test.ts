@@ -37,7 +37,11 @@ describe('gateway activation', () => {
   const device = { id: 'd', name: 'p', platform: 'ANDROID' as const, method: 'SMS' as const, phone: null, keyword: null, url: '', active: true, connectedAt: '2026-10-15T00:00:00Z', verifiedAt: '2026-10-15T00:01:00Z', lastSmsAt: null }
 
   it('is complete only after all four steps', () => {
-    expect(gatewaySetupState({ cards: [card], devices: [{ ...device, verifiedAt: null }], enabled: true, platformEnabled: true }).current).toBe('test')
+    const pendingTest = gatewaySetupState({ cards: [card], devices: [{ ...device, verifiedAt: null }], enabled: true, platformEnabled: true })
+    expect(pendingTest.current).toBe('test')
+    // A gateway flag already on does not tick the last step ahead of the test.
+    expect(pendingTest.done.switch).toBe(false)
+    expect(pendingTest.doneCount).toBe(2)
     expect(gatewaySetupState({ cards: [card], devices: [device], enabled: false, platformEnabled: true }).current).toBe('switch')
     expect(gatewaySetupState({ cards: [card], devices: [device], enabled: true, platformEnabled: true }).complete).toBe(true)
   })

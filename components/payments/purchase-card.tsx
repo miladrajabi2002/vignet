@@ -43,7 +43,7 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 		...(confirmed ? [{ icon: <ShieldCheck className="size-4" aria-hidden />, label: fa ? 'تأیید' : 'Confirmed', value: fa ? confirmed[0] : confirmed[1] }] : []),
 		...(purchase.address ? [{ icon: <MapPin className="size-4" aria-hidden />, label: fa ? 'آدرس' : 'Address', value: purchase.address }] : []),
 		...(purchase.storeOrder ? [{ icon: <Store className="size-4" aria-hidden />, label: fa ? 'فروشگاه سایت' : 'Store order', value: <span dir="ltr" className="font-mono">#{purchase.storeOrder}</span> }] : []),
-		...(purchase.source === 'API' ? [{ icon: <Globe className="size-4" aria-hidden />, label: fa ? 'سایت' : 'Site', value: <>{purchase.siteName ?? (fa ? 'سایت متصل' : 'Connected site')}{purchase.handledAt ? <span className="block text-[11.5px] font-normal text-[var(--text-muted)]">{fa ? 'سایت پرداخت را تأیید کرده و سفارش را خودش تحویل می‌دهد.' : 'The site verified the payment and delivers the order itself.'}</span> : null}</> }] : []),
+		...(purchase.source === 'API' ? [{ icon: <Globe className="size-4" aria-hidden />, label: fa ? 'سایت' : 'Site', value: <>{purchase.siteName ?? (fa ? 'سایت متصل' : 'Connected site')}{purchase.handledAt ? <span className="block text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'سایت پرداخت را تأیید کرده و سفارش را خودش تحویل می‌دهد.' : 'The site verified the payment and delivers the order itself.'}</span> : null}</> }] : []),
 	]
 
 	const body = (
@@ -88,7 +88,7 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 					{chat ? (
 						<Link
 							href={`/conversations/${chat}`}
-							className="spatial-press inline-flex min-h-9 items-center justify-center gap-2 rounded-control border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] dark:bg-transparent"
+							className="spatial-press inline-flex min-h-9 items-center justify-center gap-2 rounded-control border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
 						>
 							<MessageSquare className="size-4" aria-hidden />
 							{fa ? 'گفتگوی خرید' : 'Open the chat'}
@@ -103,7 +103,7 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 	if (variant === 'plain') return <div className={cn('grid gap-3', className)}>{body}</div>
 
 	return (
-		<article className={cn('overflow-hidden rounded-2xl border bg-white dark:bg-neutral-900', waiting ? 'border-emerald-300 shadow-[0_10px_30px_-22px_rgba(5,150,105,.7)]' : 'border-[var(--border-default)]', className)}>
+		<article className={cn('overflow-hidden rounded-2xl border bg-white', waiting ? 'border-emerald-300 shadow-[0_10px_30px_-22px_rgba(5,150,105,.7)]' : 'border-[var(--border-default)]', className)}>
 			<header className="flex items-start gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
 				<span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', waiting ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700')}>
 					<ShoppingBag className="size-[18px]" aria-hidden />
@@ -126,9 +126,9 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 export function PurchaseState({ purchase, fa, className }: { purchase: Pick<PurchaseView, 'paymentId' | 'handledAt'>; fa: boolean; className?: string }) {
 	const base = 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold'
 	if (purchase.paymentId && !purchase.handledAt) {
-		return <span className={cn(base, 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200', className)}><Hourglass className="size-3.5" aria-hidden />{fa ? 'منتظر رسیدگی' : 'To handle'}</span>
+		return <span className={cn(base, 'bg-amber-100 text-amber-800', className)}><Hourglass className="size-3.5" aria-hidden />{fa ? 'منتظر رسیدگی' : 'To handle'}</span>
 	}
 	return purchase.paymentId
-		? <span className={cn(base, 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200', className)}><CircleCheck className="size-3.5" aria-hidden />{fa ? 'رسیدگی شد' : 'Handled'}</span>
-		: <span className={cn(base, 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200', className)}><BadgeCheck className="size-3.5" aria-hidden />{fa ? 'پرداخت‌شده' : 'Paid'}</span>
+		? <span className={cn(base, 'bg-emerald-100 text-emerald-800', className)}><CircleCheck className="size-3.5" aria-hidden />{fa ? 'رسیدگی شد' : 'Handled'}</span>
+		: <span className={cn(base, 'bg-emerald-100 text-emerald-800', className)}><BadgeCheck className="size-3.5" aria-hidden />{fa ? 'پرداخت‌شده' : 'Paid'}</span>
 }

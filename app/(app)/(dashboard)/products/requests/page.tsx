@@ -28,19 +28,19 @@ function draftItems(value: unknown): DraftItem[] {
 /** Chip tone, label and the one line that says what happens next — per status. */
 const STATE: Record<string, { tone: string; fa: string; en: string; hintFa: string; hintEn: string }> = {
   SUBMITTED: {
-    tone: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200',
+    tone: 'bg-amber-100 text-amber-800',
     fa: 'منتظر هماهنگی شما', en: 'Waiting for you',
     hintFa: 'مشتری سفارش را در گفتگو تأیید کرده. برای پرداخت و ارسال با او هماهنگ کنید و بعد «انجام شد» را بزنید.',
     hintEn: 'The customer confirmed this order in the chat. Arrange payment and delivery with them, then mark it done.',
   },
   PAYMENT_REVIEW: {
-    tone: 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300',
+    tone: 'bg-red-50 text-red-700',
     fa: 'بررسی پرداخت', en: 'Payment review',
     hintFa: 'مشتری می‌گوید کارت‌به‌کارت کرده ولی پیامک بانک نرسیده. در «درگاه پرداخت» تأیید یا ردش کنید.',
     hintEn: 'The customer says they transferred, but no bank SMS arrived. Confirm or reject it in the payment gateway.',
   },
   AWAITING_TRANSFER: {
-    tone: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200',
+    tone: 'bg-amber-50 text-amber-800',
     fa: 'منتظر کارت‌به‌کارت', en: 'Waiting for the transfer',
     hintFa: 'کارت و مبلغ دقیق برای مشتری رفته؛ با رسیدن پیامک واریز، خودکار تأیید می‌شود و به «سفارش‌ها» می‌رود.',
     hintEn: 'The card and exact amount went to the customer; the bank SMS confirms it and it moves to Orders.',
@@ -52,19 +52,19 @@ const STATE: Record<string, { tone: string; fa: string; en: string; hintFa: stri
     hintEn: 'The store’s payment link was sent; nothing is paid yet.',
   },
   PAYMENT_PENDING: {
-    tone: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200',
+    tone: 'bg-amber-50 text-amber-800',
     fa: 'روی صفحهٔ پرداخت', en: 'On the payment page',
     hintFa: 'مشتری لینک را باز کرده و سفارش روی سایت ساخته شده؛ منتظر پرداخت اوست.',
     hintEn: 'The customer opened the link and the order exists on the store; waiting for the payment.',
   },
   ON_HOLD: {
-    tone: 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200',
+    tone: 'bg-amber-50 text-amber-800',
     fa: 'منتظر تأیید پرداخت', en: 'Awaiting payment check',
     hintFa: 'سفارش روی سایت «در انتظار بررسی» است؛ پرداختش را در پنل فروشگاه نگاه کنید.',
     hintEn: 'The store order is on hold; check its payment in the store panel.',
   },
   CONFIRMED: {
-    tone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+    tone: 'bg-emerald-50 text-emerald-700',
     fa: 'انجام شد', en: 'Done',
     hintFa: 'هماهنگی‌اش را انجام دادید.', hintEn: 'You took care of it.',
   },
@@ -79,7 +79,7 @@ const STATE: Record<string, { tone: string; fa: string; en: string; hintFa: stri
     hintFa: 'مهلت پرداخت تمام شد و مشتری پرداخت نکرد.', hintEn: 'The time to pay ran out without a payment.',
   },
   PAYMENT_FAILED: {
-    tone: 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300',
+    tone: 'bg-red-50 text-red-700',
     fa: 'پرداخت ناموفق', en: 'Payment failed',
     hintFa: 'پرداخت روی سایت ناموفق بود.', hintEn: 'The payment on the store failed.',
   },
@@ -231,9 +231,9 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                 >
                   {filterLabel[key]}
                   {key === 'action' && count > 0 ? (
-                    <span className={cn('rounded-full px-1.5 text-[11px] leading-5 tabular-nums', active ? 'bg-white/20' : 'bg-red-600 text-white')}>{num(count)}</span>
+                    <span className={cn('rounded-full px-1.5 text-[12px] leading-5 tabular-nums', active ? 'bg-white/20' : 'bg-red-600 text-white')}>{num(count)}</span>
                   ) : key !== 'all' && count > 0 ? (
-                    <span className="text-[11px] tabular-nums opacity-70">{num(count)}</span>
+                    <span className="text-[12px] tabular-nums opacity-70">{num(count)}</span>
                   ) : null}
                 </Link>
               )
@@ -253,7 +253,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
               const waiting = draft.status === 'SUBMITTED' || draft.status === 'PAYMENT_REVIEW'
               const address = [draft.province, draft.city, draft.address].filter(Boolean).join(isEn ? ', ' : '، ')
               return (
-                <li key={draft.id} className={cn('rounded-2xl border bg-white p-3.5 dark:bg-neutral-900 sm:p-4', waiting ? 'border-amber-300 shadow-[0_10px_30px_-24px_rgba(217,119,6,.8)]' : 'border-[var(--border-subtle)]')}>
+                <li key={draft.id} className={cn('rounded-2xl border bg-white p-3.5 sm:p-4', waiting ? 'border-amber-300 shadow-[0_10px_30px_-24px_rgba(217,119,6,.8)]' : 'border-[var(--border-subtle)]')}>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
                     <span dir="ltr" className="font-mono text-sm font-bold text-[var(--text-primary)]">{ref}</span>
                     <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', state.tone)}>{fa ? state.fa : state.en}</span>
@@ -267,7 +267,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                       <dd className="mt-1 grid gap-1 text-[var(--text-primary)]">
                         {items.length ? items.map((item, index) => (
                           <p key={index} className="flex items-start gap-2 leading-6">
-                            <span className="mt-0.5 grid h-5 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[11.5px] font-bold tabular-nums text-[var(--text-secondary)]">{num(item.quantity ?? 1)}×</span>
+                            <span className="mt-0.5 grid h-5 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{num(item.quantity ?? 1)}×</span>
                             <span className="min-w-0 break-words">{item.name ?? '—'}{item.variant ? <span className="text-[var(--text-muted)]"> · {item.variant}</span> : null}</span>
                           </p>
                         )) : <p className="text-[var(--text-muted)]">—</p>}
@@ -363,7 +363,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                       {fa ? `${num(group.alerts.length)} نفر منتظر` : `${group.alerts.length} waiting`}
                     </span>
                     {followUp > 0 && (
-                      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300">
+                      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
                         {fa ? `${num(followUp)} پیگیری دستی` : `${followUp} manual follow-up`}
                       </span>
                     )}
@@ -376,7 +376,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                           <a href={`tel:${alert.conversation.contact.phone}`} dir="ltr" className="text-xs tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{displayPhone(alert.conversation.contact.phone)}</a>
                         )}
                         <span className="text-xs text-[var(--text-muted)]">{channelLabel(alert.channel, locale)}</span>
-                        <span className={cn('text-xs', alert.status === 'NEEDS_FOLLOW_UP' ? 'font-semibold text-red-700 dark:text-red-300' : 'text-[var(--text-muted)]')}>
+                        <span className={cn('text-xs', alert.status === 'NEEDS_FOLLOW_UP' ? 'font-semibold text-red-700' : 'text-[var(--text-muted)]')}>
                           · {alert.status === 'NEEDS_FOLLOW_UP' ? (fa ? 'پیگیری دستی' : 'Manual follow-up') : alert.status === 'SENDING' ? (fa ? 'در حال خبر دادن' : 'Being told') : (fa ? 'منتظر' : 'Waiting')}
                         </span>
                         <span className="ms-auto flex items-center gap-2">

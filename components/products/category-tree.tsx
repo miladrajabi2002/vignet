@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -193,6 +194,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
         <div className="space-y-2">{roots.map((category) => renderRow(category, 0, new Set()))}</div>
       )}
 
+      <AnimatePresence>
       {editorOpen && (
       <SideSheet
         title={editing ? t('editTitle') : t('createTitle')}
@@ -229,7 +231,9 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
         </div>
       </SideSheet>
       )}
+      </AnimatePresence>
 
+      <AnimatePresence>
       {deleting && (
         <DeleteCategoryDialog
           category={deleting}
@@ -241,6 +245,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
           }}
         />
       )}
+      </AnimatePresence>
     </div>
   )
 }

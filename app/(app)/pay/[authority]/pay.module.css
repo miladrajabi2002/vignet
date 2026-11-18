@@ -47,29 +47,6 @@
 	color: var(--fg);
 	-webkit-tap-highlight-color: transparent;
 }
-:global(.dark) .root,
-:global(.dark) .sheetWrap {
-	--bg: #0f0f10;
-	--surface: #18181b;
-	--sunk: #202024;
-	--line: rgba(255, 255, 255, 0.09);
-	--line-strong: rgba(255, 255, 255, 0.2);
-	--fg: #f3f3f1;
-	--fg2: #c2c1bc;
-	--muted: #95948e;
-	--violet: var(--bank-l, #8d78ff);
-	--violet-ink: color-mix(in srgb, var(--bank-l, #8d78ff) 70%, #fff);
-	--violet-soft: color-mix(in srgb, var(--bank-l, #8d78ff) 18%, var(--surface));
-	--ok: #21c08a;
-	--ok-ink: #74e2b8;
-	--ok-soft: rgba(16, 185, 129, 0.14);
-	--warn-ink: #ffd083;
-	--warn-soft: rgba(245, 158, 11, 0.14);
-	--warn-line: rgba(245, 158, 11, 0.3);
-	--bad-ink: #ff8f8a;
-	--bad-soft: rgba(239, 68, 68, 0.14);
-}
-
 .root::-webkit-scrollbar,
 .items::-webkit-scrollbar {
 	display: none;

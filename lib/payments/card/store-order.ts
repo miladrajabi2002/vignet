@@ -157,7 +157,6 @@ export async function placeCardOrderOnStore(draftId: string, now = new Date()): 
       title: `سفارش ${orderRef(draft)} پرداخت شد ولی در ووکامرس ثبت نشد`,
       body: `${why}\nسفارش را دستی در ووکامرس ثبت کنید؛ پرداخت در ویجنت تأیید شده است.`,
       link: `/conversations/${draft.conversationId}`,
-      operatorTelegram: 'orders',
     }).catch(() => {})
     return 'failed'
   }

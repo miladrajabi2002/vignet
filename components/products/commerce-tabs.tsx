@@ -2,6 +2,10 @@ import Link from 'next/link'
 import { MessageSquareText, Package, ShoppingBag } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+/**
+ * «فروش»: products, orders and chat requests. The payment gateway and the
+ * WooCommerce store keep their own rows in the main menu.
+ */
 export function CommerceTabs({
   active,
   productsLabel,
@@ -81,7 +85,7 @@ function TabCount({ count, locale, label }: { count?: number; locale: string; la
   if (!count) return null
   const nf = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'fa-IR')
   return (
-    <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-none text-white tabular-nums">
+    <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-red-600 px-1.5 text-[12px] font-bold leading-none text-white tabular-nums">
       <span className="sr-only">{label}: </span>
       {count > 99 ? `${nf.format(99)}+` : nf.format(count)}
     </span>

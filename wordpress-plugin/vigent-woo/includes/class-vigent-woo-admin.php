@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Vigent_Woo_Admin {
         /** Release this file shipped in; vigent-woo.php will not boot a mix of releases. */
-        const RELEASE = '5.2.2';
+        const RELEASE = '5.3.0';
 
         private static $instance = null;
 
@@ -802,6 +802,28 @@ class Vigent_Woo_Admin {
                                                 btn.innerHTML = orig;
                                                 btn.disabled = false;
                                         });
+                        }
+
+                        // ─── P-1: site widget switch ─────────────────────────────────
+                        function vgSetWidget(input) {
+                                var status = document.getElementById('vg-widget-status');
+                                input.disabled = true;
+                                if (status) status.textContent = '<?php echo esc_js( __( 'در حال ذخیره…', 'vigent-woo' ) ); ?>';
+                                var body = new FormData();
+                                body.append('action', 'vigent_woo_set_widget');
+                                body.append('nonce', window.VG.nonce);
+                                body.append('enable', input.checked ? '1' : '0');
+                                fetch(window.VG.ajaxUrl, { method: 'POST', body: body })
+                                        .then(function(r) { return r.json(); })
+                                        .then(function(data) {
+                                                if (!data.success) throw new Error(data.data && data.data.message ? data.data.message : '');
+                                                if (status) status.textContent = data.data.message;
+                                        })
+                                        .catch(function(error) {
+                                                input.checked = !input.checked;
+                                                if (status) status.textContent = error.message || '<?php echo esc_js( __( 'ذخیره ناموفق بود.', 'vigent-woo' ) ); ?>';
+                                        })
+                                        .finally(function() { input.disabled = false; });
                         }
 
                         // ─── Debug log viewer ───────────────────────────────────────
@@ -1648,6 +1670,18 @@ class Vigent_Woo_Admin {
                         <div class="vg-btns">
                                 <button class="vg-btn vg-btn-black" onclick="vgSaveToggles(this)"><?php esc_html_e( 'ذخیره', 'vigent-woo' ); ?></button>
                         </div>
+                </div>
+
+                <div class="vg-card">
+                        <h2><?php esc_html_e( 'گفتگو روی سایت', 'vigent-woo' ); ?></h2>
+                        <label class="vg-toggle">
+                                <input type="checkbox" id="show_widget" <?php checked( ! empty( $settings['show_widget'] ) ); ?> onchange="vgSetWidget(this)" />
+                                <div>
+                                        <div class="label"><?php esc_html_e( 'نمایش ویجت روی سایت', 'vigent-woo' ); ?></div>
+                                        <div class="sub"><?php esc_html_e( 'دکمهٔ گفتگو با ایجنت ویجنت گوشهٔ همهٔ صفحه‌های سایت می‌آید؛ نیازی به گذاشتن کد در قالب نیست. پنجرهٔ گفتگو فقط با اولین کلیک بار می‌شود تا سایت سریع بماند.', 'vigent-woo' ); ?></div>
+                                </div>
+                        </label>
+                        <p id="vg-widget-status" class="sub" role="status"></p>
                 </div>
 
                 <div class="vg-card">

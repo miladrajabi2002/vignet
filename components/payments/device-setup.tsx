@@ -83,7 +83,7 @@ function Progress({ stage, sub }: { stage: number; sub?: string }) {
 				{STAGES.map((label, index) => (
 					<li key={label[1]} className="grid gap-1">
 						<span className={cn('h-1 rounded-full transition-colors duration-300', index <= stage ? 'bg-[var(--text-primary)]' : 'bg-[var(--bg-muted)]')} />
-						<span className={cn('hidden truncate text-[11px] md:block', index === stage ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-hint)]')}>{label[at]}</span>
+						<span className={cn('hidden truncate text-[12px] md:block', index === stage ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-hint)]')}>{label[at]}</span>
 					</li>
 				))}
 			</ol>
@@ -136,14 +136,14 @@ function Choice<T extends string>({ value, onChange, options, label }: { value: 
 						disabled={option.disabled}
 						onClick={() => onChange(option.value)}
 						className={cn(
-							'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl border-[1.5px] bg-white p-3.5 text-start transition-[border-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4 dark:bg-neutral-900',
-							selected ? 'border-[#5b3de8] shadow-[0_0_0_4px_#f1eeff] dark:shadow-[0_0_0_4px_rgba(91,61,232,.25)]' : 'border-[var(--border-default)] enabled:hover:-translate-y-px enabled:hover:border-[var(--border-hover)] enabled:hover:shadow-[var(--elev-2)]',
+							'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl border-[1.5px] bg-white p-3.5 text-start transition-[border-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4',
+							selected ? 'border-[#5b3de8] shadow-[0_0_0_4px_#f1eeff]' : 'border-[var(--border-default)] enabled:hover:-translate-y-px enabled:hover:border-[var(--border-hover)] enabled:hover:shadow-[var(--elev-2)]',
 						)}
 					>
-						<span className={cn('row-span-2 grid size-11 place-items-center rounded-xl', selected ? 'bg-[#f1eeff] text-[#5b3de8] dark:bg-[#5b3de8]/20' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}><Icon className="size-5" aria-hidden /></span>
+						<span className={cn('row-span-2 grid size-11 place-items-center rounded-xl', selected ? 'bg-[#f1eeff] text-[#5b3de8]' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}><Icon className="size-5" aria-hidden /></span>
 						<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
 							<span className="text-[14.5px] font-bold text-[var(--text-primary)]">{option.title}</span>
-							{option.recommended && !option.disabled ? <span className="rounded-full bg-[#f1eeff] px-2 text-[11px] font-bold leading-5 text-[#5b3de8] dark:bg-[#5b3de8]/20 dark:text-[#b9adff]">{fa ? 'پیشنهادی' : 'Recommended'}</span> : null}
+							{option.recommended && !option.disabled ? <span className="rounded-full bg-[#f1eeff] px-2 text-[12px] font-bold leading-5 text-[#5b3de8]">{fa ? 'پیشنهادی' : 'Recommended'}</span> : null}
 						</span>
 						<span aria-hidden className={cn('row-span-2 grid size-5 place-items-center rounded-full border-[1.5px] transition-colors', selected ? 'border-[#5b3de8] bg-[#5b3de8]' : 'border-[var(--border-strong)]')}>
 							{selected ? <span className="size-2 rounded-full bg-white" /> : null}
@@ -320,7 +320,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 				)}
 				{question === 1 && (
 					<Question title={fa ? 'یک پیامک واریز همین کارت را وارد کنید' : 'Paste one deposit SMS of this card'} body={fa ? 'روی همان گوشی، یکی از پیامک‌های واریز بانک را کپی کنید و این‌جا بچسبانید. ویجنت خودش متن ثابت آن را پیدا می‌کند و به مرحلهٔ بعد می‌رود.' : 'On that phone, copy one of the bank’s deposit messages and paste it here. Vigent finds its fixed text by itself and moves on.'}>
-						<div className={cn('relative rounded-control border-[1.5px] bg-white transition-colors focus-within:border-[#5b3de8] dark:bg-neutral-900', error ? 'border-red-300' : 'border-[var(--border-default)]')}>
+						<div className={cn('relative rounded-control border-[1.5px] bg-white transition-colors focus-within:border-[#5b3de8]', error ? 'border-red-300' : 'border-[var(--border-default)]')}>
 							<label className="block">
 								<span className="sr-only">{fa ? 'متن پیامک واریز' : 'Deposit SMS text'}</span>
 								<textarea
@@ -451,7 +451,7 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 	else if (inSetup && exits?.next) next = <NextButton label={exits.next.label} onClick={exits.next.onClick} />
 	// The phone is proved: nothing to go back to; the setup ends where it started, in Settings.
 	const done = page === testPage && Boolean(device.verifiedAt)
-	if (done) next = <Link href="/payments/settings" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-5 text-[14px] font-bold text-white dark:text-neutral-900"><Settings2 className="size-4" aria-hidden />{fa ? 'رفتن به تنظیمات' : 'Go to settings'}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></Link>
+	if (done) next = <Link href="/payments/settings" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-5 text-[14px] font-bold text-white"><Settings2 className="size-4" aria-hidden />{fa ? 'رفتن به تنظیمات' : 'Go to settings'}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></Link>
 
 	return (
 		<section className="spatial-surface grid gap-5 rounded-card p-4 sm:p-6">
@@ -481,12 +481,12 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 						</div>
 
 						{current.link ? (
-							<a href={current.link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2.5 rounded-xl bg-[#111] py-1.5 pe-4 ps-3 text-white transition-opacity hover:opacity-90 dark:bg-white dark:text-neutral-900">
+							<a href={current.link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2.5 rounded-xl bg-[#111] py-1.5 pe-4 ps-3 text-white transition-opacity hover:opacity-90">
 								{current.link.store === 'play' ? (
 									<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden><path d="M1 1.2 11.2 11 1 20.8c-.4-.2-.6-.6-.6-1.1V2.3c0-.5.2-.9.6-1.1Z" fill="#00d7fe" /><path d="m14.6 7.6-3.4 3.4L1 1.2c.2-.1.5-.2.8-.2.3 0 .6.1.9.2l11.9 6.4Z" fill="#00f076" /><path d="M14.6 14.4 2.7 20.8c-.3.2-.6.2-.9.2-.3 0-.6-.1-.8-.2L11.2 11l3.4 3.4Z" fill="#ff3a44" /><path d="m18.6 12.2-4 2.2-3.4-3.4 3.4-3.4 4 2.2c.5.3.8.7.8 1.2s-.3.9-.8 1.2Z" fill="#ffd400" /></svg>
 								) : <Apple className="size-5" aria-hidden />}
 								<span className="grid leading-tight">
-									<span className="text-[10px] opacity-70">{current.link.store === 'play' ? 'GET IT ON' : 'Download on the'}</span>
+									<span className="text-[12px] opacity-70">{current.link.store === 'play' ? 'GET IT ON' : 'Download on the'}</span>
 									<b className="text-[13.5px]">{current.link.store === 'play' ? 'Google Play' : 'App Store'}</b>
 								</span>
 								<Download className="ms-1 size-4 opacity-70" aria-hidden />
@@ -495,8 +495,8 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 						) : null}
 
 						{current.tips?.length ? (
-							<div className="grid gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3.5 dark:border-amber-900/50 dark:bg-amber-950/20">
-								<p className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-900 dark:text-amber-200"><Lightbulb className="size-4" aria-hidden />{fa ? 'اگر پیامک نرسید' : 'If messages do not arrive'}</p>
+							<div className="grid gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3.5">
+								<p className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-900"><Lightbulb className="size-4" aria-hidden />{fa ? 'اگر پیامک نرسید' : 'If messages do not arrive'}</p>
 								<ul className="grid gap-1.5">
 									{current.tips.map((tip) => <li key={tip} className="flex items-start gap-2 text-[12.5px] leading-6 text-[var(--text-secondary)]"><span aria-hidden className="mt-2.5 size-1 shrink-0 rounded-full bg-amber-600" />{tip}</li>)}
 								</ul>
@@ -546,8 +546,8 @@ const ANDROID_ALTERNATIVES: Array<{ key: string; name: string; maker: string; pl
 ]
 
 function alternativeRecipe(key: string, method: Method, keyword: string, destination: string, fa: boolean): ReactNode[] {
-	const kw = <bdi className="rounded-md border border-[var(--border-default)] bg-white px-1.5 font-medium dark:bg-neutral-900">{keyword}</bdi>
-	const to = <bdi dir="ltr" className="rounded-md border border-[var(--border-default)] bg-white px-1.5 font-mono text-[12px] dark:bg-neutral-900">{destination}</bdi>
+	const kw = <bdi className="rounded-md border border-[var(--border-default)] bg-white px-1.5 font-medium">{keyword}</bdi>
+	const to = <bdi dir="ltr" className="rounded-md border border-[var(--border-default)] bg-white px-1.5 font-mono text-[12px]">{destination}</bdi>
 	if (key === 'macrodroid') {
 		return [
 			<>{fa ? 'ماکروی تازه ← تریگر ' : 'New macro → trigger '}<b>{fa ? '«پیامک دریافت شد» (SMS Received)' : '«SMS Received»'}</b>{fa ? ' ← محتوا شامل ' : ' → content contains '}{kw}</>,
@@ -585,12 +585,12 @@ function AndroidAlternatives({ method, keyword, destination }: { method: Method;
 					const fits = app.methods.includes(method)
 					const expanded = open === app.key && fits
 					return (
-						<li key={app.key} className={cn('grid gap-2 rounded-2xl border border-[var(--border-default)] bg-white p-3 dark:bg-neutral-900', !fits && 'opacity-60')}>
+						<li key={app.key} className={cn('grid gap-2 rounded-2xl border border-[var(--border-default)] bg-white p-3', !fits && 'opacity-60')}>
 							<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 								<div className="min-w-0 flex-1">
 									<p className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-bold text-[var(--text-primary)]">
 										<span dir="ltr">{app.name}</span>
-										{app.methods.map((value) => <span key={value} className="rounded-full bg-[var(--bg-muted)] px-2 text-[11px] font-medium leading-5 text-[var(--text-secondary)]">{value === 'SMS' ? (fa ? 'پیامکی' : 'SMS') : (fa ? 'اینترنتی' : 'Internet')}</span>)}
+										{app.methods.map((value) => <span key={value} className="rounded-full bg-[var(--bg-muted)] px-2 text-[12px] font-medium leading-5 text-[var(--text-secondary)]">{value === 'SMS' ? (fa ? 'پیامکی' : 'SMS') : (fa ? 'اینترنتی' : 'Internet')}</span>)}
 									</p>
 									<p className="text-[12px] leading-6 text-[var(--text-muted)]">
 										{fits ? app.about[at] : (fa ? 'فقط با روش «با اینترنت» کار می‌کند؛ برای استفاده، روش را با «ویرایش پاسخ‌ها» عوض کنید.' : 'Works only over the internet; switch the delivery with «Edit the answers» to use it.')}
@@ -605,7 +605,7 @@ function AndroidAlternatives({ method, keyword, destination }: { method: Method;
 								<ol className="grid gap-1.5 rounded-xl bg-[var(--bg-surface)] p-3">
 									{alternativeRecipe(app.key, method, keyword, destination, fa).map((line, index) => (
 										<li key={index} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2 text-[12.5px] leading-7 text-[var(--text-secondary)]">
-											<span className="mt-1 grid size-5 place-items-center rounded-full border border-[var(--border-default)] bg-white text-[11px] font-bold text-[var(--text-primary)] dark:bg-neutral-900">{(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}</span>
+											<span className="mt-1 grid size-5 place-items-center rounded-full border border-[var(--border-default)] bg-white text-[12px] font-bold text-[var(--text-primary)]">{(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}</span>
 											<span className="min-w-0 break-words">{line}</span>
 										</li>
 									))}
@@ -624,7 +624,7 @@ function CopyBox({ label, value, copy, ltr, note, info, after }: { label: string
 	return (
 		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
 			<span className="text-[12.5px] font-medium text-[var(--text-muted)]">{label}</span>
-			<div className="flex min-w-0 items-center gap-2 rounded-control border-[1.5px] border-[#5b3de8]/40 bg-[#f7f5ff] p-2 ps-3.5 dark:bg-[#5b3de8]/10">
+			<div className="flex min-w-0 items-center gap-2 rounded-control border-[1.5px] border-[#5b3de8]/40 bg-[#f7f5ff] p-2 ps-3.5">
 				<bdi dir={ltr ? 'ltr' : 'auto'} className={cn('min-w-0 flex-1 font-mono font-bold text-[var(--text-primary)]', ltr ? 'truncate text-[14px]' : 'break-all text-[18px]')}>{value}</bdi>
 				<CopyButton value={value} label={copy} copiedLabel={fa ? 'کپی شد' : 'Copied'} showLabel />
 			</div>
@@ -667,13 +667,13 @@ export function TestTransfer({ verified, hasCard }: { verified: boolean; hasCard
 	}
 
 	if (verified) {
-		return <p className="flex max-w-2xl items-center gap-2 rounded-control bg-emerald-50 p-3.5 text-[13.5px] font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="size-5 shrink-0" aria-hidden />{fa ? 'واریز آزمایشی از روی پیامک گوشی شما تأیید شد؛ اتصال برقرار است.' : 'The test transfer was confirmed from your phone’s SMS; the connection works.'}</p>
+		return <p className="flex max-w-2xl items-center gap-2 rounded-control bg-emerald-50 p-3.5 text-[13.5px] font-medium text-emerald-800"><CheckCircle2 className="size-5 shrink-0" aria-hidden />{fa ? 'واریز آزمایشی از روی پیامک گوشی شما تأیید شد؛ اتصال برقرار است.' : 'The test transfer was confirmed from your phone’s SMS; the connection works.'}</p>
 	}
 	// The test pays into a card: with none (removed since), adding one comes first, right here.
 	if (!hasCard) {
 		return (
 			<div className="grid gap-3">
-				<p className="flex max-w-2xl items-start gap-2 rounded-control border border-amber-200 bg-amber-50 p-3.5 text-[13.5px] leading-7 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-100">
+				<p className="flex max-w-2xl items-start gap-2 rounded-control border border-amber-200 bg-amber-50 p-3.5 text-[13.5px] leading-7 text-amber-900">
 					<CreditCard className="mt-1 size-4 shrink-0" aria-hidden />
 					{fa ? 'کارت فعالی ندارید. اول کارت مقصد را اضافه کنید؛ بعد از افزودن، ساخت تراکنش آزمایشی همین‌جا باز می‌شود.' : 'You have no active card. Add the destination card first; the test transaction opens right here once it is added.'}
 				</p>
@@ -744,12 +744,12 @@ export function PhoneCard({ device, line, missedSince = 0 }: {
 	if (!device) {
 		return (
 			<section className="spatial-surface flex flex-wrap items-center gap-4 rounded-card p-4 sm:p-5">
-				<span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"><Smartphone className="size-6" aria-hidden /></span>
+				<span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-700"><Smartphone className="size-6" aria-hidden /></span>
 				<div className="min-w-0 flex-1 basis-56">
 					<h2 className="text-[15.5px] font-bold text-[var(--text-primary)]">{fa ? 'گوشی دریافت پیامک وصل نیست' : 'No SMS phone is connected'}</h2>
 					<p className="mt-0.5 text-[13px] leading-6 text-[var(--text-secondary)]">{fa ? 'تا وصل شدنش، پرداخت‌ها برای تأیید دستی به شما می‌رسند.' : 'Until one is, payments come to you to confirm by hand.'}</p>
 				</div>
-				<Link href="/payments/devices" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 text-[13.5px] font-bold text-white dark:text-neutral-900">{fa ? 'وصل کردن گوشی' : 'Connect a phone'}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></Link>
+				<Link href="/payments/devices" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 text-[13.5px] font-bold text-white">{fa ? 'وصل کردن گوشی' : 'Connect a phone'}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></Link>
 			</section>
 		)
 	}
@@ -789,9 +789,9 @@ export function PhoneCard({ device, line, missedSince = 0 }: {
 	return (
 		<section className="spatial-surface overflow-hidden rounded-card">
 			<div className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
-				<span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--text-primary)] text-white dark:text-neutral-900">
+				<span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-[var(--text-primary)] text-white">
 					{device.platform === 'IOS' ? <Apple className="size-6" aria-hidden /> : <Smartphone className="size-6" aria-hidden />}
-					<span aria-hidden className={cn('absolute -end-1 -top-1 size-3.5 rounded-full border-2 border-white dark:border-neutral-900', device.verifiedAt ? 'bg-emerald-500' : 'bg-amber-500')} />
+					<span aria-hidden className={cn('absolute -end-1 -top-1 size-3.5 rounded-full border-2 border-white', device.verifiedAt ? 'bg-emerald-500' : 'bg-amber-500')} />
 				</span>
 				<div className="min-w-0 flex-1 basis-48">
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -803,7 +803,7 @@ export function PhoneCard({ device, line, missedSince = 0 }: {
 						{device.phone ? <> · <span dir="ltr" className="font-mono">{displayPhone(device.phone)}</span></> : null}
 					</p>
 					{stale ? (
-						<p className="mt-1.5 text-[13px] leading-6 text-amber-800 dark:text-amber-300">
+						<p className="mt-1.5 text-[13px] leading-6 text-amber-800">
 							{fa
 								? `از آخرین پیامک، ${missedSince.toLocaleString('fa-IR')} پرداخت بی‌واریز منقضی شده. اگر واریزی داشته‌اید و نیامده، میان‌بر گوشی را یک‌بار اجرا کنید یا «راه‌اندازی دوباره» را بزنید.`
 								: `${missedSince} payments expired unpaid since the last SMS. If money arrived and was not matched, run the phone shortcut once or set it up again.`}
@@ -812,7 +812,7 @@ export function PhoneCard({ device, line, missedSince = 0 }: {
 				</div>
 				<div className="flex w-full flex-wrap gap-2 sm:w-auto">
 					<Link href="/payments/devices" className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)] sm:flex-none"><BookOpen className="size-4" aria-hidden />{fa ? 'راهنمای تنظیم' : 'Setup guide'}</Link>
-					<button type="button" aria-expanded={confirming} onClick={() => setConfirming(!confirming)} className={cn('inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-bold sm:flex-none', confirming ? 'bg-[var(--bg-muted)] text-[var(--text-primary)]' : 'bg-[var(--text-primary)] text-white dark:text-neutral-900')}><RotateCcw className="size-4" aria-hidden />{fa ? 'راه‌اندازی دوباره' : 'Set up again'}</button>
+					<button type="button" aria-expanded={confirming} onClick={() => setConfirming(!confirming)} className={cn('inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-bold sm:flex-none', confirming ? 'bg-[var(--bg-muted)] text-[var(--text-primary)]' : 'bg-[var(--text-primary)] text-white')}><RotateCcw className="size-4" aria-hidden />{fa ? 'راه‌اندازی دوباره' : 'Set up again'}</button>
 				</div>
 			</div>
 			<dl className="grid grid-cols-1 border-t border-[var(--border-subtle)] sm:grid-cols-3 sm:divide-x sm:divide-[var(--border-subtle)] sm:rtl:divide-x-reverse">

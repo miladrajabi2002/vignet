@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Vigent_Woo_Ajax {
         /** Release this file shipped in; vigent-woo.php will not boot a mix of releases. */
-        const RELEASE = '5.2.2';
+        const RELEASE = '5.3.0';
 
         private static $instance = null;
 
@@ -28,6 +28,7 @@ class Vigent_Woo_Ajax {
                 add_action( 'wp_ajax_vigent_woo_sync_batch', array( $this, 'ajax_sync_batch' ) );
                 add_action( 'wp_ajax_vigent_woo_flush_delta', array( $this, 'ajax_flush_delta' ) );
                 add_action( 'wp_ajax_vigent_woo_save_toggles', array( $this, 'ajax_save_toggles' ) );
+                add_action( 'wp_ajax_vigent_woo_set_widget', array( $this, 'ajax_set_widget' ) );
                 add_action( 'wp_ajax_vigent_woo_connect', array( $this, 'ajax_connect' ) );
                 add_action( 'wp_ajax_vigent_woo_disconnect', array( $this, 'ajax_disconnect' ) );
                 add_action( 'wp_ajax_vigent_woo_clear_retry', array( $this, 'ajax_clear_retry' ) );
@@ -360,6 +361,20 @@ class Vigent_Woo_Ajax {
                 }
                 $this->core()->update_settings( $s );
                 wp_send_json_success( array( 'message' => __( 'ذخیره شد.', 'vigent-woo' ) ) );
+        }
+
+        /** P-1: «نمایش ویجت روی سایت». */
+        public function ajax_set_widget() {
+                $this->verify_nonce();
+                if ( ! $this->check_rate_limit( 'save_toggles' ) ) {
+                        wp_send_json_error( array( 'message' => __( 'لطفاً کمی بعد دوباره تلاش کنید.', 'vigent-woo' ) ), 429 );
+                }
+                $enable = ! empty( $_POST['enable'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['enable'] ) );
+                $result = $this->core()->set_widget_enabled( $enable );
+                if ( ! $result['success'] ) {
+                        wp_send_json_error( array( 'message' => $result['message'] ) );
+                }
+                wp_send_json_success( array( 'message' => $result['message'] ) );
         }
 
         public function ajax_clear_retry() {

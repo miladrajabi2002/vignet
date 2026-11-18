@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
@@ -166,7 +167,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 		<div className="space-y-4">
 			<section className="spatial-surface rounded-card p-4 sm:p-5">
 				<div className="flex flex-wrap items-start gap-3">
-					<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8] dark:bg-[#5b3de8]/20 dark:text-[#b9adff]"><Code2 className="size-5" /></span>
+					<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8]"><Code2 className="size-5" /></span>
 					<div className="min-w-0 flex-1 basis-64">
 						<h2 className="text-[15.5px] font-bold text-[var(--text-primary)]">{fa ? 'پرداخت از سایت، ربات یا اپ خودتان' : 'Payments from your own site, bot or app'}</h2>
 						<p className="mt-0.5 max-w-3xl text-[13px] leading-7 text-[var(--text-secondary)]">
@@ -180,13 +181,13 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 			</section>
 
 			{created && (
-				<section role="status" className="rounded-card border border-emerald-200 bg-emerald-50 p-4 sm:p-5 dark:border-emerald-900/60 dark:bg-emerald-950/40">
-					<h2 className="text-[15px] font-bold text-emerald-900 dark:text-emerald-100">{fa ? 'کلید ساخته شد؛ همین حالا کپی کنید' : 'Key created; copy it now'}</h2>
-					<p className="mt-1 flex items-start gap-1.5 text-[13px] leading-6 text-emerald-900 dark:text-emerald-100"><AlertTriangle className="mt-1 size-4 shrink-0" aria-hidden />{fa ? 'این دو مقدار فقط همین یک بار نشان داده می‌شوند. کلید را در سرور سایت نگه دارید، نه در کد صفحه.' : 'These two values are shown only this once. Keep the key on your server, never in page code.'}</p>
+				<section role="status" className="rounded-card border border-emerald-200 bg-emerald-50 p-4 sm:p-5">
+					<h2 className="text-[15px] font-bold text-emerald-900">{fa ? 'کلید ساخته شد؛ همین حالا کپی کنید' : 'Key created; copy it now'}</h2>
+					<p className="mt-1 flex items-start gap-1.5 text-[13px] leading-6 text-emerald-900"><AlertTriangle className="mt-1 size-4 shrink-0" aria-hidden />{fa ? 'این دو مقدار فقط همین یک بار نشان داده می‌شوند. کلید را در سرور سایت نگه دارید، نه در کد صفحه.' : 'These two values are shown only this once. Keep the key on your server, never in page code.'}</p>
 					<div className="mt-3 grid gap-2">
 						{([['key', fa ? 'کلید API (هدر Authorization: Bearer)' : 'API key (Authorization: Bearer)'], ['secret', fa ? 'راز امضای کالبک' : 'Callback signing secret']] as const).map(([field, label]) => (
-							<div key={field} className="flex items-center gap-2 rounded-control bg-white p-2 ps-3 dark:bg-neutral-900">
-								<span className="min-w-0 flex-1"><span className="block text-[11.5px] text-[var(--text-muted)]">{label}</span><span dir="ltr" className="block truncate font-mono text-[12.5px]">{created[field]}</span></span>
+							<div key={field} className="flex items-center gap-2 rounded-control bg-white p-2 ps-3">
+								<span className="min-w-0 flex-1"><span className="block text-[12px] text-[var(--text-muted)]">{label}</span><span dir="ltr" className="block truncate font-mono text-[12.5px]">{created[field]}</span></span>
 								<CopyButton value={created[field]} label={copy} copiedLabel={fa ? 'کپی شد' : 'Copied'} showLabel />
 							</div>
 						))}
@@ -234,7 +235,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 							? ['برای هر سایت یا ربات یک کلید بسازید.', 'با «ساخت پرداخت» لینک پرداخت بگیرید و مشتری را به آن بفرستید.', 'بعد از کالبک، با «تأیید» مطمئن شوید و سفارش را پرداخت‌شده کنید.']
 							: ['Create a key for each site or bot.', 'Call “create” for a payment link and send the customer there.', 'After the callback, call “verify” before marking the order paid.']
 						).map((row, index) => (
-							<li key={row} className="flex items-start gap-2"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-[var(--bg-muted)] text-[11px] font-bold">{(index + 1).toLocaleString(numbers)}</span>{row}</li>
+							<li key={row} className="flex items-start gap-2"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-[var(--bg-muted)] text-[12px] font-bold">{(index + 1).toLocaleString(numbers)}</span>{row}</li>
 						))}
 					</ol>
 				</section>
@@ -308,6 +309,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 				onClose={() => { if (!busy) setConfirmDelete(null) }}
 			/>
 
+			<AnimatePresence>
 			{open && (
 				<SideSheet
 					title={fa ? 'کلید تازه' : 'New key'}
@@ -315,7 +317,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 					onClose={() => setOpen(false)}
 					closeLabel={fa ? 'بستن' : 'Close'}
 					className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8] dark:bg-[#5b3de8]/20 dark:text-[#b9adff]"><KeyRound className="size-5" /></span>}
+					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8]"><KeyRound className="size-5" /></span>}
 					footer={(
 						<div className="flex flex-wrap items-center gap-2">
 							<Button type="submit" form="pay-site-new" loading={busy === 'create'} disabled={!name.trim()}><KeyRound className="size-4" aria-hidden />{fa ? 'ساخت کلید' : 'Create key'}</Button>
@@ -335,6 +337,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 					</form>
 				</SideSheet>
 			)}
+			</AnimatePresence>
 		</div>
 	)
 }
