@@ -281,6 +281,7 @@ const RELAY_ERROR_HINTS: Record<string, string> = {
   IRAN_RELAY_STALE_REQUEST: 'ساعت هاست ایران با سرور بیش از ۵ دقیقه اختلاف دارد',
   IRAN_RELAY_UPSTREAM_UNREACHABLE: 'هاست ایران نتوانست به سایت مقصد وصل شود',
   IRAN_RELAY_DNS_FAILED: 'هاست ایران دامنه مقصد را پیدا نکرد',
+  IRAN_RELAY_DNS_TIMEOUT: 'نام‌سرورهای دامنه مقصد از ایران هم جواب ندادند',
   IRAN_RELAY_HOST_NOT_ALLOWED: 'دامنه مقصد در فهرست مجاز رله نیست',
 }
 

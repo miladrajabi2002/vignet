@@ -1,3 +1,4 @@
+import { ChannelsTabs } from '@/components/integrations/channels-tabs'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { requireUser } from '@/lib/session'
@@ -39,6 +40,10 @@ export default async function InstagramWorkspacePage({
 
   return (
     <div className="mx-auto max-w-none">
+      {/* D-9: the scenarios are a tab of «کانال‌ها». */}
+      <div className="mb-4">
+        <ChannelsTabs active="instagram" fa={locale !== 'en'} />
+      </div>
       {agent ? (
         <AgentInstagramPage
           params={Promise.resolve({ agentId: agent.id })}

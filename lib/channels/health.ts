@@ -7,7 +7,7 @@ import { notifyWorkspace } from '@/lib/notifications/create'
 import { TELEGRAM_BASE } from '@/lib/channels/telegram'
 import { BALE_BASE } from '@/lib/channels/bale'
 import { getRubikaBotInfo } from '@/lib/channels/rubika'
-import { getInstagramInfo } from '@/lib/channels/instagram'
+import { probeInstagramToken } from '@/lib/channels/instagram'
 
 /**
  * Real channel health monitoring (A20).
@@ -16,7 +16,7 @@ import { getInstagramInfo } from '@/lib/channels/instagram'
  * guessing from inbound silence:
  *   • TELEGRAM / BALE — Bot API `getMe`
  *   • RUBIKA          — bot info endpoint
- *   • INSTAGRAM       — Graph `GET /me` (token validity via the adapter's host resolver)
+ *   • INSTAGRAM       — Graph `GET /me` on both hosts; only error 190 counts as rejected
  *   • SMS (IPPanel)   — proxy reachability probe (the panel itself is behind the proxy)
  *
  * Results are persisted on the AgentChannel row (`healthStatus`,
@@ -131,9 +131,17 @@ async function probeMessengerChannel(
                         case 'RUBIKA':
                                 ok = Boolean(await getRubikaBotInfo(token))
                                 break
-                        case 'INSTAGRAM':
-                                ok = Boolean(await getInstagramInfo(token))
+                        case 'INSTAGRAM': {
+                                // A failed check is not a rejected token: Meta timeouts,
+                                // throttling and outages used to tell owners their
+                                // still-working account was disconnected.
+                                const probe = await probeInstagramToken(token)
+                                if (probe.status === 'unreachable') {
+                                        return { status: 'degraded', reason: 'UNREACHABLE', error: `UNREACHABLE: ${probe.detail}` }
+                                }
+                                ok = probe.status === 'ok'
                                 break
+                        }
                         default:
                                 return { status: 'unknown', reason: null, error: null }
                 }
@@ -185,6 +193,9 @@ export async function sweepChannelHealth(): Promise<{
         notified: number
 }> {
         const stats = { checked: 0, ok: 0, down: 0, unreachable: 0, disabled: 0, notified: 0 }
+        // Which channels the provider could not be reached for — the summary
+        // line alone never said whether it was Telegram, Bale, Rubika or Meta.
+        const unreachable: Array<{ channelId: string; type: string; error: string | null }> = []
         const channels = await prisma.agentChannel.findMany({
                 where: { active: true, type: { in: ['TELEGRAM', 'BALE', 'RUBIKA', 'INSTAGRAM'] } },
                 select: {
@@ -203,7 +214,10 @@ export async function sweepChannelHealth(): Promise<{
                 const probe = await probeMessengerChannel(ch.type, ch.config)
                 if (probe.status === 'ok') stats.ok += 1
                 if (probe.status === 'down') stats.down += 1
-                if (probe.reason === 'UNREACHABLE') stats.unreachable += 1
+                if (probe.reason === 'UNREACHABLE') {
+                        stats.unreachable += 1
+                        unreachable.push({ channelId: ch.id, type: ch.type, error: probe.error?.slice(0, 160) ?? null })
+                }
 
                 const becameDown = probe.status === 'down'
                 const wasDown = ch.healthStatus === 'down'
@@ -275,7 +289,6 @@ export async function sweepChannelHealth(): Promise<{
                                         title: `${label} «${ch.agent.name}» غیرفعال شد`,
                                         body: 'چند بررسی پیاپی نشان داد اتصال همچنان قطع است، برای همین این کانال موقتاً غیرفعال شد. هر وقت از صفحهٔ کانال‌ها دوباره متصلش کنید، بلافاصله فعال می‌شود.',
                                         link: `/agents/${ch.agent.id}/channels`,
-                                        operatorTelegram: true,
                                 }).catch(() => {})
                         }
                 }
@@ -293,7 +306,6 @@ export async function sweepChannelHealth(): Promise<{
                                         title: `اتصال ${label} «${ch.agent.name}» قطع شده است`,
                                         body: `${describeLostConnection(ch.type, probe.reason)} تا اتصال دوباره، پیام مشتری‌ها در این کانال بی‌پاسخ می‌ماند. از صفحهٔ کانال‌ها دوباره متصلش کنید.`,
                                         link: `/agents/${ch.agent.id}/channels`,
-                                        operatorTelegram: true,
                                 }).catch(() => {})
                         }
                 }
@@ -334,8 +346,10 @@ export async function sweepChannelHealth(): Promise<{
                 if (shouldLog) {
                         captureError(
                                 'channel-health:sweep',
-                                new Error(`${stats.unreachable}/${stats.checked} channels could not be probed (provider unreachable)`),
-                                {},
+                                new Error(
+                                        `${stats.unreachable}/${stats.checked} channels could not be probed (provider unreachable: ${[...new Set(unreachable.map((item) => item.type))].join(', ')})`,
+                                ),
+                                { metadata: { unreachable } },
                         )
                 }
         }

@@ -54,6 +54,108 @@ function respond(int $status, array $body)
     exit;
 }
 
+/**
+ * IPv4 lookup with a hard timeout. gethostbynamel() cannot be interrupted:
+ * for a domain whose own nameservers are broken it blocked ~20 s, longer than
+ * the Vigent server waits. This asks the host's resolvers directly over UDP.
+ *
+ * @return string[]|string|null  A addresses ([] when the name does not
+ *         exist), 'timeout' when no resolver answered in time, or null when
+ *         no resolver could be used at all (caller falls back).
+ */
+function resolve_ipv4(string $host)
+{
+    $labels = explode('.', rtrim($host, '.'));
+    $qname = '';
+    foreach ($labels as $label) {
+        if ($label === '' || strlen($label) > 63 || !preg_match('/^[A-Za-z0-9_-]+$/', $label)) {
+            return [];
+        }
+        $qname .= chr(strlen($label)) . $label;
+    }
+    $resolvers = [];
+    $conf = @file_get_contents('/etc/resolv.conf');
+    if (is_string($conf) && preg_match_all('/^\s*nameserver\s+(\d{1,3}(?:\.\d{1,3}){3})\s*$/m', $conf, $m)) {
+        $resolvers = array_slice(array_unique($m[1]), 0, 2);
+    }
+    if (!$resolvers) {
+        return null;
+    }
+    $usable = false;
+    $servfail = false;
+    foreach ($resolvers as $resolver) {
+        $id = random_int(0, 0xFFFF);
+        $query = pack('nnnnnn', $id, 0x0100, 1, 0, 0, 0) . $qname . "\0" . pack('nn', 1, 1);
+        $socket = @stream_socket_client('udp://' . $resolver . ':53', $errno, $errstr, 2);
+        if (!$socket) {
+            continue;
+        }
+        $usable = true;
+        stream_set_timeout($socket, 3);
+        $reply = false;
+        if (@fwrite($socket, $query) === strlen($query)) {
+            // A late answer to an earlier query is skipped by its id.
+            for ($i = 0; $i < 3; $i++) {
+                $reply = @fread($socket, 4096);
+                if (!is_string($reply) || strlen($reply) < 12 || unpack('n', $reply)[1] === $id) {
+                    break;
+                }
+            }
+        }
+        fclose($socket);
+        if (!is_string($reply) || strlen($reply) < 12) {
+            continue; // timed out — try the next resolver
+        }
+        $header = unpack('nid/nflags/nqd/nan', substr($reply, 0, 8));
+        if ($header['id'] !== $id || !($header['flags'] & 0x8000)) {
+            continue;
+        }
+        $rcode = $header['flags'] & 0x0F;
+        if ($rcode === 3) {
+            return []; // NXDOMAIN
+        }
+        if ($rcode !== 0) {
+            $servfail = true; // SERVFAIL / REFUSED — the next resolver may do better
+            continue;
+        }
+        $offset = 12;
+        for ($q = 0; $q < $header['qd']; $q++) {
+            $offset = dns_skip_name($reply, $offset) + 4;
+        }
+        $found = [];
+        for ($a = 0; $a < $header['an'] && $offset + 10 <= strlen($reply); $a++) {
+            $offset = dns_skip_name($reply, $offset);
+            $rr = unpack('ntype/nclass/Nttl/nlength', substr($reply, $offset, 10));
+            $offset += 10;
+            if ($rr['type'] === 1 && $rr['class'] === 1 && $rr['length'] === 4) {
+                $found[] = inet_ntop(substr($reply, $offset, 4));
+            }
+            $offset += $rr['length'];
+        }
+        return $found;
+    }
+    if ($servfail) {
+        return []; // the domain's own nameservers are broken
+    }
+    return $usable ? 'timeout' : null;
+}
+
+function dns_skip_name(string $packet, int $offset): int
+{
+    $length = strlen($packet);
+    while ($offset < $length) {
+        $len = ord($packet[$offset]);
+        if ($len === 0) {
+            return $offset + 1;
+        }
+        if (($len & 0xC0) === 0xC0) {
+            return $offset + 2;
+        }
+        $offset += $len + 1;
+    }
+    return $length;
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     respond(405, ['ok' => false, 'error' => 'method_not_allowed']);
 }
@@ -143,8 +245,24 @@ if (ALLOWED_HOST_SUFFIXES) {
     }
 }
 
+$timeoutMs = min(MAX_TIMEOUT_MS, max(1000, (int) ($req['timeoutMs'] ?? 15000)));
+$deadline = microtime(true) + $timeoutMs / 1000;
+
 $hostForDns = trim($host, '[]');
-$addresses = filter_var($hostForDns, FILTER_VALIDATE_IP) ? [$hostForDns] : (gethostbynamel($hostForDns) ?: []);
+if (filter_var($hostForDns, FILTER_VALIDATE_IP)) {
+    $addresses = [$hostForDns];
+} else {
+    $lookup = resolve_ipv4($hostForDns);
+    if ($lookup === null) {
+        // No usable resolver over UDP (blocked, or resolv.conf unreadable):
+        // fall back to the system lookup, which has no timeout of its own.
+        $addresses = gethostbynamel($hostForDns) ?: [];
+    } elseif ($lookup === 'timeout') {
+        respond(502, ['ok' => false, 'error' => 'dns_timeout']);
+    } else {
+        $addresses = $lookup;
+    }
+}
 if (!$addresses) {
     respond(502, ['ok' => false, 'error' => 'dns_failed']);
 }
@@ -156,7 +274,9 @@ foreach ($addresses as $ip) {
 $pinnedIp = $addresses[0];
 
 // ── Forward ──
-$timeoutMs = min(MAX_TIMEOUT_MS, max(1000, (int) ($req['timeoutMs'] ?? 15000)));
+// The DNS step spent part of the caller's budget; the Vigent server gives up
+// at timeoutMs + 5 s, so the transfer gets only what is left.
+$timeoutMs = max(1000, (int) (($deadline - microtime(true)) * 1000));
 $maxBytes = min(MAX_BYTES_CAP, max(1024, (int) ($req['maxBytes'] ?? 2097152)));
 
 $headers = [];

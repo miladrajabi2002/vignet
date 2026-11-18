@@ -34,6 +34,7 @@ import {
   SUPPORT_TELEGRAM_USERNAME,
 } from '@/lib/marketing/contact'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
+import { IconSwap } from '@/components/ui/icon-swap'
 
 const SUPPORT_PHONE_FA = SUPPORT_PHONE_DISPLAY.replace(LATIN_DIGIT_RE, latinDigitToPersian)
 const CONTACT_ACTION =
@@ -550,7 +551,7 @@ function CopyValueButton({ value, label }: { value: string; label: string }) {
       aria-label={label}
       className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-white hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
     >
-      {copied ? <Check aria-hidden className="h-3.5 w-3.5 text-[var(--ok)]" /> : <Copy aria-hidden className="h-3.5 w-3.5" />}
+      <IconSwap active={copied} idle={<Copy aria-hidden className="h-3.5 w-3.5" />} done={<Check aria-hidden className="h-3.5 w-3.5 text-[var(--ok)]" />} />
       {copied ? 'کپی شد' : 'کپی'}
     </button>
   )

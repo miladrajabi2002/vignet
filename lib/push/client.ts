@@ -12,6 +12,8 @@
  *   • Desktop Chrome/Edge/Firefox/Safari: push works in a normal tab too.
  */
 
+import { chooseGuide, detectDevice, type DeviceStatus, type GuideKind } from '@/lib/push/platform'
+
 export type PushState = 'unsupported' | 'needs-install' | 'denied' | 'default' | 'subscribed' | 'granted'
 
 export function isIos(): boolean {
@@ -64,6 +66,14 @@ function urlBase64ToUint8Array(base64: string): Uint8Array {
  * the server has push turned off, so only in-tab alerts work.
  */
 export async function subscribePush(): Promise<PushState> {
+  try {
+    return await subscribeThisDevice()
+  } finally {
+    window.dispatchEvent(new Event(PUSH_STATE_EVENT))
+  }
+}
+
+async function subscribeThisDevice(): Promise<PushState> {
   if (!pushApisPresent()) return isIos() && !isStandalone() ? 'needs-install' : 'unsupported'
   const permission = await window.Notification.requestPermission()
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'default'
@@ -90,6 +100,49 @@ export async function subscribePush(): Promise<PushState> {
   } catch {
     return 'granted'
   }
+}
+
+/** Ask the server to push a test alert to this user's devices. */
+export async function sendTestPush(): Promise<boolean> {
+  const response = await fetch('/api/push/test', { method: 'POST' }).catch(() => null)
+  return Boolean(response?.ok)
+}
+
+// ─── Install prompt (Chrome, Edge, Samsung Internet) ─────────────────────
+
+export interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
+
+/** Fired on window when the browser offers its own install dialog. */
+export const INSTALL_AVAILABLE_EVENT = 'vigent:install-available'
+
+// The browser fires this once, often before React has mounted: keep it.
+let deferredInstall: BeforeInstallPromptEvent | null = null
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault()
+    deferredInstall = event as BeforeInstallPromptEvent
+    window.dispatchEvent(new Event(INSTALL_AVAILABLE_EVENT))
+  })
+  window.addEventListener('appinstalled', () => {
+    deferredInstall = null
+  })
+}
+
+export function installPromptAvailable(): boolean {
+  return deferredInstall !== null
+}
+
+/** Show the browser's install dialog; true when the owner accepted. */
+export async function promptInstall(): Promise<boolean> {
+  const prompt = deferredInstall
+  if (!prompt) return false
+  deferredInstall = null
+  await prompt.prompt().catch(() => undefined)
+  const choice = await prompt.userChoice.catch(() => null)
+  return choice?.outcome === 'accepted'
 }
 
 /** Stop alerts on this device (and forget it on the server). */
@@ -130,8 +183,26 @@ export async function showLocalNotification(title: string, options: Notification
   }
 }
 
+/** Everything the install/notification guide needs to know about this device. */
+export async function readDeviceStatus(): Promise<DeviceStatus & { kind: GuideKind }> {
+  const standalone = isStandalone()
+  const device = detectDevice(navigator.userAgent, navigator.maxTouchPoints ?? 0, standalone)
+  const pushSupported = pushApisPresent()
+  const permission = pushSupported ? window.Notification.permission : 'unsupported'
+  let subscribed = false
+  if (pushSupported && permission === 'granted') {
+    const registration = await serviceWorkerRegistration()
+    subscribed = Boolean(await registration?.pushManager.getSubscription().catch(() => null))
+  }
+  const status: DeviceStatus = { device, standalone, permission, pushSupported, subscribed }
+  return { ...status, kind: chooseGuide(status) }
+}
+
+/** Fired on window after this device's notification state changed (enabled, blocked …). */
+export const PUSH_STATE_EVENT = 'vigent:push-state'
+
 /** Fired on window when a push arrived while the panel is open. */
 export const PUSH_ARRIVED_EVENT = 'vigent:push-arrived'
 
-/** Fired on window to open the «Add to Home Screen» guide (components/pwa/pwa-runtime). */
+/** Fired on window to open the install + notifications guide (components/pwa/pwa-runtime). */
 export const OPEN_INSTALL_GUIDE_EVENT = 'vigent:open-install-guide'

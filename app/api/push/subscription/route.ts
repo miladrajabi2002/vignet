@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic'
  * This device's Web Push subscription (see lib/notifications/web-push).
  *   GET    → the VAPID public key the browser subscribes with
  *   POST   → save the browser's subscription for the signed-in user
- *   DELETE → forget it (the «turn off» switch, or logout on this device)
+ *   DELETE → forget it (the «turn off» switch, logout on this device, or
+ *            removing a device in Settings → Notifications)
  */
 
 const subscriptionSchema = z.object({
@@ -51,8 +52,16 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
-  const body = (await req.json().catch(() => null)) as { endpoint?: unknown } | null
-  if (typeof body?.endpoint !== 'string') return NextResponse.json({ error: 'INVALID' }, { status: 400 })
-  await prisma.pushSubscription.deleteMany({ where: { endpoint: body.endpoint, userId: user.id } })
-  return NextResponse.json({ ok: true })
+  // By endpoint (this browser turning itself off) or by id (Settings →
+  // Notifications removing another of the user's devices).
+  const body = (await req.json().catch(() => null)) as { endpoint?: unknown; id?: unknown } | null
+  if (typeof body?.endpoint === 'string') {
+    await prisma.pushSubscription.deleteMany({ where: { endpoint: body.endpoint, userId: user.id } })
+    return NextResponse.json({ ok: true })
+  }
+  if (typeof body?.id === 'string' && body.id.length <= 64) {
+    await prisma.pushSubscription.deleteMany({ where: { id: body.id, userId: user.id } })
+    return NextResponse.json({ ok: true })
+  }
+  return NextResponse.json({ error: 'INVALID' }, { status: 400 })
 }

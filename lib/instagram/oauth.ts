@@ -78,6 +78,14 @@ export const INSTAGRAM_WEBHOOK_FIELDS = [
   'mentions',
 ] as const
 
+/**
+ * Asked for alongside the required fields, but never at their expense: read
+ * receipts (the operator's second tick) need `messaging_seen` enabled on the
+ * Meta app's Instagram webhook too. If Meta refuses it, the subscription is
+ * retried with the required fields alone.
+ */
+export const INSTAGRAM_OPTIONAL_WEBHOOK_FIELDS = ['messaging_seen'] as const
+
 /** A pending OAuth handshake, signed with HMAC so it can't be tampered with. */
 export interface OAuthState {
   userId: string
@@ -272,20 +280,40 @@ export async function exchangeCodeForUserToken(
  * first, exactly as Meta documents; POST is kept only as a fallback in case
  * the API ever refuses GET again.
  */
+interface IgTokenResult {
+  ok: boolean
+  status: number
+  data: Partial<LongTokenResponse> & { error?: unknown }
+  /** Both attempts, for the error message when neither worked. */
+  detail: string
+}
+
 async function igTokenRequest(
   endpoint: string,
   params: Record<string, string>,
-): Promise<Response> {
+): Promise<IgTokenResult> {
+  const read = async (res: Response) => {
+    const data = (await res.json().catch(() => ({ error: 'non-JSON response' }))) as IgTokenResult['data']
+    return { ok: res.ok && Boolean(data.access_token), status: res.status, data }
+  }
   const url = new URL(endpoint)
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v)
-  const get = await fetch(url, { method: 'GET' })
-  if (get.ok) return get
-  const post = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(params),
-  })
-  return post.ok ? post : get
+  const get = await read(await fetch(url, { method: 'GET' }))
+  if (get.ok) return { ...get, detail: '' }
+  const post = await read(
+    await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(params),
+    }),
+  )
+  if (post.ok) return { ...post, detail: '' }
+  // Nov 2026: GET came back "method type: get" while the POST answer was
+  // discarded, so the real reason never reached the logs. Keep both.
+  return {
+    ...get,
+    detail: `GET ${get.status} ${JSON.stringify(get.data)} · POST ${post.status} ${JSON.stringify(post.data)}`,
+  }
 }
 
 /**
@@ -301,11 +329,9 @@ export async function exchangeForLongLivedToken(
     client_secret: clientSecret,
     access_token: shortToken,
   })
-  const data = (await res.json()) as LongTokenResponse & { error?: unknown }
+  const data = res.data
   if (!res.ok || !data.access_token) {
-    throw new Error(
-      `Long-lived token exchange failed (HTTP ${res.status}): ${JSON.stringify(data)}`,
-    )
+    throw new Error(`Long-lived token exchange failed: ${res.detail || `HTTP ${res.status} ${JSON.stringify(data)}`}`)
   }
   const ttl = data.expires_in ?? 60 * 24 * 60 * 60
   return {
@@ -325,9 +351,9 @@ export async function refreshLongLivedToken(
     'https://graph.instagram.com/refresh_access_token',
     { grant_type: 'ig_refresh_token', access_token: longToken },
   )
-  const data = (await res.json()) as LongTokenResponse & { error?: unknown }
+  const data = res.data
   if (!res.ok || !data.access_token) {
-    throw new Error(`Token refresh failed (HTTP ${res.status}): ${JSON.stringify(data)}`)
+    throw new Error(`Token refresh failed: ${res.detail || `HTTP ${res.status} ${JSON.stringify(data)}`}`)
   }
   const ttl = data.expires_in ?? 60 * 24 * 60 * 60
   return {
@@ -423,13 +449,22 @@ export async function subscribeIgUserToWebhook(
   igUserId: string,
   igToken: string,
 ): Promise<string[] | null> {
+  const withOptional = [...INSTAGRAM_WEBHOOK_FIELDS, ...INSTAGRAM_OPTIONAL_WEBHOOK_FIELDS]
+  const subscribed = await postIgWebhookSubscription(igUserId, igToken, withOptional)
+  if (subscribed) return subscribed
+  // The optional fields must never cost the account its `messages` delivery.
+  return postIgWebhookSubscription(igUserId, igToken, [...INSTAGRAM_WEBHOOK_FIELDS])
+}
+
+async function postIgWebhookSubscription(
+  igUserId: string,
+  igToken: string,
+  fields: string[],
+): Promise<string[] | null> {
   try {
     const url = new URL(`${GRAPH_BASE}/${igUserId}/subscribed_apps`)
     url.searchParams.set('access_token', igToken)
-    url.searchParams.set(
-      'subscribed_fields',
-      INSTAGRAM_WEBHOOK_FIELDS.join(','),
-    )
+    url.searchParams.set('subscribed_fields', fields.join(','))
     // Bounded: an untimed fetch to Meta could hang the caller (OAuth callback,
     // diagnostics) for minutes when the network path stalls.
     const res = await fetch(url, { method: 'POST', signal: AbortSignal.timeout(8_000) })
@@ -439,12 +474,12 @@ export async function subscribeIgUserToWebhook(
     }
     if (!res.ok || !data.success) {
       console.error(
-        `[instagram] subscribeIgUserToWebhook(${igUserId}) failed:`,
+        `[instagram] subscribeIgUserToWebhook(${igUserId}) failed for ${fields.join(',')}:`,
         data,
       )
       return null
     }
-    return [...INSTAGRAM_WEBHOOK_FIELDS]
+    return fields
   } catch (e) {
     console.error('[instagram] subscribeIgUserToWebhook error:', e)
     return null

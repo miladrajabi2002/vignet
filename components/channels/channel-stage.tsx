@@ -189,7 +189,7 @@ export function ChatMock({
           )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-bold text-[var(--text-primary)]">{name}</p>
-            <p className="truncate text-[11px] text-[var(--text-muted)]">
+            <p className="truncate text-[12px] text-[var(--text-muted)]">
               <bdi>{handle ? `@${handle}` : botLabel}</bdi>
             </p>
           </div>
@@ -222,7 +222,7 @@ export function ChatMock({
                     key={index}
                     dir="auto"
                     className={cn(
-                      'truncate rounded-xl border border-black/5 bg-white/75 px-2 py-1.5 text-center text-[11.5px] font-semibold',
+                      'truncate rounded-xl border border-black/5 bg-white/75 px-2 py-1.5 text-center text-[12px] font-semibold',
                       shown.length % 2 === 1 && index === shown.length - 1 && 'col-span-2',
                     )}
                     style={{ color: tone.color }}

@@ -1207,7 +1207,7 @@ export function AutomationForm({
                                                                                 {isStory ? 'کدام استوری‌ها؟' : 'کدام پست‌ها؟'}
                                                                         </label>
                                                                         <span
-                                                                                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${
+                                                                                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold ${
                                                                                         form.postSnapshots.length > 0 || form.storySnapshots.length > 0
                                                                                                 ? 'bg-[color:color-mix(in_srgb,#dd2a7b_10%,transparent)] text-[#b0225f]'
                                                                                                 : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]'
@@ -1517,7 +1517,7 @@ export function AutomationForm({
                                                                                 </button>
                                                                         )}
                                                                         <div className="flex flex-wrap items-center gap-1.5">
-                                                                                <span className="text-[11px] text-[var(--text-muted)]">پیشنهاد:</span>
+                                                                                <span className="text-[12px] text-[var(--text-muted)]">پیشنهاد:</span>
                                                                                 {DEFAULT_COMMENT_ACK_TEXTS.filter(
                                                                                         (s) => !form.commentAckTexts.some((t) => t.trim() === s),
                                                                                 ).map((s) => (
@@ -1816,7 +1816,7 @@ function MediaPickStrip({
                                                                                 </span>
                                                                         )}
                                                                         {!live && (
-                                                                                <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1 py-0.5 text-center text-[9px] font-bold text-white">
+                                                                                <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1 py-0.5 text-center text-[12px] font-bold text-white">
                                                                                         منقضی
                                                                                 </span>
                                                                         )}
@@ -1826,7 +1826,7 @@ function MediaPickStrip({
                                                                 type="button"
                                                                 onClick={() => onRemoveStory(snap.id)}
                                                                 aria-label={`حذف استوری ${snap.id.slice(0, 8)}…`}
-                                                                className="absolute end-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                                                                className="absolute end-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                                         >
                                                                 <X aria-hidden="true" className="h-3.5 w-3.5" />
                                                         </button>
@@ -1863,7 +1863,7 @@ function MediaPickStrip({
                                                         type="button"
                                                         onClick={() => onRemovePost(snap.id)}
                                                         aria-label={`حذف پست ${snap.id.slice(0, 8)}…`}
-                                                        className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                                                        className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                                 >
                                                         <X aria-hidden="true" className="h-3.5 w-3.5" />
                                                 </button>
@@ -1926,7 +1926,7 @@ function PostTypeBadge({ mediaType }: { mediaType: string }) {
         const Icon = mediaType === 'VIDEO' ? Film : mediaType === 'CAROUSEL_ALBUM' ? Layers : ImagePlus
         const label = mediaType === 'VIDEO' ? 'ویدیو' : mediaType === 'CAROUSEL_ALBUM' ? 'اسلایدی' : 'عکس'
         return (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[12px] font-bold text-white backdrop-blur-sm">
                         <Icon aria-hidden="true" className="h-2.5 w-2.5" />
                         {label}
                 </span>
@@ -2152,7 +2152,7 @@ function PreviewViewTabs({
                                                                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                                                 )}
                                         >
-                                                <span className="max-w-full truncate text-[11px] font-medium leading-4 opacity-70">{tab.where}</span>
+                                                <span className="max-w-full truncate text-[12px] font-medium leading-4 opacity-70">{tab.where}</span>
                                                 <span className="max-w-full truncate text-[12px] font-bold leading-5">{tab.what}</span>
                                         </button>
                                 )
@@ -2508,7 +2508,7 @@ function DmActionSelector({
                                                 key={v}
                                                 type="button"
                                                 onClick={() => onChange(v)}
-                                                className={`group flex flex-col items-start gap-2 rounded-xl border p-3 text-start transition-all ${
+                                                className={`group flex flex-col items-start gap-2 rounded-xl border p-3 text-start transition-[background-color,border-color,box-shadow,color] ${
                                                         active
                                                                 ? 'border-[var(--signal)] bg-[var(--signal-soft)]'
                                                                 : 'border-[var(--border-default)] bg-white hover:border-[var(--border-hover)]'
@@ -2583,7 +2583,7 @@ function CommentActionSelector({
                                                 key={v}
                                                 type="button"
                                                 onClick={() => pick(v)}
-                                                className={`flex items-start gap-3 rounded-xl border p-3 text-start transition-all ${
+                                                className={`flex items-start gap-3 rounded-xl border p-3 text-start transition-[background-color,border-color,box-shadow,color] ${
                                                         active
                                                                 ? 'border-[var(--signal)] bg-[var(--signal-soft)]'
                                                                 : 'border-[var(--border-default)] bg-white hover:border-[var(--border-hover)]'
@@ -2633,7 +2633,7 @@ function StoryActionSelector({
                                                 key={v}
                                                 type="button"
                                                 onClick={() => onChange(v)}
-                                                className={`group flex flex-col items-start gap-2 rounded-xl border p-3 text-start transition-all ${
+                                                className={`group flex flex-col items-start gap-2 rounded-xl border p-3 text-start transition-[background-color,border-color,box-shadow,color] ${
                                                         active
                                                                 ? 'border-[var(--signal)] bg-[var(--signal-soft)]'
                                                                 : 'border-[var(--border-default)] bg-white hover:border-[var(--border-hover)]'
@@ -3171,7 +3171,7 @@ function KeyMessageFields({
                                                                 className="ui-seg-tab flex-col gap-0 px-2 py-1.5 text-center"
                                                         >
                                                                 <span className="text-[13px] font-semibold leading-5">{place.title}</span>
-                                                                <span className="text-[11px] leading-4 text-[var(--text-muted)]">{place.note}</span>
+                                                                <span className="text-[12px] leading-4 text-[var(--text-muted)]">{place.note}</span>
                                                         </button>
                                                 )
                                         })}

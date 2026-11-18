@@ -212,7 +212,7 @@ export function VoiceRecorder({
             disabled={disabled}
             aria-label={label}
             className={cn(
-              'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all',
+              'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[background-color,color,box-shadow,opacity]',
               state === 'recording'
                 ? 'bg-[var(--danger)] text-white shadow-[0_0_0_4px_rgba(239,68,68,0.18)]'
                 : 'bg-[var(--white)] text-[var(--bg-base)] hover:opacity-90',

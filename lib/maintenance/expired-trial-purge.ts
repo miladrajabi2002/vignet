@@ -3,7 +3,7 @@
  * their bulk data forever.
  *
  *   trial ended 30+ days ago, owner inactive 30+ days → warning (panel bell,
- *     manager Telegram bot, report email when set) and the clock starts;
+ *     push, report email when set) and the clock starts;
  *   30 days after the warning, still inactive → conversations and customers
  *     go to the trash (the soft-delete sweeper drops them 7 days later),
  *     knowledge bases and their files are deleted, inbound events too.
@@ -108,7 +108,7 @@ export async function sweepExpiredTrials(now = new Date()): Promise<TrialPurgeRe
       const title = 'اطلاعات حساب آزمایشی شما ۳۰ روز دیگر پاک می‌شود'
       const body = `دورهٔ آزمایشی شما تمام شده و مدتی است از پنل استفاده نکرده‌اید. اگر تا ${persianDate(purgeOn)} یکی از پلن‌ها را فعال نکنید یا وارد پنل نشوید، گفتگوها، مشتری‌ها و دانش ایجنت پاک می‌شود. حساب و تنظیمات ایجنت می‌ماند.`
       await prisma.workspace.update({ where: { id: ws.id }, data: { trialPurgeWarnedAt: now } })
-      await notifyWorkspace({ workspaceId: ws.id, type: 'SYSTEM', title, body, link: '/billing', operatorTelegram: 'billing' })
+      await notifyWorkspace({ workspaceId: ws.id, type: 'SYSTEM', title, body, link: '/billing' })
       if (ws.reportEmail) {
         await sendEmail({ to: ws.reportEmail, subject: title, html: `<div dir="rtl" style="font-family:Tahoma,sans-serif;line-height:1.9">${body}</div>` })
       }

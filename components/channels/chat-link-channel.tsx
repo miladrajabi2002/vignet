@@ -11,7 +11,8 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { AutoSaveStatus } from '@/components/ui/auto-save-status'
 import { StatusChip } from '@/components/ui/status-chip'
 import { Switch } from '@/components/ui/switch'
-import { ImageField } from '@/components/menu/menu-design'
+import { ImageField } from '@/components/ui/image-field'
+import { CustomerFormNote } from '@/components/channels/customer-form-note'
 import { useAutoSave } from '@/lib/hooks/use-auto-save'
 import {
         normalizeChatLinkSettings,
@@ -590,7 +591,7 @@ export function ChatLinkChannel({
                                                                                         <p className="line-clamp-2 text-xs leading-5 text-[var(--text-secondary)]">
                                                                                                 {settings.shareDescription ?? settings.tagline ?? t('taglinePh')}
                                                                                         </p>
-                                                                                        <p dir="ltr" className="mt-1 text-start text-[11px] text-[var(--text-muted)]">{host}</p>
+                                                                                        <p dir="ltr" className="mt-1 text-start text-[12px] text-[var(--text-muted)]">{host}</p>
                                                                                 </div>
                                                                         </div>
                                                                 </Section>
@@ -793,35 +794,7 @@ export function ChatLinkChannel({
                                                 {tab === 'behavior' && (
                                                         <>
                                                                 <Section title={t('leadCapture')}>
-                                                                        <Toggle
-                                                                                label={t('leadCapture')}
-                                                                                hint={customerIdentificationRequired ? t('customerIdentificationManaged') : t('leadCaptureHint')}
-                                                                                checked={effectiveSettings.leadCapture}
-                                                                                onChange={(v) => patch({ leadCapture: v }, v ? 'lead' : 'intro')}
-                                                                                disabled={customerIdentificationRequired}
-                                                                        />
-                                                                        {effectiveSettings.leadCapture && (
-                                                                                <>
-                                                                                        <Field label={`${t('leadCaptureMessage')} · ${t('optional')}`}>
-                                                                                                <textarea
-                                                                                                        rows={2}
-                                                                                                        value={effectiveSettings.leadCaptureMessage ?? ''}
-                                                                                                        maxLength={200}
-                                                                                                        placeholder={t('leadCaptureMessagePh')}
-                                                                                                        disabled={customerIdentificationRequired}
-                                                                                                        onChange={(e) => patch({ leadCaptureMessage: e.target.value || null }, 'lead')}
-                                                                                                        className={`${INPUT} resize-none`}
-                                                                                                />
-                                                                                        </Field>
-                                                                                        <Toggle
-                                                                                                label={t('leadCaptureRequired')}
-                                                                                                hint={customerIdentificationRequired ? t('customerIdentificationManaged') : t('leadCaptureRequiredHint')}
-                                                                                                checked={effectiveSettings.leadCaptureRequired}
-                                                                                                onChange={(v) => patch({ leadCaptureRequired: v }, 'lead')}
-                                                                                                disabled={customerIdentificationRequired}
-                                                                                        />
-                                                                                </>
-                                                                        )}
+                                                                        <CustomerFormNote agentId={agentId} leadCapture={effectiveSettings.leadCapture} required={effectiveSettings.leadCaptureRequired} />
                                                                 </Section>
 
                                                                 <Section title={t('hours')}>

@@ -28,6 +28,7 @@ import { ChannelMark } from '@/components/ui/channel-mark'
 import { loadChatLinkShowcase } from '@/lib/chat-link/showcase'
 import { PlanLimitNotice, type PlanLimitInfo } from '@/components/billing/plan-limit-notice'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { ChannelsTabs } from '@/components/integrations/channels-tabs'
 
 export const generateMetadata = dashboardTitle('اتصال‌های ایجنت', 'Agent connections')
 
@@ -338,6 +339,9 @@ export default async function AgentChannelsPage(
           </div>
         </div>
       )}
+
+      {/* «اتصال‌ها» in the menu lands here; Instagram's scenarios are its second tab. */}
+      {agent.channels.some((c) => c.type === 'INSTAGRAM') && <ChannelsTabs active="channels" fa={locale === 'fa'} />}
 
       <ChannelBoard items={channelItems} initialOpen={initialOpen} />
 

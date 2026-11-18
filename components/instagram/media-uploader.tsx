@@ -573,7 +573,7 @@ export function MediaUploader({
                                                                 <button
                                                                         type="button"
                                                                         onClick={() => remove(item.id)}
-                                                                        className="absolute end-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:h-7 lg:w-7 lg:opacity-0 lg:group-hover:opacity-100"
+                                                                        className="absolute end-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:h-7 lg:w-7 lg:opacity-0 lg:group-hover:opacity-100 [@media(hover:none)]:lg:opacity-100"
                                                                         aria-label="حذف"
                                                                 >
                                                                         <X className="h-3.5 w-3.5" />

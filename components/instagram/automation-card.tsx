@@ -186,12 +186,12 @@ export function AutomationCard({
                                                         )
                                                 })}
                                                 {(pickedStories.length + pickedPosts.length) > 4 && (
-                                                        <span className="text-[10px] font-bold text-[var(--text-muted)]">
+                                                        <span className="text-[12px] font-bold text-[var(--text-muted)]">
                                                                                                 +{(pickedStories.length + pickedPosts.length - 4).toLocaleString(numLocale)}
                                                                                         </span>
                                                 )}
                                                 {automation.type === 'STORY' && storyAllExpired && (
-                                                                                        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">
+                                                                                        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[12px] font-bold text-red-700">
                                                                                                 <Clock aria-hidden="true" className="h-3 w-3" />
                                                                                                 استوری منقضی — با ویرایش، استوری تازه انتخاب کنید
                                                                                         </span>

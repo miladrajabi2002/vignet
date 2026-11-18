@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   INSTAGRAM_WEBHOOK_FIELDS,
+  INSTAGRAM_OPTIONAL_WEBHOOK_FIELDS,
   exchangeForLongLivedToken,
   getInstagramProfile,
   refreshLongLivedToken,
@@ -45,7 +46,7 @@ describe('Instagram webhook subscription', () => {
 
     const result = await subscribeIgUserToWebhook('ig-user-1', 'token-1')
 
-    expect(result).toEqual(INSTAGRAM_WEBHOOK_FIELDS)
+    expect(result).toEqual([...INSTAGRAM_WEBHOOK_FIELDS, ...INSTAGRAM_OPTIONAL_WEBHOOK_FIELDS])
     expect(INSTAGRAM_WEBHOOK_FIELDS).toContain('messages')
     expect(INSTAGRAM_WEBHOOK_FIELDS).not.toContain('story_mention')
 
@@ -56,12 +57,26 @@ describe('Instagram webhook subscription', () => {
     const url = new URL(requestUrl)
 
     expect(url.searchParams.get('subscribed_fields')).toBe(
-      'messages,messaging_postbacks,comments,mentions',
+      'messages,messaging_postbacks,comments,mentions,messaging_seen',
     )
     expect(url.searchParams.get('access_token')).toBe('token-1')
     // Bounded request: a stalled Meta connection must not hang the caller.
     expect(requestInit.method).toBe('POST')
     expect(requestInit.signal).toBeInstanceOf(AbortSignal)
+  })
+
+  it('retries without read receipts when Meta refuses messaging_seen', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: { message: 'Invalid field', code: 100 } }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await subscribeIgUserToWebhook('ig-user-1', 'token-1')
+
+    expect(result).toEqual([...INSTAGRAM_WEBHOOK_FIELDS])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    const retryUrl = new URL(fetchMock.mock.calls[1][0] as string | URL)
+    expect(retryUrl.searchParams.get('subscribed_fields')).toBe('messages,messaging_postbacks,comments,mentions')
   })
 
   it('removes the app webhook subscription when an account is disconnected', async () => {
@@ -119,6 +134,19 @@ describe('Instagram long-lived token endpoints', () => {
     expect(url.searchParams.get('client_secret')).toBe('app-secret')
     expect(url.searchParams.get('access_token')).toBe('short-token')
     expect(requestInit.method).toBe('GET')
+  })
+
+  it('names both the GET and the POST answer when the exchange fails both ways', async () => {
+    vi.stubEnv('INSTAGRAM_APP_SECRET', 'app-secret')
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: { message: 'Unsupported request - method type: get' } }) })
+      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({ error: { message: 'Session has expired' } }) })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const failure = exchangeForLongLivedToken('short-token')
+    await expect(failure).rejects.toThrow(/GET 400 .*method type: get.* · POST 400 .*Session has expired/)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('refreshes the long-lived token with a GET query first (live-verified 2026-10-28)', async () => {

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { CustomerFormNote } from '@/components/channels/customer-form-note'
 import { useAutoSave } from '@/lib/hooks/use-auto-save'
 import { Slider } from '@/components/ui/slider'
 import { useTranslations, useLocale } from 'next-intl'
@@ -333,7 +334,7 @@ export function WebWidgetChannel({
                                                                 <ChannelSection title={t('embedCode')} hint={t('widgetDesc')}>
                                                                         <div className="overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-base)]">
                                                                                 <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] py-1.5 pe-1.5 ps-3.5">
-                                                                                        <span dir="ltr" className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
+                                                                                        <span dir="ltr" className="font-mono text-[12px] font-semibold text-[var(--text-muted)]">
                                                                                                 HTML
                                                                                         </span>
                                                                                         <CopyButton
@@ -623,6 +624,13 @@ export function WebWidgetChannel({
                                                                         </Field>
                                                                 )}
 
+                                                                <Toggle
+                                                                        label={t('voiceInputLabel')}
+                                                                        hint={t('voiceInputHint')}
+                                                                        checked={settings.voiceInput}
+                                                                        onChange={(v) => patch({ voiceInput: v })}
+                                                                />
+
                                                                 {/* Quick replies */}
                                                                 <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] p-3">
                                                                         <div className="flex items-center gap-2">
@@ -682,37 +690,8 @@ export function WebWidgetChannel({
                                                                         </div>
                                                                 </div>
 
-                                                                {/* Lead capture */}
-                                                                <Toggle
-                                                                        label={t('leadCaptureLabel')}
-                                                                        hint={customerIdentificationRequired ? t('customerIdentificationManaged') : t('leadCaptureHint')}
-                                                                        checked={effectiveLeadCapture}
-                                                                        onChange={(v) => patch({ leadCapture: v })}
-                                                                        disabled={customerIdentificationRequired}
-                                                                />
-                                                                {effectiveLeadCapture && (
-                                                                        <>
-                                                                                <Field label={`${t('leadCaptureMessage')} · ${t('optional')}`}>
-                                                                                        <textarea
-                                                                                        rows={2}
-                                                                                        value={liveSettings.leadCaptureMessage ?? ''}
-                                                                                        placeholder={t('leadCaptureMessagePh')}
-                                                                                        disabled={customerIdentificationRequired}
-                                                                                        onChange={(e) =>
-                                                                                                patch({ leadCaptureMessage: e.target.value || null })
-                                                                                        }
-                                                                                        className="w-full resize-none rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)] disabled:cursor-not-allowed disabled:opacity-70"
-                                                                                        />
-                                                                                </Field>
-                                                                                <Toggle
-                                                                                        label={t('leadCaptureRequiredLabel')}
-                                                                                        hint={customerIdentificationRequired ? t('customerIdentificationManaged') : t('leadCaptureRequiredHint')}
-                                                                                        checked={effectiveLeadCaptureRequired}
-                                                                                        onChange={(v) => patch({ leadCaptureRequired: v })}
-                                                                                        disabled={customerIdentificationRequired}
-                                                                                />
-                                                                        </>
-                                                                )}
+                                                                {/* Lead capture: set on the agent, shown here. */}
+                                                                <CustomerFormNote agentId={agentId} leadCapture={effectiveLeadCapture} required={effectiveLeadCaptureRequired} />
                                                         </section>
                                                 )}
 
@@ -816,7 +795,7 @@ function Toggle({
                                 }`}
                         >
                                 <span
-                                        className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full shadow-sm transition-all ${
+                                        className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full shadow-sm transition-[inset-inline-start,background-color,border-color] duration-200 ${
                                                 checked
                                                         ? 'start-[18px] bg-[var(--bg-base)]'
                                                         : 'start-0.5 border border-[var(--border-hover)] bg-[var(--bg-base)]'

@@ -34,6 +34,7 @@ import {
 } from '@/lib/channels/idempotency'
 import { withConversationTurnLock } from '@/lib/channels/conversation-lock'
 import { inboundMessageMetadata } from '@/lib/conversations/source'
+import { markCustomerSeen } from '@/lib/conversations/seen'
 import { captureError, captureWarning } from '@/lib/errors/capture'
 import {
         absorbConsecutiveInboundMessages,
@@ -156,7 +157,10 @@ async function resolveChannel(
                         agent: { select: { ...AGENT_SELECT, workspaceId: true } },
                 },
         })
-        if (!channel?.agent?.active) return null
+        // A switched-off agent stops every channel, except that Instagram keeps
+        // running its scenarios (see `agentOff` in the turn).
+        if (!channel?.agent) return null
+        if (!channel.agent.active && type !== 'INSTAGRAM') return null
 
         const token = readBotToken(channel.config)
         if (!token) return null
@@ -192,7 +196,6 @@ async function resolveInstagramChannelById(
                 where: {
                         type: 'INSTAGRAM',
                         active: true,
-                        agent: { active: true },
                         OR: [
                                 { config: { path: ['igUserId'], equals: entityId } },
                                 { config: { path: ['pageId'], equals: entityId } },
@@ -214,7 +217,7 @@ async function resolveInstagramChannelById(
         // (or vice versa).
         if (!channel) {
                 const all = await prisma.agentChannel.findMany({
-                        where: { type: 'INSTAGRAM', active: true, agent: { active: true } },
+                        where: { type: 'INSTAGRAM', active: true },
                         select: {
                                 id: true,
                                 config: true,
@@ -237,7 +240,9 @@ async function resolveInstagramChannelById(
                         }) ?? null
         }
 
-        if (!channel?.agent?.active) return null
+        // A switched-off agent still receives: its Instagram scenarios keep
+        // running and only the AI stays quiet (see `agentOff` in the turn).
+        if (!channel?.agent) return null
 
         const token = readPageToken(channel.config)
         if (!token) return null
@@ -253,17 +258,18 @@ async function resolveInstagramChannelById(
 
 /**
  * Connected Instagram accounts that own one of `entityIds` but cannot receive
- * because the agent (or the channel) is switched off. Their events are dropped
- * on purpose, so they must not be reported as an unknown account.
+ * because the connection is switched off. Their events are dropped on purpose,
+ * so they must not be reported as an unknown account. (A switched-off agent
+ * still receives: its scenarios run, only the AI is quiet.)
  */
 async function findPausedInstagramOwners(entityIds: string[]) {
         const rows = await prisma.agentChannel.findMany({
-                where: { type: 'INSTAGRAM', OR: [{ active: false }, { agent: { active: false } }] },
+                where: { type: 'INSTAGRAM', active: false },
                 select: {
                         id: true,
                         active: true,
                         config: true,
-                        agent: { select: { id: true, active: true, workspaceId: true } },
+                        agent: { select: { id: true, workspaceId: true } },
                 },
         })
         const owners: Array<{
@@ -271,12 +277,11 @@ async function findPausedInstagramOwners(entityIds: string[]) {
                 agentId: string
                 workspaceId: string
                 username: string | null
-                agentOff: boolean
                 ids: string[]
         }> = []
         for (const row of rows) {
                 // The mocked/unfiltered case must not turn a live channel into a paused one.
-                if (row.active !== false && row.agent?.active !== false) continue
+                if (row.active !== false) continue
                 if (!row.agent) continue
                 const cfg = (row.config as Record<string, unknown> | null) ?? {}
                 const ids = [cfg.igUserId, cfg.pageId, cfg.igBusinessAccountId, cfg.webhookIgId]
@@ -289,7 +294,6 @@ async function findPausedInstagramOwners(entityIds: string[]) {
                         agentId: row.agent.id,
                         workspaceId: row.agent.workspaceId,
                         username: typeof cfg.botUsername === 'string' ? cfg.botUsername : null,
-                        agentOff: row.agent.active === false,
                         ids,
                 })
         }
@@ -816,6 +820,19 @@ async function processChannelInbound(
 
         const chatAgent = toChatAgent(agent)
 
+        // Read receipts (Instagram `messaging_seen`) move the conversation's
+        // «seen up to» watermark — the operator's second tick. Best-effort:
+        // a missed receipt only leaves one tick showing.
+        for (const seen of adapter.parseSeen?.(body) ?? []) {
+                await prisma.conversation
+                        .findFirst({
+                                where: { agentId: agent.id, channel: adapter.channel, externalId: seen.chatId, deletedAt: null },
+                                select: { id: true },
+                        })
+                        .then((conversation) => conversation && markCustomerSeen(conversation.id, seen.at))
+                        .catch((e) => console.error('[handler] read receipt failed:', e))
+        }
+
         const messages = adapter.parseUpdate(body)
         // Per-message failures were only captured, never rethrown, so the BullMQ
         // job always "succeeded" and its configured retries were dead code: a
@@ -954,9 +971,24 @@ async function processChannelInbound(
                         // The fencing assert throws LeaseLost; the outer catch treats
                         // the MERGED_INTO_TURN completion as a normal skip.
                         await eventGuard.assertActive()
-                        const instagramPolicy = type === 'INSTAGRAM'
+                        // A switched-off agent keeps its Instagram scenarios and fixed
+                        // replies: in memory only, every reply policy becomes «scenarios
+                        // only» and the AI is off, so switching the agent back on
+                        // restores the owner's own policy untouched.
+                        const agentOff = type === 'INSTAGRAM' && !agent.active
+                        const loadedInstagramPolicy = type === 'INSTAGRAM'
                                 ? await loadAutomationPolicy(agent.id, resolved.config)
                                 : null
+                        const instagramPolicy = loadedInstagramPolicy && agentOff
+                                ? {
+                                        ...loadedInstagramPolicy,
+                                        replyPolicy: 'AUTOMATION_ONLY' as const,
+                                        dmReplyPolicy: 'AUTOMATION_ONLY' as const,
+                                        commentReplyPolicy: 'AUTOMATION_ONLY' as const,
+                                        storyReplyPolicy: 'AUTOMATION_ONLY' as const,
+                                        aiEnabled: false,
+                                }
+                                : loadedInstagramPolicy
                         const instagramAccess = type === 'INSTAGRAM'
                                 ? await checkWorkspaceActive(agent.workspaceId)
                                 : null
@@ -967,7 +999,9 @@ async function processChannelInbound(
                                         ? instagramPolicy?.storyReplyPolicy
                                         : instagramPolicy?.dmReplyPolicy
                         const automationOnly = effectiveInstagramPolicy === 'AUTOMATION_ONLY'
-                        const voiceInputDisabled = isInboundAudio(msg) && !agent.voiceInputEnabled
+                        // With the agent off there is no AI to protect from voice notes,
+                        // so its voice fallback (fixed reply / handover) does not run either.
+                        const voiceInputDisabled = isInboundAudio(msg) && !agent.voiceInputEnabled && !agentOff
                         // The owner routes voice notes to a human and wants the bot
                         // to stay completely silent on them.
                         const voiceSilentHandoff = voiceInputDisabled && agent.voiceHandoffEnabled
@@ -1622,6 +1656,7 @@ async function processChannelInbound(
                                 }
                                 const auto = await runInstagramAutomation({
                                         agent: { ...chatAgent, workspaceId: agent.workspaceId },
+                                        aiOff: agentOff,
                                         channelId,
                                         channelConfig: resolved.config,
                                         adapter,
@@ -1707,6 +1742,12 @@ async function processChannelInbound(
                                         outcome = 'AI_POLICY_SUPPRESSED'
                                         return
                                 }
+                        }
+
+                        // Backstop: nothing below may answer for a switched-off agent.
+                        if (agentOff) {
+                                outcome = 'AGENT_OFF'
+                                return
                         }
 
                         // Start the typing lifecycle BEFORE the batching quiet-window so
@@ -2358,7 +2399,7 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                 const allIgChannels =
                         totalIgChannels === 1
                                 ? await prisma.agentChannel.findMany({
-                                                where: { type: 'INSTAGRAM', active: true, agent: { active: true } },
+                                                where: { type: 'INSTAGRAM', active: true },
                                                 select: {
                                                         id: true,
                                                         config: true,
@@ -2411,9 +2452,9 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                         }
                 } else {
                         const allTriedIds = Array.from(new Set(unresolvedEntries.flatMap((u) => u.ids)))
-                        // A connected account whose agent is switched off is the usual
-                        // cause, and it is the owner's own setting — say so, in their
-                        // workspace, instead of reporting an unknown account.
+                        // A connected account whose connection is switched off is the
+                        // usual cause, and it is the owner's own setting — say so, in
+                        // their workspace, instead of reporting an unknown account.
                         const pausedOwners = await findPausedInstagramOwners(allTriedIds)
                         const pausedIds = new Set(pausedOwners.flatMap((owner) => owner.ids))
                         for (const owner of pausedOwners) {
@@ -2424,7 +2465,7 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                                         'webhook:INSTAGRAM:agent-paused',
                                         new Error(
                                                 `Instagram events for ${owner.username ? `@${owner.username}` : owner.channelId} are being dropped: ` +
-                                                        (owner.agentOff ? 'its agent is switched off' : 'the channel is switched off') +
+                                                        'the connection is switched off' +
                                                         '. Scenarios and replies do not run until it is switched back on.',
                                         ),
                                         {

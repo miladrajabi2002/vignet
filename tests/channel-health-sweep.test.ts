@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   captureError: vi.fn(),
   captureWarning: vi.fn(),
   notifyWorkspace: vi.fn(),
+  probeInstagramToken: vi.fn(),
 }))
 
 vi.mock('@/lib/prisma', () => ({
@@ -22,7 +23,7 @@ vi.mock('@/lib/channels/config', () => ({ readBotToken: () => 'bot-token' }))
 vi.mock('@/lib/channels/telegram', () => ({ TELEGRAM_BASE: 'https://telegram.test' }))
 vi.mock('@/lib/channels/bale', () => ({ BALE_BASE: 'https://bale.test' }))
 vi.mock('@/lib/channels/rubika', () => ({ getRubikaBotInfo: vi.fn() }))
-vi.mock('@/lib/channels/instagram', () => ({ getInstagramInfo: vi.fn() }))
+vi.mock('@/lib/channels/instagram', () => ({ probeInstagramToken: mocks.probeInstagramToken }))
 
 import { sweepChannelHealth } from '@/lib/channels/health'
 
@@ -110,6 +111,34 @@ describe('channel health sweep', () => {
     }))
     expect(mocks.update.mock.calls[0][0].data).not.toHaveProperty('active')
     expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
-    expect(mocks.captureError).toHaveBeenCalledWith('channel-health:sweep', expect.any(Error), {})
+    expect(mocks.captureError).toHaveBeenCalledWith('channel-health:sweep', expect.any(Error), {
+      metadata: { unreachable: [{ channelId: 'channel-1', type: 'TELEGRAM', error: 'UNREACHABLE: fetch failed' }] },
+    })
+    // The summary names the provider, not just a count.
+    expect(mocks.captureError.mock.calls[0][1].message).toContain('provider unreachable: TELEGRAM')
+  })
+
+  it('does not tell the owner an Instagram account is disconnected when Meta could not be checked', async () => {
+    stubFetch(async () => new Response(null, { status: 200 }))
+    mocks.findMany.mockResolvedValue([{ ...channel, type: 'INSTAGRAM', config: { userTokenEnc: 'x' } }])
+    mocks.probeInstagramToken.mockResolvedValue({ status: 'unreachable', detail: 'HTTP 400 code 4' })
+
+    const stats = await sweepChannelHealth()
+
+    expect(stats).toMatchObject({ down: 0, unreachable: 1, notified: 0 })
+    expect(mocks.redis.incr).not.toHaveBeenCalled()
+    expect(mocks.update.mock.calls[0][0].data).toMatchObject({ healthStatus: 'degraded', healthError: 'UNREACHABLE: HTTP 400 code 4' })
+    expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
+  })
+
+  it('tells the owner when Meta rejects the Instagram token', async () => {
+    stubFetch(async () => new Response(null, { status: 200 }))
+    mocks.findMany.mockResolvedValue([{ ...channel, type: 'INSTAGRAM', config: { userTokenEnc: 'x' } }])
+    mocks.probeInstagramToken.mockResolvedValue({ status: 'rejected' })
+
+    const stats = await sweepChannelHealth()
+
+    expect(stats).toMatchObject({ down: 1, unreachable: 0, notified: 1 })
+    expect(mocks.notifyWorkspace.mock.calls[0][0].title).toBe('اتصال اینستاگرام «فروشنده» قطع شده است')
   })
 })

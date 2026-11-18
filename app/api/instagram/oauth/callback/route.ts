@@ -19,6 +19,7 @@ import { getCurrentUser } from '@/lib/session'
 import { consumeOAuthState } from '@/lib/security/oauth-state'
 import { checkChannelConnectAllowed } from '@/lib/billing/entitlements'
 import { connectAudienceBlock } from '@/lib/billing/instagram-audience'
+import { readInstagramForAgent } from '@/lib/onboarding/site-reader'
 import { enableWorkspaceCapability } from '@/lib/verticals/workspace-capabilities'
 
 export const dynamic = 'force-dynamic'
@@ -248,6 +249,11 @@ export async function GET(req: Request) {
     await enableWorkspaceCapability(state.workspaceId, 'instagram').catch(
       (e) =>
         console.error('[instagram:oauth] enabling the capability failed:', e),
+    )
+    // O-8: read the bio and the last posts into the agent's knowledge, in the
+    // background; the setup screen shows its progress.
+    void readInstagramForAgent({ workspaceId: state.workspaceId, agentId: state.agentId }).catch((e) =>
+      console.error('[instagram:oauth] reading the page failed:', e),
     )
 
     return NextResponse.redirect(

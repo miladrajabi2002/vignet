@@ -133,6 +133,28 @@ describe('runInstagramAutomation — DM keyword matching', () => {
     )
   })
 
+  it('skips an AI-reply scenario step while the agent is switched off', async () => {
+    const { generateReply } = await import('@/lib/ai/chat-engine')
+    mocks.automationFindMany.mockResolvedValue([
+      {
+        id: 'auto-ai',
+        agentId: 'agent-1',
+        channelId: 'ig-channel-1',
+        type: 'DIRECT_MESSAGE',
+        name: 'ai',
+        active: true,
+        priority: 0,
+        trigger: { keywords: [], matchMode: 'CONTAINS', storyScope: 'KEYWORD', postIds: [] },
+        action: { replyMode: 'AI', replyText: '', messages: [] },
+      },
+    ])
+
+    await runInstagramAutomation({ ...makeCtx(makeDmMessage('سلام')), aiOff: true })
+
+    expect(generateReply).not.toHaveBeenCalled()
+    expect(mocks.sendText).not.toHaveBeenCalled()
+  })
+
   it('matches SPECIFIC DM scenario only when a keyword is present', async () => {
     mocks.automationFindMany.mockResolvedValue([
       {

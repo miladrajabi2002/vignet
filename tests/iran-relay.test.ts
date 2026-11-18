@@ -129,6 +129,31 @@ describe('safeHttpGet with the Iran relay', () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).url).toBe('https://shop.ir/new.jpg')
   })
 
+  it('writes off a host that resolves neither here nor through the relay, for a while', async () => {
+    mocks.lookup.mockRejectedValue(Object.assign(new Error('getaddrinfo EAI_AGAIN dead-shop.com'), { code: 'EAI_AGAIN' }))
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ok: false, error: 'dns_failed' }), { status: 502 }))
+    const { safeHttpGet } = await import('@/lib/security/safe-http')
+
+    await expect(safeHttpGet('https://dead-shop.com/a.jpg')).rejects.toThrow('EAI_AGAIN')
+    expect(mocks.lookup).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    // Second photo fails at once: no DNS wait, no relay call.
+    await expect(safeHttpGet('https://dead-shop.com/b.jpg')).rejects.toMatchObject({ code: 'EAI_AGAIN' })
+    expect(mocks.lookup).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not write off a host that only reset the connection', async () => {
+    connectionReset()
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ ok: false, error: 'upstream_unreachable' }), { status: 502 }))
+    const { safeHttpGet } = await import('@/lib/security/safe-http')
+
+    await expect(safeHttpGet('https://busy-shop.com/a')).rejects.toThrow('ECONNRESET')
+    await expect(safeHttpGet('https://busy-shop.com/b')).rejects.toThrow('ECONNRESET')
+    expect(mocks.httpsRequest).toHaveBeenCalledTimes(2)
+  })
+
   it('never asks the relay for a private address', async () => {
     process.env.IRAN_RELAY_MODE = 'always'
     mocks.lookup.mockResolvedValue([{ address: '10.0.0.5', family: 4 }])

@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { SideSheet } from '@/components/ui/side-sheet'
@@ -95,6 +96,7 @@ export function ChannelBoard({
         ))}
       </ul>
 
+      <AnimatePresence>
       {open && (
         <SideSheet
           title={open.label}
@@ -114,6 +116,7 @@ export function ChannelBoard({
           {open.content}
         </SideSheet>
       )}
+      </AnimatePresence>
     </>
   )
 }

@@ -160,6 +160,49 @@ export async function resolveInstagramHost(token: string): Promise<ResolvedHost 
         return null
 }
 
+/** Graph error codes that mean the token itself is no longer valid. */
+const IG_AUTH_ERROR_CODES = new Set([102, 190])
+
+export type InstagramTokenProbe =
+        | { status: 'ok' }
+        | { status: 'rejected' }
+        | { status: 'unreachable'; detail: string }
+
+/**
+ * Health-check probe for an Instagram token. Unlike resolveInstagramHost, it
+ * tells a token Meta actually rejected (Graph error 190 on every host) apart
+ * from a check that merely failed: a timeout, a network error, throttling or
+ * a Meta outage. Only the first means the owner has to reconnect.
+ *
+ * The wrong host always rejects a valid token, so one host succeeding is
+ * enough for `ok`, and a single host that could not be checked makes the
+ * whole probe inconclusive (`unreachable`), never `rejected`.
+ */
+export async function probeInstagramToken(token: string): Promise<InstagramTokenProbe> {
+        let inconclusive: string | null = null
+        for (const base of [FB_BASE, IG_BASE]) {
+                try {
+                        const res = await fetch(`${base}/me?fields=username,name`, {
+                                headers: { Authorization: `Bearer ${token}` },
+                                signal: AbortSignal.timeout(10_000),
+                        })
+                        const json = (await res.json().catch(() => ({}))) as {
+                                username?: string
+                                name?: string
+                                error?: { code?: number }
+                        }
+                        if (res.ok && (json.username || json.name)) return { status: 'ok' }
+                        const code = json.error?.code
+                        if (code === undefined || !IG_AUTH_ERROR_CODES.has(code)) {
+                                inconclusive ??= `HTTP ${res.status}${code !== undefined ? ` code ${code}` : ''}`
+                        }
+                } catch (e) {
+                        inconclusive ??= e instanceof Error ? e.message.slice(0, 200) : 'probe failed'
+                }
+        }
+        return inconclusive ? { status: 'unreachable', detail: inconclusive } : { status: 'rejected' }
+}
+
 export function instagramAdapter(token: string): MessengerAdapter {
         // Lazily resolve the working host on the first outbound call, then cache it
         // for the adapter's lifetime so we don't re-probe /me on every message.
@@ -173,6 +216,22 @@ export function instagramAdapter(token: string): MessengerAdapter {
 
         return {
                 channel: 'INSTAGRAM',
+
+                parseSeen(body: unknown): Array<{ chatId: string; at: Date }> {
+                        // `messaging_seen`: { sender: customer, recipient: us, timestamp,
+                        // read: { mid } }. The event time is the watermark — every
+                        // reply we stored before it has been read.
+                        const out: Array<{ chatId: string; at: Date }> = []
+                        for (const entry of (body as IgWebhook)?.entry ?? []) {
+                                for (const m of entry.messaging ?? []) {
+                                        if (!m.read || !m.sender?.id) continue
+                                        if (entry.id && m.sender.id === entry.id) continue
+                                        const at = typeof m.timestamp === 'number' ? new Date(m.timestamp) : new Date()
+                                        if (!Number.isNaN(at.getTime())) out.push({ chatId: m.sender.id, at })
+                                }
+                        }
+                        return out
+                },
 
                 parseUpdate(body: unknown): InboundMessage[] {
                         const entries = (body as IgWebhook)?.entry
@@ -1106,6 +1165,8 @@ interface IgWebhook {
                         // Per-event epoch-ms — unique per inbound event (Meta redeliveries
                         // reuse it); the postback idempotency id derives from it.
                         timestamp?: number
+                        /** `messaging_seen`: the customer read up to this message. */
+                        read?: { mid?: string; watermark?: number }
                                 reaction?: {
                                         mid?: string
                                         action?: 'react' | 'unreact' | string

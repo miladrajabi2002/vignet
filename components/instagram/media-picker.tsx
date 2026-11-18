@@ -25,6 +25,7 @@
  * operators see images without a VPN.
  */
 
+import { AnimatePresence } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
         Loader2,
@@ -119,7 +120,7 @@ function MediaBadge({ item }: { item: InstagramMediaItem }) {
                 }
         }
         return (
-                <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-bold text-white backdrop-blur-sm">
                         <Icon aria-hidden="true" className="h-3 w-3" />
                         {label}
                 </span>
@@ -132,7 +133,7 @@ function PostStats({ item }: { item: InstagramMediaItem }) {
         const comments = faCompact(item.commentsCount)
         if (!likes && !comments) return null
         return (
-                <div className="flex shrink-0 items-center gap-2 text-[10px] font-bold leading-4 text-[var(--text-secondary)]">
+                <div className="flex shrink-0 items-center gap-2 text-[12px] font-bold leading-4 text-[var(--text-secondary)]">
                         {likes && (
                                 <span className="inline-flex items-center gap-0.5">
                                         <Heart aria-hidden="true" className="h-3 w-3 fill-current" />
@@ -291,7 +292,7 @@ function PostTile({
                                         {(item.caption ?? '').split('\n')[0] || `پست ${item.id.slice(0, 10)}…`}
                                 </p>
                                 <div className="flex h-4 items-center justify-between gap-1">
-                                        <p className="truncate text-[11px] leading-4 text-[var(--text-muted)]">
+                                        <p className="truncate text-[12px] leading-4 text-[var(--text-muted)]">
                                                 {faAgo(item.timestamp, now)}
                                         </p>
                                         <PostStats item={item} />
@@ -368,7 +369,7 @@ function StoryTile({
                             tile never overflows its label. */}
                         <p
                                 className={cn(
-                                        'mt-1.5 flex h-5 items-center justify-center gap-1 truncate px-0.5 text-[11px] leading-5',
+                                        'mt-1.5 flex h-5 items-center justify-center gap-1 truncate px-0.5 text-[12px] leading-5',
                                         remaining ? 'text-[var(--text-secondary)]' : 'text-[var(--text-muted)]',
                                 )}
                         >
@@ -554,11 +555,13 @@ export function InstagramMediaPicker({
         // dialog was permanently mounted: it appeared on page load, the X and
         // backdrop clicks flipped `open` to false but nothing unmounted, and the
         // fetch effect (gated on `open`) never ran — so no media ever loaded.
-        // Returning null while closed (AFTER all hooks) unmounts the dialog
+        // Rendering nothing while closed (AFTER all hooks) unmounts the dialog
         // properly: X, backdrop and Escape all work, and each open re-fetches.
-        if (!open) return null
+        // <AnimatePresence> lets it play its exit before it goes.
 
         return (
+          <AnimatePresence>
+            {open && (
                 <DialogShell
                         wide
                         stableWidth
@@ -755,5 +758,7 @@ export function InstagramMediaPicker({
                                 </div>
                         </div>
                 </DialogShell>
+            )}
+          </AnimatePresence>
         )
 }

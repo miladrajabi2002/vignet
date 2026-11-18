@@ -142,6 +142,12 @@ export interface MessengerAdapter {
   readonly channel: ChannelType
   /** Parse a raw webhook body into normalized messages (0..n). */
   parseUpdate(body: unknown): InboundMessage[]
+  /**
+   * Read receipts in a webhook body: the customer (chatId) had read everything
+   * we sent up to `at`. Only for platforms that report reads (Instagram's
+   * `messaging_seen`); never produces a turn.
+   */
+  parseSeen?(body: unknown): Array<{ chatId: string; at: Date }>
   /** Send a plain text reply (with optional platform extras). */
   sendText(chatId: string, text: string, opts?: SendOptions): Promise<void>
   /** Stream an in-progress AI reply when the provider supports drafts/edits. */

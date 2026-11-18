@@ -749,4 +749,60 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
     expect(mocks.generateReply).not.toHaveBeenCalled()
     expect(mocks.completeInboundEvent).toHaveBeenCalledOnce()
   })
+  describe('agent switched off', () => {
+    const allAgentPolicy = {
+      ...automationOnlyPolicy,
+      replyPolicy: 'ALL_AGENT',
+      dmReplyPolicy: 'ALL_AGENT',
+      storyReplyPolicy: 'ALL_AGENT',
+      commentReplyPolicy: 'ALL_AGENT',
+    }
+
+    beforeEach(async () => {
+      const channel = await mocks.agentChannelFindFirst()
+      mocks.agentChannelFindFirst.mockResolvedValue({ ...channel, agent: { ...channel.agent, active: false } })
+      mocks.loadAutomationPolicy.mockResolvedValue(allAgentPolicy)
+      mocks.shouldAgentReply.mockResolvedValue(true)
+    })
+
+    it('still runs a matching Instagram scenario, without the AI', async () => {
+      mocks.willAutomationHandle.mockResolvedValue(true)
+      mocks.runAutomation.mockResolvedValue({ handled: true, replied: true })
+
+      await handleInbound('INSTAGRAM', 'webhook-token', {})
+
+      expect(mocks.runAutomation).toHaveBeenCalledOnce()
+      expect(mocks.generateReply).not.toHaveBeenCalled()
+      expect(mocks.completeInboundEvent).toHaveBeenCalledOnce()
+    })
+
+    it('treats an unmatched message as scenarios-only: no AI, no conversation', async () => {
+      await handleInbound('INSTAGRAM', 'webhook-token', {})
+
+      expect(mocks.willAutomationHandle).toHaveBeenCalledOnce()
+      expect(mocks.transaction).not.toHaveBeenCalled()
+      expect(mocks.sendText).not.toHaveBeenCalled()
+      expect(mocks.generateReply).not.toHaveBeenCalled()
+      expect(mocks.markEffectsCommitted).toHaveBeenCalledWith(
+        expect.anything(), expect.objectContaining({ result: { outcome: 'AUTOMATION_ONLY_UNMATCHED' } }),
+      )
+    })
+
+    it('sends no voice fallback for a voice note', async () => {
+      const channel = await mocks.agentChannelFindFirst()
+      mocks.agentChannelFindFirst.mockResolvedValue({ ...channel, agent: { ...channel.agent, voiceInputEnabled: false, voiceHandoffEnabled: true } })
+      mocks.parseUpdate.mockReturnValue([{
+        kind: 'DM', platformMessageId: 'mid-1', senderId: 'sender-1', chatId: 'sender-1',
+        text: '', hasMedia: true, mediaKind: 'audio', mediaUrl: 'https://cdn.example/voice.mp4',
+      }])
+
+      await handleInbound('INSTAGRAM', 'webhook-token', {})
+
+      expect(mocks.transcribeAudio).not.toHaveBeenCalled()
+      expect(mocks.fixedReply).not.toHaveBeenCalled()
+      expect(mocks.notifyHandoff).not.toHaveBeenCalled()
+      expect(mocks.sendText).not.toHaveBeenCalled()
+      expect(mocks.generateReply).not.toHaveBeenCalled()
+    })
+  })
 })

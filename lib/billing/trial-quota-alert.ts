@@ -118,7 +118,6 @@ export async function processTrialQuotaAlert(params: {
                                 title: '۸۰ درصد اعتبار رایگان مصرف شده است',
                                 body: `تقریباً ${FA_PCT(consumedFraction)} از اعتبار پاسخگویی رایگان این مجموعه مصرف شده است. برای جلوگیری از قطع شدن پاسخ‌ها، اعتبار یا پلن را از قبل ارتقا دهید.`,
                                 link: '/billing',
-                                operatorTelegram: true,
                         }).catch(() => {})
                 }
 
@@ -133,7 +132,6 @@ export async function processTrialQuotaAlert(params: {
                                 title: 'اعتبار پاسخگویی رایگان این مجموعه تکمیل شده است',
                                 body: 'مشتریان از این لحظه پیام کوتاه «ظرفیت پاسخگویی رایگان تکمیل شده» دریافت می‌کنند و گفتگوها برای پیگیری انسانی علامت می‌خورند. برای فعال ماندن پاسخ‌دهی خودکار، پلن یا اعتبار را ارتقا دهید.',
                                 link: '/billing',
-                                operatorTelegram: true,
                         }).catch(() => {})
                 }
 

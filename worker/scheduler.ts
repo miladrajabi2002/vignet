@@ -25,6 +25,8 @@ import {
 } from '@/lib/integrations/woocommerce'
 import { sweepChannelHealth } from '@/lib/channels/health'
 import { refreshStaleUrlKnowledge } from '@/lib/integrations/crawler'
+import { syncSiteCatalog } from '@/lib/integrations/site-catalog'
+import { syncVigentKnowledgePack } from '@/lib/vigento/knowledge-pack-runtime'
 import { sweepAdminCommercialSmsOutbox } from '@/lib/billing/admin-commercial-outbox'
 import { cleanupOldRecords } from '@/lib/maintenance/data-retention'
 import { sweepExpiredTrials } from '@/lib/maintenance/expired-trial-purge'
@@ -35,7 +37,6 @@ import { sweepCardPayments } from '@/lib/payments/card/service'
 import { sweepStoreOrders } from '@/lib/payments/card/store-order'
 import { sweepCartHolds } from '@/lib/commerce/cart-hold'
 import { purgeExpiredOrderWatches } from '@/lib/commerce/order-updates'
-import { sweepOperatorDailyReports } from '@/lib/channels/operator-daily-report'
 import { sweepLowStockAlerts } from '@/lib/commerce/low-stock'
 import { sweepPlanExpiryAlerts } from '@/lib/billing/plan-expiry-alerts'
 import { sweepStalePayments } from '@/lib/billing/payment-expiry'
@@ -272,11 +273,40 @@ async function syncStoreIntegrations(): Promise<void> {
         }
 }
 
+/**
+ * O-11: a non-WordPress shop (CUSTOM_URL) is re-read from its own pages once
+ * its interval (24 hours) has passed. One at a time: each read walks up to
+ * 250 product pages of a customer's site.
+ */
+async function syncSiteCatalogs(): Promise<void> {
+        const now = Date.now()
+        const rows = await prisma.storeIntegration.findMany({
+                where: { active: true, type: 'CUSTOM_URL', pollIntervalMinutes: { gt: 0 } },
+                select: { id: true, workspaceId: true, storeUrl: true, pollIntervalMinutes: true, lastSyncAt: true },
+                orderBy: { lastSyncAt: { sort: 'asc', nulls: 'first' } },
+                take: 20,
+        })
+        const due = rows.filter((row) => now - (row.lastSyncAt?.getTime() ?? 0) >= row.pollIntervalMinutes * 60_000)
+        for (const row of due.slice(0, 3)) {
+                try {
+                        const result = await syncSiteCatalog(row)
+                        console.log(`[scheduler] site catalog ${row.id}: ${result.saved}/${result.found} products from ${result.pages} pages, ${result.hidden} hidden`)
+                } catch (e) {
+                        console.error(`[scheduler] site catalog ${row.id} failed:`, e instanceof Error ? e.message : e)
+                }
+        }
+}
+
 async function runStoreSync(): Promise<void> {
         try {
                 await syncStoreIntegrations()
         } catch (e) {
                 console.error('[scheduler] store-sync failed:', e)
+        }
+        try {
+                await syncSiteCatalogs()
+        } catch (e) {
+                console.error('[scheduler] site-catalog sync failed:', e)
         }
 }
 
@@ -387,7 +417,6 @@ async function remindUpcomingAppointments(): Promise<void> {
                         title: `یادآوری نوبت ${appointment.service.name}`,
                         body: `${appointment.customerName} · ${when}`,
                         link: '/appointments',
-                        operatorTelegram: true,
                 })
         }
 }
@@ -541,7 +570,7 @@ async function remindExpiringSubscriptions(): Promise<void> {
                                 1,
                                 Math.ceil((sub.currentPeriodEnd.getTime() - now) / (24 * HOUR_MS)),
                         )
-                        // The panel bell and the manager bot get their own 7/3/1-day
+                        // The panel bell and push get their own 7/3/1-day
                         // notices (sweepPlanExpiryAlerts); this is the SMS only.
                         await sendSubscriptionExpiringSms(owner.phone, {
                                 plan: sub.plan,
@@ -917,6 +946,12 @@ export function startScheduler(): () => void {
         const storeInterval = setInterval(runStoreSync, STORE_SYNC_INTERVAL_MS)
 
         const initialKnowledge = setTimeout(runKnowledgeRefresh, 2 * 60_000)
+        // G-1: the site agent's «دانش ویجنت» follows the docs of this release.
+        const initialKnowledgePack = setTimeout(() => {
+                syncVigentKnowledgePack()
+                        .then((result) => console.log(`[scheduler] vigent knowledge pack: ${result.status}`))
+                        .catch((e) => console.error('[scheduler] vigent knowledge pack failed:', e instanceof Error ? e.message : e))
+        }, 3 * 60_000)
         const knowledgeInterval = setInterval(runKnowledgeRefresh, KNOWLEDGE_REFRESH_MS)
 
         const initialProductEmbeddingRepair = setTimeout(runProductEmbeddingRepair, 105_000)
@@ -1107,12 +1142,6 @@ export function startScheduler(): () => void {
         const initialCartHold = setTimeout(runCartHoldSweep, 90_000)
         const cartHoldInterval = setInterval(runCartHoldSweep, 2 * 60_000)
 
-        // Manager bot «گزارش صبحگاهی»: checked every 10 minutes, sent once per
-        // Tehran day from 09:00 (idempotent via Redis).
-        const runOperatorDailyReports = () => sweepOperatorDailyReports().catch((e) => console.error('[scheduler] operator daily report failed:', e))
-        const initialOperatorDaily = setTimeout(runOperatorDailyReports, 4 * 60_000)
-        const operatorDailyInterval = setInterval(runOperatorDailyReports, 10 * 60_000)
-
         // Until the migration lands the new columns/tables do not exist
         // (P2021/P2022, or a raw-query 42703): the sweep simply waits.
         const schemaPending = (e: unknown) => {
@@ -1121,7 +1150,7 @@ export function startScheduler(): () => void {
                         || (e as { name?: string })?.name === 'PrismaClientValidationError'
         }
 
-        // Low stock → owner (panel + manager bot «موجودی کم محصول»).
+        // Low stock → owner (panel bell + push «موجودی کم محصول»).
         const runLowStockSweep = async () => {
                 try {
                         const alerted = await sweepLowStockAlerts()
@@ -1133,7 +1162,7 @@ export function startScheduler(): () => void {
         const initialLowStock = setTimeout(runLowStockSweep, 150_000)
         const lowStockInterval = setInterval(runLowStockSweep, 10 * 60_000)
 
-        // Plan / trial ending in 7, 3 or 1 day(s) → panel + manager bot.
+        // Plan / trial ending in 7, 3 or 1 day(s) → panel bell + push.
         const runPlanExpiryAlerts = () => sweepPlanExpiryAlerts()
                 .then((sent) => { if (sent) console.log(`[scheduler] plan-expiry alerts: ${sent}`) })
                 .catch((e) => console.error('[scheduler] plan-expiry alerts failed:', e))
@@ -1170,8 +1199,6 @@ export function startScheduler(): () => void {
                 clearInterval(stalePaymentInterval)
                 clearTimeout(initialCartHold)
                 clearInterval(cartHoldInterval)
-                clearTimeout(initialOperatorDaily)
-                clearInterval(operatorDailyInterval)
                 clearTimeout(initialRestock)
                 clearInterval(restockInterval)
                 clearTimeout(initialImprovement)
@@ -1183,6 +1210,7 @@ export function startScheduler(): () => void {
                 clearTimeout(initialStore)
                 clearInterval(storeInterval)
                 clearTimeout(initialKnowledge)
+                clearTimeout(initialKnowledgePack)
                 clearInterval(knowledgeInterval)
                 clearTimeout(initialProductEmbeddingRepair)
                 clearInterval(productEmbeddingRepairInterval)

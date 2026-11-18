@@ -1,6 +1,6 @@
 /**
- * Plan-expiry heads-up for the owner, in the panel bell and the manager
- * Telegram bot («اعتبار و پلن»): 7, 3 and 1 day before a paid period ends,
+ * Plan-expiry heads-up for the owner, in the panel bell and push
+ * notifications: 7, 3 and 1 day before a paid period ends,
  * and 3 and 1 day before a trial ends. Each stage fires once per period
  * (Redis claim), so a renewal that moves the period end starts fresh.
  * The renewal SMS keeps its own schedule in the worker.
@@ -78,7 +78,6 @@ export async function sweepPlanExpiryAlerts(now = new Date()): Promise<number> {
         title,
         body,
         link: '/billing',
-        operatorTelegram: 'billing',
       })
       sent++
     } catch (error) {

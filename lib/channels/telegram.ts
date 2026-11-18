@@ -44,32 +44,6 @@ export async function setTelegramWebhook(
   }
 }
 
-/** Register the manager bot's single command-menu entry (/start). */
-export async function setTelegramBotCommands(token: string): Promise<boolean> {
-  try {
-    // The manager bot is driven by glass (inline) buttons; the command menu
-    // only needs a way back to the control center.
-    const commands = [{ command: 'start', description: '🎛 مرکز مدیریت' }]
-    const register = async (languageCode?: string) => {
-      const res = await fetch(`${TELEGRAM_BASE}/bot${token}/setMyCommands`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          commands,
-          ...(languageCode ? { language_code: languageCode } : {}),
-        }),
-        signal: AbortSignal.timeout(8_000),
-      })
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean }
-      return res.ok && json.ok !== false
-    }
-    const [defaultSet, persianSet] = await Promise.all([register(), register('fa')])
-    return defaultSet && persianSet
-  } catch {
-    return false
-  }
-}
-
 /** Verify a bot token and return the bot username (getMe). */
 export async function getTelegramBotInfo(
   token: string,

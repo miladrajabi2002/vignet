@@ -19,6 +19,19 @@ describe('instagram inbound normalization', () => {
     })
   })
 
+  it('reads messaging_seen as a read receipt, never as a turn', () => {
+    const body = {
+      entry: [{ id: 'self', messaging: [{
+        sender: { id: 'customer' },
+        recipient: { id: 'self' },
+        timestamp: 1_763_000_000_000,
+        read: { mid: 'mid.ours' },
+      }] }],
+    }
+    expect(adapter.parseUpdate(body)).toEqual([])
+    expect(adapter.parseSeen?.(body)).toEqual([{ chatId: 'customer', at: new Date(1_763_000_000_000) }])
+  })
+
   it('keeps text plus emoji as a normal story reply', () => {
     const [message] = adapter.parseUpdate({
       entry: [{ id: 'self', messaging: [{

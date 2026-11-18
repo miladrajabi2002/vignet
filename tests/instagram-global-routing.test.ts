@@ -118,16 +118,15 @@ describe('Instagram global webhook routing', () => {
     )
   })
 
-  it('names the real cause when the account is connected but its agent is switched off', async () => {
-    // The owner switched the agent off to stop the AI; their scenarios stop
-    // with it. That is a setting in their workspace, not an unknown account.
-    const paused = channelRow('ch-paused', '28929055536784123', 'ws-paused')
-    paused.agent.active = false
+  it('names the real cause when the account is connected but its connection is switched off', async () => {
+    // The owner switched the Instagram connection off. That is a setting in
+    // their workspace, not an unknown account.
+    const paused = { ...channelRow('ch-paused', '28929055536784123', 'ws-paused'), active: false }
     Object.assign(paused.config, { webhookIgId: '17841473935194423', botUsername: 'shop' })
     mocks.count.mockResolvedValue(3)
-    mocks.findMany.mockImplementation(async ({ where }: { where: { OR?: unknown } }) =>
-      // Only the paused-owner lookup filters with OR; the live lookups do not see it.
-      where.OR ? [paused] : [],
+    mocks.findMany.mockImplementation(async ({ where }: { where: { active?: boolean } }) =>
+      // Only the paused-owner lookup asks for switched-off connections.
+      where.active === false ? [paused] : [],
     )
 
     await handleInstagramGlobalInbound(payload)
@@ -146,6 +145,21 @@ describe('Instagram global webhook routing', () => {
     // A busy paused page must not write one warning per dropped event.
     await handleInstagramGlobalInbound(payload)
     expect(mocks.captureWarning).toHaveBeenCalledTimes(1)
+  })
+
+  it('still routes an account whose agent is switched off, so its scenarios keep running', async () => {
+    const off = channelRow('ch-off', '17841473935194423', 'ws-off')
+    off.agent.active = false
+    mocks.findFirst.mockImplementation(async ({ where }: { where: { agent?: unknown } }) =>
+      // The live lookup must not filter on the agent switch any more.
+      where.agent === undefined ? off : null,
+    )
+    mocks.count.mockResolvedValue(2)
+
+    await handleInstagramGlobalInbound({ entry: [{ id: '17841473935194423', messaging: [] }] })
+
+    expect(mocks.update.mock.calls.map((c) => c[0]?.where?.id)).toEqual(['ch-off'])
+    expect(mocks.captureWarning).not.toHaveBeenCalled()
   })
 
   it('routes each entry of a multi-account batch to its own tenant channel', async () => {

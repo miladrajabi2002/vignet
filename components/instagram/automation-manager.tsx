@@ -118,7 +118,7 @@ export function InstagramAutomationManager({
         const [deleting, setDeleting] = useState(false)
         const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
         const [agentActive, setAgentActive] = useState(initialAgentActive)
-        const [resuming, setResuming] = useState<'scenarios' | 'all' | null>(null)
+        const [resuming, setResuming] = useState(false)
         // Disconnecting the Instagram account from this page: the connection's
         // own control panel, not a quiet link at the bottom of the channels sheet.
         const [disconnectOpen, setDisconnectOpen] = useState(false)
@@ -233,31 +233,11 @@ export function InstagramAutomationManager({
                 }
         }
 
-        const scenariosOnly =
-                settings.dmReplyPolicy === 'AUTOMATION_ONLY' &&
-                settings.commentReplyPolicy === 'AUTOMATION_ONLY' &&
-                settings.storyReplyPolicy === 'AUTOMATION_ONLY'
-
-        // Switch the agent back on. With `onlyScenarios` the reply policy is
-        // saved first, so the AI never answers in the gap before it applies.
-        async function resumeAgent(onlyScenarios: boolean) {
+        // Switch the agent back on; the reply policies above decide where the AI answers.
+        async function resumeAgent() {
                 if (resuming) return
-                setResuming(onlyScenarios ? 'scenarios' : 'all')
+                setResuming(true)
                 try {
-                        if (onlyScenarios && !scenariosOnly) {
-                                const policy: ReplyPolicy = 'AUTOMATION_ONLY'
-                                const patch = { replyPolicy: policy, dmReplyPolicy: policy, commentReplyPolicy: policy, storyReplyPolicy: policy }
-                                const res = await fetch(`/api/agents/${agentId}/instagram/settings`, {
-                                        method: 'PATCH',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify(patch),
-                                })
-                                if (!res.ok) {
-                                        const data = await res.json().catch(() => ({}))
-                                        throw new Error(data.error === 'PLAN_BLOCKED' ? 'PLAN_BLOCKED' : 'RESUME_FAILED')
-                                }
-                                setSettings((current) => ({ ...current, ...patch }))
-                        }
                         const res = await fetch(`/api/agents/${agentId}`, {
                                 method: 'PATCH',
                                 headers: { 'Content-Type': 'application/json' },
@@ -265,16 +245,12 @@ export function InstagramAutomationManager({
                         })
                         if (!res.ok) throw new Error('RESUME_FAILED')
                         setAgentActive(true)
-                        flash('ok', locale === 'fa'
-                                ? (onlyScenarios ? 'ایجنت روشن شد؛ فقط سناریوها جواب می‌دهند' : 'ایجنت روشن شد')
-                                : (onlyScenarios ? 'Agent is on; only scenarios reply' : 'Agent is on'))
+                        flash('ok', locale === 'fa' ? 'ایجنت روشن شد' : 'Agent is on')
                         router.refresh()
-                } catch (error) {
-                        flash('err', error instanceof Error && error.message === 'PLAN_BLOCKED'
-                                ? subscriptionRequired
-                                : locale === 'fa' ? 'ایجنت روشن نشد. دوباره تلاش کنید.' : 'Could not switch the agent on. Try again.')
+                } catch {
+                        flash('err', locale === 'fa' ? 'ایجنت روشن نشد. دوباره تلاش کنید.' : 'Could not switch the agent on. Try again.')
                 } finally {
-                        setResuming(null)
+                        setResuming(false)
                 }
         }
 
@@ -336,44 +312,25 @@ export function InstagramAutomationManager({
                                 )}
                         />
 
-                        {/* A switched-off agent drops every Instagram event before the
-                            scenarios see it. Owners switch it off to stop the AI, so the
-                            way back offers exactly that: on, with only scenarios replying. */}
+                        {/* A switched-off agent only silences the AI: scenarios and fixed
+                            replies keep running, so this is a note, not a warning. */}
                         {!agentActive && (
-                                <div className="flex items-start gap-3 rounded-card border border-amber-300/70 bg-amber-50 p-4 text-amber-950" role="alert">
-                                        <PowerOff aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-                                        <div className="min-w-0 flex-1">
-                                                <p className="text-sm font-bold">
-                                                        {fa ? 'ایجنت خاموش است؛ هیچ سناریویی اجرا نمی‌شود' : 'The agent is off, so no scenario runs'}
-                                                </p>
-                                                <p className="mt-1 text-[13px] leading-6">
-                                                        {fa
-                                                                ? 'تا وقتی ایجنت خاموش باشد، دایرکت‌ها، کامنت‌ها و استوری‌ها اصلاً بررسی نمی‌شوند. اگر فقط نمی‌خواهید هوش مصنوعی جواب بدهد، لازم نیست ایجنت خاموش بماند.'
-                                                                : 'While the agent is off, DMs, comments and stories are not looked at. If you only want the AI to stay quiet, the agent does not need to be off.'}
-                                                </p>
-                                                <div className="mt-3 flex flex-wrap gap-2">
-                                                        <button
-                                                                type="button"
-                                                                onClick={() => resumeAgent(true)}
-                                                                disabled={resuming !== null}
-                                                                className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-4 text-[13px] font-semibold text-white shadow-[var(--shadow-control)] disabled:opacity-60"
-                                                        >
-                                                                {resuming === 'scenarios' && <Loader2 className="h-4 w-4 animate-spin" />}
-                                                                {fa ? 'روشن شود، فقط سناریوها جواب بدهند' : 'Switch on, scenarios only'}
-                                                        </button>
-                                                        {!scenariosOnly && (
-                                                                <button
-                                                                        type="button"
-                                                                        onClick={() => resumeAgent(false)}
-                                                                        disabled={resuming !== null}
-                                                                        className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-900/25 bg-white px-4 text-[13px] font-semibold text-amber-950 disabled:opacity-60"
-                                                                >
-                                                                        {resuming === 'all' && <Loader2 className="h-4 w-4 animate-spin" />}
-                                                                        {fa ? 'روشن شود، هوش مصنوعی هم جواب بدهد' : 'Switch on, AI replies too'}
-                                                                </button>
-                                                        )}
-                                                </div>
-                                        </div>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card border border-[var(--border-subtle)] bg-white px-4 py-3" role="status">
+                                        <PowerOff aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+                                        <p className="min-w-0 flex-1 text-[13px] leading-6 text-[var(--text-primary)]">
+                                                {fa
+                                                        ? 'ایجنت خاموش است؛ فقط سناریوها جواب می‌دهند و هوش مصنوعی ساکت است.'
+                                                        : 'The agent is off: only scenarios reply and the AI stays quiet.'}
+                                        </p>
+                                        <button
+                                                type="button"
+                                                onClick={resumeAgent}
+                                                disabled={resuming}
+                                                className="spatial-press inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-[var(--text-primary)] disabled:opacity-60"
+                                        >
+                                                {resuming && <Loader2 className="h-4 w-4 animate-spin" />}
+                                                {fa ? 'روشن کردن ایجنت' : 'Switch the agent on'}
+                                        </button>
                                 </div>
                         )}
 

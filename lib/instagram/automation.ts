@@ -737,6 +737,9 @@ async function findConfirmableGate(agentId: string, senderId: string, text: stri
 
 export interface AutomationContext {
   agent: ChatAgent & { workspaceId: string }
+  /** The agent is switched off: fixed scenario replies still go out, but a
+   *  scenario step that answers with the AI is skipped (no reply, no credit). */
+  aiOff?: boolean
   channelId: string
   /** Raw channel config — used by the media helpers to resolve the IG token. */
   channelConfig?: Prisma.JsonValue
@@ -1733,7 +1736,7 @@ async function executeAction(
   }
 
   // ─── AI reply (route through the agent's AI engine) ───
-  if (action.replyMode === 'AI' || action.aiAgentEnabled) {
+  if (!ctx.aiOff && (action.replyMode === 'AI' || action.aiAgentEnabled)) {
     let stopTyping: (() => void) | undefined
     // Start typing BEFORE the engine call so the indicator also covers the
     // retrieval/turn-preparation phase, not just the model round-trip.

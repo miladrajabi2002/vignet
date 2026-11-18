@@ -2,7 +2,6 @@ import { prisma } from '@/lib/prisma'
 import { captureError } from '@/lib/errors/capture'
 import { dispatchNotification } from '@/lib/queue/jobs'
 import { webPushConfigured } from '@/lib/notifications/web-push'
-import { OperatorBotUnavailableError, sendOperatorTelegramNotification } from '@/lib/notifications/operator-telegram'
 import { findModel, type ModelAlias } from '@/lib/ai/models'
 import {
   decideLowCreditAlertAction,
@@ -103,24 +102,10 @@ export async function processLowCreditAlert(params: {
 
       return { title, body }
     })
-    // Outside the transaction: the manager bot's «اعتبار و پلن» alert.
-    if (alert) {
-      await sendOperatorTelegramNotification({
-        workspaceId: params.workspaceId,
-        title: alert.title,
-        body: alert.body,
-        link: '/billing',
-        category: 'billing',
-      }).catch((error) =>
-        captureError('billing:low-credit-telegram', error, {
-          workspaceId: params.workspaceId,
-          ...(error instanceof OperatorBotUnavailableError ? { level: 'warn' as const } : {}),
-        }),
-      )
-      if (webPushConfigured()) {
-        await dispatchNotification({ kind: 'push', workspaceId: params.workspaceId, type: 'SYSTEM', title: alert.title, body: alert.body, link: '/billing' })
-          .catch((error) => captureError('billing:low-credit-push', error, { workspaceId: params.workspaceId }))
-      }
+    // Outside the transaction: the lock-screen alert on the owner's devices.
+    if (alert && webPushConfigured()) {
+      await dispatchNotification({ kind: 'push', workspaceId: params.workspaceId, type: 'SYSTEM', title: alert.title, body: alert.body, link: '/billing' })
+        .catch((error) => captureError('billing:low-credit-push', error, { workspaceId: params.workspaceId }))
     }
   } catch (error) {
     captureError('billing:low-credit-alert', error, {
