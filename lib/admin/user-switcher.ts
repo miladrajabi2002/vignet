@@ -21,7 +21,7 @@ const SWITCHABLE_USER_LIMIT = 300
  * own signed-in session, or a support session they opened from it.
  */
 export function canSwitchUsers(user: {
-  phone: string
+  phone: string | null
   platformRole: string
   impersonatedByAdmin?: boolean
 }): boolean {
@@ -47,7 +47,8 @@ export async function listSwitchableUsers(): Promise<SwitchableUser[]> {
   }[]>`
     SELECT u."id"    AS "id",
            u."name"  AS "name",
-           u."phone" AS "phone",
+           -- An email-only (vigent.me) account shows its email in place of a phone.
+           COALESCE(u."phone", u."email", '') AS "phone",
            w."name"  AS "workspaceName",
            w."plan"::text       AS "plan",
            w."trialEndsAt"      AS "trialEndsAt",

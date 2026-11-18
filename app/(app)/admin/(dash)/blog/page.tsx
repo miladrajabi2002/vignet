@@ -1,4 +1,5 @@
 import { FileText, CheckCircle2, PencilLine, Eye } from 'lucide-react'
+import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import { prisma } from '@/lib/prisma'
 import { AdminBlogManager } from '@/components/blog/admin-blog-manager'
 import { TrendChart } from '@/components/admin/trend-chart'
@@ -87,6 +88,7 @@ export default async function AdminBlogPage() {
         subtitle="مدیریت مقالات، دسته‌بندی‌ها و انتشار"
         icon={FileText}
       />
+      <AdminSectionTabs section="content" />
 
       <div className="grid grid-cols-2 gap-3 min-[1380px]:grid-cols-4">
         <StatCard
@@ -171,6 +173,12 @@ export default async function AdminBlogPage() {
             seoKeywords: p.seoKeywords,
             canonicalUrl: p.canonicalUrl,
             ogImage: p.ogImage,
+            enTitle: p.enTitle,
+            enExcerpt: p.enExcerpt,
+            enContent: p.enContent,
+            enSeoTitle: p.enSeoTitle,
+            enSeoDescription: p.enSeoDescription,
+            enSeoKeywords: p.enSeoKeywords,
           }))}
           initialCategories={categories}
           locale={locale}

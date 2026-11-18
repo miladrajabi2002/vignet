@@ -96,7 +96,7 @@ export function GatewayBusinessesTable({ rows }: { rows: GatewayBusinessRow[] })
               <Td>{row.devices ? <span title={row.lastSmsAt ? fmtDate(row.lastSmsAt) : undefined}>{fa(row.devices)} · {ago(row.lastSmsAt)}</span> : <span className="text-[var(--text-muted)]">وصل نشده</span>}</Td>
               <Td className="tabular-nums">
                 {fa(row.activeCards)}{row.cards > row.activeCards ? <span className="text-[var(--text-muted)]"> از {fa(row.cards)}</span> : null}
-                {row.deletedCards ? <span className="block text-[11.5px] text-[var(--text-muted)]">{fa(row.deletedCards)} حذف‌شده</span> : null}
+                {row.deletedCards ? <span className="block text-[12px] text-[var(--text-muted)]">{fa(row.deletedCards)} حذف‌شده</span> : null}
               </Td>
               <Td>
                 {chips.length ? <div className="flex flex-wrap gap-1">{chips.map((chip) => <Badge key={chip.label} tone={chip.tone}>{chip.label}</Badge>)}</div> : <span className="text-[var(--text-muted)]">—</span>}

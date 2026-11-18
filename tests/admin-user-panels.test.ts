@@ -38,8 +38,8 @@ describe('admin user detail tab panels (v3.6)', () => {
     expect(src).toContain('ChannelBadge')
     expect(src).toContain('stripProductTokens')
     expect(src).toContain('relativeTime(item.when')
-    // link to the full per-user conversation list uses the phone filter
-    expect(src).toContain('/admin/conversations?q=${encodeURIComponent(user.phone)}')
+    // link to the full per-user conversation list filters by phone (email for vigent.me accounts)
+    expect(src).toContain('/admin/conversations?q=${encodeURIComponent(user.phone ?? user.email ?? user.name ?? \'\')}')
   })
 
   it('shows the login report (آخرین ورود + گزارش ورود) from LoginEvent', () => {

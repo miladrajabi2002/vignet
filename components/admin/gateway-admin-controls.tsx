@@ -38,7 +38,7 @@ export function GatewayAdminTabs({ badges }: { badges?: Partial<Record<string, n
 					<Link key={tab.href} href={tab.href} aria-current={current ? 'page' : undefined} className="ui-ftab">
 						<Icon className="size-4" aria-hidden />
 						{tab.label}
-						{badge ? <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{badge.toLocaleString('fa-IR')}</span> : null}
+						{badge ? <span className="rounded-full bg-red-600 px-1.5 text-[12px] font-bold leading-5 text-white">{badge.toLocaleString('fa-IR')}</span> : null}
 					</Link>
 				)
 			})}
@@ -117,7 +117,7 @@ export function GatewayBusinessControls({
 					<span className="text-[12.5px] leading-6 text-[var(--text-secondary)]">{enabled ? 'روشن — ایجنت کارت را می‌فرستد' : 'خاموش'}</span>
 					<Switch checked={enabled} disabled={busy !== null} onChange={(next: boolean) => patch('enabled', { enabled: next }, next ? 'درگاه روشن شد.' : 'درگاه خاموش شد.')} aria-label="کلید درگاه این کسب‌وکار" />
 				</div>
-				<p className="text-[11.5px] leading-5 text-[var(--text-muted)]">برای پشتیبانی؛ صاحب کسب‌وکار خودش هم می‌تواند عوضش کند.</p>
+				<p className="text-[12px] leading-5 text-[var(--text-muted)]">برای پشتیبانی؛ صاحب کسب‌وکار خودش هم می‌تواند عوضش کند.</p>
 			</div>
 
 			<div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] p-3.5">
@@ -143,11 +143,11 @@ export function GatewayBusinessControls({
 				</Button>
 			</div>
 
-			<div className={cn('space-y-2.5 rounded-2xl border p-3.5', suspended ? 'border-red-200 bg-red-50/60 dark:border-red-900/60 dark:bg-red-950/30' : 'border-[var(--border-subtle)]')}>
+			<div className={cn('space-y-2.5 rounded-2xl border p-3.5', suspended ? 'border-red-200 bg-red-50/60' : 'border-[var(--border-subtle)]')}>
 				<p className="text-[13px] font-bold text-[var(--text-primary)]">{suspended ? 'درگاه این کسب‌وکار متوقف است' : 'توقف درگاه (ادمین)'}</p>
 				{suspended ? (
 					<>
-						<p className="text-[12.5px] leading-6 text-red-800 dark:text-red-200">{suspendReason ? `دلیل: ${suspendReason}` : 'بدون دلیل ثبت‌شده'}</p>
+						<p className="text-[12.5px] leading-6 text-red-800">{suspendReason ? `دلیل: ${suspendReason}` : 'بدون دلیل ثبت‌شده'}</p>
 						<Button size="sm" loading={busy === 'suspend'} disabled={busy !== null} onClick={() => patch('suspend', { suspend: false }, 'درگاه دوباره فعال شد و به صاحب کسب‌وکار خبر داده شد.')}>رفع توقف</Button>
 					</>
 				) : (
@@ -161,7 +161,7 @@ export function GatewayBusinessControls({
 						) : (
 							<Button size="sm" variant="outline" disabled={busy !== null} onClick={() => setConfirmSuspend(true)}>متوقف کردن درگاه</Button>
 						)}
-						<p className="text-[11.5px] leading-5 text-[var(--text-muted)]">کارت جدیدی فرستاده نمی‌شود؛ پرداخت‌های باز همچنان با پیامک تأیید می‌شوند.</p>
+						<p className="text-[12px] leading-5 text-[var(--text-muted)]">کارت جدیدی فرستاده نمی‌شود؛ پرداخت‌های باز همچنان با پیامک تأیید می‌شوند.</p>
 					</>
 				)}
 			</div>

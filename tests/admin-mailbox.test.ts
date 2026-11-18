@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+// Both public mailboxes, as production configures them (.env would load one).
+vi.hoisted(() => {
+  process.env.ADMIN_MAILBOX_ADDRESS = 'info@vigent.ir, info@vigent.me'
+})
+
 const mocks = vi.hoisted(() => ({
   getReceiving: vi.fn(),
   forward: vi.fn(),
@@ -35,8 +40,10 @@ vi.mock('@/lib/prisma', () => ({
 }))
 
 import {
+  ADMIN_MAILBOX_ADDRESSES,
   ingestAdminMailboxEmail,
   isAdminMailboxRecipient,
+  mailboxOf,
   replyToAdminMailboxMessage,
 } from '@/lib/email/admin-mailbox'
 
@@ -83,9 +90,23 @@ describe('admin mailbox', () => {
 
   afterEach(() => vi.unstubAllEnvs())
 
-  it('accepts only the configured info address', () => {
+  it('accepts only the configured info addresses', () => {
     expect(isAdminMailboxRecipient(['Info@Vigent.ir'])).toBe(true)
     expect(isAdminMailboxRecipient(['sales@vigent.ir'])).toBe(false)
+  })
+
+  it('also receives the vigent.me mailbox and knows which one a mail went to', () => {
+    expect(ADMIN_MAILBOX_ADDRESSES).toEqual(['info@vigent.ir', 'info@vigent.me'])
+    expect(isAdminMailboxRecipient(['Vigent <INFO@vigent.me>'])).toBe(true)
+    expect(mailboxOf(['someone@else.com', 'info@vigent.me'])).toBe('info@vigent.me')
+    expect(mailboxOf(['info@vigent.ir'])).toBe('info@vigent.ir')
+    expect(mailboxOf(undefined)).toBe('info@vigent.ir')
+  })
+
+  it('answers a vigent.me message from info@vigent.me', async () => {
+    mocks.findUnique.mockResolvedValue({ ...stored, to: ['info@vigent.me'] })
+    await replyToAdminMailboxMessage('mail-1', 'Thanks!')
+    expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({ from: 'Vigent <info@vigent.me>' }))
   })
 
   it('stores and forwards a verified inbound email without a workspace notification', async () => {

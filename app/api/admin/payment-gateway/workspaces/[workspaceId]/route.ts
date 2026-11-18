@@ -45,7 +45,6 @@ export async function PATCH(req: Request, props: Params) {
         ? `تا رفع توقف، کارتی برای پرداخت فرستاده نمی‌شود.${suspend.reason ? ` دلیل: ${suspend.reason}` : ''} برای پیگیری با پشتیبانی ویجنت در تماس باشید.`
         : 'ایجنت از همین حالا دوباره کارت و مبلغ دقیق را برای مشتری‌ها می‌فرستد.',
       link: '/payments',
-      operatorTelegram: 'payments',
     })
   }
   return NextResponse.json({ ok: true })

@@ -1,4 +1,4 @@
-import { AdminLoadingShell, ChartSkeleton, PageHeaderSkeleton, PanelSkeleton, StatGridSkeleton } from '../admin-skeletons'
+import { AdminLoadingShell, ChartSkeleton, PageHeaderSkeleton, SectionTabsSkeleton, PanelSkeleton, StatGridSkeleton } from '../admin-skeletons'
 
 /** Skeleton for /admin/usage — header → 3 stat cards → usage chart, type
  *  breakdown, top models and top workspaces. */
@@ -6,6 +6,7 @@ export default function AdminUsageLoading() {
   return (
     <AdminLoadingShell>
       <PageHeaderSkeleton />
+      <SectionTabsSkeleton count={3} />
       <StatGridSkeleton count={3} className="grid grid-cols-2 gap-3 lg:grid-cols-3 max-lg:[&>*:first-child]:col-span-2" />
       <div className="grid items-stretch gap-4 lg:grid-cols-2">
         <ChartSkeleton delay={-80} />

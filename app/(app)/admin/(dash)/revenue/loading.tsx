@@ -1,5 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton'
-import { AdminLoadingShell, ChartSkeleton, PageHeaderSkeleton, PanelSkeleton, StatCardSkeleton, StatGridSkeleton } from '../admin-skeletons'
+import { AdminLoadingShell, ChartSkeleton, PageHeaderSkeleton, SectionTabsSkeleton, PanelSkeleton, StatCardSkeleton, StatGridSkeleton } from '../admin-skeletons'
 
 /** Skeleton for /admin/revenue — header → summary panel with 6 cards →
  *  4 stat cards → monthly chart → two breakdown panels. */
@@ -7,6 +7,7 @@ export default function AdminRevenueLoading() {
   return (
     <AdminLoadingShell>
       <PageHeaderSkeleton />
+      <SectionTabsSkeleton count={3} />
       <div className="admin-card spatial-surface rounded-card p-4 sm:p-6">
         <Skeleton className="h-4 w-48 max-w-full rounded-md" />
         <Skeleton className="mt-2 h-3 w-64 max-w-full rounded-md" />

@@ -43,6 +43,7 @@ export async function PATCH(req: Request, props: Params) {
 				...(input.quote !== undefined ? { quote: input.quote || null } : {}),
 				...(input.metricValue !== undefined ? { metricValue: input.metricValue || null } : {}),
 				...(input.metricLabel !== undefined ? { metricLabel: input.metricLabel || null } : {}),
+				...(input.consent !== undefined ? { consent: input.consent || null, consentAt: input.consent ? new Date() : null } : {}),
 				...(input.featured !== undefined ? { featured: input.featured } : {}),
 				...(input.active !== undefined ? { active: input.active } : {}),
 				...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),

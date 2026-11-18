@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import {
   Activity,
   Banknote,
@@ -534,6 +535,7 @@ export default async function AdminAiPage({
         icon={BrainCircuit}
         action={<RangeTabs current={range} />}
       />
+      <AdminSectionTabs section="ai" />
 
       <AccountStatus
         config={config}

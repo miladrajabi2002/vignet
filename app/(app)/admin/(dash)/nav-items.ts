@@ -29,12 +29,55 @@ export type AdminNavItem = {
   exact?: boolean
   /** Pathname prefix that marks the item current when it differs from `href`. */
   match?: string
+  /** A merged section: every tab's prefix marks the one rail item current. */
+  matches?: readonly string[]
   openInNewTab?: boolean
   /** Phones get this in-panel page instead (Prisma Studio needs a desktop). */
   mobileHref?: string
 }
 
 export type AdminNavGroup = { key: string; label: string; items: AdminNavItem[] }
+
+/**
+ * Every admin destination, grouped by the job it serves. The desktop rail,
+ * the phone bar and its "more" sheet all read this one list, so a page can
+ * never be reachable on one and missing on another.
+ */
+export type AdminSectionTab = { href: string; label: string; icon: LucideIcon }
+
+/**
+ * Pages that answer one question share one rail item and switch with tabs
+ * under their header (AdminSectionTabs), like «درگاه پرداخت» does.
+ */
+export const ADMIN_SECTIONS = {
+  finance: {
+    label: 'بخش‌های مالی',
+    tabs: [
+      { href: '/admin/revenue', label: 'درآمد و سود', icon: TrendingUp },
+      { href: '/admin/payments', label: 'پرداخت‌ها و فاکتورها', icon: CreditCard },
+      { href: '/admin/usage', label: 'مصرف و هزینهٔ AI', icon: BarChart3 },
+    ],
+  },
+  ai: {
+    label: 'بخش‌های هوش مصنوعی',
+    tabs: [
+      { href: '/admin/ai', label: 'مدل‌ها و سیاست', icon: BrainCircuit },
+      { href: '/admin/agent-core', label: 'هستهٔ ایجنت', icon: Cpu },
+      { href: '/admin/skills', label: 'اسکیل‌های بهبود', icon: Radar },
+    ],
+  },
+  content: {
+    label: 'بخش‌های محتوا',
+    tabs: [
+      { href: '/admin/blog', label: 'بلاگ', icon: FileText },
+      { href: '/admin/showcase', label: 'صفحهٔ اصلی', icon: LayoutTemplate },
+    ],
+  },
+} satisfies Record<string, { label: string; tabs: AdminSectionTab[] }>
+
+export type AdminSectionKey = keyof typeof ADMIN_SECTIONS
+
+const sectionMatches = (key: AdminSectionKey) => ADMIN_SECTIONS[key].tabs.map((tab) => tab.href)
 
 /**
  * Every admin destination, grouped by the job it serves. The desktop rail,
@@ -64,28 +107,17 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     key: 'finance',
     label: 'مالی',
     items: [
-      { href: '/admin/revenue', label: 'درآمد و سود', short: 'درآمد', icon: TrendingUp },
-      { href: '/admin/payments', label: 'پرداخت‌ها و فاکتورها', short: 'پرداخت‌ها', icon: CreditCard },
+      { href: '/admin/revenue', label: 'درآمد، پرداخت و مصرف', short: 'مالی', icon: TrendingUp, matches: sectionMatches('finance') },
       { href: '/admin/payment-gateway', label: 'درگاه پرداخت', short: 'درگاه', icon: WalletCards },
-      { href: '/admin/usage', label: 'مصرف و هزینه AI', short: 'مصرف AI', icon: BarChart3 },
     ],
   },
   {
-    key: 'ai',
-    label: 'هوش مصنوعی',
+    key: 'platform',
+    label: 'پلتفرم',
     items: [
-      { href: '/admin/ai', label: 'مدل‌ها و سیاست AI', short: 'مدل‌ها', icon: BrainCircuit },
-      { href: '/admin/agent-core', label: 'هستهٔ ایجنت', short: 'هسته', icon: Cpu },
-      { href: '/admin/skills', label: 'اسکیل‌های بهبود', short: 'اسکیل‌ها', icon: Radar },
+      { href: '/admin/ai', label: 'هوش مصنوعی', short: 'هوش مصنوعی', icon: BrainCircuit, matches: sectionMatches('ai') },
       { href: '/admin/settings', label: 'تنظیمات پلتفرم', short: 'تنظیمات', icon: Settings2 },
-    ],
-  },
-  {
-    key: 'content',
-    label: 'محتوا و داده',
-    items: [
-      { href: '/admin/blog', label: 'مدیریت بلاگ', short: 'بلاگ', icon: FileText },
-      { href: '/admin/showcase', label: 'محتوای صفحه اصلی', short: 'صفحه اصلی', icon: LayoutTemplate },
+      { href: '/admin/blog', label: 'بلاگ و صفحهٔ اصلی', short: 'محتوا', icon: FileText, matches: sectionMatches('content') },
       { href: '/admin/database/studio', label: 'دیتابیس', short: 'دیتابیس', icon: Database, match: '/admin/database', openInNewTab: true, mobileHref: '/admin/database' },
     ],
   },
@@ -94,10 +126,10 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = ADMIN_NAV_GROUPS.flatMap((group) => group.items)
 
 /** The four destinations pinned to the phone bar; the rest live in "more". */
-export const ADMIN_PRIMARY_HREFS = ['/admin', '/admin/users', '/admin/conversations', '/admin/payments']
+export const ADMIN_PRIMARY_HREFS = ['/admin', '/admin/users', '/admin/conversations', '/admin/revenue']
 
-export function isAdminNavActive(pathname: string, item: Pick<AdminNavItem, 'href' | 'exact' | 'match'>): boolean {
+export function isAdminNavActive(pathname: string, item: Pick<AdminNavItem, 'href' | 'exact' | 'match' | 'matches'>): boolean {
   if (item.exact) return pathname === item.href
-  const base = item.match ?? item.href
-  return pathname === base || pathname.startsWith(`${base}/`)
+  const bases = item.matches ?? [item.match ?? item.href]
+  return bases.some((base) => pathname === base || pathname.startsWith(`${base}/`))
 }

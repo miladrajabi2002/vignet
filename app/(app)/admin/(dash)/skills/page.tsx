@@ -1,4 +1,5 @@
 import { Radar } from 'lucide-react'
+import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import { prisma } from '@/lib/prisma'
 import { PageHeader } from '../ui'
 import { SkillsCenter, type FindingView, type RunView, type SkillsStatsView } from '@/components/admin/skills-center'
@@ -120,6 +121,7 @@ export default async function AdminSkillsPage() {
         subtitle="هفت اسکیلی که خودشان مشکل پیدا می‌کنند، رگرسیون فیکس‌ها را می‌سنجند و اثر هر تغییر را با عدد تأیید می‌کنند — فقط برای شما (مالک پلتفرم)."
         icon={Radar}
       />
+      <AdminSectionTabs section="ai" />
       <SkillsCenter findings={findings} runs={runs} stats={stats} />
     </div>
   )

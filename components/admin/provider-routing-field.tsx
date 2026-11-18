@@ -142,7 +142,7 @@ function ProviderOrderList({
                 <span className="w-5 shrink-0 text-center text-[12px] font-bold text-[var(--text-muted)]">{(index + 1).toLocaleString('fa-IR')}</span>
                 <div className="min-w-0 flex-1">
                   <code dir="ltr" className="block truncate text-left text-[13px] font-semibold text-[var(--text-primary)]">{slug}</code>
-                  <span className="block text-[11px] leading-4 text-[var(--text-muted)]">
+                  <span className="block text-[12px] leading-4 text-[var(--text-muted)]">
                     {row
                       ? <>حدود {seconds(row.medianMs)} ثانیه · <bdi dir="ltr">${row.costUSD.toFixed(5)}</bdi> هر درخواست{row.accuracy ? <> · دقت {row.accuracy.toLocaleString('fa-IR')}٪</> : null}</>
                       : 'اندازه‌گیری نشده'}

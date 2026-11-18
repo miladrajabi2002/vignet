@@ -15,6 +15,7 @@ import { NumberField } from '@/components/admin/number-field'
 import { Switch } from '@/components/ui/switch'
 import { SaveButton, useSaveState } from '@/components/ui/save-button'
 import type { ModelAlias } from '@/lib/ai/models'
+import { progressStyle } from '@/lib/motion'
 
 type ModelOption = {
   alias: ModelAlias
@@ -338,10 +339,10 @@ export function AiModelPolicyForm({
               <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-black/10" role="progressbar" aria-valuemin={0} aria-valuemax={budgetValue} aria-valuenow={currentMonthSpendUSD}>
                 <div
                   className={cn(
-                    'h-full rounded-full transition-[width] duration-200',
+                    'progress-fill h-full rounded-full',
                     budgetPercent >= 90 ? 'bg-red-500' : budgetPercent >= 70 ? 'bg-amber-500' : 'bg-[var(--signal)]',
                   )}
-                  style={{ width: `${budgetPercent}%` }}
+                  style={progressStyle(budgetPercent)}
                 />
               </div>
               <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-[var(--text-muted)]">

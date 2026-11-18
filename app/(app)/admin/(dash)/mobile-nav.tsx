@@ -162,7 +162,8 @@ export function AdminMobileNav({ mailUnreadCount = 0 }: { mailUnreadCount?: numb
       ? { opacity: Math.max(0.35, 1 - dragY / 420), transition: dragging ? 'none' : undefined }
       : {}
 
-  if (!mounted) return null
+  // Vigento covers the whole screen on phones and has its own back button.
+  if (!mounted || /^\/admin\/vigento(?:\/|$)/.test(pathname)) return null
 
   return (
     <>

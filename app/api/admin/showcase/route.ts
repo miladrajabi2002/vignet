@@ -50,6 +50,8 @@ export async function POST(req: Request) {
 			quote: input.quote || null,
 			metricValue: input.metricValue || null,
 			metricLabel: input.metricLabel || null,
+			consent: input.consent || null,
+			consentAt: input.consent ? new Date() : null,
 			featured: input.featured,
 			active: input.active,
 			sortOrder: input.sortOrder,

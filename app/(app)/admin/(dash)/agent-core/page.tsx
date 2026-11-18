@@ -1,3 +1,4 @@
+import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import {
   Activity,
   BadgeCheck,
@@ -261,6 +262,7 @@ export default async function AgentCorePage({ searchParams }: { searchParams: Pr
           />
         )}
       />
+      <AdminSectionTabs section="ai" />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard

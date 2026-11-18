@@ -1,5 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton'
-import { ChartSkeleton, ModelCardSkeleton, PageHeaderSkeleton, PanelSkeleton, StatCardSkeleton, TableSkeleton } from '../admin-skeletons'
+import { ChartSkeleton, ModelCardSkeleton, PageHeaderSkeleton, SectionTabsSkeleton, PanelSkeleton, StatCardSkeleton, TableSkeleton } from '../admin-skeletons'
 
 /** Skeleton Screen for /admin/ai — mirrors its real layout:
  *  header → account status card → 4 stat cards → 2 charts → managed models
@@ -11,6 +11,7 @@ export default function AdminAiLoading() {
         در حال بارگذاری اطلاعات…Loading…
       </span>
       <PageHeaderSkeleton />
+      <SectionTabsSkeleton count={3} />
 
       <div className="admin-card spatial-surface overflow-hidden rounded-card p-0">
         <div className="grid lg:grid-cols-[1.15fr_0.85fr]">

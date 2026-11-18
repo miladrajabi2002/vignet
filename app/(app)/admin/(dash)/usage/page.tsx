@@ -1,4 +1,5 @@
 import { BarChart3, Gauge, Wallet, DollarSign } from 'lucide-react'
+import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { TrendChart, BarList } from '@/components/admin/trend-chart'
@@ -108,6 +109,7 @@ export default async function AdminUsagePage({ searchParams }: { searchParams: P
         icon={BarChart3}
         action={<RangeSwitch current={range} basePath="/admin/usage" />}
       />
+      <AdminSectionTabs section="finance" />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 max-lg:[&>*:first-child]:col-span-2">
         <StatCard

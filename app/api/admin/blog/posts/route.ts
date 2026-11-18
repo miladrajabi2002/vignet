@@ -3,7 +3,7 @@ import { revalidatePublicSite } from '@/lib/marketing/revalidate-site'
 import { prisma } from '@/lib/prisma'
 import { isAdminAuthed } from '@/lib/admin/auth'
 import { blogPostSchema } from '@/lib/blog/validations'
-import { slugify, readingMinutes, deriveExcerpt } from '@/lib/blog/helpers'
+import { slugify, readingMinutes, deriveExcerpt, englishPostFields } from '@/lib/blog/helpers'
 import { getMainWorkspaceId } from '@/lib/blog/workspace'
 
 export const dynamic = 'force-dynamic'
@@ -80,6 +80,7 @@ export async function POST(req: Request) {
                                 ogImage: input.ogImage || input.coverImage || null,
                                 featured: input.featured,
                                 readingMinutes: readingMins,
+                                ...englishPostFields(input),
                                 publishedAt,
                         },
                 })

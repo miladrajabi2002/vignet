@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { Wallet, DollarSign, CheckCircle, XCircle, CreditCard, ChevronLeft } from 'lucide-react'
@@ -189,6 +190,7 @@ export default async function AdminPaymentsPage(
         subtitle="تاریخچه تمام پرداخت‌های پلتفرم"
         icon={CreditCard}
       />
+      <AdminSectionTabs section="finance" />
 
       {/* Live search + adaptive filters */}
       <Toolbar className="flex-wrap">

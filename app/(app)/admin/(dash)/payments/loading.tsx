@@ -1,4 +1,4 @@
-import { AdminLoadingShell, MobileCardsSkeleton, PageHeaderSkeleton, SearchBarSkeleton, StatGridSkeleton, TableSkeleton } from '../admin-skeletons'
+import { AdminLoadingShell, MobileCardsSkeleton, PageHeaderSkeleton, SectionTabsSkeleton, SearchBarSkeleton, StatGridSkeleton, TableSkeleton } from '../admin-skeletons'
 
 /** Skeleton for /admin/payments — header → search + filters → 4 stat
  *  cards → phone cards / payments table. */
@@ -6,6 +6,7 @@ export default function AdminPaymentsLoading() {
   return (
     <AdminLoadingShell>
       <PageHeaderSkeleton />
+      <SectionTabsSkeleton count={3} />
       <SearchBarSkeleton />
       <StatGridSkeleton count={4} />
       <MobileCardsSkeleton delay={-160} />

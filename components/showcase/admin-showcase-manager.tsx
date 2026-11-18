@@ -5,6 +5,8 @@ import { Plus, Edit3, Trash2, Loader2, X, Image as ImageIcon, ExternalLink, Grip
 import { cn } from '@/lib/utils'
 import { NumberField } from '@/components/admin/number-field'
 import { Switch } from '@/components/ui/switch'
+import { CUSTOMER_ROW_MIN, CustomerRowView } from '@/components/marketing/site/home/customer-row-view'
+import { Monitor, Smartphone } from 'lucide-react'
 
 export interface ShowcaseRow {
 	id: string
@@ -16,6 +18,7 @@ export interface ShowcaseRow {
 	quote: string | null
 	metricValue: string | null
 	metricLabel: string | null
+	consent: string | null
 	featured: boolean
 	active: boolean
 	sortOrder: number
@@ -41,6 +44,7 @@ type FormState = {
 	quote: string
 	metricValue: string
 	metricLabel: string
+	consent: string
 	featured: boolean
 	active: boolean
 	sortOrder: number
@@ -55,6 +59,7 @@ const EMPTY_FORM: FormState = {
 	quote: '',
 	metricValue: '',
 	metricLabel: '',
+	consent: '',
 	featured: false,
 	active: true,
 	sortOrder: 0,
@@ -99,6 +104,7 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 			quote: entry.quote ?? '',
 			metricValue: entry.metricValue ?? '',
 			metricLabel: entry.metricLabel ?? '',
+			consent: entry.consent ?? '',
 			featured: entry.featured,
 			active: entry.active,
 			sortOrder: entry.sortOrder,
@@ -367,6 +373,18 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 								maxLength={40}
 							/>
 						</div>
+						<div className="sm:col-span-2">
+							<label className={labelClass} htmlFor="sc-consent">اجازهٔ نمایش نام</label>
+							<input
+								id="sc-consent"
+								className={inputClass}
+								value={form.consent}
+								onChange={(e) => setForm((f) => ({ ...f, consent: e.target.value }))}
+								placeholder="مثلاً: تأیید در دایرکت اینستاگرام، ۲۱ آبان"
+								maxLength={200}
+							/>
+							<p className="mt-1 text-[12px] text-[var(--text-muted)]">کی و چطور مشتری اجازه داد. بدون این، کارت روی سایت نمی‌آید.</p>
+						</div>
 						<div>
 							<label className={labelClass} htmlFor="sc-sort">ترتیب نمایش</label>
 							<NumberField
@@ -409,6 +427,8 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 					</div>
 				</div>
 			)}
+
+			<ShowcasePreview entries={entries} />
 
 			{entries.length === 0 ? (
 				<p className="py-10 text-center text-xs text-[var(--text-muted)]">
@@ -463,6 +483,11 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 											</span>
 										)}
 										<span className="text-[12px] text-[var(--text-hint)]">ترتیب: {entry.sortOrder}</span>
+										{entry.consent ? (
+											<span title={entry.consent} className="rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] text-emerald-800">اجازه دارد</span>
+										) : (
+											<span className="rounded-full bg-amber-50 px-2 py-0.5 text-[12px] text-amber-800">بدون اجازه؛ روی سایت نمی‌آید</span>
+										)}
 									</div>
 									{entry.quote && <p className="mt-1 truncate text-[12px] text-[var(--text-muted)]">{entry.quote}</p>}
 								</div>
@@ -497,6 +522,39 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 					})}
 				</ul>
 			)}
+		</div>
+	)
+}
+
+/** H-9: what the homepage row shows right now, on a desktop and a phone. */
+function ShowcasePreview({ entries }: { entries: ShowcaseRow[] }) {
+	const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
+	const visible = entries
+		.filter((entry) => entry.active && entry.consent)
+		.sort((a, b) => Number(b.featured) - Number(a.featured) || a.sortOrder - b.sortOrder)
+	return (
+		<div className="mb-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+			<div className="mb-2 flex flex-wrap items-center gap-2">
+				<p className="min-w-0 flex-1 text-[13px] font-bold text-[var(--text-secondary)]">
+					پیش‌نمایش زیر هیرو
+					<span className="ms-2 font-normal text-[var(--text-muted)]">
+						{visible.length >= CUSTOMER_ROW_MIN
+							? `${visible.length.toLocaleString('fa-IR')} مشتری دیده می‌شود`
+							: `پنهان است؛ حداقل ${CUSTOMER_ROW_MIN.toLocaleString('fa-IR')} مشتری روشن با اجازه لازم است (${visible.length.toLocaleString('fa-IR')} از ${CUSTOMER_ROW_MIN.toLocaleString('fa-IR')})`}
+					</span>
+				</p>
+				<div role="radiogroup" aria-label="اندازهٔ پیش‌نمایش" className="ui-seg grid grid-cols-2 text-[12px]">
+					<button type="button" role="radio" aria-checked={device === 'desktop'} data-active={device === 'desktop' ? 'true' : undefined} onClick={() => setDevice('desktop')} className="ui-seg-tab min-h-8 gap-1 px-2"><Monitor className="size-3.5" />دسکتاپ</button>
+					<button type="button" role="radio" aria-checked={device === 'mobile'} data-active={device === 'mobile' ? 'true' : undefined} onClick={() => setDevice('mobile')} className="ui-seg-tab min-h-8 gap-1 px-2"><Smartphone className="size-3.5" />موبایل</button>
+				</div>
+			</div>
+			<div className={cn('mx-auto overflow-hidden rounded-xl border border-black/[0.06] bg-[#fbfaf8] transition-[max-width] duration-300', device === 'mobile' ? 'max-w-[390px]' : 'max-w-full')} dir="rtl">
+				{visible.length >= CUSTOMER_ROW_MIN ? (
+					<CustomerRowView customers={visible} locale="fa" compact={device === 'mobile'} />
+				) : (
+					<p className="px-4 py-8 text-center text-[13px] text-[var(--text-muted)]">ردیف مشتری‌ها روی سایت دیده نمی‌شود.</p>
+				)}
+			</div>
 		</div>
 	)
 }

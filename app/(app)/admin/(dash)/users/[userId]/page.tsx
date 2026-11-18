@@ -267,7 +267,7 @@ export default async function AdminUserDetailPage(
       prisma.conversation.findFirst({ where: { workspaceId }, orderBy: { createdAt: 'asc' }, select: { id: true, createdAt: true, lastMessageAt: true } }),
       prisma.payment.findFirst({ where: { workspaceId, status: 'PAID' }, orderBy: { paidAt: 'asc' }, select: { id: true, paidAt: true, createdAt: true, amount: true, currency: true } }),
       prisma.usageLog.findFirst({ where: { workspaceId, status: 'CAPTURED' }, orderBy: { date: 'asc' }, select: { id: true, date: true, type: true, chargedIRR: true } }),
-      prisma.oTPLog.findFirst({ where: { phone: user.phone, verified: true }, orderBy: { sentAt: 'desc' }, select: { sentAt: true } }),
+      user.phone ? prisma.oTPLog.findFirst({ where: { phone: user.phone, verified: true }, orderBy: { sentAt: 'desc' }, select: { sentAt: true } }) : null,
     ]).then(([agent, knowledge, channel, conversation, payment, firstUsage, lastLogin]) => ({ agent, knowledge, channel, conversation, payment, firstUsage, lastLogin })),
     // customer (CRM contact) health: total + active in the last 30 days
     Promise.all([
@@ -290,7 +290,7 @@ export default async function AdminUserDetailPage(
     // panel sign-ins recorded for this account (login report)
     prisma.loginEvent.count({ where: { userId: user.id } }),
     // SMS messages the platform has sent to this phone number
-    prisma.smsDelivery.count({ where: { phone: user.phone } }),
+    user.phone ? prisma.smsDelivery.count({ where: { phone: user.phone } }) : 0,
     // WordPress/WooCommerce plugin connection details (StoreIntegration).
     // A workspace can hold more than one integration row (e.g. an old URL plus
     // the live plugin); prefer the row that actually reports a plugin version.
@@ -384,7 +384,7 @@ export default async function AdminUserDetailPage(
             select: { id: true, ip: true, userAgent: true, isNewUser: true, createdAt: true },
           }),
           // every SMS the platform sent to this user's phone number
-          prisma.smsDelivery.findMany({
+          !user.phone ? [] : prisma.smsDelivery.findMany({
             where: { phone: user.phone },
             orderBy: { createdAt: 'desc' },
             take: 12,
@@ -591,7 +591,7 @@ export default async function AdminUserDetailPage(
 
   const tabHref = (key: TabKey) => (key === 'overview' ? `/admin/users/${user.id}` : `/admin/users/${user.id}?tab=${key}`)
   // Full conversation list for this user, filtered by their phone in the admin conversations page.
-  const conversationsListHref = `/admin/conversations?q=${encodeURIComponent(user.phone)}`
+  const conversationsListHref = `/admin/conversations?q=${encodeURIComponent(user.phone ?? user.email ?? user.name ?? '')}`
 
   // Inbox-style presentation rows for the overview "آخرین گفتگوها" panel —
   // mirrors the customer dashboard conversations tab structure.

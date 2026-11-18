@@ -42,6 +42,8 @@ export const showcaseEntrySchema = z.object({
 	quote: z.string().trim().max(200).nullish().or(z.literal('')),
 	metricValue: z.string().trim().max(20).nullish().or(z.literal('')),
 	metricLabel: z.string().trim().max(40).nullish().or(z.literal('')),
+	// H-9: how the customer agreed to be shown; required for a public card.
+	consent: z.string().trim().max(200).nullish().or(z.literal('')),
 	featured: z.boolean().default(false),
 	active: z.boolean().default(true),
 	sortOrder: z.number().int().min(0).max(10_000).default(0),

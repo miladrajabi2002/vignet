@@ -171,11 +171,13 @@ describe('admin control-center regressions', () => {
 
   it('keeps the Vigento conversation aligned and removes the report cards', () => {
     const page = readFileSync(path.join(process.cwd(), 'app/(app)/admin/(dash)/vigento/page.tsx'), 'utf8')
-    const consoleSource = readFileSync(path.join(process.cwd(), 'components/admin/vigento-admin-console.tsx'), 'utf8')
+    const chatSource = readFileSync(path.join(process.cwd(), 'components/vigento/vigento-chat.tsx'), 'utf8')
 
     expect(page).not.toContain('<PageHeader')
     expect(page).not.toContain('<StatCard')
-    expect(consoleSource).toContain("message.role === 'user' ? 'ml-auto' : 'mr-auto'")
-    expect(consoleSource).toContain("overflow-y-auto")
+    expect(page).toContain('<VigentoAdminChat')
+    // The owner's messages sit on the right (the start side in RTL), answers full width.
+    expect(chatSource).toContain("const userSide = fa ? 'justify-start' : 'justify-end'")
+    expect(chatSource).toContain('overflow-y-auto')
   })
 })

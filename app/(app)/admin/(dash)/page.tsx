@@ -49,6 +49,8 @@ import {
 } from '@/lib/admin/charts'
 import { getRevenueKPIs, getFinanceSummary } from '@/lib/admin/revenue'
 import { getAiOverview, getOpenRouterAccountUsage } from '@/lib/admin/ai-usage'
+import { getVigentoUsageReport } from '@/lib/admin/vigento-usage'
+import { VigentoUsagePanel } from '@/components/admin/vigento-usage-panel'
 import { ADMIN_VISIBLE_RELATED_WHERE, ADMIN_VISIBLE_USER_WHERE, ADMIN_VISIBLE_WORKSPACE_WHERE, getAdminHiddenWorkspaceIds } from '@/lib/admin/reporting-scope'
 
 export const dynamic = 'force-dynamic'
@@ -158,6 +160,7 @@ export default async function AdminOverviewPage(
     responseHealth,
     messageFlow,
     userMessageFlow,
+    vigentoUsage,
   ] = await Promise.all([
     getRevenueKPIs(),
     getFinanceSummary(),
@@ -195,6 +198,11 @@ export default async function AdminOverviewPage(
     ]).then(([total, answered]) => ({ total, answered, rate: total > 0 ? Math.round((answered / total) * 100) : 100 })),
     messageFlow24h(),
     messageFlowByUser24h(),
+    // A failing report must not take the dashboard down with it.
+    getVigentoUsageReport(range === '7d' ? 7 : 30).catch((error) => {
+      console.error('[admin] vigento usage report failed:', error)
+      return null
+    }),
   ])
 
   // ── OpenRouter wallet balance (live from the OpenRouter API) ──
@@ -327,6 +335,9 @@ export default async function AdminOverviewPage(
         hours={userMessageFlow.hours}
         rows={userMessageFlow.rows}
       />
+
+      {/* ─── Vigent's own assistant: homepage chat + panel Vigento ─── */}
+      {vigentoUsage ? <VigentoUsagePanel report={vigentoUsage} /> : null}
 
       {/* ─── Active users list + customers and revenue per plan ─── */}
       <div className="grid gap-4 lg:grid-cols-2">

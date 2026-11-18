@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import {
   TrendingUp,
   Wallet,
@@ -77,6 +78,7 @@ export default async function AdminRevenuePage() {
         subtitle="تحلیل مالی پلتفرم، MRR و رشد"
         icon={TrendingUp}
       />
+      <AdminSectionTabs section="finance" />
 
       <Panel
         title="سود واقعی پلتفرم"

@@ -272,7 +272,7 @@ function ChannelLimitNumber({ label, value, onInput, onToggleUnlimited }: { labe
       <span className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]">{label}</span>
       <NumberField value={unlimited ? '' : value} onChange={onInput} disabled={unlimited} placeholder="نامحدود" />
       <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="text-[11px] leading-4 text-[var(--text-muted)]">اتصال نامحدود</span>
+        <span className="text-[12px] leading-4 text-[var(--text-muted)]">اتصال نامحدود</span>
         <Switch checked={unlimited} onChange={onToggleUnlimited} aria-label={`اتصال نامحدود — ${label}`} />
       </div>
     </div>

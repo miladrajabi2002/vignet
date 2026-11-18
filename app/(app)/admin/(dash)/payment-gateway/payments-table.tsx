@@ -49,31 +49,31 @@ export function AdminPaymentsTable({ rows, showBusiness }: { rows: AdminPaymentR
               ) : null}
               <Td>
                 <span className="block font-bold tabular-nums text-[var(--text-primary)]">{toman(payment.baseAmount)}</span>
-                <span dir="ltr" className="block font-mono text-[11.5px] text-[var(--text-muted)]">#{payment.reference}</span>
+                <span dir="ltr" className="block font-mono text-[12px] text-[var(--text-muted)]">#{payment.reference}</span>
               </Td>
               <Td><span dir="ltr" className="font-mono">{payment.payAmount.toLocaleString('en-US')}</span></Td>
               <Td>
                 <span className="block">{purposeLabel(payment)}</span>
                 {payment.reference.startsWith('TEST-') ? <Badge tone="muted">واریز آزمایشی</Badge> : null}
-                {payment.site ? <span className="block text-[11.5px] text-[var(--text-muted)]">{payment.site.name}</span> : payment.description ? <span className="block max-w-[14rem] truncate text-[11.5px] text-[var(--text-muted)]" title={payment.description}>{payment.description}</span> : null}
+                {payment.site ? <span className="block text-[12px] text-[var(--text-muted)]">{payment.site.name}</span> : payment.description ? <span className="block max-w-[14rem] truncate text-[12px] text-[var(--text-muted)]" title={payment.description}>{payment.description}</span> : null}
               </Td>
               <Td>
                 <span className="block">{payment.customerName ?? '—'}</span>
-                {payment.customerPhone ? <span dir="ltr" className="block text-[11.5px] text-[var(--text-muted)]">{payment.customerPhone}</span> : null}
+                {payment.customerPhone ? <span dir="ltr" className="block text-[12px] text-[var(--text-muted)]">{payment.customerPhone}</span> : null}
               </Td>
               <Td>
                 <span className="inline-flex items-center gap-1.5"><BankMark bankKey={payment.card.bankKey} size={22} /><span dir="ltr" className="font-mono">…{payment.card.last4}</span></span>
-                {payment.card.deletedAt ? <span className="block text-[11.5px] text-[var(--text-muted)]">کارت حذف‌شده</span> : null}
+                {payment.card.deletedAt ? <span className="block text-[12px] text-[var(--text-muted)]">کارت حذف‌شده</span> : null}
               </Td>
               <Td>
                 <Badge tone={status.tone}>{status.label}</Badge>
-                {payment.status === 'PAID' && payment.confirmedBy ? <span className="mt-1 block text-[11.5px] text-[var(--text-muted)]">{CONFIRMED_BY[payment.confirmedBy] ?? payment.confirmedBy}</span> : null}
-                {payment.callbackError ? <span className="mt-1 block max-w-[12rem] truncate text-[11.5px] text-red-700" title={payment.callbackError}>کالبک: {payment.callbackError}</span> : null}
+                {payment.status === 'PAID' && payment.confirmedBy ? <span className="mt-1 block text-[12px] text-[var(--text-muted)]">{CONFIRMED_BY[payment.confirmedBy] ?? payment.confirmedBy}</span> : null}
+                {payment.callbackError ? <span className="mt-1 block max-w-[12rem] truncate text-[12px] text-red-700" title={payment.callbackError}>کالبک: {payment.callbackError}</span> : null}
               </Td>
               <Td>
                 <span className="block whitespace-nowrap">{fmtDate(payment.createdAt)}</span>
-                {payment.paidAt ? <span className="block whitespace-nowrap text-[11.5px] text-emerald-700">پرداخت {fmtDate(payment.paidAt)}</span> : null}
-                {payment.conversationId ? <Link href={`/admin/conversations/${payment.conversationId}`} className="ui-link text-[11.5px]">گفتگو</Link> : null}
+                {payment.paidAt ? <span className="block whitespace-nowrap text-[12px] text-emerald-700">پرداخت {fmtDate(payment.paidAt)}</span> : null}
+                {payment.conversationId ? <Link href={`/admin/conversations/${payment.conversationId}`} className="ui-link text-[12px]">گفتگو</Link> : null}
               </Td>
               <Td><GatewayPaymentActions paymentId={payment.id} actions={actionsFor(payment, now)} /></Td>
             </tr>

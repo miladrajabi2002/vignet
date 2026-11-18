@@ -1,4 +1,5 @@
 import { Star, Eye, EyeOff, Users, LayoutTemplate } from 'lucide-react'
+import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import { prisma } from '@/lib/prisma'
 import { AdminShowcaseManager, type ShowcaseRow } from '@/components/showcase/admin-showcase-manager'
 import { AdminTrustedLogoManager, type TrustedLogoRow } from '@/components/showcase/admin-trusted-logo-manager'
@@ -26,6 +27,7 @@ export default async function AdminShowcasePage() {
                 quote: e.quote,
                 metricValue: e.metricValue,
                 metricLabel: e.metricLabel,
+                consent: e.consent,
                 featured: e.featured,
                 active: e.active,
                 sortOrder: e.sortOrder,
@@ -54,6 +56,7 @@ export default async function AdminShowcasePage() {
                                 subtitle="مدیریت ویترین مشتریان و لوگوی اعتماد روی صفحه اصلی سایت"
                                 icon={LayoutTemplate}
                         />
+                        <AdminSectionTabs section="content" />
 
                         <div className="grid grid-cols-2 gap-3 min-[1380px]:grid-cols-4">
                                 <StatCard
@@ -90,7 +93,7 @@ export default async function AdminShowcasePage() {
                                 {withInstagram > 0
                                         ? `${fa(withInstagram)} مشتری اینستاگرامی ثبت شده است.`
                                         : 'هنوز مشتری اینستاگرامی ثبت نشده است.'}{' '}
-                                تغییرات بلافاصله روی صفحه اصلی اعمال می‌شوند؛ برای حذف موقت، دکمهٔ روشن/خاموش را بزنید.
+                                تغییرات حداکثر تا ۵ دقیقه روی صفحه اصلی دیده می‌شوند؛ برای حذف موقت، دکمهٔ روشن/خاموش را بزنید.
                         </p>
 
                         <Card pad={false} className="overflow-hidden">

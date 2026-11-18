@@ -178,7 +178,7 @@ function TurnCostLine({ cost, rate }: { cost: TurnCostView | null; rate: number 
       <summary className="cursor-pointer select-none list-none">
         هزینهٔ واقعی: <b className="text-[var(--text-secondary)]">{rial != null ? `${fa(rial)} ریال` : `$${cost.totalUSD.toFixed(5)}`}</b> · {fa(cost.requests)} درخواست
       </summary>
-      <table className="mt-1.5 w-full border-collapse text-[11.5px]">
+      <table className="mt-1.5 w-full border-collapse text-[12px]">
         <tbody>
           {cost.rows.map((row, index) => (
             <tr key={index} className="border-t border-[var(--border-subtle)]">

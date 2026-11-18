@@ -257,3 +257,14 @@ export function AdminLoadingShell({ children, className = 'space-y-6' }: { child
     </div>
   )
 }
+
+/** The tab row of a merged admin section (finance, AI, content). */
+export function SectionTabsSkeleton({ count = 3, delay = 0 }: { count?: number; delay?: number }) {
+  return (
+    <div className="flex gap-2 border-b border-[var(--border-subtle)] pb-2">
+      {Array.from({ length: count }).map((_, index) => (
+        <Skeleton key={index} delay={delay - index * 60} className="h-9 w-28 rounded-xl" />
+      ))}
+    </div>
+  )
+}

@@ -54,7 +54,7 @@ export function PlanChip({ plan, active }: { plan: Plan; active: boolean }) {
       >
         {PLAN_LABEL[plan]}
       </span>
-      {!active && <span className="whitespace-nowrap text-[11px] font-medium text-[#dc2626]">پایان‌یافته</span>}
+      {!active && <span className="whitespace-nowrap text-[12px] font-medium text-[#dc2626]">پایان‌یافته</span>}
     </span>
   )
 }
