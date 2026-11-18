@@ -53,10 +53,10 @@ model Workspace {
   trialDataPurgedAt             DateTime?
   // Internal/test workspaces are intentionally omitted from admin commercial reports.
   excludeFromAdminReports       Boolean      @default(false)
-  // Public digital menu look & info (theme, colour, cover, hours, contact).
-  // Shape: lib/menu/settings.ts; null = defaults.
+  // Retired with the digital menu; no code reads it. Kept until a cleanup
+  // migration drops the column.
   menuSettings                  Json?
-  // Low-stock alert to the owner (panel + manager bot) when a tracked
+  // Low-stock alert to the owner (panel bell + push) when a tracked
   // product's stock falls to this many units. 0 turns the alert off; a
   // product can override it (Product.lowStockThreshold).
   lowStockThreshold             Int          @default(3)
@@ -130,6 +130,7 @@ enum Plan {
 
 enum BusinessType {
   COMMERCE
+  // Retired (restaurants): no workspace uses it; read as CUSTOM by lib/verticals/registry.
   FOOD
   APPOINTMENTS
   SERVICES
@@ -143,7 +144,10 @@ enum BusinessType {
 model User {
   id           String       @id @default(cuid())
   workspaceId  String
-  phone        String       @unique // e.g. +989121234567
+  // vigent.ir accounts sign in with a phone (SMS code); vigent.me accounts
+  // with an email (emailed code). Every user has at least one of the two.
+  phone        String?      @unique // e.g. +989121234567
+  email        String?      @unique // lower-case
   name         String?
   // Platform-wide authority is intentionally separate and has one owner.
   platformRole PlatformRole @default(USER)
@@ -1236,6 +1240,10 @@ model ShowcaseEntry {
   // Highlighted metric, e.g. value «۹۸٪» label «پاسخ خودکار»
   metricValue String?
   metricLabel String?
+  // H-9: how the customer agreed to be named on the homepage (e.g. «تأیید
+  // در دایرکت، ۲۱ آبان»). No consent, no public card.
+  consent     String?
+  consentAt   DateTime?
   featured    Boolean  @default(false)
   active      Boolean  @default(true)
   sortOrder   Int      @default(0)
@@ -1307,13 +1315,32 @@ model AdminAuditLog {
 // Resetting the chat explicitly removes these rows; regular navigation and
 // deployments never discard the conversation context.
 model AdminVigentoMessage {
-  id         String   @id @default(cuid())
-  adminPhone String
-  role       String
-  content    String   @db.Text
-  createdAt  DateTime @default(now())
+  id             String   @id @default(cuid())
+  adminPhone     String
+  // Which of the owner's conversations this belongs to. Null only on rows
+  // written before conversations existed; the migration backfills them.
+  conversationId String?
+  role           String
+  content        String   @db.Text
+  createdAt      DateTime @default(now())
+
+  conversation AdminVigentoConversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
   @@index([adminPhone, createdAt])
+  @@index([conversationId, createdAt])
+}
+
+// One admin Vigento conversation («گفتگوهای قبلی» in the admin console).
+model AdminVigentoConversation {
+  id         String   @id @default(cuid())
+  adminPhone String
+  title      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  messages AdminVigentoMessage[]
+
+  @@index([adminPhone, updatedAt])
 }
 
 // Privacy-safe operational telemetry for Vigento, the agent-building
@@ -1358,8 +1385,11 @@ model WorkspaceVigentoThread {
   workspace Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   actor     User                      @relation(fields: [actorId], references: [id], onDelete: Cascade)
   messages  WorkspaceVigentoMessage[]
+  /// First question of the conversation, shown in «گفتگوهای قبلی».
+  title     String?
 
-  @@unique([workspaceId, actorId])
+  // Several conversations per owner; the newest is the one that continues.
+  @@index([workspaceId, actorId, updatedAt])
   @@index([workspaceId, updatedAt])
   @@index([actorId])
 }
@@ -1524,6 +1554,9 @@ model BlogCategory {
   name        String
   slug        String
   description String?  @db.Text
+  // English name for vigent.me (the same slug serves both sites).
+  nameEn        String?
+  descriptionEn String?  @db.Text
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -1550,6 +1583,15 @@ model BlogPost {
   canonicalUrl   String?
   ogImage        String?
   readingMinutes Int        @default(1) // auto-computed on save
+  // English version, published on vigent.me at the same slug. A post is in
+  // English once enTitle and enContent are set; the status applies to both.
+  enTitle          String?
+  enExcerpt        String?  @db.Text
+  enContent        String?  @db.Text // Markdown
+  enSeoTitle       String?
+  enSeoDescription String?
+  enSeoKeywords    String[] @default([])
+  enReadingMinutes Int      @default(0)
   views          Int        @default(0)
   featured       Boolean    @default(false)
   publishedAt    DateTime?
@@ -1596,12 +1638,12 @@ enum BlogStatus {
   ARCHIVED
 }
 
-// ─── OPERATOR CHANNEL (F3) ───────────────────────────────────────────
-//   A workspace's "operator Telegram bot": when an agent hands a conversation
-//   off to a human, the alert + conversation summary is pushed to this bot so
-//   the operator can read the context and reply. The operator replies inside
-//   the same conversations panel in the dashboard (and optionally from their
-//   own Telegram if the bot is configured with a chat id).
+// ─── OPERATOR CHANNEL (DEPRECATED) ───────────────────────────────────
+//   The retired Telegram "manager bot". Owners now install the panel as an
+//   app and get Web Push (PushSubscription, components/pwa). No code reads or
+//   writes this table any more; scripts/retire-operator-bots.ts switched the
+//   existing bots off (active = false, Telegram webhook deleted). Kept, with
+//   its data, until a cleanup migration drops it.
 model OperatorChannel {
   id             String   @id @default(cuid())
   workspaceId    String   @unique // one operator bot per workspace for now
@@ -1638,8 +1680,8 @@ model HandoffAlert {
   // 'open' = awaiting operator; 'claimed' = operator opened it; 'resolved' = done
   state             String      @default("open")
   claimedBy         String? // operator user id (future)
-  // Telegram message id of the alert we sent to the operator bot, so a later
-  // operator reply in Telegram can be correlated back to this conversation.
+  // Telegram message id of the alert sent to the retired operator bot (old
+  // rows only), used then to match a reply in Telegram to this conversation.
   externalMessageId String?
   createdAt         DateTime    @default(now())
   resolvedAt        DateTime?
@@ -1956,11 +1998,14 @@ model AdminMailboxMessage {
   repliedAt            DateTime?
   replyText            String?   @db.Text
   replyProviderEmailId String?
+  /// "in" = received in one of our mailboxes, "out" = sent from the panel.
+  direction            String    @default("in")
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
   @@index([readAt, receivedAt])
   @@index([receivedAt])
+  @@index([direction, receivedAt])
 }
 
 model StoreWebhookDelivery {
@@ -2655,7 +2700,8 @@ model CardPayment {
   // PENDING | CLAIMED (customer says paid, no SMS yet — owner reviews) |
   // PAID | EXPIRED | FAILED (owner rejected) | CANCELLED.
   status         String    @default("PENDING")
-  // AUTO (deposit SMS) | OWNER (dashboard) | OPERATOR (manager bot).
+  // AUTO (deposit SMS) | OWNER (dashboard) | ADMIN. OPERATOR only on rows
+  // confirmed from the retired Telegram manager bot.
   confirmedBy    String?
   callbackUrl    String?
   returnUrl      String?

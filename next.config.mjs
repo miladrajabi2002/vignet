@@ -4,15 +4,23 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 
 // ── Static public site routing ───────────────────────────────────────────
 // Public pages are prerendered once per locale × signed-in state under
-// /vg-site/<variant> (lib/marketing/site-variant.ts). These rewrites pick the
-// variant from the URL (/en), the `locale` cookie and the Auth.js session
-// cookie, exactly as the old per-request render did, without touching the
-// browser URL. Keep the paths in sync with MARKETING_ROOTS there.
-const SITE_PATHS = ['/', '/pricing', '/privacy', '/terms', '/status', '/solutions/:path*', '/docs/:path*', '/blog/:path*']
-// Blog and status are fa-only; middleware redirects their /en URLs.
-const EN_SITE_PATHS = SITE_PATHS.filter((path) => !path.startsWith('/blog') && path !== '/status')
+// /vg-site/<variant> (lib/marketing/site-variant.ts). The host picks the
+// locale: vigent.me (and its subdomains) serves English, every other host
+// Persian. The session cookie picks the signed-in variant. The browser URL
+// never changes. Keep the paths in sync with MARKETING_ROOTS there.
+const SITE_PATHS = ['/', '/pricing', '/privacy', '/terms', '/about', '/data-deletion', '/status', '/solutions/:path*', '/docs/:path*', '/blog/:path*']
+// Status is Persian-only; vigent.me/status redirects to vigent.ir/status.
+const EN_SITE_PATHS = SITE_PATHS.filter((path) => path !== '/status')
 // Any Auth.js session cookie (a large session is split into .0, .1 …).
 const SESSION_COOKIES = ['authjs.session-token', 'authjs.session-token.0', '__Secure-authjs.session-token', '__Secure-authjs.session-token.0']
+
+const siteOrigin = (value, fallback) => (value?.trim() || fallback).replace(/\/+$/, '')
+const FA_SITE_URL = siteOrigin(process.env.NEXT_PUBLIC_SITE_URL, 'https://vigent.ir')
+const EN_SITE_URL = siteOrigin(process.env.NEXT_PUBLIC_EN_SITE_URL, 'https://vigent.me')
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// vigent.me, www.vigent.me and panel.vigent.me (lib/marketing/site-urls.ts isEnglishHost).
+const EN_DOMAIN = new URL(EN_SITE_URL).hostname.split('.').slice(-2).join('.')
+const EN_HOST = { type: 'host', value: `(?:.+\\.)?${escapeRegex(EN_DOMAIN)}` }
 
 function siteRewrites() {
         const target = (variant, path) => `/vg-site/${variant}${path === '/' ? '' : path}`
@@ -22,11 +30,27 @@ function siteRewrites() {
                 { source, destination: target(locale, path), has: condition.length ? condition : undefined, missing: SESSION_COOKIES.map((key) => ({ type: 'cookie', key })) },
         ].map((rule) => (rule.has ? rule : { source: rule.source, destination: rule.destination, missing: rule.missing }))
         return [
-                ...EN_SITE_PATHS.flatMap((path) => forVariant(`/en${path === '/' ? '' : path}`, 'en', path)),
-                ...SITE_PATHS.flatMap((path) => [
-                        ...forVariant(path, 'en', path, [{ type: 'cookie', key: 'locale', value: 'en' }]),
-                        ...forVariant(path, 'fa', path),
-                ]),
+                ...EN_SITE_PATHS.flatMap((path) => forVariant(path, 'en', path, [EN_HOST])),
+                ...SITE_PATHS.flatMap((path) => forVariant(path, 'fa', path)),
+        ]
+}
+
+// The English site used to live at vigent.ir/en/*. Those URLs are indexed, so
+// each one now redirects permanently to its single home on vigent.me. Blog
+// posts and the status page were always Persian behind /en, so they stay on
+// vigent.ir.
+function domainRedirects() {
+        const notEnglishHost = [EN_HOST]
+        return [
+                // vigent.me never had a /en prefix; strip any stray one.
+                { source: '/en', has: [EN_HOST], destination: '/', permanent: true },
+                { source: '/en/:path*', has: [EN_HOST], destination: '/:path*', permanent: true },
+                { source: '/status', has: [EN_HOST], destination: `${FA_SITE_URL}/status`, permanent: false },
+                // vigent.ir/en/blog/<post> was a Persian post; /en/status too.
+                { source: '/en/blog/:slug', missing: notEnglishHost, destination: '/blog/:slug', permanent: true },
+                { source: '/en/status', missing: notEnglishHost, destination: '/status', permanent: true },
+                { source: '/en', missing: notEnglishHost, destination: EN_SITE_URL, permanent: true },
+                { source: '/en/:path*', missing: notEnglishHost, destination: `${EN_SITE_URL}/:path*`, permanent: true },
         ]
 }
 
@@ -46,6 +70,7 @@ const nextConfig = {
         },
         async redirects() {
                 return [
+                        ...domainRedirects(),
                         {
                                 source: '/signup',
                                 destination: '/login',
@@ -93,8 +118,6 @@ const nextConfig = {
                 // - script-src 'unsafe-inline' is unavoidable without nonce-based
                 //   CSP (Next.js inlines its bootstrap + our JSON-LD blocks);
                 //   a nonce upgrade is a separate, larger change.
-                // - 'wasm-unsafe-eval' keeps onnxruntime-web (voice activity
-                //   detection) working in Chromium under CSP.
                 // - img-src https: stays open because product images, avatars and
                 //   blog covers legitimately come from Instagram/Supabase CDNs.
                 // - frame-ancestors 'none' / X-Frame-Options DENY: nothing frames
@@ -114,7 +137,7 @@ const nextConfig = {
                                 key: 'Content-Security-Policy',
                                 value: [
                                         "default-src 'self'",
-                                        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+                                        "script-src 'self' 'unsafe-inline'",
                                         "style-src 'self' 'unsafe-inline'",
                                         "img-src 'self' data: blob: https:",
                                         "font-src 'self' data:",
@@ -208,15 +231,8 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: process.env.VIGENT_TYPES_CHECKED === '1',
   },
-  // In Next.js 15+ `serverExternalPackages` is a top-level key (it was
-  // previously under `experimental`). @ricky0123/vad-web pulls in
-  // onnxruntime-web, which uses dynamic require() internally (ort.wasm.min.js)
-  // that webpack cannot statically analyse. Marking both packages as server
-  // externals stops webpack from trying to bundle them on the server.
-  // On the client, vad-web is already loaded via next/dynamic + { ssr: false }
-  // so it only lands in the browser bundle at runtime — exactly where the
-  // WASM runtime belongs.
-  serverExternalPackages: ['onnxruntime-web', '@ricky0123/vad-web', 'ffmpeg-static'],
+  // ffmpeg-static resolves its binary path at runtime; bundling it would break that.
+  serverExternalPackages: ['ffmpeg-static'],
   images: {
     // AVIF first (≈30-50% smaller than WebP for blog covers), WebP fallback.
     formats: ['image/avif', 'image/webp'],
@@ -226,26 +242,10 @@ const nextConfig = {
     ],
   },
   webpack: (config, { isServer }) => {
-    // onnxruntime-web (used by @ricky0123/vad-web for voice activity detection)
-    // contains intentional dynamic require() calls in its WASM bootstrap
-    // (ort.min.js, ort.wasm.min.js). These are by design — the WASM binary is
-    // resolved at runtime in the browser via fetch(), not via require() — but
-    // webpack 5 emits a "Critical dependency: require function is used in a
-    // way in which dependencies cannot be statically extracted" warning that
-    // cannot be resolved at build time. The warning is harmless (vad-web is
-    // only loaded client-side via next/dynamic with { ssr: false }), so we
-    // suppress it explicitly by matching the module path.
-    config.ignoreWarnings = [
-      ...(config.ignoreWarnings || []),
-      { module: /node_modules\/onnxruntime-web/ },
-      { module: /node_modules\/@ricky0123\/vad-web/ },
-    ]
-
     if (isServer) {
-      // Belt-and-suspenders: mark both packages as external on the server
-      // build so they are never bundled server-side.
+      // Belt-and-suspenders: never bundle ffmpeg-static server-side.
       if (!config.externals) config.externals = []
-      config.externals.push('onnxruntime-web', '@ricky0123/vad-web', 'ffmpeg-static')
+      config.externals.push('ffmpeg-static')
     }
     return config
   },

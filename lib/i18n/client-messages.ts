@@ -61,7 +61,6 @@ export const DASHBOARD_CLIENT_MESSAGE_PATHS = [
 	'agents',
 	'channels',
 	'conversations',
-	'operatorChannel',
 	'contacts',
 	'knowledge',
 	'products',
