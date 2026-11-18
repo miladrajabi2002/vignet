@@ -6,6 +6,7 @@ import { dispatchIngestion } from '@/lib/queue/jobs'
 import { syncOnboarding } from '@/lib/onboarding'
 import type { KBType } from '@prisma/client'
 import { assertSafeHttpUrl, UnsafeHttpTargetError } from '@/lib/security/safe-http'
+import { cleanSourceUrl } from '@/lib/knowledge/clean-url'
 import { checkWorkspaceActive } from '@/lib/billing/entitlements'
 import { randomUUID } from 'node:crypto'
 import { rateLimit, rateLimitCost } from '@/lib/ratelimit'
@@ -167,7 +168,7 @@ export async function POST(req: Request, props: Params) {
     const mode = String(json.mode ?? 'text')
     if (mode === 'url') {
       type = 'URL'
-      sourceUrl = String(json.url ?? '').trim()
+      sourceUrl = cleanSourceUrl(String(json.url ?? ''))
       if (sourceUrl.length > 2048) {
         return NextResponse.json({ error: 'INVALID_URL' }, { status: 400 })
       }

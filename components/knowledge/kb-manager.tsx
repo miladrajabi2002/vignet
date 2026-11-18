@@ -429,7 +429,7 @@ export function KbManager({
                     </div>
                   )}
                   {item.type !== 'TEXT' && item.type !== 'URL' && (
-                    <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                    <p className="rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-700">
                       {t('editFileHint')}
                     </p>
                   )}

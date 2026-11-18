@@ -4,7 +4,6 @@ import { correctCatalogTerm } from '@/lib/search/fuzzy-terms'
 import { applyProductJudgement } from '@/lib/agent/turn/product-judge'
 import { extractTurnSignal } from '@/lib/ai/turn-signal'
 import { detectTurnLanguage } from '@/lib/ai/turn-language'
-import { handoffPromptMismatch } from '@/lib/agent/config-lint'
 import { BUILT_IN_HANDOFF_NOTICES, HANDOFF_REPLIES } from '@/lib/ai/handoff-replies'
 import type { CatalogProduct } from '@/lib/ai/rag'
 
@@ -72,15 +71,6 @@ describe('reply language of a bare Latin name', () => {
   })
   it('a real English sentence stays English', () => {
     expect(detectTurnLanguage('do you have the ninja af400?', [], 'fa')).toBe('en')
-  })
-})
-
-describe('owner config warnings', () => {
-  it('flags a prompt that asks for transfers while handoff is off', () => {
-    expect(handoffPromptMismatch({ handoffEnabled: false, promptConfig: { fallbackBehavior: 'شماره بگیر و به اپراتور تحویل بده' } })).toContain('اپراتور')
-  })
-  it('is quiet when handoff is on', () => {
-    expect(handoffPromptMismatch({ handoffEnabled: true, promptConfig: { fallbackBehavior: 'به اپراتور تحویل بده' } })).toEqual([])
   })
 })
 

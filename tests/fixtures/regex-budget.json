@@ -53,7 +53,6 @@
     "lib/knowledge/normalize.ts": 6,
     "lib/knowledge/parsers.ts": 3,
     "lib/markdown.tsx": 2,
-    "lib/menu/settings.ts": 5,
     "lib/payments/card/sms-sample.ts": 9,
     "lib/phone.ts": 1,
     "lib/products/presentation.ts": 8,
@@ -61,6 +60,6 @@
     "lib/search/persian.ts": 8,
     "lib/skills/detectors.ts": 22,
     "lib/sms/ippanel.ts": 1,
-    "lib/verticals/registry.ts": 5
+    "lib/verticals/registry.ts": 4
   }
 }

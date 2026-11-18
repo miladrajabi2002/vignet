@@ -346,10 +346,6 @@ const GENERAL_RISK_TERMS: Record<string, SignalGroup> = {
 }
 
 const VERTICAL_RISK_TERMS: Partial<Record<BusinessType, Record<string, SignalGroup>>> = {
-        FOOD: {
-                ALLERGY: ['حساسیت غذایی', 'آلرژی', 'بادام زمینی', 'نفس نمیکشم', 'food allergy', 'allergic', 'peanut', 'cannot breathe'],
-                FOOD_SAFETY: ['مسمومیت', 'غذای فاسد', 'مسموم شدم', 'food poisoning', 'spoiled food'],
-        },
         APPOINTMENTS: {
                 MEDICAL_URGENCY: ['درد شدید', 'خونریزی', 'بیهوش', 'نفس تنگی', 'اورژانس', 'severe pain', 'bleeding', 'unconscious', 'shortness of breath'],
         },

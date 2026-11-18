@@ -40,6 +40,7 @@ export type AuxPurpose =
   | 'link_repair'
   | 'sms_keyword'
   | 'product_judge'
+  | 'site_reader'
 
 export interface AuxCallRecord {
   purpose: AuxPurpose

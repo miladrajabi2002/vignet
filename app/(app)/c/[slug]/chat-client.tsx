@@ -10,11 +10,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Globe, MapPin, RotateCcw, Sparkles, User, Phone } from 'lucide-react'
+import { Check, CheckCheck, Globe, MapPin, RotateCcw, Sparkles, User, Phone } from 'lucide-react'
 import { InstagramIcon } from '@/components/marketing/social-links'
 import { contrastOn } from '@/lib/widget/config'
 import type { ChatLinkSettings } from '@/lib/chat-link/config'
 import { toEnglishDigits } from '@/lib/phone'
+import { cn } from '@/lib/utils'
 import { ChatComposer } from '@/components/chat/chat-composer'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
 import { TypingIndicator } from '@/components/chat/typing-indicator'
@@ -123,6 +124,15 @@ export function ChatLinkClient({
 	const [leadPending, setLeadPending] = useState(false)
 	const [leadName, setLeadName] = useState('')
 	const [leadPhone, setLeadPhone] = useState('')
+	// Ticks on the customer's own messages: how many of the latest ones are
+	// still unread on our side (one tick); the rest show two. null = not known
+	// yet, so every message shows one tick until the server says more.
+	const [unseen, setUnseen] = useState<number | null>(null)
+	// Messages that never reached us (send failed): no tick, and left out of
+	// the count so it does not shift onto the messages before them.
+	const [untickedIds, setUntickedIds] = useState<ReadonlySet<string>>(() => new Set())
+	const messagesRef = useRef<Msg[]>([])
+	messagesRef.current = messages
 
 	const convIdRef = useRef<string | null>(null)
 	const convTokenRef = useRef<string | null>(null)
@@ -157,6 +167,7 @@ export function ChatLinkClient({
 						)
 						if (res.ok) {
 							const data = await res.json()
+							if (!cancelled && typeof data.unseen === 'number') setUnseen(data.unseen)
 							if (!cancelled && Array.isArray(data.messages)) {
 								const restored: Msg[] = data.messages
 									.map((m: { id?: string; role: string; content: string }) => {
@@ -252,19 +263,22 @@ export function ChatLinkClient({
 		const convToken = convTokenRef.current
 		if (!convId || !convToken) return
 		let cancelled = false
-		const interval = setInterval(async () => {
+		const poll = async () => {
 			// «شروع گفتگوی جدید» clears the conversation; this timer still held
 			// the old id and, with the screen now empty, brought every old
 			// message back a few seconds later.
 			if (cancelled || streaming || convIdRef.current !== convId) return
 			try {
+				// `seen=1` only while the page is on screen: the operator's
+				// second tick means the customer had it in front of them.
 				const res = await fetch(
-					`/api/chat-link/${encodeURIComponent(slug)}/chat?conversationId=${encodeURIComponent(convId)}`,
+					`/api/chat-link/${encodeURIComponent(slug)}/chat?conversationId=${encodeURIComponent(convId)}${document.hidden ? '' : '&seen=1'}`,
 					{ headers: { Accept: 'application/json', 'X-Vigent-Conversation-Token': convToken } },
 				)
 				if (!res.ok) return
 				const data = await res.json()
 				if (cancelled || convIdRef.current !== convId || !Array.isArray(data.messages)) return
+				if (typeof data.unseen === 'number') setUnseen(data.unseen)
 				setMessages((prev) => {
 					// Build a set of ids+texts we already have so we only
 					// append genuinely new server messages. We key on the
@@ -313,7 +327,11 @@ export function ChatLinkClient({
 			} catch {
 				/* network error — skip this cycle */
 			}
-		}, 8000)
+		}
+		// Once right away, so a transcript restored from this device gets its
+		// ticks (and anything the operator wrote meanwhile) without waiting.
+		void poll()
+		const interval = setInterval(poll, 8000)
 		return () => {
 			cancelled = true
 			clearInterval(interval)
@@ -361,14 +379,38 @@ export function ChatLinkClient({
 			setStreaming(true)
 
 			const isFirst = !convIdRef.current
+			// The message is unread on our side until the agent answers (one
+			// tick). A retry puts back the tick its failed attempt took away.
+			let userId: string | null = null
 			if (options.appendUser !== false) {
+				userId = nextId()
+				const id = userId
 				setMessages((m) => [
 					...m,
-					{ id: nextId(), role: 'user', text: message },
+					{ id, role: 'user', text: message },
 				])
+				setUnseen((n) => (n === null ? null : n + 1))
+			} else {
+				const lastUser = [...messagesRef.current].reverse().find((m) => m.role === 'user')
+				if (lastUser && untickedIds.has(lastUser.id)) {
+					userId = lastUser.id
+					setUntickedIds((ids) => {
+						const next = new Set(ids)
+						next.delete(lastUser.id)
+						return next
+					})
+					setUnseen((n) => (n === null ? null : n + 1))
+				}
 			}
 			scrollDown()
 			const appendError = (code?: string) => {
+				// OPERATOR_ACTIVE is not a failure: the message waits for a person.
+				if (userId && code !== 'OPERATOR_ACTIVE') {
+					const id = userId
+					userId = null
+					setUntickedIds((ids) => new Set(ids).add(id))
+					setUnseen((n) => (n === null ? null : Math.max(0, n - 1)))
+				}
 				setMessages((current) => [
 					...current,
 					{
@@ -455,11 +497,14 @@ export function ChatLinkClient({
 								} catch {}
 							} else if (evt.type === 'delta') {
 								raw += evt.text
+								// The agent is answering: it has read everything.
+								if (!started) setUnseen(0)
 								started = true
 								upsertAssistant(false)
 								scrollDown(true, false)
 							} else if (evt.type === 'replace' && typeof evt.text === 'string') {
 								raw = evt.text
+								if (!started) setUnseen(0)
 								started = true
 								upsertAssistant(true)
 							} else if (evt.type === 'done') {
@@ -484,7 +529,7 @@ export function ChatLinkClient({
 				scrollDown(true, false)
 			}
 		},
-		[slug, streaming, convKey, scrollDown, source],
+		[slug, streaming, convKey, scrollDown, source, untickedIds],
 	)
 
 	const submitLead = useCallback(() => {
@@ -504,6 +549,8 @@ export function ChatLinkClient({
 		convIdRef.current = null
 		convTokenRef.current = null
 		setMessages([])
+		setUnseen(null)
+		setUntickedIds(new Set())
 		try {
 			localStorage.removeItem(convKey)
 			localStorage.removeItem(`${convKey}:token`)
@@ -512,6 +559,22 @@ export function ChatLinkClient({
 	}, [convKey, msgsKey])
 
 	const empty = messages.length === 0
+	// The last `unseen` delivered customer messages show one tick, the rest two.
+	const ticks = useMemo(() => {
+		const out = new Map<string, 'sent' | 'seen'>()
+		let fromEnd = 0
+		// A message the agent has already answered was read, whatever the
+		// server count says (or before it has said anything).
+		let answered = false
+		for (let i = messages.length - 1; i >= 0; i--) {
+			const m = messages[i]
+			if (m.role === 'assistant') answered = true
+			if (m.role !== 'user' || untickedIds.has(m.id)) continue
+			out.set(m.id, answered || (unseen !== null && fromEnd >= unseen) ? 'seen' : 'sent')
+			fromEnd++
+		}
+		return out
+	}, [messages, unseen, untickedIds])
 	const monogram = useMemo(() => (name || '؟').trim().charAt(0), [name])
 
 	// The shared composer paints its send button from --accent-strong, so feeding
@@ -623,7 +686,7 @@ export function ChatLinkClient({
 				{/* Messages / intro */}
 				<div
 					ref={scrollerRef}
-					className="flex-1 overflow-y-auto overscroll-contain px-4 py-5"
+					className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 [@media(max-height:700px)]:py-2"
 				>
 					{/* While hydrating from localStorage / server history, show a
                                             loading state so the page doesn't look frozen. */}
@@ -667,6 +730,7 @@ export function ChatLinkClient({
 								<MessageRow
 									key={m.id}
 									msg={m}
+									tick={ticks.get(m.id)}
 									accent={accent}
 									onAccent={onAccent}
 									onRetry={
@@ -837,8 +901,19 @@ function Intro(props: {
 		Boolean(leadName.trim()) && toEnglishDigits(leadPhone).replace(/\D/g, '').length >= 10
 
 	return (
-		<div className="mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center px-1 py-7 text-center">
-			{cover && (
+		// The first screen must fit without scrolling on a phone and on desktop.
+		// The header above already shows the avatar, name and status, so with
+		// the intro form up the hero shows only where the screen is tall enough
+		// for both; on short screens it shrinks instead of pushing the welcome
+		// and buttons off screen.
+		<div className={cn(
+			'mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center px-1 text-center',
+			leadPending ? 'py-2' : 'py-7 [@media(max-height:760px)]:py-3',
+		)}>
+			<div className={cn('flex w-full flex-col items-center', leadPending && 'hidden [@media(min-height:900px)]:flex')}>
+			{/* The cover is the tallest piece: kept for the open intro, left out
+			    next to the form. */}
+			{cover && !leadPending && (
 				// eslint-disable-next-line @next/next/no-img-element
 				<img
 					src={cover}
@@ -852,7 +927,8 @@ function Intro(props: {
 				animate={{ opacity: 1, scale: 1 }}
 				transition={{ duration: 0.5, ease: 'easeOut' }}
 				// Over a cover the avatar sits on its lower edge, like a profile photo.
-				className={cover ? '-mt-9 rounded-[29px] bg-[#f7f7f5] p-1' : undefined}
+				// zoom (not scale) so the smaller avatar also takes less room.
+				className={cn(cover && !leadPending && '-mt-9 rounded-[29px] bg-[#f7f7f5] p-1', '[@media(max-height:760px)]:[zoom:0.76]')}
 			>
 				<Avatar avatar={avatar} monogram={monogram} accent={accent} size={76} pulse={!cover} />
 			</motion.div>
@@ -862,7 +938,7 @@ function Intro(props: {
 					initial={reduce ? false : { opacity: 0, y: 8 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.15, duration: 0.45 }}
-					className="mt-5 inline-flex min-h-9 items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/85 px-3.5 text-[12px] tracking-wide text-neutral-600 shadow-[var(--elev-1)] md:backdrop-blur"
+					className="mt-5 inline-flex min-h-9 items-center gap-1.5 rounded-full [@media(max-height:760px)]:mt-3 border border-black/[0.08] bg-white/85 px-3.5 text-[12px] tracking-wide text-neutral-600 shadow-[var(--elev-1)] md:backdrop-blur"
 				>
 					<Sparkles className="h-3 w-3" style={{ color: accent }} />
 					پاسخ فوری با هوش مصنوعی
@@ -888,6 +964,7 @@ function Intro(props: {
 					{tagline}
 				</motion.p>
 			)}
+			</div>
 
 			<QuickActions actions={actions} />
 
@@ -902,7 +979,7 @@ function Intro(props: {
 					initial={reduce ? false : { opacity: 0, y: 10 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.4, duration: 0.5 }}
-					className="mt-7 w-full max-w-sm rounded-card border border-black/[0.08] bg-white p-5 text-start shadow-[var(--elev-1)]"
+					className="mt-3 w-full max-w-sm rounded-card border border-black/[0.08] bg-white p-4 text-start shadow-[var(--elev-1)] md:max-w-md md:p-5 [@media(max-height:700px)]:!p-4"
 				>
 					{/* Before asking for a number, say hello and why the number is asked. */}
 					{welcomeMessage && (
@@ -912,7 +989,7 @@ function Intro(props: {
 						{leadMessage ?? 'برای شروع گفتگو، یک معرفی کوتاه بنویسید:'}
 					</p>
 					<p className="mt-1 text-[12px] leading-5 text-neutral-500">شماره فقط برای پیگیری همین گفتگو و سفارشتان است.</p>
-					<div className="mt-4 space-y-3.5">
+					<div className="mt-3 space-y-3">
 						<div>
 							<label htmlFor="cl-lead-name" className="mb-1.5 block px-0.5 text-[12.5px] font-semibold text-neutral-600">
 								نام شما
@@ -959,7 +1036,7 @@ function Intro(props: {
 						{!leadRequired && (
 							<button
 								onClick={onSkip}
-								className="min-h-11 w-full text-[13px] text-neutral-500 transition-colors hover:text-neutral-800"
+								className="-mt-1 min-h-10 w-full text-[13px] text-neutral-500 transition-colors hover:text-neutral-800"
 							>
 								رد کردن و شروع گفتگو
 							</button>
@@ -973,7 +1050,7 @@ function Intro(props: {
 							initial={reduce ? false : { opacity: 0, y: 10 }}
 							animate={{ opacity: 1, y: 0 }}
 							transition={{ delay: 0.4, duration: 0.5 }}
-							className="mt-7 max-w-sm rounded-card rounded-es-[6px] border border-black/[0.07] bg-white/92 px-4 py-3.5 text-start text-sm leading-7 text-neutral-800 shadow-[var(--elev-1)] md:backdrop-blur"
+							className="mt-7 max-w-sm rounded-card rounded-es-[6px] border [@media(max-height:760px)]:mt-4 border-black/[0.07] bg-white/92 px-4 py-3.5 text-start text-sm leading-7 text-neutral-800 shadow-[var(--elev-1)] md:backdrop-blur"
 						>
 							{welcomeMessage}
 						</motion.div>
@@ -1041,11 +1118,14 @@ function faClock(value: string): string {
 
 function MessageRow({
 	msg,
+	tick,
 	accent,
 	onAccent,
 	onRetry,
 }: {
 	msg: Msg
+	/** The customer's own message: reached us (one tick) or read (two). */
+	tick?: 'sent' | 'seen'
 	accent: string
 	onAccent: string
 	onRetry?: () => void
@@ -1101,6 +1181,18 @@ function MessageRow({
 							markdown={!isUser}
 							className={!isUser ? '[&_p]:leading-7 [&_p]:text-right' : undefined}
 						/>
+						{isUser && tick && (
+							<span
+								role="img"
+								aria-label={tick === 'seen' ? 'خوانده شد' : 'ارسال شد'}
+								title={tick === 'seen' ? 'خوانده شد' : 'ارسال شد'}
+								className={cn('-mb-1 mt-0.5 flex justify-end', tick === 'seen' ? 'opacity-100' : 'opacity-60')}
+							>
+								{tick === 'seen'
+									? <CheckCheck className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+									: <Check className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />}
+							</span>
+						)}
 					</ConversationBubble>
 				)}
 				{!isUser && msg.checkout && (

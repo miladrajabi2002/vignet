@@ -121,6 +121,12 @@
         var welcomeShown = false
         var leadCaptured = false
         var historyLoaded = false
+        // How many of the visitor's latest messages are still unread on our side
+        // (one tick); every earlier one shows two. Set by the server
+        // (history, poll, live stream) and locally while a reply streams in.
+        // null = the server has not said (or is too old to say): one tick,
+        // unless a reply already came after the message.
+        var unseenCount = null
         // Identity from the pre-chat lead form; sent with the first message.
         var visitorName = null
         var visitorPhone = null
@@ -145,6 +151,8 @@
                 leadCapture: false,
                 leadCaptureRequired: false,
                 leadCaptureMessage: null,
+                // Off until the live settings say the owner left voice on.
+                voiceInput: false,
         }
 
         // ---- Settings: last known copy first, live copy right behind ----
@@ -185,8 +193,9 @@
         // injectStyles(). matchMedia keeps JS and CSS agreeing at the exact
         // boundary widths (an `innerWidth <` check does not).
         //   isMobile()  ≤768px        touch sizing (phones and small tablets)
-        //   isSheet()   ≤600px        the panel is a full-screen sheet
+        //   isSheet()   phones in portrait or landscape use a full-screen sheet
         //   isDocked()  601–1024px    the panel is docked beside the page
+        var SHEET_QUERY = '(max-width:600px), (max-width:960px) and (max-height:500px) and (orientation:landscape) and (pointer:coarse)'
         function isMobile() {
                 return window.matchMedia
                         ? window.matchMedia('(max-width: 768px)').matches
@@ -194,7 +203,7 @@
         }
         function isSheet() {
                 return window.matchMedia
-                        ? window.matchMedia('(max-width: 600px)').matches
+                        ? window.matchMedia(SHEET_QUERY).matches
                         : window.innerWidth <= 600
         }
         function isDocked() {
@@ -259,6 +268,8 @@
 
         // ---- Icons ----
         var ICONS = {
+                tick: '<path d="M20 6 9 17l-5-5"/>',
+                ticks: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
                 chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
                 bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
                 headset:
@@ -274,6 +285,9 @@
                 arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
                 // Streaming spinner (lucide loader-2), rotated by CSS.
                 spinner: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+                // Voice: lucide mic, and a filled square to stop recording.
+                mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
+                stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',
                 phone:
                         '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
                 box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
@@ -467,7 +481,7 @@
                         '.vgt-head.vgt-head-grad .vgt-close{color:var(--vgt-on-accent);opacity:.75;z-index:1;}' +
                         '.vgt-head.vgt-head-grad .vgt-close:hover{background:rgba(255,255,255,.15);opacity:1;}' +
                         // body
-                        '.vgt-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;background:var(--vgt-bg);' +
+                        '.vgt-body{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;background:var(--vgt-bg);' +
                         // Contain scroll so reaching the top/bottom of the thread never
                         // scroll-chains into the host page (iOS rubber-band / Android glow).
                         'overscroll-behavior:contain;-webkit-overflow-scrolling:touch;' +
@@ -663,29 +677,63 @@
                         '.vgt-qr .vgt-action:nth-child(3){animation-delay:.12s;}' +
                         '.vgt-qr .vgt-action:nth-child(4){animation-delay:.18s;}' +
                         // lead capture
-                        '.vgt-lead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;margin:auto;padding:24px 18px;animation:vgt-in .35s ease both;}' +
-                        '.vgt-lead-ava{width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;' +
+                        '.vgt-lead{display:flex;flex:none;flex-direction:column;align-items:center;text-align:center;gap:16px;margin:auto;' +
+                        'width:100%;max-width:360px;padding:8px 0;}' +
+                        '.vgt-lead-ava{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;' +
                         'background:var(--vgt-accent-soft);color:var(--vgt-accent);}' +
-                        '.vgt-lead-ava svg{width:28px;height:28px;}' +
-                        '.vgt-lead-text{font-size:14px;line-height:1.7;color:var(--vgt-text);max-width:280px;unicode-bidi:plaintext;}' +
-                        '.vgt-lead-form{width:100%;display:flex;flex-direction:column;gap:6px;text-align:start;}' +
+                        '.vgt-lead-ava svg{width:26px;height:26px;}' +
+                        '.vgt-lead-copy{display:grid;gap:6px;width:100%;min-width:0;}' +
+                        '.vgt-lead-text{font-size:14px;line-height:1.65;color:var(--vgt-text);unicode-bidi:plaintext;overflow-wrap:anywhere;}' +
+                        '.vgt-lead-copy-compact{display:none;}' +
+                        '.vgt-lead-required{font-size:12px;line-height:1.4;color:var(--vgt-muted);font-weight:600;}' +
+                        '.vgt-lead-form{width:100%;display:flex;flex-direction:column;gap:12px;text-align:start;}' +
                         '.vgt-root.vgt-rtl .vgt-lead-form{direction:rtl;}' +
                         // A visible label per field: a placeholder disappears with the first keystroke.
-                        '.vgt-lead-label{display:block;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--vgt-text);}' +
+                        '.vgt-lead-field{display:grid;align-content:start;min-width:0;gap:5px;}' +
+                        '.vgt-lead-label{display:block;font-size:12.5px;line-height:1.4;font-weight:600;color:var(--vgt-text);}' +
                         // font-size:16px prevents iOS Safari auto-zoom on focus (inputs <16px trigger it).
-                        '.vgt-lead-input{width:100%;min-height:48px;border:1px solid var(--vgt-border);background:var(--vgt-bg);color:var(--vgt-text);' +
-                        'border-radius:var(--vgt-r-input);padding:0 14px;font-family:inherit;font-size:16px;outline:none;transition:border-color .18s,box-shadow .18s;' +
+                        '.vgt-lead-input{width:100%;min-width:0;height:48px;border:1px solid var(--vgt-border);background:var(--vgt-bg);color:var(--vgt-text);' +
+                        'border-radius:var(--vgt-r-input);padding:0 12px;font-family:inherit;font-size:16px;outline:none;transition:border-color .18s,box-shadow .18s;' +
                         'text-align:start;}' +
                         '.vgt-lead-input:focus{border-color:var(--vgt-focus-line);box-shadow:0 0 0 3px var(--vgt-accent-soft);}' +
-                        // Flat accent like the send button; 48px clears the 44px touch target.
-                        '.vgt-lead-btn{min-height:48px;margin-top:8px;border:none;cursor:pointer;border-radius:var(--vgt-r-input);padding:0 11px;' +
+                        '.vgt-lead-actions{display:grid;gap:4px;margin-top:6px;}' +
+                        '.vgt-lead-btn{min-height:48px;border:none;cursor:pointer;border-radius:var(--vgt-r-input);padding:0 11px;' +
                         'background:var(--vgt-accent);' +
                         'color:var(--vgt-on-accent);font-family:inherit;font-size:15px;font-weight:600;transition:background .15s,transform .15s,opacity .15s;}' +
                         '.vgt-lead-btn:hover:not(:disabled){background:var(--vgt-accent-deep);}.vgt-lead-btn:active{transform:scale(.99);}' +
                         '.vgt-lead-btn:disabled{opacity:.5;cursor:default;}' +
-                        '.vgt-lead-skip{margin-top:4px;border:none;background:transparent;cursor:pointer;color:var(--vgt-muted);' +
-                        'font-family:inherit;font-size:12px;padding:6px;transition:color .15s;}' +
+                        '.vgt-lead-skip{min-height:44px;border:none;background:transparent;cursor:pointer;color:var(--vgt-muted);' +
+                        'font-family:inherit;font-size:12px;padding:0 6px;transition:color .15s;}' +
                         '.vgt-lead-skip:hover{color:var(--vgt-text);}' +
+                        // Measure the form's available space, including in docked panels and above the keyboard.
+                        '.vgt-lead-body{container-type:size;padding-block:8px;scroll-behavior:auto;}' +
+                        '@container (max-height:455px){' +
+                        '.vgt-lead{gap:10px;padding:4px 0;}' +
+                        '.vgt-lead-ava{width:40px;height:40px;border-radius:13px;}' +
+                        '.vgt-lead-ava svg{width:22px;height:22px;}' +
+                        '.vgt-lead-form{gap:8px;}' +
+                        '.vgt-lead-input,.vgt-lead-btn{height:44px;min-height:44px;}' +
+                        '}' +
+                        '@container (max-height:425px){' +
+                        '.vgt-lead-ava{display:none;}' +
+                        '}' +
+                        '@container (max-height:365px){' +
+                        '.vgt-lead{max-width:460px;}' +
+                        '.vgt-lead-text{line-height:1.5;}' +
+                        '}' +
+                        '@container (min-width:240px) and (max-height:365px){' +
+                        '.vgt-lead-actions.vgt-lead-actions-optional{grid-template-columns:minmax(0,1fr) auto;gap:10px;}' +
+                        '}' +
+                        '@container (max-height:310px){' +
+                        '.vgt-lead-copy.vgt-lead-default{display:none;}' +
+                        '.vgt-lead-copy-compact{display:block;}' +
+                        '.vgt-lead{gap:8px;padding-top:0;}' +
+                        '.vgt-lead-copy{gap:2px;}' +
+                        '.vgt-lead-text{line-height:1.4;}' +
+                        '.vgt-lead-form{gap:6px;}' +
+                        '.vgt-lead-field{gap:3px;}' +
+                        '.vgt-lead-actions{margin-top:8px;}' +
+                        '}' +
                         // markdown rendering inside bot bubbles
                         '.vgt-msg strong,.vgt-msg b{font-weight:700;}' +
                         '.vgt-msg em,.vgt-msg i{font-style:italic;}' +
@@ -755,6 +803,25 @@
                         '.vgt-send .vgt-send-spin{display:none!important;animation:vgt-spin .9s linear infinite;}' +
                         '.vgt-send.vgt-busy .vgt-send-arrow{display:none!important;}' +
                         '.vgt-send.vgt-busy .vgt-send-spin{display:block!important;}' +
+                        // G-6 voice: with nothing typed the main button is a mic; while
+                        // recording it turns red with a stop square, and a timer bar
+                        // takes the textarea's place.
+                        '.vgt-send .vgt-send-mic,.vgt-send .vgt-send-stop{display:none!important;}' +
+                        '.vgt-send.vgt-mic:not(.vgt-busy) .vgt-send-arrow{display:none!important;}' +
+                        '.vgt-send.vgt-mic:not(.vgt-busy):not(.vgt-rec) .vgt-send-mic{display:block!important;}' +
+                        '.vgt-root .vgt-send.vgt-rec,.vgt-root .vgt-send.vgt-rec:hover:not(:disabled){background:#dc2626;color:#fff;}' +
+                        '.vgt-send.vgt-rec .vgt-send-arrow,.vgt-send.vgt-rec .vgt-send-mic{display:none!important;}' +
+                        '.vgt-send.vgt-rec .vgt-send-stop{display:block!important;}' +
+                        '.vgt-recbar{display:none;flex:1;min-width:0;min-height:40px;align-items:center;gap:10px;padding:0 6px;color:var(--vgt-text);font-size:14px;}' +
+                        '.vgt-inputwrap.vgt-recording .vgt-input{display:none;}' +
+                        '.vgt-inputwrap.vgt-recording .vgt-recbar{display:flex;}' +
+                        '.vgt-recdot{width:9px;height:9px;border-radius:50%;background:#dc2626;flex:none;animation:vgt-recpulse 1.2s ease-in-out infinite;}' +
+                        '@keyframes vgt-recpulse{50%{opacity:.35;}}' +
+                        '.vgt-rectime{font-variant-numeric:tabular-nums;direction:ltr;}' +
+                        '.vgt-rechint{flex:1;min-width:0;color:var(--vgt-muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+                        '.vgt-root .vgt-reccancel{appearance:none;border:0;background:transparent;color:var(--vgt-muted);font:inherit;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:999px!important;}' +
+                        '.vgt-root .vgt-reccancel:hover{color:var(--vgt-text);background:var(--vgt-accent-soft);}' +
+                        '.vgt-root .vgt-msg svg.vgt-voice-ic{display:inline-block!important;width:13px;height:13px;vertical-align:-2px;margin-inline-end:5px;opacity:.75;}' +
                         // direction:ltr forces "Powered by Vigent" left-to-right even
                         // on RTL (Persian) pages, so the brand reads naturally instead
                         // of appearing as "Vigent by Powered".
@@ -788,10 +855,15 @@
                         // Bubble wrapper holds the optional quote block + bubble + reply button.
                         '.vgt-bubble-wrap{position:relative;display:flex;flex-direction:column;gap:3px;max-width:84%;animation:vgt-in .28s cubic-bezier(.2,.7,.3,1) both;}' +
                         '.vgt-bubble-wrap.vgt-user{align-self:flex-end;align-items:flex-end;}' +
+                        // Ticks under the visitor's own message: one = it reached us,
+                        // two = the assistant (or the person it was handed to) read it.
+                        '.vgt-ticks{display:inline-flex;margin:-1px 4px 0;color:var(--vgt-muted);line-height:0;}' +
+                        '.vgt-ticks svg{width:15px;height:15px;}' +
+                        '.vgt-ticks.vgt-seen{color:var(--vgt-accent-ink);}' +
                         '.vgt-bubble-wrap.vgt-bot{align-self:flex-start;align-items:flex-start;}' +
                         // Override .vgt-msg max-width:84% so the bubble fills its wrapper.
                         '.vgt-bubble-wrap .vgt-msg{max-width:100%;animation:none;}' +
-                        '.vgt-backdrop{position:fixed;inset:0;background:var(--vgt-bg);display:none;z-index:0;touch-action:none;}' +
+                        '.vgt-backdrop{position:fixed;inset:0;background:rgba(17,17,17,.24);display:none;z-index:0;touch-action:none;}' +
                         '@media (max-width:768px){' +
                         // Phones and small tablets: touch sizing. Whether the panel is the
                         // full-screen sheet or the docked tablet panel is decided by the two
@@ -814,21 +886,12 @@
                         '.vgt-msg,.vgt-bubble-wrap,.vgt-group .vgt-msg{max-width:88%!important;}' +
                         // Cards can stretch wider on narrow screens.
                         '.vgt-card{width:min(76vw,252px)!important;flex-basis:min(76vw,252px)!important;}' +
-                        // ── LEAD FORM & INTRO: prevent disappearing when keyboard opens ──
-                        // When the soft keyboard opens the body shrinks (e.g. from 673px
-                        // to 271px). The lead form and intro no longer fit, and
-                        // `margin:auto` centering pushes the top part (welcome message +
-                        // name field) above the visible area where the user can't see or
-                        // reach it. Fix: make lead/intro fill the body (flex:1) and scroll
-                        // internally, with content pinned to the top.
-                        '.vgt-lead,.vgt-intro{flex:1 1 auto!important;margin:0!important;' +
+                        // Keep the chat intro reachable when the keyboard opens.
+                        '.vgt-intro{flex:1 1 auto!important;margin:0!important;' +
                         'justify-content:flex-start!important;overflow-y:auto!important;' +
                         'padding-top:20px!important;}' +
                         // Send control reaches the 44px touch target on phones and small tablets.
                         '.vgt-root .vgt-send{flex:0 0 44px;width:44px;height:44px;min-width:44px;max-width:44px;}' +
-                        // Smaller avatars leave room for the form when the keyboard is open.
-                        '.vgt-lead-ava{width:44px!important;height:44px!important;}' +
-                        '.vgt-lead-ava svg{width:22px!important;height:22px!important;}' +
                         '.vgt-intro-ava{width:52px!important;height:52px!important;}' +
                         '.vgt-intro-ava svg{width:26px!important;height:26px!important;}' +
                         // Instant (non-smooth) scrolling — smooth-scrolling on every SSE
@@ -839,8 +902,8 @@
                         '.vgt-teaser-x{width:38px!important;height:38px!important;}' +
                         '}' +
                         // ── PHONES: FULL-SCREEN SHEET ─────────────────────────────
-                        // Up to 600px the chat panel becomes a true full-screen sheet.
-                        // MUST stay in sync with isSheet(). We use position:fixed with ALL
+                        // On phones the chat panel becomes a full-screen sheet.
+                        // We use position:fixed with ALL
                         // FOUR sides pinned to 0 and NO explicit height, so the panel fills
                         // whatever is between top and bottom — the full viewport when the
                         // keyboard is closed, and the visible area above the keyboard when
@@ -848,14 +911,15 @@
                         // use height:100vh/100dvh here: an explicit height + top:0 +
                         // bottom:0 conflicts (height wins, bottom is ignored) and leaves
                         // the host site showing under the panel.
-                        '@media (max-width:600px){' +
-                        '.vgt-panel{position:fixed!important;' +
+                        '@media ' + SHEET_QUERY + '{' +
+                        '.vgt-panel{position:fixed!important;z-index:1;' +
                         'top:0!important;left:0!important;right:0!important;bottom:0!important;' +
                         'width:100vw!important;max-width:100vw!important;' +
                         'height:auto!important;max-height:none!important;' +
                         'border-radius:0!important;border:none!important;box-shadow:none!important;' +
-                        'transform:none!important;transition:opacity .2s ease!important;}' +
-                        '.vgt-panel.vgt-show{transform:none!important;}' +
+                        'opacity:1;transform:translateY(100%);visibility:hidden;' +
+                        'transition:transform var(--vgt-motion-surface) cubic-bezier(.32,.72,0,1),visibility 0s var(--vgt-motion-surface);}' +
+                        '.vgt-panel.vgt-show{transform:translateY(0);visibility:visible;transition-delay:0s;}' +
                         // Header: respect the notch / Dynamic Island and side safe-areas.
                         '.vgt-head{padding-top:max(12px,env(safe-area-inset-top))!important;' +
                         'padding-left:max(16px,env(safe-area-inset-left))!important;' +
@@ -865,6 +929,7 @@
                         '.vgt-body{flex:1!important;min-height:0!important;' +
                         'padding-left:max(16px,env(safe-area-inset-left))!important;' +
                         'padding-right:max(16px,env(safe-area-inset-right))!important;}' +
+                        '.vgt-lead{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 4px));}' +
                         // Footer clears the home indicator and side safe-areas.
                         '.vgt-foot{padding-bottom:max(10px,env(safe-area-inset-bottom))!important;' +
                         'padding-left:max(14px,env(safe-area-inset-left))!important;' +
@@ -872,7 +937,21 @@
                         // Hide the launcher while the full-screen panel is open so it
                         // doesn't float over the conversation.
                         '.vgt-root.vgt-open .vgt-launcher{display:none!important;}' +
-                        '.vgt-root.vgt-open .vgt-backdrop{display:block!important;}' +
+                        '.vgt-backdrop{display:block;opacity:0;pointer-events:none;transition:opacity var(--vgt-motion-surface) ease;}' +
+                        '.vgt-root.vgt-open .vgt-backdrop{opacity:1;pointer-events:auto;}' +
+                        '}' +
+                        '@media (max-height:420px){' +
+                        '.vgt-head{padding-top:max(6px,env(safe-area-inset-top))!important;padding-bottom:6px;}' +
+                        '.vgt-lead-body{padding-block:5px;}' +
+                        '}' +
+                        '@media (max-width:340px){' +
+                        '.vgt-head{gap:8px;padding-left:max(8px,env(safe-area-inset-left))!important;' +
+                        'padding-right:max(8px,env(safe-area-inset-right))!important;}' +
+                        '.vgt-ava{width:38px;height:38px;flex-basis:38px;}' +
+                        '.vgt-head-title{font-size:14px;white-space:normal;display:-webkit-box;' +
+                        '-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;}' +
+                        '.vgt-body{padding-left:max(12px,env(safe-area-inset-left))!important;' +
+                        'padding-right:max(12px,env(safe-area-inset-right))!important;}' +
                         '}' +
                         // ── TABLETS: DOCKED PANEL ─────────────────────────────────
                         // From 601px to 1024px a full-screen sheet wastes the screen (675px
@@ -919,6 +998,7 @@
         var panel = el('div', 'vgt-panel')
         panel.setAttribute('role', 'dialog')
         panel.setAttribute('aria-label', 'chat')
+        panel.setAttribute('inert', '')
 
         var head = el('div', 'vgt-head')
         var ava = el('div', 'vgt-ava')
@@ -947,10 +1027,22 @@
         var sendBtn = el(
                 'button',
                 'vgt-send',
-                svg('arrowUp', 'vgt-send-arrow') + svg('spinner', 'vgt-send-spin'),
+                svg('arrowUp', 'vgt-send-arrow') + svg('spinner', 'vgt-send-spin') +
+                        svg('mic', 'vgt-send-mic') + svg('stop', 'vgt-send-stop'),
         )
         sendBtn.setAttribute('aria-label', 'send')
+        // Recording bar (G-6): replaces the textarea while the mic is live.
+        var recBar = el('div', 'vgt-recbar')
+        var recTime = el('span', 'vgt-rectime', '0:00')
+        var recHint = el('span', 'vgt-rechint')
+        var recCancel = el('button', 'vgt-reccancel')
+        recCancel.type = 'button'
+        recBar.appendChild(el('span', 'vgt-recdot'))
+        recBar.appendChild(recTime)
+        recBar.appendChild(recHint)
+        recBar.appendChild(recCancel)
         inputWrap.appendChild(input)
+        inputWrap.appendChild(recBar)
         inputWrap.appendChild(sendBtn)
         foot.appendChild(inputWrap)
         foot.appendChild(
@@ -1092,6 +1184,9 @@
                 // Localized, meaningful a11y labels (screen readers on the host site).
                 closeBtn.setAttribute('aria-label', t('بستن گفتگو', 'Close chat'))
                 sendBtn.setAttribute('aria-label', t('ارسال', 'Send'))
+                recHint.textContent = t('در حال ضبط… برای ارسال دوباره بزنید', 'Recording… tap again to send')
+                recCancel.textContent = t('لغو', 'Cancel')
+                updateSendState()
                 launcher.setAttribute('aria-label', t('باز کردن گفتگو', 'Open chat'))
                 panel.setAttribute(
                         'aria-label',
@@ -1164,12 +1259,14 @@
                         visitorName = stored.name || null
                         visitorPhone = stored.phone || null
                         leadCaptured = true
+                        updateSendState()
                         return false
                 }
                 // Hide the chat input bar while the lead form is showing so the
                 // visitor can't type/send until they've introduced themselves.
                 if (foot) foot.style.display = 'none'
                 body.innerHTML = ''
+                body.classList.add('vgt-lead-body')
                 var lead = el('div', 'vgt-lead')
                 lead.appendChild(el('div', 'vgt-lead-ava', svg('bot')))
                 var msg =
@@ -1182,16 +1279,23 @@
                                         config.name +
                                         ', the AI assistant here, ready to answer your questions. To start, please enter your name and mobile number.',
                         )
-                lead.appendChild(el('div', 'vgt-lead-text', msg))
-                // When the form is required, show a small "required" badge so the
-                // visitor understands they must fill it before they can chat.
+                var copy = el('div', 'vgt-lead-copy')
+                copy.appendChild(el('div', 'vgt-lead-text', msg))
                 if (config.leadCaptureRequired) {
-                        var badge = el('div', 'vgt-lead-text')
-                        badge.style.cssText = 'font-size:12px;color:var(--vgt-muted);font-weight:600;margin-top:-4px;'
-                        badge.textContent = t('برای شروع چت الزامی است', 'Required to start chat')
-                        lead.appendChild(badge)
+                        var required = el('div', 'vgt-lead-required')
+                        required.textContent = t('برای شروع چت الزامی است', 'Required to start chat')
+                        copy.appendChild(required)
+                }
+                lead.appendChild(copy)
+                if (!config.leadCaptureMessage) {
+                        copy.classList.add('vgt-lead-default')
+                        var compactCopy = config.leadCaptureRequired
+                                ? t('برای شروع، وارد کردن نام و شماره موبایل الزامی است.', 'Your name and mobile number are required to start.')
+                                : t('برای شروع، نام و شماره موبایل‌تان را وارد کنید.', 'To start, enter your name and mobile number.')
+                        lead.appendChild(el('div', 'vgt-lead-text vgt-lead-copy-compact', compactCopy))
                 }
                 var form = el('form', 'vgt-lead-form')
+                var nameField = el('div', 'vgt-lead-field')
                 var nameLabel = el('label', 'vgt-lead-label')
                 nameLabel.htmlFor = 'vgt-lead-name'
                 nameLabel.textContent = t('نام و نام خانوادگی', 'Full name')
@@ -1201,6 +1305,7 @@
                 nameInput.placeholder = t('مثلاً سارا احمدی', 'e.g. Sara Ahmadi')
                 nameInput.autocomplete = 'name'
                 nameInput.maxLength = 60
+                var phoneField = el('div', 'vgt-lead-field')
                 var phoneLabel = el('label', 'vgt-lead-label')
                 phoneLabel.htmlFor = 'vgt-lead-phone'
                 phoneLabel.textContent = t('شماره موبایل', 'Mobile number')
@@ -1212,6 +1317,7 @@
                 phoneInput.placeholder = t('\u2066۰۹۱۲ ۳۴۵ ۶۷۸۹\u2069', '0912 345 6789')
                 phoneInput.inputMode = 'tel'
                 phoneInput.autocomplete = 'tel'
+                phoneInput.dir = 'ltr'
                 // Live-convert Persian/Arabic digits → ASCII so the permissive
                 // submit gate (which counts \d) doesn't reject localized numbers.
                 phoneInput.addEventListener('input', function (e) {
@@ -1220,36 +1326,43 @@
                 })
                 var submit = el('button', 'vgt-lead-btn', t('شروع گفتگو', 'Start chat'))
                 submit.type = 'submit'
-                form.appendChild(nameLabel)
-                form.appendChild(nameInput)
-                form.appendChild(phoneLabel)
-                form.appendChild(phoneInput)
-                form.appendChild(submit)
+                nameField.appendChild(nameLabel)
+                nameField.appendChild(nameInput)
+                phoneField.appendChild(phoneLabel)
+                phoneField.appendChild(phoneInput)
+                form.appendChild(nameField)
+                form.appendChild(phoneField)
+                var actions = el('div', 'vgt-lead-actions')
+                actions.appendChild(submit)
+                form.appendChild(actions)
                 lead.appendChild(form)
                 // Optional "skip" button — only when the agent hasn't forced the form.
                 // Skipping lets the visitor chat right away; the AI then tries to pull
                 // name/phone out of the conversation (smart identification).
                 var skipBtn = null
                 if (!config.leadCaptureRequired) {
+                        actions.classList.add('vgt-lead-actions-optional')
                         skipBtn = el('button', 'vgt-lead-skip', t('رد کردن و شروع گفتگو', 'Skip & start chat'))
                         skipBtn.type = 'button'
                         skipBtn.addEventListener('click', function () {
                                 visitorName = null
                                 visitorPhone = null
                                 leadCaptured = true
+                                updateSendState()
                                 if (foot) foot.style.display = ''
+                                body.classList.remove('vgt-lead-body')
                                 body.innerHTML = ''
                                 introVisible = false
                                 renderIntro()
                         })
-                        lead.appendChild(skipBtn)
+                        actions.appendChild(skipBtn)
                 }
                 body.appendChild(lead)
                 // Auto-focus only on desktop; on mobile it would pop the keyboard
                 // over the just-opened sheet before the visitor has seen the form.
-                if (!isMobile()) {
+                if (!isMobile() && !isSheet()) {
                         setTimeout(function () {
-                                nameInput.focus()
+                                if (isOpen) nameInput.focus({ preventScroll: true })
                         }, 80)
                 }
 
@@ -1284,7 +1397,9 @@
                         visitorPhone = phone
                         saveStoredLead({ name: name, phone: phone, ts: Date.now() })
                         leadCaptured = true
+                        updateSendState()
                         if (foot) foot.style.display = ''
+                        body.classList.remove('vgt-lead-body')
                         body.innerHTML = ''
                         introVisible = false
                         renderIntro()
@@ -1375,7 +1490,9 @@
                 var wrap = el('div', 'vgt-bubble-wrap vgt-' + side)
                 if (opts.id) wrap.setAttribute('data-message-id', opts.id)
                 wrap.appendChild(b)
+                if (role === 'user') wrap.appendChild(el('span', 'vgt-ticks'))
                 body.appendChild(wrap)
+                if (role === 'user') renderTicks()
                 scrollDown(true)
                 // ── Fix: explicitly set bubble width to fit text ──────────
                 // The flexbox layout has a circular sizing dependency
@@ -1386,7 +1503,48 @@
                 // the actual text width and setting an explicit width on the
                 // msg element. Only applied when the text fits within the
                 // max-width budget; long messages are handled by CSS wrapping.
-                if (role === 'user' || role === 'bot') {
+                if (role === 'user' || role === 'bot') fitBubble(b, text)
+                return b
+        }
+        // Draw the ticks on every visitor message: two once a reply came after it
+        // or it is older than the last `unseenCount`, otherwise one. Cheap: only
+        // rewrites a tick whose state changed.
+        function renderTicks() {
+                // Visitor messages and assistant replies, in thread order.
+                var items = body.querySelectorAll('.vgt-bubble-wrap.vgt-user, .vgt-group')
+                var answered = false
+                var fromEnd = 0
+                for (var i = items.length - 1; i >= 0; i--) {
+                        if (items[i].className.indexOf('vgt-group') !== -1) {
+                                // A reply after a message means it was read.
+                                answered = true
+                                continue
+                        }
+                        var mark = items[i].querySelector('.vgt-ticks')
+                        if (!mark) continue
+                        var seen = answered || (unseenCount !== null && fromEnd >= unseenCount)
+                        fromEnd++
+                        paintTick(mark, seen)
+                }
+        }
+        function paintTick(mark, seen) {
+                var state = seen ? 'seen' : 'sent'
+                if (mark.getAttribute('data-state') === state) return
+                mark.setAttribute('data-state', state)
+                mark.className = 'vgt-ticks' + (seen ? ' vgt-seen' : '')
+                mark.setAttribute('role', 'img')
+                mark.setAttribute('aria-label', seen ? t('خوانده شد', 'Read') : t('ارسال شد', 'Sent'))
+                mark.innerHTML = svg(seen ? 'ticks' : 'tick')
+        }
+        function setUnseen(n) {
+                if (typeof n !== 'number' || n < 0) return
+                unseenCount = n
+                renderTicks()
+        }
+
+        // Measure the text and pin the bubble's width (see the note above);
+        // called again when a voice bubble's transcript replaces its placeholder.
+        function fitBubble(b, text, extraPx) {
                         requestAnimationFrame(function () {
                                 try {
                                         var span = document.createElement('span')
@@ -1409,7 +1567,7 @@
                                         }
                                         span.remove()
                                         // ideal = text + horizontal padding (28px) + 2px buffer
-                                        var idealWidth = maxLineWidth + 30
+                                        var idealWidth = maxLineWidth + 30 + (extraPx || 0)
                                         // max allowed = 88% of body on mobile, 84% on desktop
                                         var bodyWidth = body.getBoundingClientRect().width
                                         var maxAllowed = bodyWidth * (isMobile() ? 0.88 : 0.84)
@@ -1427,8 +1585,6 @@
                                         /* measurement failed — fall back to CSS */
                                 }
                         })
-                }
-                return b
         }
         // force=true always jumps to the bottom (right after the visitor sends).
         // Without force we respect a reader who scrolled up: streaming deltas and
@@ -1458,14 +1614,126 @@
         function setStreaming(on) {
                 streaming = on
                 updateSendState()
+                if (!on) {
+                        if (pendingLive.length) {
+                                var queued = pendingLive
+                                pendingLive = []
+                                applyServerMessages({ messages: queued })
+                        }
+                        // The first message creates the conversation: start listening.
+                        openLive()
+                }
         }
         // Mirrors the shared composer's send button: it is disabled whenever there
         // is nothing to send (empty/whitespace input) as well as while a reply is
         // still streaming, and carries the spinner only in the streaming case.
         function updateSendState() {
-                sendBtn.disabled = streaming || !input.value.trim()
+                var micMode = !streaming && !input.value.trim() && voiceAvailable()
+                sendBtn.disabled = !recorder && !micMode && (streaming || !input.value.trim())
                 sendBtn.classList.toggle('vgt-busy', streaming)
+                sendBtn.classList.toggle('vgt-mic', micMode || !!recorder)
+                sendBtn.classList.toggle('vgt-rec', !!recorder)
+                sendBtn.setAttribute(
+                        'aria-label',
+                        recorder ? t('پایان ضبط و ارسال', 'Stop and send') : micMode ? t('ضبط پیام صوتی', 'Record a voice message') : t('ارسال', 'Send'),
+                )
         }
+
+        // ---- Voice (G-6) ----
+        // Tap the mic to record, tap again to send; the server turns the voice
+        // into text, shows it in the visitor's bubble and answers in text.
+        var recorder = null
+        var recChunks = []
+        var recStartedAt = 0
+        var recTimer = null
+        var recCancelled = false
+        var recStream = null
+        var VOICE_MAX_MS = 60000
+
+        function voiceAvailable() {
+                return !!(config.voiceInput && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &&
+                        !(config.leadCapture && !leadCaptured)
+        }
+        function pickMime() {
+                var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+                for (var i = 0; i < types.length; i++) {
+                        try {
+                                if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(types[i])) return types[i]
+                        } catch (e) {}
+                }
+                return ''
+        }
+        function stopTracks() {
+                if (recStream) {
+                        recStream.getTracks().forEach(function (track) {
+                                track.stop()
+                        })
+                }
+                recStream = null
+        }
+        function endRecordingUi() {
+                if (recTimer) clearInterval(recTimer)
+                recTimer = null
+                inputWrap.classList.remove('vgt-recording')
+                recorder = null
+                updateSendState()
+        }
+        function startRecording() {
+                if (recorder || streaming) return
+                navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+                        recStream = stream
+                        var mime = pickMime()
+                        try {
+                                recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream)
+                        } catch (e) {
+                                stopTracks()
+                                bubble('error', t('ضبط صدا در این مرورگر ممکن نیست.', 'Recording is not supported in this browser.'))
+                                return
+                        }
+                        recChunks = []
+                        recCancelled = false
+                        recorder.ondataavailable = function (e) {
+                                if (e.data && e.data.size) recChunks.push(e.data)
+                        }
+                        recorder.onstop = function () {
+                                var type = (recorder && recorder.mimeType) || mime || 'audio/webm'
+                                var elapsed = Date.now() - recStartedAt
+                                stopTracks()
+                                endRecordingUi()
+                                if (recCancelled) return
+                                if (elapsed < 700 || !recChunks.length) {
+                                        bubble('error', t('صدا خیلی کوتاه بود؛ دوباره امتحان کنید.', 'That was too short; try again.'))
+                                        return
+                                }
+                                send(null, false, new Blob(recChunks, { type: type }))
+                        }
+                        recStartedAt = Date.now()
+                        recorder.start()
+                        inputWrap.classList.add('vgt-recording')
+                        recTime.textContent = '0:00'
+                        recTimer = setInterval(function () {
+                                var sec = Math.floor((Date.now() - recStartedAt) / 1000)
+                                recTime.textContent = Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60)
+                                if (Date.now() - recStartedAt >= VOICE_MAX_MS) stopRecording(false)
+                        }, 250)
+                        updateSendState()
+                }).catch(function () {
+                        bubble('error', t('اجازهٔ میکروفون داده نشد.', 'Microphone permission was denied.'))
+                })
+        }
+        function stopRecording(cancel) {
+                if (!recorder) return
+                recCancelled = !!cancel
+                try {
+                        recorder.stop()
+                } catch (e) {
+                        stopTracks()
+                        endRecordingUi()
+                }
+        }
+        recCancel.addEventListener('click', function () {
+                stopRecording(true)
+        })
 
         // ---- Product cards ([[product:{…}]] tokens in the AI reply) ----
         var PRODUCT_PREFIX = '[[product:'
@@ -2467,6 +2735,12 @@
         }
 
         function errorText(code) {
+		if (code === 'STT_FAILED' || code === 'EMPTY_TRANSCRIPT')
+			return t('صدا واضح شنیده نشد؛ دوباره بگویید یا بنویسید.', 'We could not hear that clearly; try again or type it.')
+		if (code === 'VOICE_DISABLED')
+			return t('پیام صوتی در این گفتگو فعال نیست؛ لطفاً بنویسید.', 'Voice messages are off here; please type instead.')
+		if (code === 'TOO_LARGE')
+			return t('پیام صوتی خیلی طولانی بود.', 'That voice message was too long.')
 		// OPERATOR_ACTIVE means the message WAS delivered — a human took over.
 		// Showing "failed, try again" made visitors resend, filling the
 		// operator inbox with duplicates of the same question.
@@ -2511,9 +2785,9 @@
                         .indexOf(code || '') === -1
         }
 
-        function send(preset, retrying) {
-                var text = (preset != null ? preset : input.value).trim()
-                if (!text || streaming) return
+        function send(preset, retrying, audio) {
+                var text = audio ? '' : (preset != null ? preset : input.value).trim()
+                if ((!text && !audio) || streaming) return
                 // Block sending until the lead-capture form is filled (when required).
                 if (config.leadCapture && !leadCaptured) return
                 if (preset == null) {
@@ -2521,7 +2795,35 @@
                         autoGrow()
                 }
                 clearIntro()
-                if (!retrying) bubble('user', text)
+                // A voice question shows a placeholder until the transcript arrives.
+                var userBubble = !retrying ? bubble('user', audio ? t('پیام صوتی…', 'Voice message…') : text) : null
+                if (audio && userBubble) userBubble.insertAdjacentHTML('afterbegin', svg('mic', 'vgt-voice-ic'))
+                // This message is unread until the assistant answers (one tick). A
+                // retry puts back the tick its failed attempt took away.
+                var tickMark = null
+                if (userBubble) {
+                        tickMark = userBubble.parentNode.querySelector('.vgt-ticks')
+                } else if (retrying) {
+                        var userWraps = body.querySelectorAll('.vgt-bubble-wrap.vgt-user')
+                        var lastWrap = userWraps[userWraps.length - 1]
+                        if (lastWrap && !lastWrap.querySelector('.vgt-ticks')) {
+                                tickMark = lastWrap.appendChild(el('span', 'vgt-ticks'))
+                        }
+                }
+                if (tickMark) {
+                        if (unseenCount !== null) unseenCount += 1
+                        renderTicks()
+                }
+                // A message that never reached us shows no tick (the error row says
+                // why) and must not shift the count onto the messages before it.
+                // OPERATOR_ACTIVE is not a failure: the message waits for a person.
+                function dropTick(code) {
+                        if (code === 'OPERATOR_ACTIVE' || !tickMark) return
+                        if (tickMark.parentNode) tickMark.parentNode.removeChild(tickMark)
+                        tickMark = null
+                        if (unseenCount !== null) unseenCount = Math.max(0, unseenCount - 1)
+                        renderTicks()
+                }
                 setStreaming(true)
                 var typing = showTyping()
                 var group = null
@@ -2554,12 +2856,28 @@
                         if (visitorName) payload.visitorName = visitorName
                         if (visitorPhone) payload.visitorPhone = visitorPhone
                 }
-                fetch(base + '/api/widget/' + agentId + '/chat', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload),
-                })
+                var request
+                if (audio) {
+                        var form = new FormData()
+                        form.append('audio', audio, 'voice.' + (audio.type.indexOf('mp4') !== -1 ? 'm4a' : audio.type.indexOf('ogg') !== -1 ? 'ogg' : 'webm'))
+                        Object.keys(payload).forEach(function (key) {
+                                if (key !== 'message' && payload[key]) form.append(key, payload[key])
+                        })
+                        request = { method: 'POST', body: form }
+                } else {
+                        request = {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload),
+                        }
+                }
+                fetch(base + '/api/widget/' + agentId + '/chat', request)
                         .then(function (res) {
+                                // A failed voice question leaves no placeholder bubble behind.
+                                if (audio && userBubble && !res.ok) {
+                                        var wrapEl = userBubble.parentNode
+                                        if (wrapEl && wrapEl.parentNode) wrapEl.remove()
+                                }
                                 if (!res.ok || !res.body) {
                                         return res
                                                 .json()
@@ -2569,8 +2887,10 @@
                                                 .then(function (d) {
                                                         if (typing.parentNode) typing.remove()
                                                         var code = d && d.error
+                                                        dropTick(code)
+                                                        if (code === 'VOICE_DISABLED') config.voiceInput = false
                                                         bubble('error', errorText(code), {
-                                                                retryText: isRetryableError(code) ? text : null,
+                                                                retryText: !audio && isRetryableError(code) ? text : null,
                                                         })
                                                         setStreaming(false)
                                                 })
@@ -2596,16 +2916,27 @@
                                                         if (line.indexOf('data:') !== 0) return
                                                         try {
                                                                 var evt = JSON.parse(line.slice(5).trim())
-                                                                if (evt.type === 'meta') {
+                                                                if (evt.type === 'transcript' && typeof evt.text === 'string' && userBubble) {
+                                                                        // What the voice question said, before the reply.
+                                                                        userBubble.textContent = evt.text
+                                                                        userBubble.insertAdjacentHTML('afterbegin', svg('mic', 'vgt-voice-ic'))
+                                                                        userBubble.style.removeProperty('width')
+                                                                        userBubble.style.removeProperty('max-width')
+                                                                        // +22px leaves room for the mic icon before the text.
+                                                                        fitBubble(userBubble, evt.text, 22)
+                                                                } else if (evt.type === 'meta') {
                                                                         if (evt.conversationId && evt.conversationId !== conversationId) {
                                                                                 conversationId = evt.conversationId
                                                                                 saveStoredConv(conversationId, conversationToken)
                                                                         }
                                                                 } else if (evt.type === 'delta') {
                                                                         raw += evt.text
+                                                                        // The assistant is answering: it has read everything.
+                                                                        if (unseenCount) setUnseen(0)
                                                                         renderAssistantGroup(ensureGroup(), raw, false)
                                                                 } else if (evt.type === 'replace' && typeof evt.text === 'string') {
                                                                         raw = evt.text
+                                                                        if (unseenCount) setUnseen(0)
                                                                         renderAssistantGroup(ensureGroup(), raw, true)
                                                                 } else if (evt.type === 'done') {
                                                                         if (typing.parentNode) typing.remove()
@@ -2618,6 +2949,7 @@
                                                                         }
                                                                 } else if (evt.type === 'error' && !group) {
                                                                         if (typing.parentNode) typing.remove()
+                                                                        dropTick(evt.error)
                                                                         bubble('error', errorText(evt.error), {
                                                                                 retryText: isRetryableError(evt.error) ? text : null,
                                                                         })
@@ -2631,7 +2963,8 @@
                         })
                         .catch(function () {
                                 if (typing.parentNode) typing.remove()
-                                bubble('error', errorText(), { retryText: text })
+                                dropTick()
+                                bubble('error', errorText(), { retryText: audio ? null : text })
                                 setStreaming(false)
                         })
         }
@@ -2708,6 +3041,7 @@
                                                 if (m.id) g.setAttribute('data-message-id', m.id)
                                         }
                                 })
+                                setUnseen(data.unseen)
                                 scrollDown(true)
                         })
                         .catch(function () {
@@ -2744,8 +3078,24 @@
                         .then(function (r) {
                                 return r.ok ? r.json() : null
                         })
-                        .then(function (data) {
+                        .then(applyServerMessages)
+                        .catch(function () {
+                                /* network error — skip this cycle */
+                        })
+        }
+
+        // Append server messages the visitor does not see yet (operator replies,
+        // a reply that finished while the tab was away). Shared by the live
+        // connection (W-2) and the slow safety poll.
+        var pendingLive = []
+        function applyServerMessages(data) {
                                 if (!data || !Array.isArray(data.messages)) return
+                                // A reply is streaming: wait for it to finish so it is not drawn twice.
+                                // (Its own stream sets the ticks meanwhile.)
+                                if (streaming) {
+                                        pendingLive = pendingLive.concat(data.messages)
+                                        return
+                                }
                                 // ── Dedup: collect every server message id already in the DOM ──
                                 // Assistant messages live in .vgt-group containers (data-message-id
                                 // set on the group); user messages live in .vgt-bubble-wrap
@@ -2791,15 +3141,72 @@
                                         appended = true
                                 })
                                 if (appended) scrollDown()
-                        })
-                        .catch(function () {
-                                /* network error — skip this cycle */
-                        })
+                                setUnseen(data.unseen)
+        }
+
+        // ── W-2: live connection ──────────────────────────────────────────
+        var liveSource = null
+        // After a refused connection (an older server without /live), plain
+        // polling carries on and the stream is tried again a minute later.
+        var liveRetryAt = 0
+        // True only once the stream really answered; until then (or after it
+        // drops) the 8 s poll keeps running.
+        var liveOpened = false
+        function openLive() {
+                if (liveSource || !window.EventSource || !isOpen || document.hidden) return
+                if (Date.now() < liveRetryAt) return
+                if (!conversationId || !conversationToken) return
+                try {
+                        liveSource = new EventSource(
+                                base + '/api/widget/' + agentId + '/chat/live?conversationId=' +
+                                        encodeURIComponent(conversationId) + '&token=' + encodeURIComponent(conversationToken),
+                        )
+                } catch (e) {
+                        liveSource = null
+                        return
+                }
+                liveOpened = false
+                liveSource.onopen = function () {
+                        liveOpened = true
+                }
+                liveSource.onmessage = function (event) {
+                        try {
+                                applyServerMessages(JSON.parse(event.data))
+                        } catch (e) {}
+                }
+                liveSource.onerror = function () {
+                        // A stream that never opened (an older server answering 404,
+                        // a proxy that blocks streams) is dropped and tried again in a
+                        // minute; an open one that blipped reconnects by itself while
+                        // the poll covers the gap.
+                        var wasOpen = liveOpened
+                        liveOpened = false
+                        if (!liveSource) return
+                        if (!wasOpen || liveSource.readyState === 2) {
+                                try {
+                                        liveSource.close()
+                                } catch (e) {}
+                                liveSource = null
+                                liveRetryAt = Date.now() + 60000
+                        }
+                }
+        }
+        function closeLive() {
+                if (!liveSource) return
+                try {
+                        liveSource.close()
+                } catch (e) {}
+                liveSource = null
+                liveOpened = false
         }
         // Catch-up poll the moment the visitor returns to the tab (polling is
         // paused while the tab is hidden).
         document.addEventListener('visibilitychange', function () {
-                if (!document.hidden && isOpen) pollForNewMessages()
+                if (document.hidden) return closeLive()
+                if (isOpen) {
+                        pollForNewMessages()
+                        openLive()
+                }
         })
 
         // ── iOS-proof body scroll lock ─────────────────────────────────
@@ -2864,8 +3271,20 @@
                 }
         })
 
+        var viewportRestoreTimer = null
         function toggle(force) {
-                isOpen = force != null ? force : !isOpen
+                var nextOpen = force != null ? force : !isOpen
+                if (nextOpen === isOpen) return
+                clearTimeout(viewportRestoreTimer)
+                if (nextOpen) {
+                        // Legacy embeds may need the phone viewport before the sheet's
+                        // offscreen position is measured. This also gives an auto-opened
+                        // lite widget a starting style on its very first paint.
+                        if (isPhoneScreen()) applyWidgetViewport()
+                        if (isSheet()) panel.getBoundingClientRect()
+                }
+                isOpen = nextOpen
+                panel.toggleAttribute('inert', !isOpen)
                 panel.classList.toggle('vgt-show', isOpen)
                 launcher.classList.toggle('vgt-open', isOpen)
                 // Also toggle on root so mobile CSS can hide the launcher when
@@ -2877,10 +3296,6 @@
                 )
                 launcher.setAttribute('aria-expanded', isOpen ? 'true' : 'false')
                 if (isOpen) {
-                        // Phones first get a device-width viewport (host pages without
-                        // one render at a virtual 980px, so the mobile breakpoint would
-                        // never match). Scoped to the open sheet; restored on close.
-                        if (isPhoneScreen()) applyWidgetViewport()
                         // Lock body scroll under the full-screen sheet so the host page
                         // can't scroll/peek behind it (iOS needs position:fixed — see
                         // lockBodyScroll). Also arm the Android Back-button close. The
@@ -2888,6 +3303,7 @@
                         if (isSheet()) {
                                 lockBodyScroll()
                                 pushCloseHistory()
+                                closeBtn.focus({ preventScroll: true })
                         }
                         var tz = root.querySelector('.vgt-teaser')
                         if (tz) tz.remove()
@@ -2900,39 +3316,54 @@
                         // If the lead form isn't showing and we have a prior conversation,
                         // restore its transcript from the server.
                         if (!showedLead) loadHistory()
-                        // Start polling for operator replies every 8s while open.
+                        // W-2: new messages arrive over one open connection. Without
+                        // it (stream blocked, older server) the 8 s poll takes over.
+                        openLive()
                         if (!pollTimer) {
-                                pollTimer = setInterval(pollForNewMessages, 8000)
+                                pollTimer = setInterval(function () {
+                                        if (!liveOpened) {
+                                                pollForNewMessages()
+                                                openLive()
+                                        }
+                                }, 8000)
                         }
                         // Auto-focus only on desktop — on mobile it would instantly pop
                         // the soft keyboard over the just-opened sheet (jarring double
                         // layout jump before the visitor has even seen the conversation).
-                        if (!isMobile()) {
+                        if (!showedLead && !isMobile() && !isSheet()) {
                                 setTimeout(function () {
-                                        input.focus()
+                                        if (isOpen) input.focus({ preventScroll: true })
                                 }, 80)
                         }
                 } else {
-                        // Stop polling when the panel closes.
+                        // Stop listening when the panel closes.
+                        closeLive()
                         if (pollTimer) {
                                 clearInterval(pollTimer)
                                 pollTimer = null
                         }
-                        // Restore body scroll when the panel closes.
-                        unlockBodyScroll()
+                        // Retain a legacy host's device-width viewport through the exit
+                        // transition so the sheet doesn't switch to the docked layout.
+                        if (viewportSwap && isSheet() &&
+                                !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                                viewportRestoreTimer = setTimeout(function () {
+                                        restoreHostViewport()
+                                        unlockBodyScroll()
+                                }, 300)
+                        } else {
+                                restoreHostViewport()
+                                unlockBodyScroll()
+                        }
                         popCloseHistory()
-                        // Give the host page its own viewport back (see applyWidgetViewport).
-                        restoreHostViewport()
-                        // Drop any inline height set by the visualViewport handler so
-                        // the CSS-defined size takes over again next time the panel opens.
-                        panel.style.height = ''
-                        panel.style.maxHeight = ''
+                        launcher.focus({ preventScroll: true })
                 }
                 applyViewportHeight()
         }
 
         // ---- Events ----
         sendBtn.addEventListener('click', function () {
+                if (recorder) return stopRecording(false)
+                if (!streaming && !input.value.trim() && voiceAvailable()) return startRecording()
                 send()
         })
         input.addEventListener('input', function () {
@@ -3006,8 +3437,9 @@
                         // chrome). Adjust top to match.
                         panel.style.setProperty('top', vv.offsetTop + 'px', 'important')
                 }
-                // Keep the latest message visible.
-                scrollDown(true)
+                // Keep the latest message visible without pulling the lead form away
+                // from the field the visitor is editing.
+                if (foot.style.display !== 'none') scrollDown(true)
         }
         if (window.visualViewport) {
                 window.visualViewport.addEventListener('resize', applyViewportHeight)
@@ -3021,11 +3453,27 @@
         // ---- Init ----
         var mounted = false
         var configReady = false
+        var openOnLoadQueued = false
 
         function reveal() {
                 if (!mounted || !configReady) return
                 applyConfig()
                 root.classList.add('vgt-ready')
+                // W-1: loaded by lite.js — take over its launcher, and open at once
+                // when the visitor already tapped it.
+                var lite = document.querySelector('vigent-lite-launcher')
+                if (lite && lite.parentNode) lite.parentNode.removeChild(lite)
+                if (script.getAttribute('data-vigent-open') === '1' && !isOpen && !openOnLoadQueued) {
+                        // Open with the live settings (welcome message, lead form),
+                        // not the cached copy: after the settings request settles.
+                        openOnLoadQueued = true
+                        configRequest
+                                .then(function () {})
+                                .then(function () {
+                                        if (!isOpen) toggle(true)
+                                })
+                        return
+                }
                 if (!isOpen && config.autoGreet) {
                         var delay =
                                 typeof config.autoGreetDelayMs === 'number' && config.autoGreetDelayMs > 0

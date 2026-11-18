@@ -5,6 +5,7 @@ import { syncOnboarding } from '@/lib/onboarding'
 import { BUCKETS, deleteFile } from '@/lib/storage'
 import { dispatchIngestion } from '@/lib/queue/jobs'
 import { assertSafeHttpUrl, UnsafeHttpTargetError } from '@/lib/security/safe-http'
+import { cleanSourceUrl } from '@/lib/knowledge/clean-url'
 import {
   readBoundedRequestBody,
   RequestBodyTooLargeError,
@@ -117,7 +118,7 @@ export async function PATCH(req: Request, props: Params) {
   let refreshIntervalMinutes: number | undefined
   if (kb.type === 'URL') {
     if (typeof json.url === 'string') {
-      sourceUrl = json.url.trim()
+      sourceUrl = cleanSourceUrl(json.url)
       if (sourceUrl.length > 2048) {
         return NextResponse.json({ error: 'INVALID_URL' }, { status: 400 })
       }

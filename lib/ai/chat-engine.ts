@@ -53,6 +53,7 @@ import {
 import { catalogSearchVocabulary, getAgentCatalogLexicon } from '@/lib/ai/catalog-lexicon'
 import { correctSearchTerms } from '@/lib/search/fuzzy-terms'
 import { shouldHandoff, handoffReplyText, customerAuthoredText } from '@/lib/ai/handoff'
+import { typicalHumanReplyMinutes } from '@/lib/ai/handoff-wait'
 import { captureError } from '@/lib/errors/capture'
 import { checkChatAllowed, type BlockReason } from '@/lib/billing/entitlements'
 import { DEFAULT_MODEL, resolveModelAlias, resolveModelId } from '@/lib/ai/models'
@@ -82,7 +83,7 @@ import { loadWorkspaceModules } from '@/lib/verticals/workspace-capabilities'
 import { processTrialQuotaAlert } from '@/lib/billing/trial-quota-alert'
 import {
         AGENT_MAX_RESPONSE_TOKENS,
-        AGENT_RESPONSE_TEMPERATURE,
+        agentResponseTemperature,
 } from '@/lib/ai/agent-runtime'
 import { loadCustomerChannelContext } from '@/lib/ai/customer-channel-context'
 import {
@@ -241,8 +242,14 @@ async function prepareTurn(params: StartChatParams): Promise<
         const agent: ChatAgent = {
                 ...params.agent,
                 ...commerceFlags,
-                // Pre-orders sell from the catalog: off with the products capability.
-                orderCaptureEnabled: commerceFlags.orderCaptureEnabled && params.capabilityGates?.products !== false,
+                // Pre-orders sell from the catalog: off with the products
+                // capability or with this agent's catalog access (the homepage
+                // «از ویجنت بپرس» forces it off). Left on, the action boundary
+                // offered «همین‌جا سفارش را پیش می‌بریم» on a turn the
+                // understanding layer could never route to an order.
+                orderCaptureEnabled: commerceFlags.orderCaptureEnabled
+                        && params.capabilityGates?.products !== false
+                        && params.agent.productAccessEnabled,
         }
 
         // Resolve first so a returning messenger thread keeps its operator/AI
@@ -1380,7 +1387,8 @@ export async function completeTurn(
         }
         if (handoffCheck.handoff) {
                 await releaseChatCredit(reservation, 'Human handoff before AI call').catch(() => {})
-                const reply = handoffReplyText(handoffCheck, agent)
+                const replyMinutes = await typicalHumanReplyMinutes(workspaceId).catch(() => null)
+                const reply = handoffReplyText(handoffCheck, agent, { replyMinutes })
                 io.show?.(reply)
                 const persisted = await persistHandoff({
                         workspaceId,
@@ -1503,6 +1511,8 @@ export async function completeTurn(
                 mode: resolveLinkGuardMode(),
                 handoffEnabled: agent.handoffEnabled,
         }
+        // Price, stock and order answers are generated with less variance (C-4).
+        const turnTemperature = agentResponseTemperature(skillPlan)
         const preview = createLivePreviewGuard(skillPlan, { userMessage: message, orderCaptureEnabled, hasGroundedOrder, linkGuard, turnWasRead })
         const providerStatus: ProviderStatus[] = []
         let reply = ''
@@ -1524,7 +1534,7 @@ export async function completeTurn(
                                 contactId,
                                 model,
                                 messages,
-                                temperature: AGENT_RESPONSE_TEMPERATURE,
+                                temperature: turnTemperature,
                                 maxTokens: AGENT_MAX_RESPONSE_TOKENS,
                                 hint: prep.courseHint,
                                 onCardPay,
@@ -1537,7 +1547,7 @@ export async function completeTurn(
                                 contactId,
                                 model,
                                 messages,
-                                temperature: AGENT_RESPONSE_TEMPERATURE,
+                                temperature: turnTemperature,
                                 maxTokens: AGENT_MAX_RESPONSE_TOKENS,
                                 intentKnown: prep.bookingIntentKnown,
                                 hint: prep.bookingHint,
@@ -1556,7 +1566,7 @@ export async function completeTurn(
                         for await (const delta of streamChatWithRetry({
                                 model,
                                 messages,
-                                temperature: AGENT_RESPONSE_TEMPERATURE,
+                                temperature: turnTemperature,
                                 maxTokens: AGENT_MAX_RESPONSE_TOKENS,
                                 onUsage: (value) => {
                                         usage = value
@@ -1571,7 +1581,7 @@ export async function completeTurn(
                         const result = await chatCompletion({
                                 model,
                                 messages,
-                                temperature: AGENT_RESPONSE_TEMPERATURE,
+                                temperature: turnTemperature,
                                 maxTokens: AGENT_MAX_RESPONSE_TOKENS,
                         })
                         reply = result.content

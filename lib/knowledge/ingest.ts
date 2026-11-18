@@ -82,7 +82,12 @@ async function resolveSections(
  */
 export async function processIngestion(data: IngestionJobData): Promise<void> {
   const kb = await prisma.knowledgeBase.findUnique({ where: { id: data.kbId } })
-  if (!kb) throw new Error(`KnowledgeBase ${data.kbId} not found`)
+  // Deleted while queued (e.g. the onboarding summary is replaced on re-read):
+  // nothing left to index. Throwing made the queue retry it five times.
+  if (!kb) {
+    console.info(`[ingest] KnowledgeBase ${data.kbId} no longer exists — skipped`)
+    return
+  }
 
   const approval = kb.type === 'FAQ'
     ? await prisma.knowledgeApproval.findUnique({ where: { knowledgeBaseId: kb.id } })

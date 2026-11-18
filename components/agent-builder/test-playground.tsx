@@ -1,9 +1,9 @@
 'use client'
 
+import { MessageSources } from '@/components/crm/message-sources'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import dynamic from 'next/dynamic'
-import { Bot, ThumbsUp, ThumbsDown, RotateCcw, Sparkles } from 'lucide-react'
+import { Bot, Mic, ThumbsUp, ThumbsDown, SquarePen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ChatComposer, type ChatComposerHandle } from '@/components/chat/chat-composer'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
@@ -14,29 +14,41 @@ import { CheckoutCardView } from '@/components/commerce/checkout-card-view'
 import { CardPayCardView } from '@/components/commerce/card-pay-view'
 import { detectSttLanguageHint } from '@/lib/ai/turn-language'
 
-// The VAD recorder pulls a sizeable ONNX/WASM runtime. Split it from the agent
-// detail route so text chat becomes interactive before voice tooling arrives.
-// The placeholder matches the real button's 40px box so the composer pill keeps
-// its height while the chunk loads.
-const VoiceRecorder = dynamic(
-        () => import('@/components/voice/voice-recorder').then((module) => module.VoiceRecorder),
-        { ssr: false, loading: () => <span className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-[var(--bg-muted)]" /> },
-)
-
 interface Msg {
         role: 'user' | 'assistant'
         content: string
         id?: string
         rating?: 1 | -1 | null
+        /** Sent by voice: the bubble shows the transcript under a «پیام صوتی» tag. */
+        voice?: boolean
+}
+
+/** Voice error code (ChatComposerVoice.onError) → playground message key. */
+const VOICE_ERRORS: Record<string, string> = {
+        NO_CREDIT: 'noKey',
+        AI_UNAVAILABLE: 'noKey',
+        MIC_DENIED: 'micDenied',
+        UNSUPPORTED: 'voiceUnsupported',
+        TOO_SHORT: 'voiceTooShort',
+        HOLD_HINT: 'voiceHoldHint',
+        EMPTY: 'voiceEmpty',
+        RATE_LIMIT: 'voiceRateLimit',
+        TOO_LARGE: 'voiceTooLarge',
 }
 
 export function TestPlayground({
         agentId,
         welcomeMessage,
         suggestedPrompts = [],
+        showSources = false,
+        heightClass = 'h-[640px] max-h-[calc(100dvh-7rem)] min-h-[480px]',
 }: {
         agentId: string
         welcomeMessage?: string | null
+        /** O-5: «چرا این جواب را داد؟» under each answer (setup's test chat). */
+        showSources?: boolean
+        /** The card's height; setup gives it a shorter one beside the tone card. */
+        heightClass?: string
         suggestedPrompts?: string[]
 }) {
         const t = useTranslations('agents.playground')
@@ -156,14 +168,14 @@ export function TestPlayground({
                 }
         }, [activeConversationId, streaming])
 
-        async function send() {
-                const text = input.trim()
+        async function send(override?: string, opts?: { voice?: boolean }) {
+                const text = (override ?? input).trim()
                 if (!text || streaming) return
                 setError(null)
-                setInput('')
+                if (override === undefined) setInput('')
                 setMessages((m) => [
                         ...m,
-                        { role: 'user', content: text },
+                        { role: 'user', content: text, voice: opts?.voice },
                         { role: 'assistant', content: '' },
                 ])
                 // Sending is always worth following, even if they had scrolled up.
@@ -264,6 +276,7 @@ export function TestPlayground({
 
         function resetSession() {
                 if (streaming) return
+                inputRef.current?.cancelVoice()
                 conversationId.current = undefined
                 setActiveConversationId(null)
                 try {
@@ -272,11 +285,6 @@ export function TestPlayground({
                 setMessages(welcomeMessage ? [{ role: 'assistant', content: welcomeMessage }] : [])
                 setInput('')
                 setError(null)
-                requestAnimationFrame(() => inputRef.current?.focus())
-        }
-
-        function selectSuggestedPrompt(prompt: string) {
-                setInput(prompt)
                 requestAnimationFrame(() => inputRef.current?.focus())
         }
 
@@ -293,8 +301,17 @@ export function TestPlayground({
                 }).catch(() => {})
         }
 
+        // Before the first question the canvas is the widget's welcome: the agent's
+        // greeting with the suggested questions under it. A restored thread
+        // (activeConversationId) is never an intro, even while its history loads.
+        const isIntro =
+                !streaming &&
+                !activeConversationId &&
+                messages.every((m) => m.role === 'assistant' && !m.id)
+        const introText = messages[0]?.content || ''
+
         return (
-                <section className="spatial-surface flex h-[640px] max-h-[calc(100dvh-7rem)] min-h-[480px] flex-col overflow-hidden rounded-card">
+                <section className={`spatial-surface flex flex-col overflow-hidden rounded-card ${heightClass}`}>
                         {/* One header for the whole card: what this is, that it is live, and a fresh start. */}
                         <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-white px-4 py-3">
                                 <div className="flex min-w-0 items-center gap-3">
@@ -316,9 +333,9 @@ export function TestPlayground({
                                         disabled={streaming}
                                         aria-label={t('newSession')}
                                         title={t('newSession')}
-                                        className="spatial-press inline-flex min-h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-0 text-xs font-semibold text-[var(--text-secondary)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-3"
+                                        className="spatial-press inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-[var(--border-default)] bg-white px-3 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4"
                                 >
-                                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <SquarePen className="h-4 w-4" aria-hidden="true" />
                                         <span className="hidden sm:inline">{t('newSession')}</span>
                                 </button>
                         </div>
@@ -332,15 +349,39 @@ export function TestPlayground({
                                 dir="ltr"
                                 className="flex-1 space-y-3 overflow-y-auto bg-[var(--bg-base)] px-3 py-4 sm:px-5 sm:py-5"
                         >
-                                {messages.length === 0 ? (
-                                        <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-                                                <div className="grid h-12 w-12 place-items-center rounded-2xl border border-[var(--border-default)] bg-white text-[var(--text-muted)] shadow-[var(--shadow-xs)]">
-                                                        <Bot className="h-5 w-5" aria-hidden="true" />
-                                                </div>
-                                                <p dir="auto" className="mt-3 text-sm font-bold text-[var(--text-primary)]">{t('empty')}</p>
-                                                <p dir="auto" className="mt-1 max-w-xs text-xs leading-5 text-[var(--text-muted)]">
-                                                        {t('emptyHint')}
+                                {isIntro ? (
+                                        <div className="flex min-h-full flex-col items-center justify-center gap-4 px-2 py-4 text-center motion-safe:animate-[playground-rise_0.35s_var(--ease-spatial)_both]">
+                                                <span className="grid h-16 w-16 place-items-center rounded-[20px] border border-[var(--border-default)] bg-white text-[var(--text-primary)] shadow-[var(--shadow-xs)]">
+                                                        <Bot className="h-8 w-8" aria-hidden="true" />
+                                                </span>
+                                                <p dir="auto" className="max-w-sm text-[15px] font-medium leading-7 text-[var(--text-primary)]">
+                                                        {introText || t('empty')}
                                                 </p>
+                                                {!introText && (
+                                                        <p dir="auto" className="-mt-2 max-w-xs text-xs leading-5 text-[var(--text-muted)]">
+                                                                {t('emptyHint')}
+                                                        </p>
+                                                )}
+                                                {suggestedPrompts.length > 0 && (
+                                                        <div
+                                                                role="group"
+                                                                aria-label={t('suggestions')}
+                                                                dir="auto"
+                                                                className="flex max-w-lg flex-wrap justify-center gap-2"
+                                                        >
+                                                                {suggestedPrompts.map((prompt, i) => (
+                                                                        <button
+                                                                                key={prompt}
+                                                                                type="button"
+                                                                                onClick={() => void send(prompt)}
+                                                                                style={{ animationDelay: `${i * 60}ms` }}
+                                                                                className="spatial-press min-h-11 rounded-full border border-[var(--border-default)] bg-white px-4 py-2 text-[13px] font-semibold leading-5 text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--text-primary)] hover:bg-[var(--bg-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-safe:animate-[playground-rise_0.35s_var(--ease-spatial)_both]"
+                                                                        >
+                                                                                {prompt}
+                                                                        </button>
+                                                                ))}
+                                                        </div>
+                                                )}
                                         </div>
                                 ) : (
                                         messages.map((m, i) => {
@@ -387,6 +428,12 @@ export function TestPlayground({
                                                                                         tone={isUser ? 'inverse' : 'light'}
                                                                                         className="max-w-full px-4"
                                                                                 >
+                                                                                        {m.voice && (
+                                                                                                <span className="mb-0.5 flex items-center gap-1 text-[12px] font-semibold opacity-70">
+                                                                                                        <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                                                        {t('voiceMessage')}
+                                                                                                </span>
+                                                                                        )}
                                                                                         <ConversationText
                                                                                                 text={showcase.text}
                                                                                                 markdown={m.role === 'assistant'}
@@ -438,6 +485,9 @@ export function TestPlayground({
                                                                                         </RateButton>
                                                                                 </div>
                                                                         )}
+                                                                        {showSources && m.role === 'assistant' && m.id && activeConversationId && (
+                                                                                <MessageSources conversationId={activeConversationId} messageId={m.id} fa={locale === 'fa'} />
+                                                                        )}
                                                                 </div>
                                                         </div>
                                                 )
@@ -452,27 +502,6 @@ export function TestPlayground({
                         )}
 
                         <div className="shrink-0 border-t border-[var(--border-subtle)] bg-white">
-                                {suggestedPrompts.length > 0 && (
-                                        <div
-                                                role="group"
-                                                aria-label={t('suggestions')}
-                                                className="flex items-center gap-2 overflow-x-auto px-3 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                                        >
-                                                <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                                                {suggestedPrompts.map((prompt) => (
-                                                        <button
-                                                                key={prompt}
-                                                                type="button"
-                                                                onClick={() => selectSuggestedPrompt(prompt)}
-                                                                disabled={streaming}
-                                                                className="spatial-press min-h-9 shrink-0 whitespace-nowrap rounded-full border border-[var(--border-default)] bg-white px-3 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40"
-                                                        >
-                                                                {prompt}
-                                                        </button>
-                                                ))}
-                                        </div>
-                                )}
-
                                 <div className="p-3">
                                         <ChatComposer
                                                 ref={inputRef}
@@ -483,16 +512,21 @@ export function TestPlayground({
                                                 inputLabel={t('placeholder')}
                                                 busy={streaming}
                                                 sendLabel={streaming ? t('sending') : t('send')}
-                                                leading={
-                                                        <VoiceRecorder
-                                                                vad
-                                                                language={detectSttLanguageHint(messages)}
-                                                                disabled={streaming}
-                                                                label={t('record')}
-                                                                onTranscript={(text) => setInput((prev) => (prev ? `${prev} ${text}` : text))}
-                                                                onError={(code) => setError(code === 'NO_CREDIT' ? t('noKey') : t('error'))}
-                                                        />
-                                                }
+                                                dir={input ? 'auto' : locale === 'fa' ? 'rtl' : 'ltr'}
+                                                voice={{
+                                                        language: detectSttLanguageHint(messages),
+                                                        locale,
+                                                        // Like Vigento: the recording goes out as the message itself.
+                                                        onTranscript: (text) => void send(text, { voice: true }),
+                                                        onError: (code) => setError(t(VOICE_ERRORS[code] ?? 'voiceError')),
+                                                        recordLabel: t('record'),
+                                                        sendVoiceLabel: t('sendVoice'),
+                                                        cancelLabel: t('cancelVoice'),
+                                                        recordingLabel: t('recording'),
+                                                        slideCancelLabel: t('slideCancel'),
+                                                        slideLockLabel: t('slideLock'),
+                                                        transcribingLabel: t('transcribing'),
+                                                }}
                                         />
                                 </div>
                         </div>

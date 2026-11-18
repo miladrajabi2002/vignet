@@ -60,9 +60,19 @@ export function composeTurnBrief(params: {
       : `The system has resolved what the customer points at (“the second one”, “that one”, “this”) from the cards that were sent; they mean ${products.length > 1 ? 'these products, in this order' : 'this product'}: ${named}. This turn's catalog row${products.length > 1 ? 's are these' : ' is this one'}. Do not ask which one they mean and do not ask for a name or photo; answer about ${products.length > 1 ? 'them' : 'it'} directly and never substitute another product.`)
   }
   for (const capability of route.unavailable) {
+    // A price or product question with the catalog off is still a question
+    // about the business, not an action it cannot do: answered as «I cannot
+    // do that (catalog access)» it reached customers verbatim as «دسترسی من
+    // به کاتالوگ محصولات فعال نیست» on «یه شلوار می‌خوام، قیمتش چنده؟».
+    if (capability === 'products') {
+      lines.push(fa
+        ? 'مشتری دربارهٔ محصول، قیمت یا موجودی پرسیده و کاتالوگ محصولات در این گفتگو در اختیار نیست. از دستورها و دانش بالا جواب بده که این کسب‌وکار چه چیزی ارائه می‌کند و از زبان خود کسب‌وکار حرف بزن («ما … نداریم»)، نه «این کسب‌وکار …»: اگر چیزی که خواسته جزو کار این کسب‌وکار نیست، کوتاه بگو این را نداریم و حتماً در یک جمله بگو چه چیزی ارائه می‌کنید و اگر به خواستهٔ مشتری ربط دارد چه کمکی از شما برمی‌آید؛ مشتری را به «جای دیگر» حواله نده؛ اگر هست و قیمت یا مشخصاتش در دانش آمده همان را بگو، وگرنه بگو قیمتش اینجا ثبت نشده و فقط اگر دانش راه واقعی‌ای گفته همان را بگو. هرگز به مشتری از «دسترسی»، «کاتالوگ»، «فعال نبودن» یا تنظیمات سیستم حرف نزن، قیمت یا محصول نساز و فقط برای همین سؤال پیشنهاد همکار نده.'
+        : 'The customer asked about a product, price or stock, and the product catalog is not available in this chat. Answer from the instructions and knowledge above about what this business offers, speaking as the business (“we don’t …”), not about “this business”: if what they asked for is not something this business offers, say briefly that you do not have it, always say in one sentence what you do offer and, when it relates to what they want, how you can help; do not send them “somewhere else”; if it is and the knowledge gives its price or details, give them, otherwise say the price is not listed here and offer another way only if the knowledge names one. Never tell the customer about “access”, a “catalog”, something being “disabled” or system settings, never invent a product or price, and do not offer a human for this question alone.')
+      continue
+    }
     lines.push(fa
-      ? `مشتری چیزی خواسته که این ایجنت امکانش را ندارد (${CAPABILITY_FA[capability]}). صادقانه و کوتاه بگو و قول انجامش را نده؛ اگر راه دیگری در دانش هست همان را بگو.`
-      : `The customer asked for something this agent cannot do (${CAPABILITY_EN[capability]}). Say so briefly and honestly; never promise it. Offer another way only if the knowledge base has one.`)
+      ? `مشتری چیزی خواسته که این ایجنت امکانش را ندارد (${CAPABILITY_FA[capability]}). صادقانه و کوتاه بگو از اینجا انجام نمی‌شود و قول انجامش را نده؛ از «دسترسی»، «فعال نبودن» یا تنظیمات سیستم حرف نزن. اگر راه دیگری در دانش هست همان را بگو.`
+      : `The customer asked for something this agent cannot do (${CAPABILITY_EN[capability]}). Say briefly and honestly that it cannot be done here; never promise it and do not talk about “access”, something being “disabled” or system settings. Offer another way only if the knowledge base has one.`)
   }
   if (route.brief.some((item) => item.act === 'complaint')) {
     lines.push(fa

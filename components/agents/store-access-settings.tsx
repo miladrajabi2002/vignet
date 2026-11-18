@@ -45,7 +45,7 @@ export function StoreAccessSettings({
   initialOrderUpdatesEnabled: boolean
   initialCartHoldEnabled: boolean
   /** Connected WooCommerce store; `ready` once its plugin supports payment links. */
-  checkoutStore: { host: string; ready: boolean } | null
+  checkoutStore: { host: string; ready: boolean; checkoutSwitch?: { on: boolean; at: string } | null } | null
   productCount: number
   orderCount: number
 }) {

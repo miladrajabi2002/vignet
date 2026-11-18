@@ -166,7 +166,7 @@ export function ContactDetailEditor({
           className="input resize-y leading-7"
         />
         <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={t('detail.aiBriefPresets')}>
-          <span className="text-[11.5px] text-[var(--text-muted)]">{t('detail.aiBriefPresets')}:</span>
+          <span className="text-[12px] text-[var(--text-muted)]">{t('detail.aiBriefPresets')}:</span>
           {AI_BRIEF_PRESETS[locale].filter((line) => !aiBrief.includes(line)).map((line) => (
             <button
               key={line}

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { customerUnseenCount, markCustomerSeen } from '@/lib/conversations/seen'
 import { rateLimit } from '@/lib/ratelimit'
 import { startChat } from '@/lib/ai/chat-engine'
 import { normalizeChatLinkSettings, normalizeSourceKey } from '@/lib/chat-link/config'
@@ -74,12 +75,19 @@ export async function GET(req: Request, props: Params) {
                                         id: true,
                                         role: true,
                                         content: true,
+                                        createdAt: true,
                                 },
                         },
                 },
         })
         if (!conversation) {
                 return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+        }
+        // The page polls with `seen=1` only while it is visible, so what this
+        // answer carries is on the customer's screen: the operator's second tick.
+        const newest = conversation.messages[0]
+        if (url.searchParams.get('seen') === '1' && newest) {
+                void markCustomerSeen(conversation.id, newest.createdAt).catch(() => {})
         }
 
         const messages = conversation.messages
@@ -92,7 +100,9 @@ export async function GET(req: Request, props: Params) {
                         content: m.content,
                 }))
 
-        return NextResponse.json({ messages })
+        // How many of the customer's latest messages still show one tick.
+        const unseen = await customerUnseenCount(conversation.id).catch(() => null)
+        return NextResponse.json({ messages, ...(unseen === null ? {} : { unseen }) })
 }
 
 // Public standalone chat page (/c/[slug]) — same engine as the web widget but

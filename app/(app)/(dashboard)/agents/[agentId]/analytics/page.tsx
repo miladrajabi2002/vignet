@@ -25,6 +25,7 @@ import {
 import { BarList } from '@/components/dashboard/charts/bar-list'
 import { channelLabel } from '@/components/crm/channel-badge'
 import { dateLocaleTag } from '@/lib/localized-date'
+import { PerformanceNav } from '@/components/agents/performance-nav'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('تحلیل ایجنت', 'Agent analytics')
@@ -53,6 +54,7 @@ export default async function AgentAnalyticsPage(
   since.setDate(since.getDate() - (DAYS - 1))
 
   const where = { workspaceId: ws, agentId: agent.id }
+  const pendingSuggestions = await prisma.improvementSuggestion.count({ where: { workspaceId: ws, agentId: agent.id, status: 'PENDING' } })
 
   const [convos, channelGroups, ratingAgg, resolved, totalConvos, usageAgg, products, unansweredMsgs, openCount, handedOffCount] =
     await Promise.all([
@@ -128,6 +130,7 @@ export default async function AgentAnalyticsPage(
 
   return (
     <div className="space-y-6">
+      <PerformanceNav agentId={agent.id} active="stats" fa={locale === 'fa'} pending={pendingSuggestions} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatsCard
           label={t('totalConversations')}
@@ -163,7 +166,7 @@ export default async function AgentAnalyticsPage(
             data={[
               { label: locale === 'fa' ? 'باز' : 'Open', value: openCount },
               { label: locale === 'fa' ? 'بسته‌شده' : 'Resolved', value: resolved },
-              { label: locale === 'fa' ? 'تحویل اپراتور' : 'Handed off', value: handedOffCount },
+              { label: locale === 'fa' ? 'سپرده به شما' : 'Handed off', value: handedOffCount },
             ].filter((d) => d.value > 0)}
             centerValue={totalConvos}
             centerLabel={locale === 'fa' ? 'مکالمه' : 'total'}
@@ -240,7 +243,7 @@ export default async function AgentAnalyticsPage(
             term: locale === 'fa' ? 'نرخ تکمیل: ' : 'Resolve rate: ',
             body:
               locale === 'fa'
-                ? 'درصد گفتگوهایی که حل‌شده بسته شده‌اند. گفتگوهای باز یا سپرده‌شده به اپراتور حساب نمی‌شوند. گفتگویی که ۲۴ ساعت پیامی نگیرد، خودکار بسته می‌شود.'
+                ? 'درصد گفتگوهایی که حل‌شده بسته شده‌اند. گفتگوهای باز یا سپرده‌شده به شما حساب نمی‌شوند. گفتگویی که ۲۴ ساعت پیامی نگیرد، خودکار بسته می‌شود.'
                 : 'Percentage of conversations closed with status RESOLVED. Open or handed-off conversations are excluded. Auto-close after 24h of inactivity.',
           },
           {

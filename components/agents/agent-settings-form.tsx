@@ -1,46 +1,44 @@
 'use client'
 
-import { useState, useMemo, useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { AnimatePresence } from 'framer-motion'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import {
+        ArrowLeft,
+        BellRing,
+        Eye,
+        History,
+        ImageIcon,
         Loader2,
-        Trash2,
+        Mic,
         Pencil,
         Plus,
-        X,
-        Eye,
-        Sparkles,
-        MessageSquare,
-        ShieldAlert,
-        HelpCircle,
-        Type,
-        ListChecks,
         Power,
-        Mic,
-        ImageIcon,
+        RotateCcw,
+        Trash2,
+        X,
 } from 'lucide-react'
 import { ModelSelect } from '@/components/agent-builder/model-select'
+import { NaturalConversationControls } from '@/components/agent-builder/natural-conversation-controls'
 import { Switch, SwitchCard } from '@/components/ui/switch'
-import { SaveButton, useSaveState } from '@/components/ui/save-button'
 import { AutoSaveStatus } from '@/components/ui/auto-save-status'
+import { AutoTextarea } from '@/components/ui/auto-textarea'
 import { SideSheet } from '@/components/ui/side-sheet'
-import { useAutoSave } from '@/lib/hooks/use-auto-save'
 import { resolveModelAlias, type ModelAlias } from '@/lib/ai/models'
 import {
         buildLayeredPrompt,
-        hasMeaningfulPromptConfig,
+        hasUnfilledPlaceholder,
         normalizePromptConfig,
         type NormalizedPromptConfig,
-        hasUnfilledPlaceholder,
         type PromptConfig,
         type PromptFormatConfig,
         type PromptQAPair,
 } from '@/lib/ai/prompt-builder'
-import { NaturalConversationControls } from '@/components/agent-builder/natural-conversation-controls'
 import { PROMPT_SCOPE_RULE_LIMIT } from '@/lib/agents/prompt-config-limits'
+import { cn } from '@/lib/utils'
+import { useAgentSettings, type AgentEditable } from '@/components/agents/use-agent-settings'
 
 const EMPTY_CONFIG: PromptConfig = {
         personality: '',
@@ -52,15 +50,15 @@ const EMPTY_CONFIG: PromptConfig = {
         qaPairs: [],
 }
 
-type LayerTab = 'personality' | 'tone' | 'scope' | 'fallback' | 'format' | 'qa'
+/** Longest text each message field takes (lib/validations/agent.ts). */
+export const MESSAGE_LIMIT = 500
+const CUSTOMER_PROMPT_LIMIT = 1000
 
 export interface AgentSettingsData {
         id: string
         name: string
-        description: string | null
         systemPrompt: string
         model: string | null
-        language: string
         welcomeMessage: string | null
         fallbackMessage: string | null
         handoffMessage: string | null
@@ -69,890 +67,710 @@ export interface AgentSettingsData {
         voiceInputEnabled: boolean
         voiceHandoffEnabled: boolean
         imageInputEnabled: boolean
-        // ─ F1: layered prompt
         promptConfig: PromptConfig | null
-        roleTemplate: string | null
-        // ─ F3: customer identification
         requireCustomerInfo: boolean
         customerInfoPrompt: string | null
 }
 
-export function AgentSettingsForm({
-        section = 'general',
-        storeAccess,
-        agent,
-        instagramConnected = false,
-        modelPolicy,
-}: {
-        section?: 'general' | 'behavior'
-        storeAccess?: React.ReactNode
-        agent: AgentSettingsData
-        /** An Instagram account is connected, so switching the agent off also
-         *  stops its scenarios — the form says so and offers the alternative. */
-        instagramConnected?: boolean
-        modelPolicy: {
-                plan: 'TRIAL' | 'STARTER' | 'PRO' | 'BUSINESS'
-                enabledModels: ModelAlias[]
-                trialModel: ModelAlias
-                creditBalanceIRR: number
-                replyPricesIRR: Record<ModelAlias, number>
-                sttPricePerMinuteIRR: number
-                visionPricePerImageIRR: number
-        }
-}) {
-        const tw = useTranslations('agents.wizard')
-        const tf = useTranslations('agents.settingsForm')
-        const tc = useTranslations('common')
-        const ta = useTranslations('agents')
-        const locale = useLocale() === 'en' ? 'en' : 'fa'
-        const router = useRouter()
+export interface ModelPolicy {
+        plan: 'TRIAL' | 'STARTER' | 'PRO' | 'BUSINESS'
+        enabledModels: ModelAlias[]
+        trialModel: ModelAlias
+        creditBalanceIRR: number
+        replyPricesIRR: Record<ModelAlias, number>
+        sttPricePerMinuteIRR: number
+        visionPricePerImageIRR: number
+}
 
-        const [form, setForm] = useState({
+/** Where handoffs go: the panel bell, plus push on every device that turned notifications on. */
+export interface HandoffDestination {
+        /** Devices (installed panel or browser) subscribed to push for this workspace. */
+        pushDevices: number
+}
+
+export type CustomerFormMode = 'off' | 'optional' | 'required'
+
+/** The pre-chat form as each connection shows it today. */
+export interface CustomerFormState {
+        mode: CustomerFormMode | 'mixed'
+        message: string
+        connections: Array<{ key: 'widget' | 'chatLink'; mode: CustomerFormMode }>
+}
+
+export function editableFrom(agent: AgentSettingsData): AgentEditable {
+        return {
                 name: agent.name,
-                description: agent.description ?? '',
-                systemPrompt: agent.systemPrompt,
                 // Retired aliases (standard / balanced / premium) are saved back as today's mode.
                 model: agent.model ? resolveModelAlias(agent.model) : '',
+                active: agent.active,
                 welcomeMessage: agent.welcomeMessage ?? '',
                 fallbackMessage: agent.fallbackMessage ?? '',
                 handoffMessage: agent.handoffMessage ?? '',
-                handoffKeywords: agent.handoffKeywords.join(', '),
-                active: agent.active,
+                handoffKeywords: agent.handoffKeywords.join('، '),
                 voiceInputEnabled: agent.voiceInputEnabled,
                 voiceHandoffEnabled: agent.voiceHandoffEnabled,
                 imageInputEnabled: agent.imageInputEnabled,
-        })
+                promptConfig: normalizePromptConfig(agent.promptConfig ?? EMPTY_CONFIG),
+        }
+}
 
-        const [promptConfig, setPromptConfig] = useState<NormalizedPromptConfig>(
-                normalizePromptConfig(agent.promptConfig ?? EMPTY_CONFIG),
-        )
+const toman = (irr: number, fa: boolean) => new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(irr / 10)
 
-        // Server-configured long-chat threshold (from LONG_CHAT_THRESHOLD env).
-        // Used only to show a hint next to the handoff settings.
-        const [longChatThreshold, setLongChatThreshold] = useState<number>(10)
-        useEffect(() => {
-                let cancelled = false
-                fetch('/api/config')
-                        .then((r) => r.json())
-                        .then((d: { longChatThreshold?: number }) => {
-                                if (!cancelled && typeof d.longChatThreshold === 'number') {
-                                        setLongChatThreshold(d.longChatThreshold)
-                                }
-                        })
-                        .catch(() => {})
-                return () => {
-                        cancelled = true
-                }
-        }, [])
-        const [activeTab, setActiveTab] = useState<LayerTab>('personality')
+type SectionKey = 'basics' | 'persona' | 'scope' | 'start' | 'fallback' | 'handoff' | 'format' | 'examples' | 'inputs'
+
+/**
+ * «رفتار و پاسخ»: everything that shapes how the agent talks, on one page in
+ * the order a conversation runs. Every field saves by itself.
+ */
+export function AgentSettingsForm({
+        agent,
+        modelPolicy,
+        instagramConnected = false,
+        handoff,
+        customerForm,
+        longChatThreshold,
+}: {
+        agent: AgentSettingsData
+        modelPolicy: ModelPolicy
+        instagramConnected?: boolean
+        handoff: HandoffDestination
+        customerForm: CustomerFormState
+        longChatThreshold: number
+}) {
+        const fa = useLocale() !== 'en'
+        const tf = useTranslations('agents.settingsForm')
+        const saveFailed = fa ? 'ذخیره نشد. دوباره تلاش کنید.' : 'Not saved. Please try again.'
+        const s = useAgentSettings(agent.id, editableFrom(agent), { saveFailed })
+        const config = s.values.promptConfig
+        const setConfig = (next: NormalizedPromptConfig) => s.set('promptConfig', next)
         const [showPreview, setShowPreview] = useState(false)
-
-        const saveState = useSaveState()
-        const [saveError, setSaveError] = useState('')
-
-        // ─ F3: customer identification
-        const [requireCustomerInfo, setRequireCustomerInfo] = useState(
-                agent.requireCustomerInfo ?? false,
-        )
-        const [customerInfoPrompt, setCustomerInfoPrompt] = useState(
-                agent.customerInfoPrompt ?? '',
-        )
-
-        const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
-                setForm((f) => ({ ...f, [k]: v }))
-
+        const [showVersions, setShowVersions] = useState(false)
         const previewPrompt = useMemo(
-                () => buildLayeredPrompt(promptConfig, form.systemPrompt, locale === 'fa'),
-                [promptConfig, form.systemPrompt, locale],
+                () => buildLayeredPrompt(config, agent.systemPrompt, fa),
+                [config, agent.systemPrompt, fa],
         )
 
-        const saveFailed = locale === 'fa' ? 'تنظیمات ذخیره نشد. دوباره تلاش کنید.' : 'Settings could not be saved. Please try again.'
-
-        // The behavior layers shape every reply, so they go live only on "save".
-        async function save() {
-                if (saveState.saving) return
-                setSaveError('')
-                saveState.start()
-                try {
-                        const hasStructured = hasMeaningfulPromptConfig(promptConfig)
-                        const res = await fetch(`/api/agents/${agent.id}`, {
-                                method: 'PATCH',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                        promptConfig: hasStructured ? promptConfig : null,
-                                        roleTemplate: agent.roleTemplate,
-                                }),
-                        })
-                        if (!res.ok) throw new Error('SAVE_FAILED')
-                        saveState.done()
-                        router.refresh()
-                } catch {
-                        saveState.fail()
-                        setSaveError(saveFailed)
-                }
-        }
-
-        // General settings save by themselves: on a pause in typing, on leaving a
-        // field, and right after a switch. An agent without a name is never sent.
-        const nameMissing = form.name.trim().length === 0
-        const general = useAutoSave({
-                value: { form, requireCustomerInfo, customerInfoPrompt },
-                valid: section === 'general' && !nameMissing,
-                delay: 1000,
-                save: async (next) => {
-                        setSaveError('')
-                        try {
-                                const res = await fetch(`/api/agents/${agent.id}`, {
-                                        method: 'PATCH',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({
-                                                ...next.form,
-                                                handoffKeywords: next.form.handoffKeywords
-                                                        .split(/[,\u060c]/)
-                                                        .map((s) => s.trim())
-                                                        .filter(Boolean),
-                                                description: next.form.description || undefined,
-                                                model: next.form.model || null,
-                                                welcomeMessage: next.form.welcomeMessage || undefined,
-                                                fallbackMessage: next.form.fallbackMessage || undefined,
-                                                handoffMessage: next.form.handoffMessage || undefined,
-                                                // ─ F3: customer identification
-                                                requireCustomerInfo: next.requireCustomerInfo,
-                                                customerInfoPrompt: next.customerInfoPrompt.trim() || null,
-                                        }),
-                                })
-                                if (!res.ok) throw new Error('SAVE_FAILED')
-                                router.refresh()
-                        } catch (cause) {
-                                setSaveError(saveFailed)
-                                throw cause
-                        }
-                },
-        })
-
-        // Owners switch the agent off to stop the AI on Instagram, which also
-        // stops their scenarios. This keeps the agent on and hands Instagram to
-        // the scenarios alone — what they were after.
-        const [scenariosOnlyState, setScenariosOnlyState] = useState<'idle' | 'saving' | 'done' | 'failed'>('idle')
-        async function keepOnScenariosOnly() {
-                if (scenariosOnlyState === 'saving') return
-                setScenariosOnlyState('saving')
-                try {
-                        const policy = 'AUTOMATION_ONLY'
-                        const res = await fetch(`/api/agents/${agent.id}/instagram/settings`, {
-                                method: 'PATCH',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ replyPolicy: policy, dmReplyPolicy: policy, commentReplyPolicy: policy, storyReplyPolicy: policy }),
-                        })
-                        if (!res.ok) throw new Error('POLICY_FAILED')
-                        // Already saved as off: switch it back on now, after the policy.
-                        if (!agent.active) {
-                                const on = await fetch(`/api/agents/${agent.id}`, {
-                                        method: 'PATCH',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({ active: true }),
-                                })
-                                if (!on.ok) throw new Error('RESUME_FAILED')
-                        }
-                        set('active', true)
-                        setScenariosOnlyState('done')
-                        router.refresh()
-                } catch {
-                        setScenariosOnlyState('failed')
-                }
-        }
-
-        const [deleteOpen, setDeleteOpen] = useState(false)
-        const [deleting, setDeleting] = useState(false)
-        const [deleteError, setDeleteError] = useState<string | null>(null)
-        // Danger-zone friction: the destructive button stays inert until the
-        // user types the agent's exact name — more danger, more confirmation.
-        const [deleteConfirmName, setDeleteConfirmName] = useState('')
-        const reduceMotion = useReducedMotion()
-        const deleteDialogRef = useRef<HTMLDivElement | null>(null)
-        const cancelDeleteRef = useRef<HTMLButtonElement | null>(null)
-
-        // Focus-trap for the delete modal.
-        useEffect(() => {
-                if (!deleteOpen) return
-                function onKey(e: globalThis.KeyboardEvent) {
-                        if (e.key === 'Escape') setDeleteOpen(false)
-                }
-                window.addEventListener('keydown', onKey)
-                return () => window.removeEventListener('keydown', onKey)
-        }, [deleteOpen])
-
-        useEffect(() => {
-                if (!showPreview) return
-                function onKey(e: globalThis.KeyboardEvent) {
-                        if (e.key === 'Escape') setShowPreview(false)
-                }
-                window.addEventListener('keydown', onKey)
-                return () => window.removeEventListener('keydown', onKey)
-        }, [showPreview])
-
-        async function remove() {
-                setDeleting(true)
-                setDeleteError(null)
-                try {
-                        const res = await fetch(`/api/agents/${agent.id}`, { method: 'DELETE' })
-                        if (!res.ok) throw new Error('DELETE_FAILED')
-                        router.push('/agents')
-                        router.refresh()
-                } catch {
-                        setDeleteError(tf('deleteError'))
-                        setDeleting(false)
-                }
-        }
-
-        const fa = locale === 'fa'
-        const tabs: { key: LayerTab; label: string; icon: typeof Sparkles; hint: string; filled: boolean }[] = [
-                { key: 'personality', label: tf('layerPersonality'), icon: Sparkles, hint: fa ? 'ایجنت کیست و در گفتگو چه نقشی دارد.' : 'Who the agent is and the role it plays.', filled: Boolean(promptConfig.personality?.trim()) },
-                { key: 'tone', label: tf('layerTone'), icon: MessageSquare, hint: fa ? 'چطور حرف بزند: رسمی یا صمیمی، کوتاه یا مفصل.' : 'How it talks: formal or friendly, brief or detailed.', filled: Boolean(promptConfig.tone?.trim()) },
-                { key: 'scope', label: tf('layerScope'), icon: ShieldAlert, hint: fa ? 'بایدها و نبایدهای پاسخ‌گویی.' : 'What it must and must never say.', filled: promptConfig.doSay.length + promptConfig.dontSay.length > 0 },
-                { key: 'fallback', label: tf('layerFallback'), icon: HelpCircle, hint: fa ? 'وقتی جواب را نمی‌داند چه کند.' : 'What it does when it does not know.', filled: Boolean(promptConfig.fallbackBehavior?.trim()) },
-                { key: 'format', label: tf('layerFormat'), icon: Type, hint: fa ? 'طول پاسخ، ایموجی، لینک و فهرست.' : 'Reply length, emoji, links and lists.', filled: true },
-                { key: 'qa', label: tf('layerQA'), icon: ListChecks, hint: fa ? 'چند نمونه پاسخ تا سبک شما را یاد بگیرد.' : 'A few sample answers so it learns your style.', filled: promptConfig.qaPairs.some((pair) => pair.enabled !== false) },
+        const sections: Array<{ key: SectionKey; label: string; filled?: boolean }> = [
+                { key: 'basics', label: fa ? 'پایه' : 'Basics' },
+                { key: 'persona', label: fa ? 'شخصیت و لحن' : 'Persona & tone', filled: Boolean(config.personality.trim() || config.tone.trim()) },
+                { key: 'scope', label: fa ? 'بایدها و نبایدها' : 'Do and don’t', filled: config.doSay.length + config.dontSay.length > 0 },
+                { key: 'start', label: fa ? 'شروع گفتگو' : 'Conversation start', filled: Boolean(s.values.welcomeMessage.trim()) },
+                { key: 'fallback', label: fa ? 'وقتی جواب ندارد' : 'When it has no answer', filled: Boolean(config.fallbackBehavior.trim()) },
+                { key: 'handoff', label: fa ? 'سپردن به شما' : 'Handing over to you' },
+                { key: 'format', label: fa ? 'قالب پاسخ' : 'Reply format' },
+                { key: 'examples', label: fa ? 'نمونه پاسخ' : 'Sample replies', filled: config.qaPairs.some((pair) => pair.enabled !== false) },
+                { key: 'inputs', label: fa ? 'صدا و عکس' : 'Voice & images' },
         ]
-        const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.key === activeTab))
-        const filledCount = tabs.filter((tab) => tab.filled).length
-        const layerNumber = (value: number) => value.toLocaleString(fa ? 'fa-IR' : 'en-US')
+        const current = useActiveSection(sections.map((section) => section.key))
 
         return (
-                <div className="space-y-6" onBlur={general.flush}>
-                        {section === 'behavior' ? (
-                        <>
-                        {/* ─ 6-LAYER PROMPT ENGINE ──────────────────────────────────── */}
-                        <div id="behavior" className="scroll-mt-28 spatial-surface space-y-4 rounded-card p-4 sm:space-y-5 sm:p-6">
-                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                                        <div className="min-w-0">
-                                                <h3 className="ui-h3">{tf('promptEngineTitle')}</h3>
-                                                <div className="mt-1.5 flex items-center gap-2.5">
-                                                        <span className="flex gap-1" aria-hidden="true">
-                                                                {tabs.map((tab) => (
-                                                                        <span key={tab.key} className={`h-1.5 w-5 rounded-full transition-colors ${tab.filled ? 'bg-[var(--text-primary)]' : 'bg-black/[0.09]'}`} />
-                                                                ))}
-                                                        </span>
-                                                        <span className="text-[12px] font-medium tabular-nums text-[var(--text-muted)]">
-                                                                {fa ? `${layerNumber(filledCount)} از ${layerNumber(tabs.length)} لایه تنظیم شده` : `${filledCount} of ${tabs.length} layers set`}
-                                                        </span>
-                                                </div>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
-                                                <button
-                                                        type="button"
-                                                        onClick={() => setShowPreview(true)}
-                                                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                                >
-                                                        <Eye className="h-4 w-4" />
+                <div className="space-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0" onBlur={s.flush}>
+                        {/* Phones: one row of section chips. Desktop: a side list. */}
+                        <nav
+                                aria-label={fa ? 'بخش‌های رفتار و پاسخ' : 'Behavior sections'}
+                                className="sticky top-[calc(max(0.75rem,env(safe-area-inset-top))+4.75rem)] z-20 -mx-1 lg:top-24 lg:mx-0"
+                        >
+                                <ol className="scrollbar-none flex gap-1.5 overflow-x-auto rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-1.5 backdrop-blur-xl lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2">
+                                        {sections.map((section) => (
+                                                <li key={section.key} className="shrink-0">
+                                                        <a
+                                                                href={`#${section.key}`}
+                                                                aria-current={current === section.key ? 'true' : undefined}
+                                                                className={cn(
+                                                                        'flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                                                                        current === section.key
+                                                                                ? 'bg-[var(--text-primary)] font-bold text-[var(--bg-base)]'
+                                                                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
+                                                                )}
+                                                        >
+                                                                <span className="min-w-0 truncate lg:flex-1">{section.label}</span>
+                                                                {section.filled !== undefined && (
+                                                                        <span
+                                                                                aria-hidden="true"
+                                                                                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', section.filled ? 'bg-emerald-500' : 'bg-black/15')}
+                                                                        />
+                                                                )}
+                                                        </a>
+                                                </li>
+                                        ))}
+                                </ol>
+                        </nav>
+
+                        <div className="min-w-0 space-y-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                                        <AutoSaveStatus status={s.status} onRetry={s.flush} className="-ms-2.5" />
+                                        <div className="flex flex-wrap gap-2">
+                                                <button type="button" onClick={() => setShowVersions(true)} className={SECONDARY_BUTTON}>
+                                                        <History className="h-4 w-4" aria-hidden="true" />
+                                                        {fa ? 'نسخه‌های قبلی' : 'Earlier versions'}
+                                                </button>
+                                                <button type="button" onClick={() => setShowPreview(true)} className={SECONDARY_BUTTON}>
+                                                        <Eye className="h-4 w-4" aria-hidden="true" />
                                                         {tf('previewPrompt')}
                                                 </button>
-                                                <SaveButton state={saveState.state} onClick={save} label={tc('save')} savingLabel={tc('saving')} savedLabel={tc('saved')} />
                                         </div>
                                 </div>
-                                {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
+                                {s.error && <p role="alert" className="px-1 text-sm text-danger">{s.error}</p>}
 
-                                {/* Layer tabs — segmented, 3×2 on phones, one row on desktop */}
-                                <div role="tablist" aria-label={fa ? 'لایه‌های رفتار ایجنت' : 'Agent behavior layers'} className="ui-seg grid-cols-3 sm:grid-cols-6">
-                                        {tabs.map(({ key, label, icon: Icon, filled }, index) => (
-                                                <button
-                                                        key={key}
-                                                        type="button"
-                                                        role="tab"
-                                                        id={`behavior-layer-tab-${key}`}
-                                                        aria-controls="behavior-layer-panel"
-                                                        aria-selected={activeTab === key}
-                                                        tabIndex={activeTab === key ? 0 : -1}
-                                                        onClick={() => setActiveTab(key)}
-                                                        onKeyDown={(event) => {
-                                                                let next: number | undefined
-                                                                if (event.key === 'Home') next = 0
-                                                                if (event.key === 'End') next = tabs.length - 1
-                                                                if (event.key === 'ArrowRight') next = (index + (fa ? -1 : 1) + tabs.length) % tabs.length
-                                                                if (event.key === 'ArrowLeft') next = (index + (fa ? 1 : -1) + tabs.length) % tabs.length
-                                                                if (next === undefined) return
-                                                                event.preventDefault()
-                                                                setActiveTab(tabs[next].key)
-                                                                document.getElementById(`behavior-layer-tab-${tabs[next].key}`)?.focus()
-                                                        }}
-                                                        className="ui-seg-tab min-h-[3.75rem] flex-col gap-1 px-1 py-1.5 text-[13px] sm:text-xs"
-                                                >
-                                                        <span className="relative">
-                                                                <span className="ui-seg-icon h-7 w-7"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span>
-                                                                {filled && key !== 'format' && <span aria-hidden className="absolute -end-0.5 -top-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />}
-                                                        </span>
-                                                        <span className="max-w-full truncate">{label}</span>
-                                                </button>
-                                        ))}
-                                </div>
+                                <Section id="basics" title={fa ? 'پایه' : 'Basics'}>
+                                        <div className="ui-switch-list overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
+                                                <AgentActiveSwitch active={s.values.active} onChange={(v) => s.set('active', v)} instagramConnected={instagramConnected} />
+                                        </div>
+                                        <ModelField value={s.values.model} onChange={(v) => s.set('model', v)} policy={modelPolicy} />
+                                </Section>
 
-                                <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5">
-                                        <span className="mt-0.5 shrink-0 rounded-full bg-[var(--text-primary)] px-2 py-0.5 text-[12px] font-bold tabular-nums text-white">
-                                                {fa ? `لایه ${layerNumber(activeIndex + 1)}` : `Layer ${activeIndex + 1}`}
-                                        </span>
-                                        <p className="text-[13px] leading-6 text-[var(--text-secondary)]">{tabs[activeIndex].hint}</p>
-                                </div>
-
-                                {/* Layer editors */}
-                                <div id="behavior-layer-panel" role="tabpanel" aria-labelledby={`behavior-layer-tab-${activeTab}`}>
-                                        <LayerEditor
-                                                tab={activeTab}
-                                                config={promptConfig}
-                                                onChange={setPromptConfig}
-                                                isFa={locale === 'fa'}
-                                                t={tf}
+                                <Section id="persona" title={fa ? 'شخصیت و لحن' : 'Persona and tone'} hint={fa ? 'ایجنت کیست و چطور حرف می‌زند.' : 'Who the agent is and how it talks.'}>
+                                        <TextField
+                                                id="persona-personality"
+                                                label={tf('personalityLabel')}
+                                                hint={tf('personalityHint')}
+                                                value={config.personality}
+                                                onChange={(v) => setConfig({ ...config, personality: v })}
+                                                placeholder={fa ? 'مثلاً: تو یک مشاور فروش صبور و حرفه‌ای هستی…' : 'e.g. You are a patient, professional sales consultant…'}
+                                                rows={6}
+                                                maxLength={4000}
                                         />
-                                </div>
-
-                        </div>
-
-                        </>
-                        ) : (
-                        // One readable column: a switch stays next to the title it belongs to.
-                        <div className="mx-auto w-full max-w-[47.5rem] space-y-6">
-                        <div className="spatial-surface space-y-5 rounded-card p-5 sm:p-6">
-                                {/* Saving is reported here, in the card's own header, never over the content. */}
-                                <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                                        <h3 className="text-base font-medium text-[var(--text-primary)]">
-                                                {fa ? 'تنظیمات اصلی' : 'General settings'}
-                                        </h3>
-                                        <AutoSaveStatus status={general.status} onRetry={general.flush} className="-me-2.5" />
-                                </div>
-                                <Field label={tw('name')}>
-                                        <input
-                                                value={form.name}
-                                                onChange={(e) => set('name', e.target.value)}
-                                                maxLength={80}
-                                                aria-invalid={nameMissing}
-                                                className="input"
+                                        <TextField
+                                                id="persona-tone"
+                                                label={tf('toneLabel')}
+                                                hint={tf('toneHint')}
+                                                value={config.tone}
+                                                onChange={(v) => setConfig({ ...config, tone: v })}
+                                                placeholder={fa ? 'مثلاً: لحن گرم و صمیمی، با «شما»…' : 'e.g. Warm and friendly, polite “you”…'}
+                                                rows={4}
+                                                maxLength={4000}
                                         />
-                                        {nameMissing && (
-                                                <p role="alert" className="mt-1.5 text-xs text-danger">
-                                                        {fa ? 'ایجنت بدون نام ذخیره نمی‌شود؛ یک نام بنویسید.' : 'An agent needs a name before changes can be saved.'}
-                                                </p>
-                                        )}
-                                </Field>
+                                        <NaturalConversationControls value={config.conversation} onChange={(conversation) => setConfig({ ...config, conversation })} />
+                                </Section>
 
-                                {/* Columns follow the available width (not the viewport), so the
-                                    cards never squeeze to one word per line beside the sidebar. */}
-                                <div className="ui-switch-list divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
-                                        <SwitchCard
-                                                icon={Power}
-                                                title={tf('agentActive')}
-                                                description={tf('agentActiveHint')}
-                                                checked={form.active}
-                                                onChange={(v) => {
-                                                        set('active', v)
-                                                        setScenariosOnlyState('idle')
-                                                }}
-                                                enabledLabel={ta('active')}
-                                                disabledLabel={ta('inactive')}
-                                        >
-                                                {instagramConnected && !form.active && (
-                                                        <div className="mt-2 rounded-xl border border-amber-300/70 bg-amber-50 p-3 text-amber-950" role="alert">
-                                                                <p className="text-[12px] leading-6">{tf('agentOffInstagramNote')}</p>
-                                                                <button
-                                                                        type="button"
-                                                                        onClick={keepOnScenariosOnly}
-                                                                        disabled={scenariosOnlyState === 'saving'}
-                                                                        className="spatial-press mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-3.5 text-[12px] font-semibold text-white disabled:opacity-60"
-                                                                >
-                                                                        {scenariosOnlyState === 'saving' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                                                        {tf('agentOffInstagramAction')}
-                                                                </button>
-                                                                {scenariosOnlyState === 'failed' && (
-                                                                        <p className="mt-2 text-[12px] leading-6 text-danger">{tf('agentOffInstagramFailed')}</p>
-                                                                )}
-                                                        </div>
-                                                )}
-                                                {instagramConnected && form.active && scenariosOnlyState === 'done' && (
-                                                        <p className="mt-2 rounded-xl bg-success/10 px-2.5 py-1.5 text-[12px] leading-6 text-success" role="status">
-                                                                {tf('agentOffInstagramDone')}
-                                                        </p>
-                                                )}
-                                        </SwitchCard>
-                                        <SwitchCard
-                                                icon={Mic}
-                                                title={tf('voiceInputEnabled')}
-                                                description={form.voiceInputEnabled
-                                                        ? tf('voiceInputEnabledActiveHint', {
-                                                                price: new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
-                                                                        .format(modelPolicy.sttPricePerMinuteIRR / 10),
-                                                        })
-                                                        : form.voiceHandoffEnabled
-                                                                ? tf('voiceHandoffEnabledActiveHint')
-                                                                : tf('voiceInputEnabledHint')}
-                                                checked={form.voiceInputEnabled}
-                                                onChange={(v) => set('voiceInputEnabled', v)}
-                                                enabledLabel={ta('active')}
-                                                disabledLabel={ta('inactive')}
-                                        >
-                                                {!form.voiceInputEnabled && (
-                                                        <div className="mt-1 flex min-h-11 items-center justify-between gap-4">
-                                                                <span className="text-[12px] leading-6 text-[var(--text-primary)]">
-                                                                        {tf('voiceHandoffEnabled')}
-                                                                </span>
-                                                                <Switch
-                                                                        checked={form.voiceHandoffEnabled}
-                                                                        onChange={(v) => set('voiceHandoffEnabled', v)}
-                                                                        aria-label={tf('voiceHandoffEnabled')}
-                                                                />
-                                                        </div>
-                                                )}
-                                        </SwitchCard>
-                                        <SwitchCard
-                                                icon={ImageIcon}
-                                                title={tf('imageInputEnabled')}
-                                                description={form.imageInputEnabled
-                                                        ? tf('imageInputEnabledActiveHint', {
-                                                                price: new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
-                                                                        .format(modelPolicy.visionPricePerImageIRR / 10),
-                                                        })
-                                                        : tf('imageInputEnabledHint')}
-                                                checked={form.imageInputEnabled}
-                                                onChange={(v) => set('imageInputEnabled', v)}
-                                                enabledLabel={ta('active')}
-                                                disabledLabel={ta('inactive')}
-                                        />
-                                </div>
-
-                                <Field label={tw('model')}>
-                                        <ModelSelect
-                                                value={form.model}
-                                                onChange={(v) => set('model', v)}
-                                                availableModels={modelPolicy.enabledModels}
-                                                trialModel={modelPolicy.trialModel}
-                                                isTrial={modelPolicy.plan === 'TRIAL'}
-                                                creditBalanceIRR={modelPolicy.creditBalanceIRR}
-                                                replyPricesIRR={modelPolicy.replyPricesIRR}
-                                        />
-                                </Field>
-                                <Field label={tw('welcomeMessage')}>
-                                        <input
-                                                value={form.welcomeMessage}
-                                                onChange={(e) => set('welcomeMessage', e.target.value)}
-                                                className="input"
-                                        />
-                                </Field>
-                                <Field label={tw('fallbackMessage')}>
-                                        <input
-                                                value={form.fallbackMessage}
-                                                onChange={(e) => set('fallbackMessage', e.target.value)}
-                                                className="input"
-                                        />
-                                </Field>
-                        </div>
-
-                        {storeAccess}
-
-                        <div className="grid items-start gap-6">
-                        {/* ─ CUSTOMER IDENTIFICATION (F3) ──────────────────────────── */}
-                        <div className="spatial-surface space-y-4 rounded-card p-5 sm:p-6">
-                                <div>
-                                        <h3 className="text-base font-medium text-[var(--text-primary)]">
-                                                {tf('customerIdentificationTitle')}
-                                        </h3>
-                                        <p className="mt-1 text-xs text-[var(--text-muted)]">
-                                                {tf('customerIdentificationDesc')}
-                                        </p>
-                                </div>
-                                <Toggle
-                                        label={tf('requireCustomerInfo')}
-                                        checked={requireCustomerInfo}
-                                        onChange={setRequireCustomerInfo}
-                                />
-                                {requireCustomerInfo && (
-                                        <p className="rounded-xl bg-amber-50 px-3 py-2 text-[12px] leading-5 text-amber-900">
-                                                {locale === 'fa'
-                                                        ? 'فرم پیش از اولین سؤال، بخشی از بازدیدکننده‌های چت لینک و ویجت را پیش از حرف زدن می‌پراند. اگر شماره را فقط برای سفارش یا رزرو لازم دارید، خاموشش کنید؛ ایجنت همان موقع خودش می‌پرسد.'
-                                                        : 'A form before the first question loses some chat-link and widget visitors before they say anything. If you need the number only for orders or bookings, switch this off; the agent asks for it then.'}
-                                        </p>
-                                )}
-                                {requireCustomerInfo && (
-                                        <Field label={tf('customerInfoPrompt')}>
-                                                <textarea
-                                                        value={customerInfoPrompt}
-                                                        onChange={(e) => setCustomerInfoPrompt(e.target.value)}
-                                                        rows={3}
-                                                        placeholder={tf('customerInfoPromptPlaceholder')}
-                                                        className="input resize-none text-sm"
+                                <Section id="scope" title={fa ? 'بایدها و نبایدها' : 'Do and don’t'}>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                                <ListEditor
+                                                        id="scope-do"
+                                                        label={tf('doSayLabel')}
+                                                        hint={tf('doSayHint')}
+                                                        items={config.doSay}
+                                                        onChange={(items) => setConfig({ ...config, doSay: items })}
+                                                        placeholder={fa ? 'مثلاً: اول نیاز مشتری را بپرس' : 'e.g. Ask what the customer needs first'}
+                                                        positive
                                                 />
-                                                <p className="mt-1 text-xs text-[var(--text-muted)]">
-                                                        {tf('customerInfoPromptHint')}
-                                                </p>
-                                        </Field>
-                                )}
-                        </div>
-
-                        {/* ─ Handoff ─────────────────────────────────────────────────── */}
-                        <div className="spatial-surface space-y-4 rounded-card p-5 sm:p-6">
-                                <div>
-                                        <h3 className="text-base font-medium text-[var(--text-primary)]">
-                                                {tf('handoffTitle')}
-                                        </h3>
-                                        <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
-                                                {tf('handoffDesc')}
-                                        </p>
-                                </div>
-                                <Field label={tf('handoffMessage')}>
-                                        <input
-                                                value={form.handoffMessage}
-                                                onChange={(e) => set('handoffMessage', e.target.value)}
-                                                placeholder={tf('handoffMessagePlaceholder')}
-                                                className="input text-sm"
-                                        />
-                                </Field>
-                                <Field label={tf('handoffKeywords')}>
-                                        <input
-                                                value={form.handoffKeywords}
-                                                onChange={(e) => set('handoffKeywords', e.target.value)}
-                                                placeholder={tf('handoffKeywordsPlaceholder')}
-                                                className="input text-sm"
-                                        />
-                                        <p className="mt-1 text-xs text-[var(--text-muted)]">
-                                                {tf('handoffKeywordsHint')}
-                                        </p>
-                                </Field>
-                                <p className="rounded-xl bg-[var(--bg-base)] p-3 text-xs text-[var(--text-secondary)]">
-                                        {tf('longChatAutoHandoffHint', { threshold: longChatThreshold.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US') })}
-                                </p>
-                        </div>
-                        </div>
-
-                        {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
-
-                        {/* Danger zone — delete agent */}
-                        <div className="spatial-surface rounded-card p-5 sm:p-6">
-                                <div className="flex items-start gap-3">
-                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-danger/10 text-danger">
-                                                <Trash2 className="h-4 w-4" />
-                                        </span>
-                                        <div className="min-w-0 flex-1">
-                                                <p className="text-sm font-bold text-[var(--text-primary)]">
-                                                        {tf('delete')}
-                                                </p>
-                                                <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                                                        {tf('deleteHint') || tf('deleteConfirm')}
-                                                </p>
+                                                <ListEditor
+                                                        id="scope-dont"
+                                                        label={tf('dontSayLabel')}
+                                                        hint={tf('dontSayHint')}
+                                                        items={config.dontSay}
+                                                        onChange={(items) => setConfig({ ...config, dontSay: items })}
+                                                        placeholder={fa ? 'مثلاً: قیمت را حدس نزن' : 'e.g. Don’t guess prices'}
+                                                        positive={false}
+                                                />
                                         </div>
-                                        <button
-                                                type="button"
-                                                onClick={() => { setDeleteConfirmName(''); setDeleteOpen(true) }}
-                                                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-danger/30 bg-danger/5 px-4 text-sm font-medium text-danger transition-colors hover:bg-danger/10"
+                                </Section>
+
+                                <Section id="start" title={fa ? 'شروع گفتگو' : 'Conversation start'} hint={fa ? 'اولین چیزی که مشتری در ویجت سایت و چت لینک می‌بیند.' : 'What a customer sees first on the site widget and the chat link.'}>
+                                        <TextField
+                                                id="start-welcome"
+                                                label={fa ? 'پیام خوش‌آمد' : 'Welcome message'}
+                                                value={s.values.welcomeMessage}
+                                                onChange={(v) => s.set('welcomeMessage', v)}
+                                                rows={3}
+                                                maxLength={MESSAGE_LIMIT}
+                                        />
+                                        <CustomerFormField agentId={agent.id} initial={customerForm} />
+                                </Section>
+
+                                <Section id="fallback" title={fa ? 'وقتی جواب ندارد' : 'When it has no answer'} hint={fa ? 'دو موقعیت متفاوت: ایجنت جواب را نمی‌داند، یا سرویس هوش مصنوعی خطا می‌دهد.' : 'Two different moments: the agent does not know, or the AI service fails.'}>
+                                        <TextField
+                                                id="fallback-behavior"
+                                                label={fa ? 'وقتی جواب را نمی‌داند، چه کند' : 'What it does when it does not know'}
+                                                hint={fa ? 'یک قاعده برای ایجنت، نه متن ثابت. نگذارید از خودش اطلاعات بسازد.' : 'A rule for the agent, not a fixed text. Don’t let it make things up.'}
+                                                value={config.fallbackBehavior}
+                                                onChange={(v) => setConfig({ ...config, fallbackBehavior: v })}
+                                                placeholder={fa ? 'مثلاً: اگر محصولی در کاتالوگ نبود، صادقانه بگو و راه تماس بده…' : 'e.g. If a product is not in the catalog, say so honestly and offer a way to reach us…'}
+                                                rows={4}
+                                                maxLength={2000}
+                                        />
+                                        <TextField
+                                                id="fallback-message"
+                                                label={fa ? 'پیام هنگام خطای فنی' : 'Message on a technical error'}
+                                                hint={fa ? 'همین متن عیناً فرستاده می‌شود وقتی سرویس هوش مصنوعی جواب نمی‌دهد. اگر خالی باشد، متن پیش‌فرض ویجنت می‌رود.' : 'Sent word for word when the AI service does not answer. Left empty, Vigent’s default text goes out.'}
+                                                value={s.values.fallbackMessage}
+                                                onChange={(v) => s.set('fallbackMessage', v)}
+                                                rows={2}
+                                                maxLength={MESSAGE_LIMIT}
+                                        />
+                                </Section>
+
+                                <Section id="handoff" title={fa ? 'سپردن گفتگو به شما' : 'Handing a chat over to you'} hint={tf('handoffDesc')}>
+                                        <HandoffDestinationRow destination={handoff} />
+                                        <TextField
+                                                id="handoff-keywords"
+                                                label={fa ? 'کلمه‌هایی که گفتگو را به شما می‌سپارند' : 'Words that hand the chat to you'}
+                                                hint={tf('handoffKeywordsHint')}
+                                                value={s.values.handoffKeywords}
+                                                onChange={(v) => s.set('handoffKeywords', v)}
+                                                placeholder={tf('handoffKeywordsPlaceholder')}
+                                                single
+                                        />
+                                        <TextField
+                                                id="handoff-message"
+                                                label={fa ? 'پیامی که مشتری هنگام سپردن می‌بیند' : 'What the customer is told'}
+                                                value={s.values.handoffMessage}
+                                                onChange={(v) => s.set('handoffMessage', v)}
+                                                placeholder={tf('handoffMessagePlaceholder')}
+                                                rows={2}
+                                                maxLength={MESSAGE_LIMIT}
+                                        />
+                                        <p className="rounded-xl bg-[var(--bg-base)] p-3 text-xs leading-6 text-[var(--text-secondary)]">
+                                                {tf('longChatAutoHandoffHint', { threshold: longChatThreshold.toLocaleString(fa ? 'fa-IR' : 'en-US') })}
+                                        </p>
+                                </Section>
+
+                                <Section id="format" title={tf('layerFormat')}>
+                                        <FormatEditor config={config} onChange={setConfig} />
+                                </Section>
+
+                                <Section id="examples" title={tf('layerQA')}>
+                                        <QAEditor items={config.qaPairs} onChange={(items) => setConfig({ ...config, qaPairs: items })} />
+                                </Section>
+
+                                <Section id="inputs" title={fa ? 'پیام صوتی و عکس مشتری' : 'Customer voice notes and images'}>
+                                        <InputSwitches values={s.values} set={s.set} policy={modelPolicy} />
+                                </Section>
+                        </div>
+
+                        <AnimatePresence>
+                                {showPreview && (
+                                        <SideSheet
+                                                title={tf('previewPrompt')}
+                                                subtitle={tf('assembledPrompt')}
+                                                closeLabel={tf('close')}
+                                                onClose={() => setShowPreview(false)}
+                                                className="md:w-[min(48rem,calc(100vw-1.5rem))]"
                                         >
-                                                <Trash2 className="h-4 w-4" />
-                                                {tf('delete')}
-                                        </button>
-                                </div>
+                                                <pre dir={fa ? 'rtl' : 'ltr'} className="whitespace-pre-wrap text-start font-mono text-xs leading-7 text-neutral-700">
+                                                        {previewPrompt || tf('emptyPrompt')}
+                                                </pre>
+                                        </SideSheet>
+                                )}
+                                {showVersions && <VersionsSheet agentId={agent.id} onClose={() => setShowVersions(false)} />}
+                        </AnimatePresence>
+                </div>
+        )
+}
+
+/** Which section is in view, for the section list. */
+function useActiveSection(keys: string[]) {
+        const [current, setCurrent] = useState(keys[0])
+        const joined = keys.join(',')
+        useEffect(() => {
+                const ids = joined.split(',')
+                const seen = new Map<string, boolean>()
+                const observer = new IntersectionObserver((entries) => {
+                        for (const entry of entries) seen.set(entry.target.id, entry.isIntersecting)
+                        const first = ids.find((id) => seen.get(id))
+                        if (first) setCurrent(first)
+                }, { rootMargin: '-30% 0px -60% 0px' })
+                for (const id of ids) {
+                        const el = document.getElementById(id)
+                        if (el) observer.observe(el)
+                }
+                return () => observer.disconnect()
+        }, [joined])
+        return current
+}
+
+const SECONDARY_BUTTON = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
+
+function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) {
+        return (
+                <section id={id} aria-labelledby={`${id}-title`} className="spatial-surface scroll-mt-28 space-y-4 rounded-card p-4 sm:p-6">
+                        <div>
+                                <h2 id={`${id}-title`} className="ui-h3">{title}</h2>
+                                {hint && <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{hint}</p>}
                         </div>
+                        {children}
+                </section>
+        )
+}
 
-                        </div>
+/** A text field with its own label, hint and a counter near the limit. */
+export function TextField({
+        id,
+        label,
+        hint,
+        value,
+        onChange,
+        placeholder,
+        rows = 3,
+        maxLength,
+        single = false,
+}: {
+        id: string
+        label: string
+        hint?: string
+        value: string
+        onChange: (value: string) => void
+        placeholder?: string
+        rows?: number
+        maxLength?: number
+        single?: boolean
+}) {
+        const fa = useLocale() !== 'en'
+        const near = maxLength !== undefined && value.length > maxLength * 0.8
+        const hintId = hint ? `${id}-hint` : undefined
+        return (
+                <div>
+                        <label htmlFor={id} className="ui-field-label">{label}</label>
+                        {single ? (
+                                <input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={maxLength} aria-describedby={hintId} className="input text-sm" />
+                        ) : (
+                                <AutoTextarea id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={maxLength} rows={rows} aria-describedby={hintId} className="input resize-none text-sm leading-7" />
                         )}
-
-                        {showPreview && (
-                                <SideSheet
-                                        title={tf('previewPrompt')}
-                                        subtitle={tf('assembledPrompt')}
-                                        closeLabel={tf('close')}
-                                        onClose={() => setShowPreview(false)}
-                                        className="md:w-[min(48rem,calc(100vw-1.5rem))]"
-                                >
-                                        <pre dir={locale === 'fa' ? 'rtl' : 'ltr'} className="whitespace-pre-wrap text-start font-mono text-xs leading-7 text-neutral-700">
-                                                {previewPrompt || tf('emptyPrompt')}
-                                        </pre>
-                                </SideSheet>
-                        )}
-
-                        {/* Delete confirmation modal — uses the same portal + motion + backdrop-blur
-                            pattern as the product/conversation delete dialogs so the visual layering
-                            (z-index, blur strength, animation) stays consistent across the app. */}
-                        {typeof document !== 'undefined' && createPortal(
-                                <AnimatePresence>
-                                        {deleteOpen && (
-                                                <motion.div
-                                                        className="fixed inset-0 z-[100] grid place-items-center bg-black/55 p-4 backdrop-blur-md"
-                                                        initial={reduceMotion ? false : { opacity: 0 }}
-                                                        animate={{ opacity: 1 }}
-                                                        exit={{ opacity: 0 }}
-                                                        transition={{ duration: reduceMotion ? 0 : 0.16, ease: 'easeOut' }}
-                                                        onMouseDown={(event) => {
-                                                                if (event.target === event.currentTarget && !deleting) setDeleteOpen(false)
-                                                        }}
-                                                >
-                                                        <motion.div
-                                                                ref={deleteDialogRef}
-                                                                role="dialog"
-                                                                aria-modal="true"
-                                                                aria-label={tf('delete')}
-                                                                className="w-full max-w-[27rem] overflow-hidden rounded-card border border-black/10 bg-white shadow-[var(--elev-2)]"
-                                                                initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
-                                                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                                                exit={{ opacity: 0, scale: 0.98, y: 6 }}
-                                                                transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
-                                                        >
-                                                                <div className="p-6 pb-5 text-center sm:text-start">
-                                                                        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-100 sm:mx-0">
-                                                                                <Trash2 className="h-5 w-5" aria-hidden="true" />
-                                                                        </span>
-                                                                        <h2 className="mt-4 text-lg font-bold tracking-tight text-[var(--text-primary)]">
-                                                                                {tf('delete')}
-                                                                        </h2>
-                                                                        <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-                                                                                {tf('deleteConfirm')}
-                                                                        </p>
-                                                                        <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-                                                                                {tf('deletePermanentHint')}
-                                                                        </p>
-                                                                        <label className="mt-4 block text-start">
-                                                                                <span className="text-xs font-medium text-[var(--text-secondary)]">
-                                                                                        {locale === 'fa' ? 'برای تأیید، نام ایجنت را دقیقاً بنویسید:' : 'Type the agent name to confirm:'}
-                                                                                </span>
-                                                                                <input
-                                                                                        dir="auto"
-                                                                                        value={deleteConfirmName}
-                                                                                        onChange={(e) => setDeleteConfirmName(e.target.value)}
-                                                                                        disabled={deleting}
-                                                                                        autoComplete="off"
-                                                                                        spellCheck={false}
-                                                                                        className="input mt-1.5 font-mono text-sm"
-                                                                                        placeholder={agent.name}
-                                                                                />
-                                                                        </label>
-                                                                        {deleteError && (
-                                                                                <p role="alert" className="mt-4 rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-start text-sm text-red-700">
-                                                                                        {deleteError}
-                                                                                </p>
-                                                                        )}
-                                                                </div>
-
-                                                                <div className="flex flex-col-reverse gap-2 border-t border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_60%,transparent)] p-4 sm:flex-row sm:justify-end">
-                                                                        <button
-                                                                                ref={cancelDeleteRef}
-                                                                                type="button"
-                                                                                onClick={() => setDeleteOpen(false)}
-                                                                                disabled={deleting}
-                                                                                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
-                                                                        >
-                                                                                {tf('cancel')}
-                                                                        </button>
-                                                                        <button
-                                                                                type="button"
-                                                                                onClick={remove}
-                                                                                disabled={deleting || deleteConfirmName.trim() !== agent.name.trim()}
-                                                                                title={deleteConfirmName.trim() !== agent.name.trim() ? (locale === 'fa' ? 'نام ایجنت را دقیقاً وارد کنید تا دکمه فعال شود' : 'Type the exact agent name to enable this button') : undefined}
-                                                                                className="inline-flex min-h-11 min-w-32 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-                                                                        >
-                                                                                {deleting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                                                                                {tf('delete')}
-                                                                        </button>
-                                                                </div>
-                                                        </motion.div>
-                                                </motion.div>
+                        {(hint || near) && (
+                                <div className="mt-1 flex items-start justify-between gap-3 text-xs text-[var(--text-muted)]">
+                                        {hint ? <p id={hintId} className="leading-6">{hint}</p> : <span />}
+                                        {near && (
+                                                <span className="shrink-0 tabular-nums" aria-live="polite">
+                                                        {fa ? `${value.length.toLocaleString('fa-IR')} از ${maxLength!.toLocaleString('fa-IR')}` : `${value.length} / ${maxLength}`}
+                                                </span>
                                         )}
-                                </AnimatePresence>,
-                                document.body,
+                                </div>
                         )}
                 </div>
         )
 }
 
-/** Long free-text layers: tall enough to read a whole paragraph, and
- *  growing with the text where the browser supports field-sizing. */
-const LAYER_TEXTAREA = 'input min-h-[200px] max-h-[560px] resize-y text-sm leading-7 [field-sizing:content] sm:min-h-[260px]'
-
-// ─────────────────────────────────────────────────────────────────────
-// LAYER EDITOR — renders the active layer's form
-// ─────────────────────────────────────────────────────────────────────
-
-function LayerEditor({
-        tab,
-        config,
-        onChange,
-        isFa,
-        t,
-}: {
-        tab: LayerTab
-        config: NormalizedPromptConfig
-        onChange: (c: NormalizedPromptConfig) => void
-        isFa: boolean
-        t: (k: string) => string
-}) {
-        if (tab === 'personality') {
-                return (
-                        <Field label={t('personalityLabel')}>
-                                <textarea
-                                        value={config.personality}
-                                        onChange={(e) => onChange({ ...config, personality: e.target.value })}
-                                        rows={8}
-                                        placeholder={
-                                                isFa
-                                                        ? 'مثلاً: تو یک مشاور فروش صبور و حرفه‌ای هستی...'
-                                                        : 'e.g. You are a patient, professional sales consultant...'
-                                        }
-                                        className={LAYER_TEXTAREA}
-                                />
-                                <p className="mt-1 text-xs text-[var(--text-muted)]">{t('personalityHint')}</p>
-                        </Field>
-                )
-        }
-
-        if (tab === 'tone') {
-                return (
-                        <div className="space-y-4">
-                                <Field label={t('toneLabel')}>
-                                        <textarea
-                                                value={config.tone}
-                                                onChange={(e) => onChange({ ...config, tone: e.target.value })}
-                                                rows={8}
-                                                placeholder={
-                                                        isFa
-                                                                ? 'مثلاً: لحن گرم و صمیمی، از کلمات محترمانه «شما»...'
-                                                                : 'e.g. Warm and friendly tone, use polite "you"...'
-                                                }
-                                                className={LAYER_TEXTAREA}
-                                        />
-                                        <p className="mt-1 text-xs text-[var(--text-muted)]">{t('toneHint')}</p>
-                                </Field>
-                                <NaturalConversationControls
-                                        value={config.conversation}
-                                        onChange={(conversation) => onChange({ ...config, conversation })}
-                                />
-                        </div>
-                )
-        }
-
-        if (tab === 'scope') {
-                return (
-                        <div className="grid gap-4 sm:grid-cols-2">
-                                <ListEditor
-                                        label={t('doSayLabel')}
-                                        hint={t('doSayHint')}
-                                        items={config.doSay}
-                                        onChange={(items) => onChange({ ...config, doSay: items })}
-                                        placeholder={
-                                                isFa ? 'مثلاً: اول نیاز مشتری را بپرس' : 'e.g. Ask the customer need first'
-                                        }
-                                        positive
-                                        limit={PROMPT_SCOPE_RULE_LIMIT}
-                                        isFa={isFa}
-                                />
-                                <ListEditor
-                                        label={t('dontSayLabel')}
-                                        hint={t('dontSayHint')}
-                                        items={config.dontSay}
-                                        onChange={(items) => onChange({ ...config, dontSay: items })}
-                                        placeholder={isFa ? 'مثلاً: قیمت را حدس نزن' : "e.g. Don't guess prices"}
-                                        positive={false}
-                                        limit={PROMPT_SCOPE_RULE_LIMIT}
-                                        isFa={isFa}
-                                />
-                        </div>
-                )
-        }
-
-        if (tab === 'fallback') {
-                return (
-                        <Field label={t('fallbackLabel')}>
-                                <textarea
-                                        value={config.fallbackBehavior}
-                                        onChange={(e) => onChange({ ...config, fallbackBehavior: e.target.value })}
-                                        rows={8}
-                                        placeholder={
-                                                isFa
-                                                        ? 'مثلاً: اگر محصولی در کاتالوگ نبود، صادقانه بگو و راه تماس بده...'
-                                                        : 'e.g. If a product is not in the catalog, honestly say so and offer contact...'
-                                        }
-                                        className={LAYER_TEXTAREA}
-                                />
-                                <p className="mt-1 text-xs text-[var(--text-muted)]">{t('fallbackHint')}</p>
-                        </Field>
-                )
-        }
-
-        if (tab === 'format') {
-                const fmt = config.format
-                const setFmt = (patch: Partial<PromptFormatConfig>) =>
-                        onChange({ ...config, format: { ...fmt, ...patch } })
-                return (
-                        <div className="space-y-4">
-                                <div>
-                                        <span className="mb-2 block text-sm text-[var(--text-secondary)]">
-                                                {t('formatLength')}
-                                        </span>
-                                        <div className="flex gap-2">
-                                                {(['short', 'medium', 'long'] as const).map((len) => (
-                                                        <button
-                                                                key={len}
-                                                                type="button"
-                                                                onClick={() => setFmt({ length: len })}
-                                                                className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
-                                                                        fmt.length === len
-                                                                                ? 'border-[var(--border-strong)] bg-[var(--bg-muted)] text-[var(--text-primary)]'
-                                                                                : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
-                                                                }`}
-                                                        >
-                                                                {t(`length_${len}`)}
-                                                        </button>
-                                                ))}
-                                        </div>
-                                </div>
-                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                        <FormatToggle
-                                                label={t('fmt_bold')}
-                                                checked={fmt.bold}
-                                                onChange={(v) => setFmt({ bold: v })}
-                                        />
-                                        <FormatToggle
-                                                label={t('fmt_emoji')}
-                                                checked={fmt.emoji}
-                                                onChange={(v) => setFmt({ emoji: v })}
-                                        />
-                                        <FormatToggle
-                                                label={t('fmt_links')}
-                                                checked={fmt.links}
-                                                onChange={(v) => setFmt({ links: v })}
-                                        />
-                                        <FormatToggle
-                                                label={t('fmt_bullets')}
-                                                checked={fmt.bullets}
-                                                onChange={(v) => setFmt({ bullets: v })}
-                                        />
-                                </div>
-                        </div>
-                )
-        }
-
-        // qa
+export function ModelField({ value, onChange, policy }: { value: string; onChange: (value: string) => void; policy: ModelPolicy }) {
+        const fa = useLocale() !== 'en'
         return (
-                <QAEditor
-                        items={config.qaPairs}
-                        onChange={(items) => onChange({ ...config, qaPairs: items })}
-                        t={t}
+                <div role="group" aria-labelledby="agent-model-label">
+                        <span id="agent-model-label" className="ui-field-label">{fa ? 'مدل هوش مصنوعی' : 'AI model'}</span>
+                        <ModelSelect
+                                value={value}
+                                onChange={onChange}
+                                availableModels={policy.enabledModels}
+                                trialModel={policy.trialModel}
+                                isTrial={policy.plan === 'TRIAL'}
+                                creditBalanceIRR={policy.creditBalanceIRR}
+                                replyPricesIRR={policy.replyPricesIRR}
+                        />
+                </div>
+        )
+}
+
+/**
+ * The agent's on/off switch. Off silences the AI on every connection; on
+ * Instagram the fixed scenarios keep running, so the note says so.
+ */
+export function AgentActiveSwitch({
+        active,
+        onChange,
+        instagramConnected,
+}: {
+        active: boolean
+        onChange: (value: boolean) => void
+        instagramConnected: boolean
+}) {
+        const tf = useTranslations('agents.settingsForm')
+        const ta = useTranslations('agents')
+        return (
+                <SwitchCard
+                        icon={Power}
+                        title={tf('agentActive')}
+                        description={active ? tf('agentActiveHint') : instagramConnected ? tf('agentInactiveInstagramHint') : tf('agentInactiveHint')}
+                        checked={active}
+                        onChange={onChange}
+                        enabledLabel={ta('active')}
+                        disabledLabel={ta('inactive')}
                 />
         )
 }
 
+export function InputSwitches({
+        values,
+        set,
+        policy,
+}: {
+        values: AgentEditable
+        set: <K extends keyof AgentEditable>(key: K, value: AgentEditable[K]) => void
+        policy: ModelPolicy
+}) {
+        const fa = useLocale() !== 'en'
+        const tf = useTranslations('agents.settingsForm')
+        const ta = useTranslations('agents')
+        return (
+                <div className="ui-switch-list divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
+                        <SwitchCard
+                                icon={Mic}
+                                title={tf('voiceInputEnabled')}
+                                description={values.voiceInputEnabled
+                                        ? tf('voiceInputEnabledActiveHint', { price: toman(policy.sttPricePerMinuteIRR, fa) })
+                                        : values.voiceHandoffEnabled
+                                                ? tf('voiceHandoffEnabledActiveHint')
+                                                : tf('voiceInputEnabledHint')}
+                                checked={values.voiceInputEnabled}
+                                onChange={(v) => set('voiceInputEnabled', v)}
+                                enabledLabel={ta('active')}
+                                disabledLabel={ta('inactive')}
+                        >
+                                {!values.voiceInputEnabled && (
+                                        <SwitchRow label={tf('voiceHandoffEnabled')} checked={values.voiceHandoffEnabled} onChange={(v) => set('voiceHandoffEnabled', v)} />
+                                )}
+                        </SwitchCard>
+                        <SwitchCard
+                                icon={ImageIcon}
+                                title={tf('imageInputEnabled')}
+                                description={values.imageInputEnabled
+                                        ? tf('imageInputEnabledActiveHint', { price: toman(policy.visionPricePerImageIRR, fa) })
+                                        : tf('imageInputEnabledHint')}
+                                checked={values.imageInputEnabled}
+                                onChange={(v) => set('imageInputEnabled', v)}
+                                enabledLabel={ta('active')}
+                                disabledLabel={ta('inactive')}
+                        />
+                </div>
+        )
+}
+
+/** A plain labelled switch row, for settings that need no description. */
+export function SwitchRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+        return (
+                <div className="flex min-h-11 items-center justify-between gap-4">
+                        <span className={cn('text-[13px] leading-6', checked ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]')}>{label}</span>
+                        <Switch checked={checked} onChange={onChange} aria-label={label} />
+                </div>
+        )
+}
+
+export function HandoffDestinationRow({ destination, compact = false }: { destination: HandoffDestination; compact?: boolean }) {
+        const fa = useLocale() !== 'en'
+        const ok = destination.pushDevices > 0
+        const text = ok
+                ? (fa
+                        ? `اعلان گفتگوهای سپرده‌شده به ${destination.pushDevices.toLocaleString('fa-IR')} دستگاه شما می‌رسد.`
+                        : `Handover alerts reach ${destination.pushDevices} ${destination.pushDevices === 1 ? 'device' : 'devices'} of yours.`)
+                : (fa
+                        ? 'اعلان روی هیچ دستگاهی روشن نیست؛ گفتگوهای سپرده‌شده فقط در صندوق گفتگوها دیده می‌شوند.'
+                        : 'Notifications are not on for any device; handed-over chats only show in the inbox.')
+        return (
+                <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border px-3.5 py-2.5', ok ? 'border-[var(--border-subtle)] bg-[var(--bg-base)]' : 'border-amber-200 bg-amber-50 text-amber-950')}>
+                        <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <p className={cn('min-w-0 flex-1 leading-6', compact ? 'text-[12px]' : 'text-[13px]')}>{text}</p>
+                        <Link href="/settings#notifications" className="inline-flex min-h-9 items-center gap-1 text-[12px] font-bold underline-offset-4 hover:underline">
+                                {ok ? (fa ? 'تنظیم اعلان‌ها' : 'Notification settings') : (fa ? 'روشن کردن اعلان' : 'Turn on notifications')}
+                                <ArrowLeft className="h-3.5 w-3.5 ltr:rotate-180" aria-hidden="true" />
+                        </Link>
+                </div>
+        )
+}
+
+/**
+ * The pre-chat customer form, set once here and written through to the site
+ * widget and the chat link.
+ */
+function CustomerFormField({ agentId, initial }: { agentId: string; initial: CustomerFormState }) {
+        const fa = useLocale() !== 'en'
+        const router = useRouter()
+        const [mode, setMode] = useState(initial.mode)
+        const [message, setMessage] = useState(initial.message)
+        const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+        const [savedMessage, setSavedMessage] = useState(initial.message)
+
+        async function save(nextMode: CustomerFormMode, nextMessage: string) {
+                setState('saving')
+                try {
+                        const res = await fetch(`/api/agents/${agentId}/customer-form`, {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ mode: nextMode, message: nextMessage }),
+                        })
+                        if (!res.ok) throw new Error('SAVE_FAILED')
+                        setSavedMessage(nextMessage)
+                        setState('saved')
+                        router.refresh()
+                } catch {
+                        setState('failed')
+                }
+        }
+
+        const options: Array<{ key: CustomerFormMode; label: string; hint: string }> = [
+                { key: 'off', label: fa ? 'خاموش' : 'Off', hint: fa ? 'گفتگو بی‌فرم شروع می‌شود؛ ایجنت هر وقت لازم شد شماره را می‌پرسد.' : 'Chats start without a form; the agent asks for a number when it needs one.' },
+                { key: 'optional', label: fa ? 'اختیاری' : 'Optional', hint: fa ? 'فرم نام و شماره می‌آید ولی مشتری می‌تواند رد شود.' : 'A name and number form shows, and the customer can skip it.' },
+                { key: 'required', label: fa ? 'اجباری' : 'Required', hint: fa ? 'تا نام و شماره ندهد گفتگو شروع نمی‌شود. بخشی از بازدیدکننده‌ها همین‌جا می‌روند.' : 'No chat until a name and number are given. Some visitors leave here.' },
+        ]
+        const active = options.find((option) => option.key === mode)
+        const where = initial.connections.length
+                ? initial.connections.map((c) => (c.key === 'widget' ? (fa ? 'ویجت سایت' : 'site widget') : (fa ? 'چت لینک' : 'chat link'))).join(fa ? ' و ' : ' and ')
+                : null
+
+        return (
+                <div className="space-y-3">
+                        <div>
+                                <span id="customer-form-label" className="ui-field-label">{fa ? 'فرم نام و شمارهٔ مشتری پیش از گفتگو' : 'Name and number form before the chat'}</span>
+                                <div role="radiogroup" aria-labelledby="customer-form-label" className="ui-seg grid-cols-3">
+                                        {options.map((option) => (
+                                                <button
+                                                        key={option.key}
+                                                        type="button"
+                                                        role="radio"
+                                                        aria-checked={mode === option.key}
+                                                        data-active={mode === option.key ? 'true' : undefined}
+                                                        tabIndex={mode === option.key || (mode === 'mixed' && option.key === 'off') ? 0 : -1}
+                                                        onClick={() => { setMode(option.key); void save(option.key, message) }}
+                                                        onKeyDown={(event) => {
+                                                                const index = options.findIndex((o) => o.key === option.key)
+                                                                const step = event.key === 'ArrowLeft' ? (fa ? 1 : -1) : event.key === 'ArrowRight' ? (fa ? -1 : 1) : 0
+                                                                if (!step) return
+                                                                event.preventDefault()
+                                                                const next = options[(index + step + options.length) % options.length]
+                                                                setMode(next.key)
+                                                                void save(next.key, message)
+                                                                ;(event.currentTarget.parentElement?.children[options.indexOf(next)] as HTMLElement | undefined)?.focus()
+                                                        }}
+                                                        className="ui-seg-tab min-h-11 text-[13px]"
+                                                >
+                                                        {option.label}
+                                                </button>
+                                        ))}
+                                </div>
+                                <p className="mt-1.5 text-xs leading-6 text-[var(--text-muted)]">
+                                        {mode === 'mixed'
+                                                ? (fa ? 'الان هر اتصال تنظیم خودش را دارد. با انتخاب یکی، همه یکی می‌شوند.' : 'Each connection has its own setting today. Choosing one applies it to all.')
+                                                : active?.hint}
+                                        {where ? (fa ? ` اعمال روی: ${where}.` : ` Applies to: ${where}.`) : (fa ? ' هنوز ویجت یا چت لینکی وصل نیست.' : ' No widget or chat link is connected yet.')}
+                                </p>
+                        </div>
+                        {mode !== 'off' && (
+                                <div onBlur={() => { if (message !== savedMessage && mode !== 'mixed') void save(mode, message) }}>
+                                        <TextField
+                                                id="customer-form-message"
+                                                label={fa ? 'متن بالای فرم' : 'Text above the form'}
+                                                hint={fa ? 'اگر خالی بماند، متن پیش‌فرض نشان داده می‌شود.' : 'Left empty, the default text shows.'}
+                                                value={message}
+                                                onChange={setMessage}
+                                                placeholder={fa ? 'مثلاً: برای اینکه بهتر راهنمایی‌تان کنیم، نام و شماره‌تان را بنویسید.' : 'e.g. So we can help you better, please leave your name and number.'}
+                                                rows={2}
+                                                maxLength={CUSTOMER_PROMPT_LIMIT}
+                                        />
+                                </div>
+                        )}
+                        <p aria-live="polite" className="min-h-5 text-xs">
+                                {state === 'saving' && <span className="text-[var(--text-muted)]">{fa ? 'در حال ذخیره…' : 'Saving…'}</span>}
+                                {state === 'saved' && <span className="text-success">{fa ? 'ذخیره شد' : 'Saved'}</span>}
+                                {state === 'failed' && <span role="alert" className="text-danger">{fa ? 'ذخیره نشد. دوباره تلاش کنید.' : 'Not saved. Please try again.'}</span>}
+                        </p>
+                </div>
+        )
+}
+
+function VersionsSheet({ agentId, onClose }: { agentId: string; onClose: () => void }) {
+        const fa = useLocale() !== 'en'
+        const [items, setItems] = useState<Array<{ id: string; label: string; note: string | null; createdAt: string }> | null>(null)
+        const [error, setError] = useState(false)
+        const [busy, setBusy] = useState<string | null>(null)
+        useEffect(() => {
+                let cancelled = false
+                fetch(`/api/agents/${agentId}/versions`)
+                        .then((r) => (r.ok ? r.json() : Promise.reject()))
+                        .then((d: { items: typeof items }) => { if (!cancelled) setItems(d.items ?? []) })
+                        .catch(() => { if (!cancelled) setError(true) })
+                return () => { cancelled = true }
+        }, [agentId])
+        async function restore(id: string) {
+                setBusy(id)
+                try {
+                        const res = await fetch(`/api/agents/${agentId}/versions/${id}`, { method: 'POST' })
+                        if (!res.ok) throw new Error('RESTORE_FAILED')
+                        // The whole form starts again from the restored values.
+                        window.location.reload()
+                } catch {
+                        setError(true)
+                        setBusy(null)
+                }
+        }
+        const date = (value: string) => new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+        return (
+                <SideSheet
+                        title={fa ? 'نسخه‌های قبلی' : 'Earlier versions'}
+                        subtitle={fa ? 'پیش از اولین تغییر رفتار در هر بار ویرایش، نسخهٔ قبلی خودکار نگه داشته می‌شود.' : 'Before the first behavior change in each editing visit, the previous version is kept.'}
+                        closeLabel={fa ? 'بستن' : 'Close'}
+                        onClose={onClose}
+                >
+                        {error && <p role="alert" className="text-sm text-danger">{fa ? 'نسخه‌ها خوانده نشد.' : 'Could not load versions.'}</p>}
+                        {!items && !error && <p className="text-sm text-[var(--text-muted)]">{fa ? 'در حال بارگذاری…' : 'Loading…'}</p>}
+                        {items?.length === 0 && <p className="text-sm text-[var(--text-muted)]">{fa ? 'هنوز نسخه‌ای نگه داشته نشده است.' : 'No versions kept yet.'}</p>}
+                        <ul className="divide-y divide-[var(--border-subtle)]">
+                                {items?.map((item) => (
+                                        <li key={item.id} className="flex items-center gap-3 py-3">
+                                                <div className="min-w-0 flex-1">
+                                                        <p className="text-sm font-bold text-[var(--text-primary)]">{item.label}</p>
+                                                        <p className="text-xs text-[var(--text-muted)]">{date(item.createdAt)}{item.note ? ` · ${item.note}` : ''}</p>
+                                                </div>
+                                                <button type="button" onClick={() => restore(item.id)} disabled={busy !== null} className={SECONDARY_BUTTON}>
+                                                        {busy === item.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}
+                                                        {fa ? 'بازگردانی' : 'Restore'}
+                                                </button>
+                                        </li>
+                                ))}
+                        </ul>
+                </SideSheet>
+        )
+}
+
+function FormatEditor({ config, onChange }: { config: NormalizedPromptConfig; onChange: (c: NormalizedPromptConfig) => void }) {
+        const t = useTranslations('agents.settingsForm')
+        const fmt = config.format
+        const setFmt = (patch: Partial<PromptFormatConfig>) => onChange({ ...config, format: { ...fmt, ...patch } })
+        return (
+                <div className="space-y-4">
+                        <div>
+                                <span id="format-length-label" className="ui-field-label">{t('formatLength')}</span>
+                                <div role="radiogroup" aria-labelledby="format-length-label" className="ui-seg grid-cols-3 sm:max-w-sm">
+                                        {(['short', 'medium', 'long'] as const).map((len) => (
+                                                <button
+                                                        key={len}
+                                                        type="button"
+                                                        role="radio"
+                                                        aria-checked={fmt.length === len}
+                                                        data-active={fmt.length === len ? 'true' : undefined}
+                                                        onClick={() => setFmt({ length: len })}
+                                                        className="ui-seg-tab min-h-11 text-[13px]"
+                                                >
+                                                        {t(`length_${len}`)}
+                                                </button>
+                                        ))}
+                                </div>
+                        </div>
+                        <div className="grid gap-x-6 sm:grid-cols-2">
+                                <SwitchRow label={t('fmt_bold')} checked={fmt.bold} onChange={(v) => setFmt({ bold: v })} />
+                                <SwitchRow label={t('fmt_emoji')} checked={fmt.emoji} onChange={(v) => setFmt({ emoji: v })} />
+                                <SwitchRow label={t('fmt_links')} checked={fmt.links} onChange={(v) => setFmt({ links: v })} />
+                                <SwitchRow label={t('fmt_bullets')} checked={fmt.bullets} onChange={(v) => setFmt({ bullets: v })} />
+                        </div>
+                </div>
+        )
+}
+
 function ListEditor({
+        id,
         label,
         hint,
         items,
         onChange,
         placeholder,
         positive,
-        limit,
-        isFa,
 }: {
+        id: string
         label: string
         hint: string
         items: string[]
         onChange: (items: string[]) => void
         placeholder: string
         positive: boolean
-        limit: number
-        isFa: boolean
 }) {
         const fa = useLocale() !== 'en'
         const [draft, setDraft] = useState('')
+        const limit = PROMPT_SCOPE_RULE_LIMIT
         const limitReached = items.length >= limit
         function add() {
                 const v = draft.trim()
@@ -961,9 +779,11 @@ function ListEditor({
                 setDraft('')
         }
         return (
-                <Field label={label}>
+                <div>
+                        <label htmlFor={id} className="ui-field-label">{label}</label>
                         <div className="flex gap-2">
                                 <input
+                                        id={id}
                                         value={draft}
                                         onChange={(e) => setDraft(e.target.value)}
                                         onKeyDown={(e) => {
@@ -980,8 +800,8 @@ function ListEditor({
                                         type="button"
                                         onClick={add}
                                         disabled={limitReached || !draft.trim()}
-                                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
-                                        aria-label={isFa ? 'افزودن قانون' : 'Add rule'}
+                                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+                                        aria-label={fa ? `افزودن به «${label}»` : `Add to “${label}”`}
                                 >
                                         <Plus className="h-4 w-4" />
                                 </button>
@@ -989,21 +809,16 @@ function ListEditor({
                         {items.length > 0 && (
                                 <ul className="mt-2 space-y-1">
                                         {items.map((item, i) => (
-                                                <li
-                                                        key={i}
-                                                        className="flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
-                                                >
-                                                        <span className={positive ? 'text-success' : 'text-danger'}>
-                                                                {positive ? '✓' : '✕'}
-                                                        </span>
-                                                        <span className="flex-1">{item}</span>
+                                                <li key={i} className="flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-muted)] ps-2.5 text-xs text-[var(--text-secondary)]">
+                                                        <span className={positive ? 'text-success' : 'text-danger'} aria-hidden="true">{positive ? '✓' : '✕'}</span>
+                                                        <span className="min-w-0 flex-1 py-1.5 [overflow-wrap:anywhere]">{item}</span>
                                                         <button
                                                                 type="button"
                                                                 onClick={() => onChange(items.filter((_, idx) => idx !== i))}
-                                                                className="text-[var(--text-muted)] transition-colors hover:text-danger"
+                                                                className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                                                 aria-label={fa ? `حذف «${item}»` : `Remove “${item}”`}
                                                         >
-                                                                <X className="h-3 w-3" />
+                                                                <X className="h-3.5 w-3.5" />
                                                         </button>
                                                 </li>
                                         ))}
@@ -1012,55 +827,17 @@ function ListEditor({
                         <div className="mt-1 flex items-start justify-between gap-3 text-xs text-[var(--text-muted)]">
                                 <p>{hint}</p>
                                 <span className="shrink-0 tabular-nums" aria-live="polite">
-                                        {items.length}/{limit}
+                                        {fa ? `${items.length.toLocaleString('fa-IR')} از ${limit.toLocaleString('fa-IR')}` : `${items.length}/${limit}`}
                                 </span>
                         </div>
-                </Field>
-        )
-}
-
-function FormatToggle({
-        label,
-        checked,
-        onChange,
-}: {
-        label: string
-        checked: boolean
-        onChange: (v: boolean) => void
-}) {
-        return (
-                <button
-                        type="button"
-                        onClick={() => onChange(!checked)}
-                        className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs transition-colors ${
-                                checked
-                                        ? 'border-[var(--border-strong)] bg-[var(--bg-muted)] text-[var(--text-primary)]'
-                                        : 'border-[var(--border-default)] text-[var(--text-muted)]'
-                        }`}
-                >
-                        <span>{label}</span>
-                        <span
-                                className={`h-3.5 w-3.5 rounded-full border ${
-                                        checked
-                                                ? 'border-[var(--border-strong)] bg-[var(--white)]'
-                                                : 'border-[var(--border-default)]'
-                                }`}
-                        />
-                </button>
+                </div>
         )
 }
 
 const QA_LIMIT = 20
 
-function QAEditor({
-        items,
-        onChange,
-        t,
-}: {
-        items: PromptQAPair[]
-        onChange: (items: PromptQAPair[]) => void
-        t: (k: string) => string
-}) {
+function QAEditor({ items, onChange }: { items: PromptQAPair[]; onChange: (items: PromptQAPair[]) => void }) {
+        const t = useTranslations('agents.settingsForm')
         const fa = useLocale() !== 'en'
         const num = (value: number) => value.toLocaleString(fa ? 'fa-IR' : 'en-US')
         // Examples read as a short exchange; the fields only appear while editing.
@@ -1091,7 +868,7 @@ function QAEditor({
                                         type="button"
                                         onClick={add}
                                         disabled={full}
-                                        className="spatial-press ms-auto inline-flex min-h-10 items-center gap-1.5 rounded-control border border-[var(--border-default)] bg-white px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+                                        className="spatial-press ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-control border border-[var(--border-default)] bg-white px-3 text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
                                 >
                                         <Plus className="h-4 w-4" aria-hidden="true" />
                                         {fa ? 'نمونهٔ تازه' : 'New example'}
@@ -1099,9 +876,7 @@ function QAEditor({
                         </div>
 
                         {items.length === 0 && (
-                                <p className="rounded-xl border border-dashed border-[var(--border-default)] p-4 text-center text-xs text-[var(--text-muted)]">
-                                        {t('qaEmpty')}
-                                </p>
+                                <p className="rounded-xl border border-dashed border-[var(--border-default)] p-4 text-center text-xs text-[var(--text-muted)]">{t('qaEmpty')}</p>
                         )}
 
                         <div className="grid items-start gap-3 lg:grid-cols-2">
@@ -1116,28 +891,14 @@ function QAEditor({
                                                                 {!on && <span className="ui-chip">{fa ? 'خاموش' : 'Off'}</span>}
                                                                 <span className="ms-auto flex items-center gap-1">
                                                                         {!open && (
-                                                                                <button
-                                                                                        type="button"
-                                                                                        onClick={() => setEditing(i)}
-                                                                                        aria-label={fa ? `ویرایش ${label}` : `Edit ${label}`}
-                                                                                        className="grid h-9 w-9 place-items-center rounded-control text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                                                                >
+                                                                                <button type="button" onClick={() => setEditing(i)} aria-label={fa ? `ویرایش ${label}` : `Edit ${label}`} className={ICON_BUTTON}>
                                                                                         <Pencil className="h-4 w-4" aria-hidden="true" />
                                                                                 </button>
                                                                         )}
-                                                                        <button
-                                                                                type="button"
-                                                                                onClick={() => remove(i)}
-                                                                                aria-label={fa ? `حذف ${label}` : `Remove ${label}`}
-                                                                                className="grid h-9 w-9 place-items-center rounded-control text-[var(--text-muted)] transition-colors hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                                                        >
+                                                                        <button type="button" onClick={() => remove(i)} aria-label={fa ? `حذف ${label}` : `Remove ${label}`} className={cn(ICON_BUTTON, 'hover:bg-red-50 hover:text-danger')}>
                                                                                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                                                                         </button>
-                                                                        <Switch
-                                                                                checked={on}
-                                                                                onChange={(value) => update(i, { enabled: value })}
-                                                                                aria-label={fa ? `استفاده از ${label}` : `Use ${label}`}
-                                                                        />
+                                                                        <Switch checked={on} onChange={(value) => update(i, { enabled: value })} aria-label={fa ? `استفاده از ${label}` : `Use ${label}`} />
                                                                 </span>
                                                         </div>
 
@@ -1145,31 +906,14 @@ function QAEditor({
                                                                 <div className="mt-2.5 space-y-2.5">
                                                                         <label className="block">
                                                                                 <span className="ui-field-label">{fa ? 'مشتری می‌پرسد' : 'Customer asks'}</span>
-                                                                                <input
-                                                                                        value={item.question}
-                                                                                        onChange={(e) => update(i, { question: e.target.value })}
-                                                                                        maxLength={500}
-                                                                                        placeholder={t('qaQuestionPlaceholder')}
-                                                                                        className="input text-sm"
-                                                                                />
+                                                                                <input value={item.question} onChange={(e) => update(i, { question: e.target.value })} maxLength={500} placeholder={t('qaQuestionPlaceholder')} className="input text-sm" />
                                                                         </label>
                                                                         <label className="block">
                                                                                 <span className="ui-field-label">{fa ? 'ایجنت جواب می‌دهد' : 'Agent answers'}</span>
-                                                                                <textarea
-                                                                                        value={item.answer}
-                                                                                        onChange={(e) => update(i, { answer: e.target.value })}
-                                                                                        rows={3}
-                                                                                        maxLength={2000}
-                                                                                        placeholder={t('qaAnswerPlaceholder')}
-                                                                                        className="input resize-none text-sm"
-                                                                                />
+                                                                                <textarea value={item.answer} onChange={(e) => update(i, { answer: e.target.value })} rows={3} maxLength={2000} placeholder={t('qaAnswerPlaceholder')} className="input resize-none text-sm" />
                                                                         </label>
                                                                         {editing === i && item.question.trim() && item.answer.trim() && (
-                                                                                <button
-                                                                                        type="button"
-                                                                                        onClick={() => setEditing(null)}
-                                                                                        className="inline-flex min-h-9 items-center rounded-control px-2 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                                                                                >
+                                                                                <button type="button" onClick={() => setEditing(null)} className="inline-flex min-h-11 items-center rounded-control px-2 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                                                                                         {fa ? 'بستن ویرایش' : 'Done editing'}
                                                                                 </button>
                                                                         )}
@@ -1177,12 +921,8 @@ function QAEditor({
                                                         ) : (
                                                                 // dir="ltr" pins the sides as in every Vigent chat: customer right, agent left.
                                                                 <div dir="ltr" className={`mt-2.5 flex flex-col gap-1.5 transition-opacity ${on ? '' : 'opacity-50'}`}>
-                                                                        <p dir="auto" className="max-w-[88%] self-end whitespace-pre-wrap rounded-2xl rounded-ee-md bg-[var(--bg-muted)] px-3 py-2 text-[13px] leading-6 text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                                                                                {item.question}
-                                                                        </p>
-                                                                        <p dir="auto" className="max-w-[88%] self-start whitespace-pre-wrap rounded-2xl rounded-es-md border border-[var(--signal-border)] bg-white px-3 py-2 text-[13px] leading-6 text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                                                                                {item.answer}
-                                                                        </p>
+                                                                        <p dir="auto" className="max-w-[88%] self-end whitespace-pre-wrap rounded-2xl rounded-ee-md bg-[var(--bg-muted)] px-3 py-2 text-[13px] leading-6 text-[var(--text-primary)] [overflow-wrap:anywhere]">{item.question}</p>
+                                                                        <p dir="auto" className="max-w-[88%] self-start whitespace-pre-wrap rounded-2xl rounded-es-md border border-[var(--signal-border)] bg-white px-3 py-2 text-[13px] leading-6 text-[var(--text-primary)] [overflow-wrap:anywhere]">{item.answer}</p>
                                                                 </div>
                                                         )}
                                                         {on && hasUnfilledPlaceholder(item.answer) && (
@@ -1205,30 +945,4 @@ function QAEditor({
         )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-        return (
-                <label className="block">
-                        <span className="ui-field-label">{label}</span>
-                        {children}
-                </label>
-        )
-}
-
-function Toggle({
-        label,
-        checked,
-        onChange,
-}: {
-        label: string
-        checked: boolean
-        onChange: (v: boolean) => void
-}) {
-        return (
-                <div className="flex min-h-11 items-center justify-between gap-4">
-                        <span className={`text-sm ${checked ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>
-                                {label}
-                        </span>
-                        <Switch checked={checked} onChange={onChange} aria-label={label} />
-                </div>
-        )
-}
+const ICON_BUTTON = 'grid h-10 w-10 place-items-center rounded-control text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'

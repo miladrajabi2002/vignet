@@ -471,7 +471,7 @@ export function ContactDetailSheet({
                 {detail.phone && (
                   <div className="flex min-h-14 items-center gap-2 py-1.5 pe-1.5 ps-4">
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11.5px] text-[var(--text-muted)]">{t('detail.phone')}</p>
+                      <p className="text-[12px] text-[var(--text-muted)]">{t('detail.phone')}</p>
                       <p dir="ltr" className="truncate text-start text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">
                         {displayPhone(detail.phone)}
                       </p>
@@ -483,7 +483,7 @@ export function ContactDetailSheet({
                 {detail.address && (
                   <div className="flex items-start gap-2 py-1.5 pe-1.5 ps-4">
                     <div className="min-w-0 flex-1 py-1.5">
-                      <p className="text-[11.5px] text-[var(--text-muted)]">{t('detail.address')}</p>
+                      <p className="text-[12px] text-[var(--text-muted)]">{t('detail.address')}</p>
                       <p className="break-words text-[13.5px] leading-6 text-[var(--text-primary)]">{addressLine}</p>
                     </div>
                     {copyButton(addressLine, 'address', t('detail.address'))}
@@ -492,7 +492,7 @@ export function ContactDetailSheet({
 
                 {identities.length > 0 && (
                   <div className="py-2 pe-1.5 ps-4">
-                    <p className="pt-1 text-[11.5px] text-[var(--text-muted)]">{t('detail.channelIdentities')}</p>
+                    <p className="pt-1 text-[12px] text-[var(--text-muted)]">{t('detail.channelIdentities')}</p>
                     <ul className="mt-0.5">
                       {identities.map((identity) => (
                         <li key={identity.channel} className="flex min-h-11 items-center gap-2">
@@ -635,7 +635,7 @@ export function ContactDetailSheet({
                           {conversation.agent.name} · {nf.format(conversation.messageCount)} {fa ? 'پیام' : 'messages'}
                         </span>
                       </span>
-                      <span className="shrink-0 whitespace-nowrap text-[11.5px] text-[var(--text-muted)]">
+                      <span className="shrink-0 whitespace-nowrap text-[12px] text-[var(--text-muted)]">
                         {relativeTime(conversation.lastMessageAt ?? conversation.createdAt, locale)}
                       </span>
                     </Link>
@@ -714,7 +714,7 @@ function PurchasesSummary({ contactId, entries, locale }: { contactId: string; e
         {spent > 0 && (
           <p className="shrink-0 text-end text-[16px] font-extrabold leading-6 tabular-nums text-[var(--text-primary)]">
             {nf.format(Math.round(spent))}
-            <span className="block text-[11px] font-normal leading-4 text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span>
+            <span className="block text-[12px] font-normal leading-4 text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span>
           </p>
         )}
       </div>
@@ -739,7 +739,7 @@ function PurchasesSummary({ contactId, entries, locale }: { contactId: string; e
                       ? entry.purchase.lines.map((line) => (line.quantity > 1 ? `${nf.format(line.quantity)}× ${line.name}` : line.name)).join('، ') || (fa ? `سفارش #${displayOrderCode(entry.purchase.code)}` : `Order #${displayOrderCode(entry.purchase.code)}`)
                       : entry.order.title}
                   </span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-[var(--text-muted)]">
+                  <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-[var(--text-muted)]">
                     <span>{dateFmt.format(entry.at)}</span>
                     {entry.kind === 'paid' ? (
                       entry.purchase.paymentId && !entry.purchase.handledAt

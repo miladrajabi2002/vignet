@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { readCustomerSeenAt } from '@/lib/conversations/seen'
 import { analyzeSalesConversation } from '@/lib/ai/sales-intelligence'
 import { currentSessionMessages } from '@/lib/conversations/session'
 import { inboundSourceTag, readInboundSource } from '@/lib/conversations/source'
@@ -30,6 +31,7 @@ export async function loadConversationView(params: {
                         rating: true,
                         summary: true,
                         createdAt: true,
+                        metadata: true,
                         workspace: { select: { businessType: true, language: true } },
                         agent: { select: { id: true, name: true, language: true, roleTemplate: true } },
                         contact: {
@@ -160,6 +162,7 @@ export async function loadConversationView(params: {
                 handoffAlert,
                 sourceTag,
                 attention: conversation.handedOff && conversation.status !== 'RESOLVED',
+                customerSeenAt: readCustomerSeenAt(conversation.metadata),
                 threadMessages: conversation.messages.map((m) => ({
                         id: m.id,
                         role: m.role,

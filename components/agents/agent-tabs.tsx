@@ -5,8 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
 import {
-  MessageSquare,
-  Settings,
+  LayoutGrid,
   SlidersHorizontal,
   Database,
   Share2,
@@ -24,9 +23,9 @@ import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { useLearningCount } from '@/components/agents/learning-count'
 
 const ICONS: Record<string, LucideIcon> = {
-  overview: MessageSquare,
-  settings: Settings,
-  improve: SlidersHorizontal,
+  overview: LayoutGrid,
+  settings: SlidersHorizontal,
+  improve: BarChart3,
   knowledge: Database,
   catalog: Package,
   channels: Share2,
@@ -35,13 +34,13 @@ const ICONS: Record<string, LucideIcon> = {
 }
 
 const DESCRIPTIONS: Record<string, { fa: string; en: string }> = {
-  overview: { fa: 'گفتگوی آزمایشی و خلاصهٔ وضعیت', en: 'Test chat and status at a glance' },
-  improve: { fa: 'رفتار و لحن، دانش و یادگیری از گفتگوها', en: 'Behavior, knowledge and learning' },
-  settings: { fa: 'مدل، انتقال به اپراتور و قابلیت‌ها', en: 'Model, handoff and capabilities' },
-  channels: { fa: 'اینستاگرام، تلگرام، سایت و کانال‌های دیگر', en: 'Instagram, Telegram, website and more' },
+  overview: { fa: 'وضعیت ایجنت، گفتگوی آزمایشی و تنظیمات سریع', en: 'Agent status, test chat and quick settings' },
+  improve: { fa: 'آمار و پیشنهادهای بهبود از گفتگوهای واقعی', en: 'Numbers and suggestions from real chats' },
+  settings: { fa: 'شخصیت، شروع گفتگو، سپردن به شما، صدا و عکس', en: 'Persona, chat start, handover, voice and images' },
+  channels: { fa: 'اینستاگرام، تلگرام، سایت و اتصال‌های دیگر', en: 'Instagram, Telegram, website and more' },
   analytics: { fa: 'عملکرد، پاسخ‌ها و روند گفتگوها', en: 'Performance and conversation trends' },
   knowledge: { fa: 'منابع و اطلاعاتی که ایجنت از آن جواب می‌دهد', en: 'Sources the agent answers from' },
-  catalog: { fa: 'محصولاتی که ایجنت معرفی می‌کند', en: 'Products the agent can offer' },
+  catalog: { fa: 'محصولات، سفارش در چت و روش پرداخت', en: 'Products, orders in chat and payment' },
   learning: { fa: 'پیشنهادهای بهبود از گفتگوها', en: 'Improvement suggestions' },
 }
 
@@ -50,6 +49,8 @@ export interface AgentTabItem {
   href: string
   label: string
   badge?: number
+  /** Other paths that belong to this tab. */
+  also?: string[]
 }
 
 export function AgentTabs({ agentId, tabs }: { agentId: string; tabs: AgentTabItem[] }) {
@@ -60,9 +61,11 @@ export function AgentTabs({ agentId, tabs }: { agentId: string; tabs: AgentTabIt
   const [moreOpen, setMoreOpen] = useState(false)
   const moreTriggerRef = useRef<HTMLButtonElement>(null)
 
-  const activeTab = tabs.find(({ href }) => href === base ? pathname === base : pathname.startsWith(href))
+  const isActive = ({ href, also }: AgentTabItem) =>
+    href === base ? pathname === base : [href, ...(also ?? [])].some((path) => pathname.startsWith(path))
+  const activeTab = tabs.find(isActive)
   const mobileTabs = useMemo(() => {
-    const preferred = ['overview', 'improve', 'settings']
+    const preferred = ['overview', 'settings', 'improve']
       .map((key) => tabs.find((tab) => tab.key === key))
       .filter((tab): tab is AgentTabItem => Boolean(tab))
     if (activeTab && !preferred.some((tab) => tab.key === activeTab.key)) {
@@ -73,10 +76,11 @@ export function AgentTabs({ agentId, tabs }: { agentId: string; tabs: AgentTabIt
 
   useEffect(() => setMoreOpen(false), [pathname])
 
-  function renderTab({ key, href, label, badge }: AgentTabItem, compact = false) {
-    if (key === 'improve' && learning) badge = learning.count
-    const Icon = ICONS[key] ?? MessageSquare
-    const active = href === base ? pathname === base : pathname.startsWith(href)
+  function renderTab(tab: AgentTabItem, compact = false) {
+    const { key, href, label } = tab
+    const badge = key === 'improve' && learning ? learning.count : tab.badge
+    const Icon = ICONS[key] ?? LayoutGrid
+    const active = isActive(tab)
     return (
       <Link
         key={key}
@@ -112,10 +116,11 @@ export function AgentTabs({ agentId, tabs }: { agentId: string; tabs: AgentTabIt
     )
   }
 
-  function renderSheetRow({ key, href, label, badge }: AgentTabItem) {
-    if (key === 'improve' && learning) badge = learning.count
-    const Icon = ICONS[key] ?? MessageSquare
-    const active = href === base ? pathname === base : pathname.startsWith(href)
+  function renderSheetRow(tab: AgentTabItem) {
+    const { key, href, label } = tab
+    const badge = key === 'improve' && learning ? learning.count : tab.badge
+    const Icon = ICONS[key] ?? LayoutGrid
+    const active = isActive(tab)
     const description = DESCRIPTIONS[key]
     return (
       <li key={key}>

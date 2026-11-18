@@ -34,6 +34,31 @@ export const HANDOFF_REPLIES = {
         },
 } as const
 
+/**
+ * The same lines for an agent set to «رسمی» (promptConfig.conversation.formality):
+ * the transfer line must not switch to colloquial Persian mid-conversation.
+ */
+export const HANDOFF_REPLIES_FORMAL_FA: Record<keyof typeof HANDOFF_REPLIES, string> = {
+        explicit: 'حتماً. درخواست شما را همراه با خلاصهٔ همین گفتگو برای همکارم فرستادم تا لازم نباشد چیزی را دوباره توضیح دهید. تا پاسخ همکارم، اگر سؤالی دربارهٔ محصول یا شرایط دارید، همین‌جا هستم.',
+        order: 'واقعاً متأسفم که این‌طور شد. جزئیات سفارش شما را برای همکارم فرستادم تا سریع پیگیری کند و لازم نباشد چیزی را تکرار کنید. تا پاسخ همکارم همین‌جا هستم.',
+        risk: 'متأسفم که این پیش آمده است. گفتگو را با خلاصهٔ کامل برای همکارم فرستادم تا دقیق رسیدگی کند. تا پاسخ ایشان همین‌جا هستم.',
+        unanswered: 'متأسفم که پاسخ کافی نگرفتید. گفتگو و سابقهٔ پاسخ‌ها را برای همکارم فرستادم تا بدون تکرار توضیحات پیگیری کند.',
+        negotiation: 'برای قیمت یا شرایط اختصاصی، گفتگو را با جزئیاتش برای همکار مربوط فرستادم. تا آن زمان اگر سؤال دیگری دارید، همین‌جا هستم.',
+        fallback: 'این گفتگو را با خلاصه‌اش برای همکارم فرستادم تا دقیق‌تر بررسی کند. تا پاسخ ایشان همین‌جا هستم.',
+}
+
+/** «معمولاً تا ۲۰ دقیقه جواب می‌ده.» — how long the business's people usually take. */
+export function typicalReplySentence(minutes: number, lang: 'fa' | 'en', formal: boolean): string {
+        const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en-US')
+        if (minutes >= 90) {
+                const hours = Math.round(minutes / 60)
+                if (lang === 'en') return `They usually reply within ${hours} hours.`
+                return formal ? `معمولاً تا ${nf.format(hours)} ساعت پاسخ می‌دهند.` : `معمولاً تا ${nf.format(hours)} ساعت جواب می‌ده.`
+        }
+        if (lang === 'en') return `They usually reply within ${minutes} minutes.`
+        return formal ? `معمولاً تا ${nf.format(minutes)} دقیقه پاسخ می‌دهند.` : `معمولاً تا ${nf.format(minutes)} دقیقه جواب می‌ده.`
+}
+
 /** Lines sent before 2026-10-23; stored threads still carry them. */
 const LEGACY_HANDOFF_NOTICES: readonly string[] = [
         'Of course. I’ll transfer this conversation with a summary to a human specialist, so you won’t need to repeat the details.',
@@ -52,5 +77,6 @@ const LEGACY_HANDOFF_NOTICES: readonly string[] = [
 
 export const BUILT_IN_HANDOFF_NOTICES: readonly string[] = [
         ...Object.values(HANDOFF_REPLIES).flatMap((reply) => [reply.fa, reply.en]),
+        ...Object.values(HANDOFF_REPLIES_FORMAL_FA),
         ...LEGACY_HANDOFF_NOTICES,
 ]

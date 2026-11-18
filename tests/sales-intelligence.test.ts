@@ -90,13 +90,13 @@ describe('sales conversation intelligence', () => {
 
   it('applies vertical risk vocabulary without psychographic inference', () => {
     const analysis = analyzeSalesConversation({
-      businessType: 'FOOD',
+      businessType: 'APPOINTMENTS',
       messages: [
-        { role: 'USER', content: 'حساسیت غذایی شدید دارم و الان بعد از غذا نفس نمیکشم' },
+        { role: 'USER', content: 'درد شدید دارم و خونریزی قطع نمی‌شود' },
       ],
     })
 
-    expect(analysis.riskFlags).toContain('ALLERGY')
+    expect(analysis.riskFlags).toContain('MEDICAL_URGENCY')
     expect(analysis.urgency).toBe('HIGH')
     expect(analysis.recommendedAction).toContain('اپراتور')
   })

@@ -1,8 +1,8 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import {
         Bot,
-        Plus,
         MessagesSquare,
         Share2,
         Database,
@@ -48,21 +48,16 @@ export default async function AgentsPage() {
                 conversationsDailyByAgent(user.workspaceId, 7),
         ])
 
+        // One agent per business: with a single agent there is nothing to choose
+        // from, so the list is only a switcher for workspaces that already have several.
+        if (agents.length === 1) redirect(`/agents/${agents[0].id}`)
+
         return (
                 <div className="mx-auto max-w-none space-y-6">
                         <PageHeader
                                 icon={Bot}
                                 title={t('title')}
                                 subtitle={t('subtitle')}
-                                actions={
-                                        <Link
-                                                href="/agents/new"
-                                                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)] shadow-[var(--shadow-control)] transition-opacity hover:opacity-90"
-                                        >
-                                                <Plus className="h-4 w-4" />
-                                                {t('new')}
-                                        </Link>
-                                }
                         />
 
                         {agents.length === 0 ? (

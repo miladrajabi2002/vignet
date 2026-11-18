@@ -4,6 +4,7 @@ import { Bot } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { AgentTabs, type AgentTabItem } from '@/components/agents/agent-tabs'
+import { AgentRenameButton } from '@/components/agents/agent-rename-button'
 import { BackButton } from '@/components/dashboard/back-button'
 import { cn } from '@/lib/utils'
 import { LearningCountProvider } from '@/components/agents/learning-count'
@@ -32,23 +33,29 @@ export default async function AgentLayout(
   })
   if (!agent) notFound()
 
-  const learningCount = await prisma.improvementSuggestion.count({ where: { workspaceId: user.workspaceId, agentId: agent.id, status: 'PENDING' } })
+  const [learningCount, agentCount] = await Promise.all([
+    prisma.improvementSuggestion.count({ where: { workspaceId: user.workspaceId, agentId: agent.id, status: 'PENDING' } }),
+    prisma.agent.count({ where: { workspaceId: user.workspaceId } }),
+  ])
 
   const hasProducts = getDashboardModules(workspaceCapabilities(agent.workspace)).includes('products')
 
+  // Six tabs, named for what the owner wants to do; nothing nests deeper than
+  // one more view switch («عملکرد» has numbers and suggestions).
   const tabs: AgentTabItem[] = [
-    { key: 'overview', href: `/agents/${agent.id}`, label: t('overview') },
-    { key: 'improve', href: `/agents/${agent.id}/improve`, label: isFa ? 'بهبود ایجنت' : 'Improve agent', badge: learningCount },
-    { key: 'settings', href: `/agents/${agent.id}/settings`, label: t('settings') },
-    ...(hasProducts ? [{ key: 'catalog', href: `/agents/${agent.id}/catalog`, label: t('storeAccessTab') }] : []),
-    { key: 'channels', href: `/agents/${agent.id}/channels`, label: t('channels') },
-    { key: 'analytics', href: `/agents/${agent.id}/analytics`, label: t('analytics') },
+    { key: 'overview', href: `/agents/${agent.id}`, label: isFa ? 'نمای کلی' : 'Overview' },
+    { key: 'settings', href: `/agents/${agent.id}/settings`, label: isFa ? 'رفتار و پاسخ' : 'Behavior' },
+    { key: 'knowledge', href: `/agents/${agent.id}/knowledge`, label: isFa ? 'دانش' : 'Knowledge' },
+    ...(hasProducts ? [{ key: 'catalog', href: `/agents/${agent.id}/catalog`, label: isFa ? 'فروش' : 'Sales' }] : []),
+    { key: 'channels', href: `/agents/${agent.id}/channels`, label: isFa ? 'اتصال‌ها' : 'Connections' },
+    { key: 'improve', href: `/agents/${agent.id}/improve`, also: [`/agents/${agent.id}/analytics`], label: isFa ? 'عملکرد' : 'Performance', badge: learningCount },
   ]
 
   return (
     <LearningCountProvider key={agent.id} initialCount={learningCount}>
     <div className="mx-auto max-w-none space-y-6">
-      <BackButton href="/agents" label={t('title')} />
+      {/* Only workspaces that still have several agents have a list to return to. */}
+      {agentCount > 1 && <BackButton href="/agents" label={t('title')} />}
       <section className="spatial-surface overflow-hidden rounded-card">
         <div className="flex items-center gap-4 p-4 sm:p-5">
           {/* The status is a light on the icon — green and pulsing while the
@@ -65,10 +72,11 @@ export default async function AgentLayout(
             </span>
             <span className="sr-only">{agent.active ? t('active') : t('inactive')}</span>
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="line-clamp-2 text-xl font-bold leading-8 tracking-tight text-[var(--text-primary)] [overflow-wrap:anywhere]">
+          <div className="flex min-w-0 flex-1 items-center gap-1">
+            <h1 className="line-clamp-2 min-w-0 text-xl font-bold leading-8 tracking-tight text-[var(--text-primary)] [overflow-wrap:anywhere]">
               {agent.name}
             </h1>
+            <AgentRenameButton agentId={agent.id} name={agent.name} />
           </div>
         </div>
         <AgentTabs agentId={agent.id} tabs={tabs} />

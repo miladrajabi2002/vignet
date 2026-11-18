@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { type FormEvent, useId, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -7,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { ArrowRight, Check, Loader2, UserPlus } from 'lucide-react'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { MaterialSelect } from '@/components/ui/material-select'
+import { IconSwap } from '@/components/ui/icon-swap'
 import {
   CONTACT_STAGES,
   type ContactStage,
@@ -129,14 +131,11 @@ export function ContactQuickAdd({
         title={saved ? t('quickAdd.saved') : t('quickAdd.button')}
         className="spatial-press inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-xl bg-black px-0 text-xs font-bold text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 sm:w-auto sm:px-4 sm:text-sm"
       >
-        {saved ? (
-          <Check className="h-4 w-4" aria-hidden="true" />
-        ) : (
-          <UserPlus className="h-4 w-4" aria-hidden="true" />
-        )}
+        <IconSwap active={saved} idle={<UserPlus className="h-4 w-4" aria-hidden="true" />} done={<Check className="h-4 w-4" aria-hidden="true" />} />
         <span className="hidden sm:inline">{saved ? t('quickAdd.saved') : t('quickAdd.button')}</span>
       </button>
 
+      <AnimatePresence>
       {open && (
       <SideSheet
         onClose={() => { if (!submitting) setOpen(false) }}
@@ -280,6 +279,7 @@ export function ContactQuickAdd({
         </form>
       </SideSheet>
       )}
+      </AnimatePresence>
     </>
   )
 }

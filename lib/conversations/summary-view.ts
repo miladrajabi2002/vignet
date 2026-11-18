@@ -2,8 +2,8 @@
  * Reading a stored conversation summary for display.
  *
  * Summaries are written as `label: value | label: value` (see summary.ts and
- * live-summary.ts) so they stay one compact string in the database and in the
- * operator bot. Screens show them as fields, and the inbox shows one line.
+ * live-summary.ts) so they stay one compact string in the database and in
+ * notifications. Screens show them as fields, and the inbox shows one line.
  */
 
 export interface SummaryField {

@@ -45,7 +45,7 @@ const TOOL_ON = {
 
 /** The little count on «ارسال محصول» once products are picked. */
 function ToolCount({ value }: { value: string }) {
-  return <span className="absolute -top-1 -end-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--accent-strong)] px-1 text-[10px] font-bold leading-none text-white tabular-nums ring-2 ring-white">{value}</span>
+  return <span className="absolute -top-1 -end-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--accent-strong)] px-1 text-[12px] font-bold leading-none text-white tabular-nums ring-2 ring-white">{value}</span>
 }
 
 /** Below md the product and payment panels open as bottom sheets (MobileBottomSheet's own breakpoint). */

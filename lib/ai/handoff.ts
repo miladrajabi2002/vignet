@@ -1,6 +1,6 @@
 import type { BusinessType, ChannelType } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { createHandoffAlert } from '@/lib/channels/operator-handoff'
+import { createHandoffAlert } from '@/lib/conversations/handoff-alert'
 import type { ChatAgent } from '@/lib/ai/chat-types'
 import {
         analyzeSalesConversation,
@@ -9,7 +9,7 @@ import {
         persistConversationSalesInsight,
         type SalesConversationAnalysis,
 } from '@/lib/ai/sales-intelligence'
-import { HANDOFF_REPLIES } from '@/lib/ai/handoff-replies'
+import { HANDOFF_REPLIES, HANDOFF_REPLIES_FORMAL_FA, typicalReplySentence } from '@/lib/ai/handoff-replies'
 
 /**
  * Human-handoff policy. The decision uses observable conversation behaviour,
@@ -94,7 +94,7 @@ export function shouldActivateHandoff(
 }
 
 function handoffThreshold(businessType: BusinessType): number {
-        if (businessType === 'SUPPORT' || businessType === 'APPOINTMENTS' || businessType === 'FOOD') {
+        if (businessType === 'SUPPORT' || businessType === 'APPOINTMENTS') {
                 return 4
         }
         return 5
@@ -382,8 +382,26 @@ export async function shouldHandoff(
         }
 }
 
-export function handoffReplyText(decision: HandoffDecision, agent: ChatAgent): string {
+/** The agent's «رسمی / متعادل / خودمانی» choice, read without trusting the stored JSON shape. */
+function agentIsFormal(agent: ChatAgent): boolean {
+        const config = agent.promptConfig as { conversation?: { formality?: unknown } } | null | undefined
+        return config?.conversation?.formality === 'formal'
+}
+
+/**
+ * The line the customer gets when the chat goes to a person. Built-in lines
+ * follow the agent's formality (C-10) and, when the business has a typical
+ * reply time, say it (C-8): «…معمولاً تا ۲۰ دقیقه جواب می‌ده.»
+ */
+export function handoffReplyText(
+        decision: HandoffDecision,
+        agent: ChatAgent,
+        options: { replyMinutes?: number | null } = {},
+): string {
         const english = agent.language.toLowerCase().startsWith('en')
+        const formal = agentIsFormal(agent)
+        const lang = english ? 'en' : 'fa'
+        const wait = options.replyMinutes ? ` ${typicalReplySentence(options.replyMinutes, lang, formal)}` : ''
         if (agent.handoffMessage) {
                 // A workspace's single custom transfer line («این مورد نیاز به
                 // بررسی دقیق‌تر داره…») reads cold to an upset customer with a
@@ -391,17 +409,24 @@ export function handoffReplyText(decision: HandoffDecision, agent: ChatAgent): s
                 // human sentence when the trigger was distress or an order issue.
                 const upset = decision.reasonCodes.some((code) => code === 'DISTRESS' || code === 'ORDER_ISSUE' || code === 'HIGH_RISK')
                 if (upset && !/(?:متأسف|متاسف|ببخشید|عذر|sorry|apolog)/iu.test(agent.handoffMessage)) {
-                        return `${english ? 'I’m really sorry about this.' : 'واقعاً متأسفم که این پیش اومده.'} ${agent.handoffMessage}`
+                        const sorry = english ? 'I’m really sorry about this.' : formal ? 'واقعاً متأسفم که این پیش آمده است.' : 'واقعاً متأسفم که این پیش اومده.'
+                        return `${sorry} ${agent.handoffMessage}`
                 }
                 return agent.handoffMessage
         }
-        const lang = english ? 'en' : 'fa'
-        if (decision.code === 'EXPLICIT_REQUEST') return HANDOFF_REPLIES.explicit[lang]
-        if (decision.code === 'ORDER_ISSUE') return HANDOFF_REPLIES.order[lang]
-        if (decision.code === 'HIGH_RISK' || decision.code === 'DISTRESS') return HANDOFF_REPLIES.risk[lang]
-        if (decision.code === 'UNANSWERED' || decision.code === 'REPEATED_REQUEST') return HANDOFF_REPLIES.unanswered[lang]
-        if (decision.code === 'NEGOTIATION_AUTHORITY') return HANDOFF_REPLIES.negotiation[lang]
-        return HANDOFF_REPLIES.fallback[lang]
+        const key: keyof typeof HANDOFF_REPLIES = decision.code === 'EXPLICIT_REQUEST'
+                ? 'explicit'
+                : decision.code === 'ORDER_ISSUE'
+                        ? 'order'
+                        : decision.code === 'HIGH_RISK' || decision.code === 'DISTRESS'
+                                ? 'risk'
+                                : decision.code === 'UNANSWERED' || decision.code === 'REPEATED_REQUEST'
+                                        ? 'unanswered'
+                                        : decision.code === 'NEGOTIATION_AUTHORITY'
+                                                ? 'negotiation'
+                                                : 'fallback'
+        const line = lang === 'fa' && formal ? HANDOFF_REPLIES_FORMAL_FA[key] : HANDOFF_REPLIES[key][lang]
+        return `${line}${wait}`
 }
 
 export async function notifyHandoff(params: {

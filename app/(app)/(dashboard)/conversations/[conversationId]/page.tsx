@@ -75,7 +75,7 @@ export default async function ConversationThreadPage(props: {
                                                         <span dir="auto" className="min-w-0 truncate text-lg font-bold tracking-tight text-[var(--text-primary)]">{who}</span>
                                                 )}
                                                 <ChannelBadge type={conversation.channel} label={sourceTag} />
-                                                {attention && <ConversationStatusBadge status="HANDED_OFF" label={fa ? 'نیاز به اپراتور' : 'Needs operator'} attention />}
+                                                {attention && <ConversationStatusBadge status="HANDED_OFF" label={fa ? 'منتظر شما' : 'Waiting for you'} attention />}
                                                 <span className="hidden sm:inline-flex"><SalesInsightBadge insight={insight} locale={locale} compactOnMobile /></span>
                                         </div>
                                 </div>
@@ -96,6 +96,7 @@ export default async function ConversationThreadPage(props: {
                                                 commentThread={conversation.channel === 'INSTAGRAM' && isInstagramCommentThread(conversation.externalId)}
                                                 tools={tools}
                                                 handoff={handoffAlert ? { at: handoffAlert.createdAt, reason: handoffAlert.reason } : null}
+                                                customerSeenAt={view.customerSeenAt}
                                         />
                                 }
                                 details={

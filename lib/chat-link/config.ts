@@ -8,7 +8,7 @@
  * validation stay in one place (same pattern as lib/widget/config.ts).
  */
 
-import { openState } from '@/lib/menu/settings'
+import { openState } from '@/lib/chat-link/open-hours'
 
 /** Ambient background treatment behind the chat column. */
 export type ChatLinkBackground = 'aurora' | 'mesh' | 'dots' | 'minimal'

@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
@@ -123,9 +124,10 @@ export function CampaignComposer({
     ? 'برای لغو پیام‌های اطلاع‌رسانی، STOP را ارسال کنید.'
     : 'Recipients can reply STOP to opt out of future informational campaigns.'
 
-  if (!open) return null
 
   return (
+    <AnimatePresence>
+      {open && (
     <SideSheet
       onClose={() => { if (!queueing) onClose() }}
       title={isFa ? 'کمپین پیام‌رسانی امن' : 'Safe messaging campaign'}
@@ -175,6 +177,8 @@ export function CampaignComposer({
           )}
         </div>
     </SideSheet>
+      )}
+    </AnimatePresence>
   )
 }
 

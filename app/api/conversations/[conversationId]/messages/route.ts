@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { markOperatorSeen, readCustomerSeenAt } from '@/lib/conversations/seen'
 
 type Params = { params: Promise<{ conversationId: string }> }
 
@@ -46,6 +47,7 @@ export async function GET(_req: Request, props: Params) {
     where: { id: params.conversationId, workspaceId: user.workspaceId, isPlayground: undefined },
     select: {
       id: true,
+      metadata: true,
       messages: {
         orderBy: sinceCursor
           ? [{ createdAt: 'asc' as const }, { id: 'asc' as const }]
@@ -71,6 +73,10 @@ export async function GET(_req: Request, props: Params) {
     },
   })
   if (!conversation) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+  // The thread polls only while its tab is visible: an operator has this
+  // conversation in front of them, so the customer's messages count as seen
+  // (their second tick in the widget and chat link).
+  void markOperatorSeen(conversation.id).catch(() => {})
 
   const orderedMessages = sinceCursor ? conversation.messages : conversation.messages.reverse()
   const messages = orderedMessages
@@ -91,5 +97,6 @@ export async function GET(_req: Request, props: Params) {
       metadata: m.metadata as Record<string, unknown> | null,
     }))
 
-  return NextResponse.json({ messages })
+  // Read receipts move without new messages; the thread's ticks follow this.
+  return NextResponse.json({ messages, customerSeenAt: readCustomerSeenAt(conversation.metadata) })
 }

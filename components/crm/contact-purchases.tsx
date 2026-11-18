@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronDown, ClipboardList, Plus, ShoppingBag, Trash2 } from 'lucide-react'
@@ -105,7 +106,7 @@ export function ContactPurchases({
                 stat.tone === 'warn' ? 'border-amber-200 bg-amber-50' : 'border-[var(--border-subtle)] bg-[var(--bg-muted)]',
               )}
             >
-              <dt className="text-[11.5px] text-[var(--text-muted)]">{stat.label}</dt>
+              <dt className="text-[12px] text-[var(--text-muted)]">{stat.label}</dt>
               <dd className="mt-0.5 break-words text-[16px] font-extrabold leading-7 tabular-nums text-[var(--text-primary)]">{stat.value}</dd>
             </div>
           ))}
@@ -144,7 +145,7 @@ export function ContactPurchases({
                   {entry.total > 0 && (
                     <span className="shrink-0 text-end text-[13.5px] font-bold tabular-nums text-[var(--text-primary)]">
                       {nf.format(Math.round(entry.total))}
-                      <span className="block text-[11px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span>
+                      <span className="block text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span>
                     </span>
                   )}
                   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--bg-muted)] text-[var(--text-muted)] transition-colors group-open:bg-[var(--text-primary)] group-open:text-[var(--bg-base)]">
@@ -172,7 +173,9 @@ export function ContactPurchases({
         </button>
       )}
 
+      <AnimatePresence>
       {adding && <ManualOrderSheet contactId={contactId} locale={locale} onClose={() => setAdding(false)} />}
+      </AnimatePresence>
     </section>
   )
 }

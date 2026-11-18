@@ -117,8 +117,30 @@ function hasOwnUserAgent(headers?: Record<string, string>): boolean {
   return Boolean(lookup('user-agent'))
 }
 
+/**
+ * getaddrinfo has no timeout of its own: a domain whose nameservers are
+ * broken held each lookup ~20 s. Give up earlier with the code getaddrinfo
+ * itself uses for "try again", so the relay fallback still applies.
+ */
+const DNS_TIMEOUT_MS = 8_000
+
+async function lookupWithTimeout(hostname: string) {
+  let timer: NodeJS.Timeout | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(Object.assign(new Error(`getaddrinfo EAI_AGAIN ${hostname} (timeout)`), { code: 'EAI_AGAIN' })),
+      DNS_TIMEOUT_MS,
+    )
+  })
+  try {
+    return await Promise.race([dns.lookup(hostname, { all: true, verbatim: true }), timeout])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function resolvePublicAddress(hostname: string): Promise<{ address: string; family: 4 | 6 }> {
-  const records = await dns.lookup(hostname, { all: true, verbatim: true })
+  const records = await lookupWithTimeout(hostname)
   if (!records.length || records.some((record) => isBlockedIp(record.address))) {
     if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_PRIVATE_HTTP_TARGETS === '1' && records[0]) {
       return { address: records[0].address, family: records[0].family as 4 | 6 }
@@ -217,6 +239,7 @@ async function hop(
   requestBody?: Buffer,
 ): Promise<SafeHttpResponse> {
   const hostname = hostnameWithoutBrackets(url.hostname)
+  throwIfDeadHost(hostname)
   if (shouldRelayFirst(hostname)) {
     // Our resolver may not see Iran-only DNS during a cutoff; when it does,
     // still refuse private targets before asking the relay.
@@ -228,11 +251,9 @@ async function hop(
   try {
     return await directHop(url, options, method, requestBody)
   } catch (error) {
-    if (
-      error instanceof UnsafeHttpTargetError ||
-      !canRelayAfterFailure() ||
-      !isRelayableNetworkError(error)
-    ) {
+    if (error instanceof UnsafeHttpTargetError || !isRelayableNetworkError(error)) throw error
+    if (!canRelayAfterFailure()) {
+      rememberDeadHost(hostname, error)
       throw error
     }
     try {
@@ -242,9 +263,36 @@ async function hop(
       return relayed
     } catch (relayError) {
       console.warn(`[safe-http] Iran relay also failed for ${hostname}: ${(relayError as Error).message}`)
+      rememberDeadHost(hostname, error)
       throw error
     }
   }
+}
+
+/**
+ * Hosts whose name did not resolve, here or through the relay. A shop whose
+ * own nameservers are broken (nikitchkala.com, Nov 2026: SERVFAIL everywhere)
+ * otherwise costs ~20 s of DNS timeout plus ~20 s of relay timeout on every
+ * product photo. Only DNS failures count: a slow or overloaded site is never
+ * written off.
+ */
+const DEAD_HOST_MS = 10 * 60 * 1000
+const deadHosts = new Map<string, { until: number; code: string; message: string }>()
+
+function rememberDeadHost(hostname: string, error: unknown): void {
+  const code = (error as { code?: string })?.code ?? ''
+  if (code !== 'ENOTFOUND' && code !== 'EAI_AGAIN') return
+  deadHosts.set(hostname.toLowerCase(), { until: Date.now() + DEAD_HOST_MS, code, message: (error as Error).message })
+}
+
+function throwIfDeadHost(hostname: string): void {
+  const dead = deadHosts.get(hostname.toLowerCase())
+  if (!dead) return
+  if (dead.until < Date.now()) {
+    deadHosts.delete(hostname.toLowerCase())
+    return
+  }
+  throw Object.assign(new Error(dead.message), { code: dead.code })
 }
 
 async function relayHop(

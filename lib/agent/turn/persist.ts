@@ -4,6 +4,7 @@
  * reply with its receipts, skill trace, state trace, status line, turn cost
  * and the conversation-state update (product memory, pending offer).
  */
+import { turnSources } from '@/lib/conversations/sources'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import type { StartChatParams, ChatAgent } from '@/lib/ai/chat-types'
@@ -259,12 +260,15 @@ export async function persistAssistantTurn(params: {
         for (const receipt of params.extraReceipts ?? []) {
                 if (!receipts.some((item) => item.kind === receipt.kind)) receipts.push(receipt)
         }
+        const sources = params.serviceError ? null : turnSources(params.retrievedChunks)
         const saved = await prisma.$transaction(async (tx) => {
                 const metadata = metadataWithReceipts(
                         receipts,
                         {
                                 ...(unanswered ? { question: params.userMessage } : {}),
                                 agentSkillTrace: agentSkillTrace(params.skillPlan) as unknown as Prisma.InputJsonObject,
+                                // C-5: what the reply was built from, for «چرا این جواب؟».
+                                ...(sources ? { vigentoSources: sources as unknown as Prisma.InputJsonObject } : {}),
                                 conversationStateTrace: params.stateTrace as unknown as Prisma.InputJsonObject,
                                 ...(turnSignal
                                         ? { turnSignal: turnSignal as unknown as Prisma.InputJsonObject }

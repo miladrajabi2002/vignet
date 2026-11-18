@@ -103,7 +103,6 @@ export async function remindOwnerIfStillWaiting(params: {
       title: `${who} ${minutes} دقیقه است منتظر جواب همکار است`,
       body: 'گفتگو به اپراتور سپرده شده و هنوز کسی جواب نداده. تا آن موقع دستیار فقط به سؤال‌های اطلاعاتی جواب می‌دهد.',
       link: `/conversations/${params.conversationId}`,
-      operatorTelegram: true,
     })
   } catch (error) {
     console.error('[waiting-room] owner reminder failed:', error)

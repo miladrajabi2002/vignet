@@ -33,3 +33,16 @@ if (!result.code) throw new Error('terser produced no output')
 await writeFile(out, result.code, 'utf8')
 const kb = (n) => (n / 1024).toFixed(1) + 'KB'
 console.log(`[widget] loader minified: ${kb(code.length)} -> ${kb(result.code.length)}`)
+
+// W-1: the light launcher that loads loader.js on first reach/tap.
+const liteSrc = join(root, 'public', 'widget', 'lite.src.js')
+const liteOut = join(root, 'public', 'widget', 'lite.js')
+const liteCode = await readFile(liteSrc, 'utf8')
+const lite = await minify(liteCode, {
+  module: false,
+  compress: { passes: 2 },
+  format: { comments: false, preamble: '/* Vigent Web Widget — light launcher. <script src="https://your-domain/widget/lite.js" data-agent-id="AGENT_ID" async></script> */\n' },
+})
+if (!lite.code) throw new Error('terser produced no lite output')
+await writeFile(liteOut, lite.code, 'utf8')
+console.log(`[widget] lite launcher minified: ${kb(liteCode.length)} -> ${kb(lite.code.length)}`)

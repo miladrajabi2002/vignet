@@ -1,31 +1,16 @@
-import {
-  DangerZoneCardSkeleton,
-  SettingsFormCardSkeleton,
-} from '@/components/dashboard/agent-detail-skeletons'
+import { SettingsFormCardSkeleton, TabPillsBarSkeleton } from '@/components/dashboard/agent-detail-skeletons'
 
 /**
- * Route-level skeleton for /agents/[agentId]/settings — mirrors the page
- * below the agent tabs (AgentConfiguration, section="general"): the
- * name/description card, customer-identification card, messages card,
- * handoff card and the danger zone.
+ * Route-level skeleton for /agents/[agentId]/settings («رفتار و پاسخ»):
+ * the section list and the first section cards.
  */
 export default function AgentSettingsLoading() {
   return (
-    <div className="space-y-6">
-      {/* Name + description */}
-      <SettingsFormCardSkeleton rows={2} />
-
-      {/* Customer identification */}
-      <SettingsFormCardSkeleton delay={-90} rows={1} switchRow />
-
-      {/* Messages (welcome / fallback) */}
+    <div className="space-y-4">
+      <TabPillsBarSkeleton tabs={4} />
+      <SettingsFormCardSkeleton rows={1} switchRow />
+      <SettingsFormCardSkeleton delay={-90} rows={2} />
       <SettingsFormCardSkeleton delay={-180} rows={2} />
-
-      {/* Handoff to operator */}
-      <SettingsFormCardSkeleton delay={-260} rows={1} switchRow />
-
-      {/* Danger zone */}
-      <DangerZoneCardSkeleton delay={-330} />
     </div>
   )
 }

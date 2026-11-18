@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { customerUnseenCount } from '@/lib/conversations/seen'
 import { rateLimit } from '@/lib/ratelimit'
 import { startChat } from '@/lib/ai/chat-engine'
 import { corsHeaders, corsOptions } from '@/lib/cors'
@@ -9,7 +10,7 @@ import {
         isOriginAllowed,
         hostnameOf,
 } from '@/lib/widget/config'
-import { publicSiteUrl } from '@/lib/menu/public-menu'
+import { publicSiteUrl } from '@/lib/public-site-url'
 import { getClientIp } from '@/lib/security/request-ip'
 import { resolveCustomerIdentificationPolicy } from '@/lib/customer-identification-policy'
 import { toEnglishDigits } from '@/lib/phone'
@@ -17,6 +18,8 @@ import {
         createPublicConversationToken,
         verifyPublicConversationToken,
 } from '@/lib/security/public-conversation'
+import { transcribeAudio } from '@/lib/voice/stt'
+import { prefixSseEvent } from '@/lib/ai/sse-prefix'
 
 type Params = { params: Promise<{ agentId: string }> }
 
@@ -30,6 +33,33 @@ const bodySchema = z.object({
         visitorName: z.string().max(60).nullish(),
         visitorPhone: z.string().max(30).nullish(),
 })
+
+// G-6: a voice question arrives as multipart `audio` (no `message`); it is
+// transcribed on the business's credit and answered as text.
+const MAX_AUDIO_BYTES = 6 * 1024 * 1024
+
+type ParsedBody = z.infer<typeof bodySchema> & { audio?: Blob }
+
+async function readBody(req: Request): Promise<ParsedBody | null> {
+        if ((req.headers.get('content-type') ?? '').includes('multipart/form-data')) {
+                const form = await req.formData().catch(() => null)
+                const audio = form?.get('audio')
+                if (!(audio instanceof Blob) || audio.size === 0) return null
+                const field = (name: string) => {
+                        const value = form?.get(name)
+                        return typeof value === 'string' && value ? value : null
+                }
+                const parsed = bodySchema.omit({ message: true }).safeParse({
+                        conversationId: field('conversationId'),
+                        conversationToken: field('conversationToken'),
+                        visitorName: field('visitorName'),
+                        visitorPhone: field('visitorPhone'),
+                })
+                return parsed.success ? { ...parsed.data, message: '', audio } : null
+        }
+        const parsed = bodySchema.safeParse(await req.json().catch(() => null))
+        return parsed.success ? parsed.data : null
+}
 
 export function OPTIONS() {
         return corsOptions()
@@ -96,7 +126,9 @@ export async function GET(req: Request, props: Params) {
                         content: m.content,
                 }))
 
-        return NextResponse.json({ messages }, { headers: corsHeaders })
+        // How many of the visitor's latest messages still show one tick.
+        const unseen = await customerUnseenCount(conversation.id).catch(() => null)
+        return NextResponse.json({ messages, ...(unseen === null ? {} : { unseen }) }, { headers: corsHeaders })
 }
 
 export async function POST(req: Request, props: Params) {
@@ -131,11 +163,14 @@ export async function POST(req: Request, props: Params) {
                 )
         }
 
-        const json = await req.json().catch(() => null)
-        const parsed = bodySchema.safeParse(json)
-        if (!parsed.success) {
+        const body = await readBody(req)
+        if (!body) {
                 return NextResponse.json({ error: 'INVALID' }, { status: 400, headers: corsHeaders })
         }
+        if (body.audio && body.audio.size > MAX_AUDIO_BYTES) {
+                return NextResponse.json({ error: 'TOO_LARGE' }, { status: 413, headers: corsHeaders })
+        }
+        const parsed = { data: body }
         const authorizedConversationId = parsed.data.conversationId && verifyPublicConversationToken(
                 'widget',
                 parsed.data.conversationId,
@@ -257,6 +292,36 @@ export async function POST(req: Request, props: Params) {
                 }
         }
 
+        // Voice: only when the owner left «پیام صوتی» on for this widget.
+        let message = parsed.data.message
+        let transcript: string | null = null
+        if (parsed.data.audio) {
+                if (!settings.voiceInput) {
+                        return NextResponse.json({ error: 'VOICE_DISABLED' }, { status: 403, headers: corsHeaders })
+                }
+                if (!(await rateLimit(`widget-voice:${params.agentId}:${ip}`, 6, 60, { failClosed: true }))) {
+                        return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429, headers: corsHeaders })
+                }
+                try {
+                        transcript = (await transcribeAudio({
+                                audio: Buffer.from(await parsed.data.audio.arrayBuffer()),
+                                mime: parsed.data.audio.type || 'audio/webm',
+                                filename: 'widget-voice.webm',
+                                workspaceId: agent.workspaceId,
+                                agentId: agent.id,
+                                conversationId: authorizedConversationId,
+                        })).replace(/\s+/g, ' ').trim().slice(0, 4000)
+                } catch (error) {
+                        const code = error instanceof Error && error.message === 'NO_CREDIT' ? 'NO_CREDIT' : 'STT_FAILED'
+                        if (code !== 'NO_CREDIT') console.error('[widget/chat] transcription failed:', error)
+                        return NextResponse.json({ error: code }, { status: code === 'NO_CREDIT' ? 402 : 502, headers: corsHeaders })
+                }
+                if (transcript.length < 2) {
+                        return NextResponse.json({ error: 'EMPTY_TRANSCRIPT' }, { status: 422, headers: corsHeaders })
+                }
+                message = transcript
+        }
+
         const result = await startChat({
                 workspaceId: agent.workspaceId,
                 agent: {
@@ -265,7 +330,7 @@ export async function POST(req: Request, props: Params) {
                                 typeof startChat
                         >[0]['agent']['promptConfig'],
                 },
-                message: parsed.data.message,
+                message,
                 conversationId: authorizedConversationId,
                 channel: 'WEB_WIDGET',
                 contactName: identificationPolicy.leadCapture
@@ -288,7 +353,8 @@ export async function POST(req: Request, props: Params) {
         }
 
         const nextToken = createPublicConversationToken('widget', result.conversationId, params.agentId)
-        return new Response(result.stream, {
+        // A voice question's transcript goes out as the first event.
+        return new Response(transcript ? prefixSseEvent(result.stream, { type: 'transcript', text: transcript }) : result.stream, {
                 headers: {
                         ...corsHeaders,
                         'Content-Type': 'text/event-stream; charset=utf-8',

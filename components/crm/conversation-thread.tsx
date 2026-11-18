@@ -25,6 +25,8 @@
  * yanking the scroll position (matches Telegram/WhatsApp web behavior).
  */
 
+import { MessageSources } from '@/components/crm/message-sources'
+import { readTurnSources } from '@/lib/conversations/sources'
 import type { ChannelType } from '@prisma/client'
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
@@ -42,6 +44,7 @@ import { OperatorReply, type ComposerTools } from './operator-reply'
 import { Headphones, Sparkles } from 'lucide-react'
 import {
         ConversationTimelineActivity,
+        DeliveryTicks,
         HandoffMarker,
         MessageActivityReceipts,
 } from './conversation-activity'
@@ -53,6 +56,13 @@ import { conversationSessionBoundaries } from '@/lib/conversations/session'
 import { ConversationSessionDivider } from './conversation-session-divider'
 import { readOutboundReceipt } from '@/lib/conversations/outbound-receipt'
 import { ScenarioReceiptView } from './scenario-receipt'
+
+/** A retired «operator reply sent» timeline row; older threads still hold them. */
+function isOperatorReplyRow(message: { role: string; metadata: Record<string, unknown> | null }): boolean {
+        if (message.role !== 'SYSTEM') return false
+        const activity = message.metadata?.vigentoActivity
+        return !!activity && typeof activity === 'object' && (activity as Record<string, unknown>).kind === 'operator_reply'
+}
 
 export type ThreadMessage = {
         id: string
@@ -149,8 +159,11 @@ export function ConversationThread({
         channel,
         commentThread = false,
         tools,
+        customerSeenAt = null,
 }: {
         initialMessages: ThreadMessage[]
+        /** How far the customer has read (lib/conversations/seen.ts); null when unknown. */
+        customerSeenAt?: string | null
         conversationId: string
         locale: 'fa' | 'en'
         /** The conversation's channel; decides how operator product cards are sent. */
@@ -173,6 +186,11 @@ export function ConversationThread({
         const [pendingMessages, setPendingMessages] = useState<ThreadMessage[]>([])
         const [polledMessages, setPolledMessages] = useState<ThreadMessage[]>([])
         const [hasNewMessages, setHasNewMessages] = useState(false)
+        const [seenAt, setSeenAt] = useState<string | null>(customerSeenAt)
+        // A server refresh carries the latest watermark too; keep the later one.
+        useEffect(() => {
+                if (customerSeenAt) setSeenAt((prev) => (prev && prev > customerSeenAt ? prev : customerSeenAt))
+        }, [customerSeenAt])
         const scrollRef = useRef<HTMLDivElement>(null)
         const composerRef = useRef<HTMLDivElement>(null)
         const rootRef = useRef<HTMLDivElement>(null)
@@ -267,6 +285,12 @@ export function ConversationThread({
                                 })
                                 if (!res.ok || cancelled) return
                                 const data = await res.json()
+                                // Read receipts move without new messages, so take the
+                                // watermark before the «nothing new» early return.
+                                if (!cancelled && typeof data.customerSeenAt === 'string') {
+                                        const next: string = data.customerSeenAt
+                                        setSeenAt((prev) => (prev && prev >= next ? prev : next))
+                                }
                                 if (cancelled || !Array.isArray(data.messages) || data.messages.length === 0) return
                                 const newest = data.messages[data.messages.length - 1]
                                 if (newest && newest.id) lastMessageIdRef.current = newest.id
@@ -321,7 +345,19 @@ export function ConversationThread({
         const visibleIds = new Set(visibleMessages.map((message) => message.id))
         // A legacy reaction may start a session even though it is rendered as
         // a badge on an older bubble. Keep its boundary at its real timestamp.
-        const messages = allMessages.filter((message) => visibleIds.has(message.id) || sessionBoundaries.has(message.id))
+        // «پاسخ شما ارسال شد» rows are retired: the reply's bubble shows its ticks.
+        const messages = allMessages.filter((message) =>
+                (visibleIds.has(message.id) || sessionBoundaries.has(message.id)) && !isOperatorReplyRow(message),
+        )
+        // Second tick: a read receipt where the channel reports one, else the
+        // customer writing after a message (they had the chat open to answer).
+        let seenUntil = seenAt ? new Date(seenAt).getTime() : null
+        for (let i = allMessages.length - 1; i >= 0; i--) {
+                if (allMessages[i].role !== 'USER') continue
+                const lastInbound = new Date(allMessages[i].createdAt).getTime()
+                if (seenUntil === null || lastInbound > seenUntil) seenUntil = lastInbound
+                break
+        }
         const hasHandoffRow = allMessages.some((message) => {
                 const activity = message.metadata && typeof message.metadata === 'object'
                         ? (message.metadata as Record<string, unknown>).vigentoActivity
@@ -390,9 +426,11 @@ export function ConversationThread({
                                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/[0.06] px-4 py-2.5 sm:py-3 lg:py-2"><div className="min-w-0"><p className="text-xs font-bold text-black/75">{locale === 'fa' ? 'گفتگوی زنده' : 'Live conversation'}</p><p className="mt-0.5 hidden text-[12px] text-[var(--text-muted)] sm:block lg:hidden">{locale === 'fa' ? 'پیام‌های تازه خودکار نمایش داده می‌شوند' : 'New messages appear automatically'}</p></div><span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-bold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{locale === 'fa' ? 'آنلاین' : 'Online'}</span></div>
                         )}
                         {/* dir="ltr" pins the bubble sides: the CUSTOMER is always on the
-                            visual RIGHT and the agent/operator on the LEFT, identically in
-                            every locale — the same pin the chat-link page and the web widget
-                            use. Bubble text keeps dir="auto" so Persian still reads RTL. */}
+                            visual LEFT and the agent/operator on the RIGHT, identically in
+                            every locale. This is the operator's side of the chat, so their
+                            own side is the right one, as in any messenger; the widget and
+                            chat link mirror it for the customer. Bubble text keeps
+                            dir="auto" so Persian still reads RTL. */}
                         <div ref={scrollRef} onScroll={handleScroll} dir="ltr" className="relative min-h-0 flex-1 space-y-3 p-4 lg:overflow-y-auto">
                                 <AnimatePresence initial={false}>
                                 {messages.map((m) => {
@@ -452,6 +490,16 @@ export function ConversationThread({
                                                 : outboundMedia
                                                 ? stripOutboundMediaNotes(showcase.text)
                                                 : showcase.text
+                                        const ticks = isUser ? null : (
+                                                <DeliveryTicks
+                                                        metadata={m.metadata}
+                                                        createdAt={m.createdAt}
+                                                        seenUntil={seenUntil}
+                                                        locale={locale}
+                                                        onDark={isOperator && Boolean(displayText)}
+                                                        className="ms-1 align-[-3px]"
+                                                />
+                                        )
                                         return (
                                                 <Fragment key={m.id}>
                                                 {sessionBoundaries.has(m.id) && <ConversationSessionDivider locale={locale} />}
@@ -463,17 +511,17 @@ export function ConversationThread({
                                                         initial={isLiveMessage ? arrivalInitial : false}
                                                         animate={{ opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }}
                                                         transition={arrivalTransition}
-                                                        className={cn('flex scroll-mt-28', isUser ? 'justify-end' : 'justify-start')}
+                                                        className={cn('flex scroll-mt-28', isUser ? 'justify-start' : 'justify-end')}
                                                 >
                                                         <div
                                                                 className={cn(
                                                                         'flex max-w-[82%] flex-col',
-                                                                        isUser ? 'items-end' : 'items-start',
+                                                                        isUser ? 'items-start' : 'items-end',
                                                                         hasShowcase && !isUser && 'w-full max-w-full',
                                                                 )}
                                                         >
                                                                 {inboundMediaKind && (
-                                                                        <div className={cn('mb-1.5 flex max-w-full flex-col', isUser ? 'items-end' : 'items-start')}>
+                                                                        <div className={cn('mb-1.5 flex max-w-full flex-col', isUser ? 'items-start' : 'items-end')}>
                                                                                 <InboundMedia
                                                                                         conversationId={conversationId}
                                                                                         messageId={m.id}
@@ -492,6 +540,7 @@ export function ConversationThread({
                                                                                 receipt={scenarioReceipt}
                                                                                 locale={locale}
                                                                                 dateLabel={formatDateTime(new Date(m.createdAt), locale)}
+                                                                                status={ticks}
                                                                                 productRail={hasShowcase ? (
                                                                                         <ProductShowcaseRail
                                                                                                 products={showcase.products}
@@ -503,7 +552,7 @@ export function ConversationThread({
                                                                         />
                                                                 )}
                                                                 {outboundMedia && (
-                                                                        <div className="mb-1.5 flex max-w-full flex-col items-start gap-1.5">
+                                                                        <div className="mb-1.5 flex max-w-full flex-col items-end gap-1.5">
                                                                                 {outboundMedia.map((media, index) => (
                                                                                         <OutboundMediaView
                                                                                                 key={`${m.id}-outbound-${index}`}
@@ -527,7 +576,7 @@ export function ConversationThread({
                                                                 {/* Three voices, three looks: the customer is grey, the agent
                                                                     is white with the violet AI edge, a person is ink. */}
                                                                 <ConversationBubble
-                                                                        side={isUser ? 'end' : 'start'}
+                                                                        side={isUser ? 'start' : 'end'}
                                                                         tone={isUser ? 'muted' : isOperator ? 'inverse' : 'accent'}
                                                                         className={cn('relative z-[1] max-w-full py-2', !isUser && !isOperator && 'border border-[var(--signal-border)] bg-white text-[var(--text-primary)]')}
                                                                 >
@@ -553,11 +602,12 @@ export function ConversationThread({
                                                                                 className={cn(
                                                                                         'mt-1 block text-end text-[12px]',
                                                                                         isOperator
-                                                                                                ? 'text-[var(--bg-base)] opacity-40'
+                                                                                                ? 'text-[var(--bg-base)]'
                                                                                                 : 'text-[var(--text-muted)]',
                                                                                 )}
                                                                         >
-                                                                                {formatDateTime(new Date(m.createdAt), locale)}
+                                                                                <span className={cn(isOperator && 'opacity-40')}>{formatDateTime(new Date(m.createdAt), locale)}</span>
+                                                                                {ticks}
                                                                         </span>
                                                                 </ConversationBubble>
                                                                 </div>
@@ -584,21 +634,25 @@ export function ConversationThread({
                                                                                 locale={locale}
                                                                                 compact
                                                                                 // No w-full: the rail shrink-wraps to its cards so a
-                                                                                // one/two-card vitrine hugs the agent side (left),
+                                                                                // one/two-card vitrine hugs the agent side (right),
                                                                                 // exactly like the bubble above it.
                                                                                 className="mt-2 max-w-[46rem]"
                                                                         />
                                                                 )}
-                                                                {!isUser && hasShowcase && !showcase.text && !scenarioReceipt && (
+                                                                {/* An outgoing message with no text bubble (product cards, a
+                                                                    payment or checkout card, media) keeps its time and ticks
+                                                                    on a line under what it sent. */}
+                                                                {!isUser && !displayText && !scenarioReceipt && (
                                                                         <span className="mt-0.5 px-1 text-[12px] text-[var(--text-muted)]">
                                                                                 {formatDateTime(new Date(m.createdAt), locale)}
+                                                                                {ticks}
                                                                         </span>
                                                                 )}
                                                                 {reactions.length > 0 && (
                                                                         <div
                                                                                 className={cn(
                                                                                         '-mt-1 flex max-w-full px-2',
-                                                                                        isUser ? 'justify-end' : 'justify-start',
+                                                                                        isUser ? 'justify-start' : 'justify-end',
                                                                                 )}
                                                                                 aria-label={locale === 'fa' ? 'واکنش مشتری به این پیام' : 'Customer reaction to this message'}
                                                                         >
@@ -616,6 +670,10 @@ export function ConversationThread({
                                                                                 metadata={m.metadata}
                                                                                 locale={locale}
                                                                         />
+                                                                )}
+                                                                {/* C-5: the sources of an agent reply, on demand. */}
+                                                                {!isUser && m.role === 'ASSISTANT' && readTurnSources(m.metadata) && !m.id.startsWith('temp') && (
+                                                                        <MessageSources conversationId={conversationId} messageId={m.id} fa={locale === 'fa'} />
                                                                 )}
                                                         </div>
                                                 </motion.div>

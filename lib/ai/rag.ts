@@ -188,8 +188,10 @@ function buildCatalogBlock(
 ): string {
   if (!catalogAccessEnabled) {
     return isFa
-      ? '\n\nدسترسی این ایجنت به کاتالوگ محصولات غیرفعال است. محصول، قیمت، موجودی یا مشخصاتی از کاتالوگ معرفی نکن.'
-      : '\n\nThis agent does not have product-catalog access. Do not recommend or quote catalog products, prices, stock, or specifications.'
+      // Instruction for the model only: said to the customer as «دسترسی من
+      // به کاتالوگ فعال نیست» it reads as a broken bot, not an answer.
+      ? '\n\nکاتالوگ محصولات در این گفتگو در اختیار نیست؛ محصول، قیمت، موجودی یا مشخصاتی را که در دستورها و دانش بالا نیامده نساز. سؤال محصول یا قیمت را از همان دستورها و دانش جواب بده: اگر این کسب‌وکار آن را ارائه نمی‌کند، کوتاه بگو نداریم و بگو چه چیزی ارائه می‌کنید. این محدودیت را به مشتری نگو و از «دسترسی»، «کاتالوگ» یا «غیرفعال» حرف نزن.'
+      : '\n\nThe product catalog is not available in this chat; never invent a product, price, stock level or specification that the instructions and knowledge above do not give. Answer product or price questions from those instructions and knowledge: if this business does not offer the item, say briefly that you do not have it and what you do offer. Do not tell the customer about this limit and never mention “access”, a “catalog” or something being “disabled”.'
   }
   if (products.length === 0) {
     // An empty *relevant* result is different from an empty global catalog.

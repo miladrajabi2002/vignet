@@ -102,6 +102,11 @@ export interface WidgetSettings {
         leadCaptureRequired: boolean
         leadCaptureMessage: string | null
         /**
+         * Microphone in the composer: a voice question is transcribed (on the
+         * workspace's credit) and answered as text. On unless the owner turns it off.
+         */
+        voiceInput: boolean
+        /**
          * Hostnames allowed to embed the widget. Empty = allow everywhere (with an
          * "unprotected" warning shown in the dashboard).
          */
@@ -129,6 +134,7 @@ export const DEFAULT_WIDGET_SETTINGS: WidgetSettings = {
         leadCapture: true,
         leadCaptureRequired: true,
         leadCaptureMessage: null,
+        voiceInput: true,
         allowedDomains: [],
 }
 
@@ -223,6 +229,7 @@ export function normalizeWidgetSettings(raw: unknown): WidgetSettings {
                 leadCapture: c.leadCapture === true,
                 leadCaptureRequired: c.leadCaptureRequired === true,
                 leadCaptureMessage,
+                voiceInput: c.voiceInput !== false,
                 allowedDomains: normalizeDomains(c.allowedDomains),
         }
 }

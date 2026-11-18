@@ -5,7 +5,8 @@ import {
   CalendarCheck2,
   CalendarClock,
   CalendarX2,
-  CircleCheck,
+  Check,
+  CheckCheck,
   ExternalLink,
   GraduationCap,
   Headphones,
@@ -154,6 +155,67 @@ const receiptIcons: Record<Receipt['kind'], typeof BadgeCheck> = {
   model_error: TriangleAlert,
 }
 
+// Messages created before the explicit `stored` state used
+// unavailable/not_push_channel for web and chat-link history delivery. Keep
+// those historical rows truthful instead of rendering them as failures.
+function isStoredInConversation(status: unknown, reason: unknown): boolean {
+  return status === 'stored' || (status === 'unavailable' && reason === 'not_push_channel')
+}
+
+/** True when an outgoing message did not reach the customer (a chip says why). */
+function hasDeliveryProblem(metadata: Metadata): boolean {
+  const raw = metadata?.delivery
+  if (!raw || typeof raw !== 'object') return false
+  const { status, reason } = raw as Record<string, unknown>
+  if (isStoredInConversation(status, reason)) return false
+  return status === 'failed' || status === 'unavailable'
+}
+
+/**
+ * Telegram-style ticks beside an outgoing message's time: one tick once it is
+ * sent (or stored, for web chats), two once the customer has seen it. Nothing
+ * when delivery failed — the amber chip under the bubble already says so.
+ * `seenUntil` is the conversation's «seen up to» time (see
+ * lib/conversations/seen.ts), already folded with the latest customer message.
+ */
+export function DeliveryTicks({
+  metadata,
+  createdAt,
+  seenUntil,
+  locale,
+  onDark = false,
+  className,
+}: {
+  metadata: Metadata
+  createdAt: string
+  seenUntil: number | null
+  locale: Locale
+  /** Inside the dark operator bubble. */
+  onDark?: boolean
+  className?: string
+}) {
+  if (hasDeliveryProblem(metadata)) return null
+  const seen = seenUntil !== null && new Date(createdAt).getTime() <= seenUntil
+  const Icon = seen ? CheckCheck : Check
+  const label = seen
+    ? (locale === 'fa' ? 'دیده شد' : 'Seen')
+    : (locale === 'fa' ? 'ارسال شد' : 'Sent')
+  return (
+    <span
+      role="img"
+      aria-label={label}
+      title={label}
+      className={cn(
+        'inline-flex shrink-0',
+        seen ? (onDark ? 'text-emerald-300' : 'text-emerald-600') : onDark && 'opacity-40',
+        className,
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
+    </span>
+  )
+}
+
 export function MessageActivityReceipts({
   metadata,
   locale,
@@ -171,17 +233,10 @@ export function MessageActivityReceipts({
     : null
   const deliveryStatus = delivery?.status
   const deliveryReason = delivery?.reason
-  // Messages created before the explicit `stored` state used
-  // unavailable/not_push_channel for web and chat-link history delivery. Keep
-  // those historical rows truthful instead of rendering them as failures.
-  const storedInConversation = deliveryStatus === 'stored' || (
-    deliveryStatus === 'unavailable' && deliveryReason === 'not_push_channel'
-  )
-  if (
-    receipts.length === 0 &&
-    !storedInConversation &&
-    !['sent', 'unavailable', 'failed'].includes(String(deliveryStatus))
-  ) return null
+  // A delivered or stored message shows its ticks inside the bubble
+  // (DeliveryTicks); only a delivery problem earns a chip here.
+  const storedInConversation = isStoredInConversation(deliveryStatus, deliveryReason)
+  if (receipts.length === 0 && !hasDeliveryProblem(metadata)) return null
 
   return (
     <div
@@ -198,8 +253,8 @@ export function MessageActivityReceipts({
             className={cn(
               'inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] leading-4',
               receipt.kind === 'model_error'
-                ? 'border border-amber-500/20 bg-amber-500/[0.08] text-amber-700 dark:text-amber-300'
-                : 'border border-emerald-500/15 bg-emerald-500/[0.07] text-emerald-700 dark:text-emerald-300',
+                ? 'border border-amber-500/20 bg-amber-500/[0.08] text-amber-700'
+                : 'border border-emerald-500/15 bg-emerald-500/[0.07] text-emerald-700',
             )}
           >
             <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -207,27 +262,15 @@ export function MessageActivityReceipts({
           </span>
         )
       })}
-      {deliveryStatus === 'sent' && (
-        <span role="listitem" className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-emerald-500/15 bg-emerald-500/[0.07] px-2.5 py-1 text-[12px] leading-4 text-emerald-700 dark:text-emerald-300">
-          <CircleCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {locale === 'fa' ? 'فرستاده شد' : 'Sent to channel'}
-        </span>
-      )}
-      {storedInConversation && (
-        <span role="listitem" className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-emerald-500/15 bg-emerald-500/[0.07] px-2.5 py-1 text-[12px] leading-4 text-emerald-700 dark:text-emerald-300">
-          <CircleCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {locale === 'fa' ? 'ثبت‌شده در گفتگو' : 'Added to conversation'}
-        </span>
-      )}
       {deliveryStatus === 'failed' && (
-        <span role="listitem" title={deliveryReasonDetail(deliveryReason, locale === 'fa') ?? undefined} className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/[0.08] px-2.5 py-1 text-[12px] leading-4 text-amber-700 dark:text-amber-300">
+        <span role="listitem" title={deliveryReasonDetail(deliveryReason, locale === 'fa') ?? undefined} className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/[0.08] px-2.5 py-1 text-[12px] leading-4 text-amber-700">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {deliveryReasonLabel(deliveryReason, locale === 'fa')
             ?? (locale === 'fa' ? 'پیام به مشتری نرسید' : 'Channel delivery failed')}
         </span>
       )}
       {deliveryStatus === 'unavailable' && !storedInConversation && (
-        <span role="listitem" title={deliveryReasonDetail(deliveryReason, locale === 'fa') ?? undefined} className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/[0.08] px-2.5 py-1 text-[12px] leading-4 text-amber-700 dark:text-amber-300">
+        <span role="listitem" title={deliveryReasonDetail(deliveryReason, locale === 'fa') ?? undefined} className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/[0.08] px-2.5 py-1 text-[12px] leading-4 text-amber-700">
           <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           {deliveryReasonLabel(deliveryReason, locale === 'fa')
             ?? (locale === 'fa' ? 'این اتصال آمادهٔ ارسال نیست' : 'Channel is not ready to send')}
@@ -283,12 +326,12 @@ function timelineCopy(activity: TimelineActivity, locale: Locale): {
   }
   if (activity.kind === 'handoff_ready') {
     return {
-      title: 'گفتگو به اپراتور تحویل شد',
+      title: 'گفتگو به شما سپرده شد',
       detail: activity.summaryReady ? 'خلاصهٔ گفتگو آماده است' : 'خلاصهٔ گفتگو ضمیمه شد',
     }
   }
   if (activity.kind === 'operator_reply') return {
-    title: 'پاسخ اپراتور ارسال شد',
+    title: 'پاسخ شما ارسال شد',
     detail: activity.source === 'telegram_bot' ? 'از ربات مدیریت تلگرام' : 'از پنل گفتگوها',
   }
   return { title: 'پیام کمپین تحویل شد', detail: 'در همین گفتگو ثبت شد' }
@@ -336,6 +379,8 @@ export function ConversationTimelineActivity({
   if (!activity) return null
 
   if (activity.kind === 'handoff_ready') return <HandoffMarker locale={locale} dateLabel={dateLabel} />
+  // The reply's own bubble carries its ticks; older threads still hold these rows.
+  if (activity.kind === 'operator_reply') return null
 
   if (activity.kind === 'operator_note') {
     if (!activity.note) return null

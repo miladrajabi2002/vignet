@@ -163,11 +163,6 @@ const BUSINESS_PRESETS = {
                 fa: { name: 'مشاور هوشمند فروش', welcome: 'سلام! برای انتخاب محصول، بررسی موجودی یا پیگیری سفارش در کنارتان هستم.' },
                 en: { name: 'Commerce copilot', welcome: 'Hi! I can help you choose a product, check availability or track an order.' },
         },
-        food: {
-                role: 'sales_consultant',
-                fa: { name: 'دستیار سفارش و رزرو', welcome: 'سلام! برای دیدن منو، انتخاب غذا، ثبت سفارش یا رزرو میز بفرمایید.' },
-                en: { name: 'Food ordering assistant', welcome: 'Hi! I can help with the menu, an order, or a table booking.' },
-        },
         appointments: {
                 role: 'lead_capture',
                 fa: { name: 'دستیار نوبت‌دهی', welcome: 'سلام! نوع خدمت و زمان مدنظرتان را بفرمایید تا نزدیک‌ترین وقت آزاد را پیدا کنم.' },
@@ -313,6 +308,13 @@ export function AgentWizard({
                                 }),
                         })
                         if (!res.ok) {
+                                // One agent per business: this workspace already has its agent.
+                                const existing = res.status === 409 ? (await res.json().catch(() => null))?.agentId : null
+                                if (typeof existing === 'string' && existing) {
+                                        router.replace(onboardingMode ? '/onboarding' : `/agents/${existing}`)
+                                        router.refresh()
+                                        return
+                                }
                                 setError(true)
                                 setLoading(false)
                                 return

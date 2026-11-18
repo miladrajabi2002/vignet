@@ -147,4 +147,10 @@ export const agentCreateSchema = z.object({
 
 export const agentUpdateSchema = agentCreateSchema.partial().extend({
   active: z.boolean().optional(),
+  // null clears the text: an emptied field must reach the database, not be
+  // dropped from the request while the form says "saved".
+  description: z.string().max(280).nullable().optional(),
+  welcomeMessage: z.string().max(500).nullable().optional(),
+  fallbackMessage: z.string().max(500).nullable().optional(),
+  handoffMessage: z.string().max(500).nullable().optional(),
 })

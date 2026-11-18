@@ -65,16 +65,12 @@ vi.mock('@/lib/ai/platform-config', async (orig) => {
   }
 })
 vi.mock('@/lib/notifications/create', () => ({ notifyWorkspace: vi.fn(async () => {}) }))
-vi.mock('@/lib/notifications/operator-telegram', async (orig) => ({
-  ...(await orig<Record<string, unknown>>()),
-  sendOperatorTelegramNotification: vi.fn(async () => {}),
-}))
 vi.mock('@/lib/billing/trial-quota-alert', () => ({ processTrialQuotaAlert: vi.fn(async () => ({})) }))
 vi.mock('@/lib/onboarding', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   syncOnboarding: vi.fn(async () => {}),
 }))
-vi.mock('@/lib/channels/operator-handoff', async (orig) => ({
+vi.mock('@/lib/conversations/handoff-alert', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   createHandoffAlert: vi.fn(async (ctx: { conversationId: string; reason?: string | null }) => {
     alerts.push({ conversationId: ctx.conversationId, reason: ctx.reason ?? '' })

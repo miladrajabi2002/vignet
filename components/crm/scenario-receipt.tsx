@@ -45,7 +45,7 @@ function ButtonsPart({ part, locale }: { part: Extract<OutboundPart, { kind: 'bu
 	// Quick-reply chips float above the keyboard, outside the bubble.
 	if (part.style === 'chips') {
 		return (
-			<div className="flex max-w-full flex-col items-start gap-1">
+			<div className="flex max-w-full flex-col items-end gap-1">
 				{part.text && (
 					<ConversationBubble side="start" tone="accent" className={BUBBLE}>
 						<ConversationText text={part.text} />
@@ -120,17 +120,20 @@ export function ScenarioReceiptView({
 	receipt,
 	locale,
 	dateLabel,
+	status,
 	productRail,
 }: {
 	receipt: OutboundReceipt
 	locale: Locale
 	dateLabel: string
+	/** Delivery ticks beside the time. */
+	status?: ReactNode
 	/** The product rail of this message; drawn where the cards were sent. */
 	productRail?: ReactNode
 }) {
 	let railPlaced = false
 	return (
-		<div className="flex max-w-full flex-col items-start gap-1.5">
+		<div className="flex max-w-full flex-col items-end gap-1.5">
 			{receipt.scenario && (
 				<span
 					dir="auto"
@@ -171,7 +174,7 @@ export function ScenarioReceiptView({
 				if (part.kind === 'buttons') return <ButtonsPart key={key} part={part} locale={locale} />
 				if (part.kind === 'media') {
 					return (
-						<div key={key} className="flex max-w-full flex-col items-start gap-1">
+						<div key={key} className="flex max-w-full flex-col items-end gap-1">
 							{part.mediaUrl ? (
 								<OutboundMediaView media={{ kind: part.media, mediaUrl: part.mediaUrl }} locale={locale} />
 							) : (
@@ -197,7 +200,7 @@ export function ScenarioReceiptView({
 				return null
 			})}
 			{productRail && !railPlaced && <div className="w-full max-w-full">{productRail}</div>}
-			<span className="px-1 text-[12px] text-[var(--text-muted)]">{dateLabel}</span>
+			<span className="px-1 text-[12px] text-[var(--text-muted)]">{dateLabel}{status}</span>
 		</div>
 	)
 }

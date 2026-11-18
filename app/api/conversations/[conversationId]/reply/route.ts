@@ -16,7 +16,6 @@ import {
 import { detectTurnLanguage } from '@/lib/ai/turn-language'
 import { captureError } from '@/lib/errors/capture'
 import { bumpContactActivity } from '@/lib/crm/contact-activity'
-import { recordConversationActivity } from '@/lib/conversations/activity'
 import { evaluateLearningEligibility } from '@/lib/ai/learning-policy'
 import { refreshConversationSalesInsight } from '@/lib/ai/sales-intelligence'
 
@@ -163,11 +162,6 @@ export async function POST(req: Request, props: Params) {
     },
     select: { id: true, content: true, createdAt: true, role: true },
   })
-  await recordConversationActivity(prisma, conversation.id, {
-    kind: 'operator_reply',
-    source: 'dashboard',
-  }).catch(() => {})
-
   await prisma.conversation.update({
     where: { id: conversation.id },
     data: {

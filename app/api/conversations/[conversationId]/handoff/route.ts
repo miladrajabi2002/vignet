@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 import {
 	createHandoffAlert,
 	getConnectedMessengerChannels,
-} from '@/lib/channels/operator-handoff'
+} from '@/lib/conversations/handoff-alert'
 
 type Params = { params: Promise<{ conversationId: string }> }
 

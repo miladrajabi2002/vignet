@@ -1,5 +1,6 @@
 import { PDFParse } from 'pdf-parse'
 import { safeHttpGet } from '@/lib/security/safe-http'
+import { cleanSourceUrl } from '@/lib/knowledge/clean-url'
 import { PERSIAN_DIGIT_RE, persianDigitToLatin } from '@/lib/agent/parsers/digits'
 
 export interface PdfPage {
@@ -164,7 +165,8 @@ function parseCsvRows(content: string): string[][] {
 
 /** Fetch a URL and strip it down to readable text. */
 export async function parseUrl(url: string): Promise<string> {
-  const res = await safeHttpGet(url, {
+  // Cleaned again here so URLs saved before input cleanup still fetch.
+  const res = await safeHttpGet(cleanSourceUrl(url), {
     headers: { 'User-Agent': 'VigentBot/1.0', Accept: 'text/html,text/plain;q=0.9' },
     timeoutMs: 15_000,
     maxBytes: 2 * 1024 * 1024,

@@ -387,6 +387,7 @@ export function identificationInstruction(
 • اگر مشتری فقط سلام کرد، خوش‌آمد بگو و نامش را بپرس.
 • اگر مشتری مستقیم سؤال فنی پرسید، اول تأیید کن که به زودی پاسخ می‌دهی، بعد نامش را بپرس.
 • اگر مشتری همه‌چیز را یک‌جا فرستاد (مثلاً «میلاد رجبی 09123456789»)، نام و شماره را از همان پیام استخراج کن و دوباره نپرس.
+• اگر مشتری گفت می‌خواهد سفارش بدهد یا چیزی بخرد ولی نگفته چه چیزی، همراه درخواست نام و شماره بپرس چه می‌خواهد؛ گرفتن نام و شماره قول ثبت سفارش نیست و تا ابزار ثبت سفارش در دستورهای بالا فعال نباشد نگو «همین‌جا سفارش را ثبت می‌کنم / پیش می‌بریم».
 • اگر مشتری فقط شماره داد و نام نگفت، فقط نام را بپرس («ممنون! اسم شما چیه؟»). اگر فقط نام داد، فقط شماره را بپرس.
 • تا وقتی هم نام و هم شماره معتبر را نداری، وارد بحث جزئیات محصول/قیمت نشو.
 • وقتی نام + شماره را گرفتی، تشکر کن و بعد کامل پاسخ بده.
@@ -397,6 +398,7 @@ Rules:
 • If they only say "hi", greet and ask their name.
 • If they ask a technical question right away, acknowledge you'll answer, then ask their name.
 • If they send everything at once (e.g. "John Doe 09123456789"), extract the name and phone from that message — do not ask again.
+• If they say they want to order or buy but not what, ask what they want together with the name and phone; taking their details is not a promise to place an order, so never say you will place it here unless an order tool is enabled in the instructions above.
 • If they gave only a phone, ask only for the name ("Thanks! What's your name?"). If they gave only a name, ask only for the phone.
 • Don't dive into product/price details until you have both a valid name and phone.
 • Once you have name + phone, thank them and answer fully.

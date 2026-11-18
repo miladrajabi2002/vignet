@@ -297,6 +297,17 @@ describe('router: verified acts → decisions for the existing executors', () =>
     expect(decided.course).toBeNull()
     expect(composeTurnBrief({ route: decided, refs: verified.refs, lang: 'fa' })).toContain('ثبت‌نام دوره')
   })
+
+  it('a product question with the catalog off is answered from the business, not as «no catalog access»', () => {
+    const brief = composeTurnBrief({
+      route: { ...route(reading({ acts: [{ type: 'other' }] })).route, unavailable: ['products'] },
+      refs: {},
+      lang: 'fa',
+    })
+    expect(brief).toContain('این را نداریم')
+    expect(brief).toContain('هرگز به مشتری از «دسترسی»')
+    expect(brief).not.toContain('امکانش را ندارد (دسترسی به کاتالوگ محصولات)')
+  })
 })
 
 describe('candidates and payload', () => {

@@ -109,7 +109,7 @@ function metadataOf(message: SummaryMessage): Record<string, unknown> | null {
     : null
 }
 
-/** A reply a human operator sent from the inbox or the operator bot. */
+/** A reply a human operator sent from the inbox (or, before it was retired, the Telegram manager bot). */
 export function isOperatorReply(message: SummaryMessage): boolean {
   return message.role === 'ASSISTANT' && metadataOf(message)?.operator === true
 }

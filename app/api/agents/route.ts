@@ -104,6 +104,19 @@ export async function POST(req: Request) {
     }
   }
 
+  // One agent per business. The recommended setup above already returns the
+  // existing agent; any other request for a second one is refused.
+  if (!recommendedSetup) {
+    const existing = await prisma.agent.findFirst({
+      where: { workspaceId: user.workspaceId },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    })
+    if (existing) {
+      return NextResponse.json({ error: 'AGENT_EXISTS', agentId: existing.id }, { status: 409 })
+    }
+  }
+
   const parsed = agentCreateSchema.safeParse(agentInput)
   if (!parsed.success) {
     return NextResponse.json(

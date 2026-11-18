@@ -48,6 +48,7 @@ export async function GET(_req: Request, props: Params) {
                         leadCapture: effectiveSettings.leadCapture,
                         leadCaptureRequired: effectiveSettings.leadCaptureRequired,
                         leadCaptureMessage: effectiveSettings.leadCaptureMessage,
+                        voiceInput: settings.voiceInput,
                 },
                 {
                         headers: {

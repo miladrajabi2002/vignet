@@ -809,6 +809,7 @@ function ListView({
                                                         {/* Swipe to call: the number is also on the card and in the detail sheet. */}
                                                         <SwipeRow
                                                                 className="rounded-card"
+                                                                hint
                                                                 leading={c.phone ? [{
                                                                         key: 'call',
                                                                         label: locale === 'fa' ? 'تماس' : 'Call',
@@ -828,7 +829,7 @@ function ListView({
                                                                         onClick={(event) => onOpenContact(c.id, event.currentTarget)}
                                                                         aria-haspopup="dialog"
                                                                         aria-label={`${t('openDetails')}: ${name}`}
-                                                                        className="spatial-press block w-full p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                                                                        className="spatial-press spatial-press--surface block w-full p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
                                                                 >
                                                                         <div className="flex min-w-0 items-start gap-3">
                                                                                 <ContactAvatar

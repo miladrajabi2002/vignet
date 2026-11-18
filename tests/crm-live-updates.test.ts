@@ -167,6 +167,8 @@ describe('GET /api/conversations/:id/messages live cursor', () => {
           createdAt: '2026-07-18T10:00:00.000Z',
         }),
       ],
+      // No read receipt stored on this conversation yet.
+      customerSeenAt: null,
     })
   })
 })

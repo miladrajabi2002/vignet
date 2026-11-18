@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence } from 'framer-motion'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import type { ChannelType, ConvStatus } from '@prisma/client'
@@ -743,6 +744,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
         </div>
       </details>}
     </section>
+    <AnimatePresence>
     {selectOpen && <DetailDialog
       title={t('انتخاب گفتگوها برای تحلیل', 'Select conversations to analyze')}
       description={t('هر گفتگو به‌صورت جداگانه بررسی می‌شود', 'Every conversation is reviewed separately')}
@@ -791,9 +793,17 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
       {selection.mode === 'latest' && liveEstimatePanel}
       {selection.mode === 'selected' && <><div><h3 className="px-1 text-sm font-bold">{t('گفتگوهای موردنظر را پیدا کنید', 'Find the conversations you need')}</h3><p className="mt-1 px-1 text-xs leading-6 text-[var(--text-muted)]">{t('جستجو و فیلترها همان لحظه روی فهرست زیر اعمال می‌شوند.', 'Search and filters apply to the list below immediately.')}</p></div>{filters}<div className="flex min-h-11 items-center justify-between gap-3 px-1"><span className="text-sm font-semibold">{number(selection.ids.length)} {t('انتخاب‌شده', 'selected')}</span><Button variant="ghost" size="sm" disabled={!selection.ids.length} onClick={() => updateSelection({ ids: [] })}>{t('پاک کردن انتخاب‌ها', 'Clear selection')}</Button></div>{liveEstimatePanel}{conversationList}</>}
     </DetailDialog>}
-    {selected && data && <SuggestionDetail key={`${selected.id}-${selected.version}`} item={selected} pricing={data.pricing} agentId={agentId} fa={fa} busy={busy} error={error} act={act} triggerRef={suggestionTriggerRef} onRequestRevert={(changeId, title) => { setError(''); setRevertTarget({ changeId, title }) }} onClose={() => setSelectedId(null)} />}
+    </AnimatePresence>
+    <AnimatePresence>
+    {selected && data && <Fragment key="suggestion-detail"><SuggestionDetail key={`${selected.id}-${selected.version}`} item={selected} pricing={data.pricing} agentId={agentId} fa={fa} busy={busy} error={error} act={act} triggerRef={suggestionTriggerRef} onRequestRevert={(changeId, title) => { setError(''); setRevertTarget({ changeId, title }) }} onClose={() => setSelectedId(null)} /></Fragment>}
+    </AnimatePresence>
+    <AnimatePresence>
     {settingsOpen && data && <AutomationDialog initial={data.settings} pricing={data.pricing} fa={fa} busy={busy} error={error} act={act} triggerRef={automationTriggerRef} onClose={() => setSettingsOpen(false)} />}
+    </AnimatePresence>
+    <AnimatePresence>
     {filtersOpen && <ConversationFilterDialog selection={selection} fa={fa} activeCount={activeFilterCount} triggerRef={filtersTriggerRef} update={updateSelection} onClose={() => setFiltersOpen(false)} />}
+    </AnimatePresence>
+    <AnimatePresence>
     {runId && <DetailDialog title={t('نتیجهٔ بررسی گفتگوها', 'Conversation review results')} description={t(`${number(reviewTotal)} گفتگوی بررسی‌شده`, `${number(reviewTotal)} reviewed conversations`)} triggerRef={resultsTriggerRef} wide onClose={() => setRunId(null)}>
       {reviews.map((review) => <article key={review.id} className={`${surface} space-y-3.5`}>
         <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="text-sm font-bold">{review.conversation.contact?.name || t('مشتری بدون نام', 'Unnamed customer')}</h3><p className="mt-1 text-xs text-[var(--text-muted)]">{review.conversation.channel}</p></div><StatusPill tone={review.status === 'DONE' ? 'success' : review.status === 'ERROR' ? 'warning' : 'neutral'}>{label(review.status)}</StatusPill></div>
@@ -810,6 +820,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
       )}
       <Pagination page={reviewPage} total={reviewTotal} setPage={setReviewPage} fa={fa} />
     </DetailDialog>}
+    </AnimatePresence>
     <ConfirmDialog
       open={Boolean(revertTarget)}
       title={t('این تغییر بازگردانده شود؟', 'Restore the previous state?')}

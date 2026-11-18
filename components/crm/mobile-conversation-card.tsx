@@ -91,7 +91,7 @@ export function MobileConversationCard({
       }
     : {
         key: 'handoff',
-        label: isFa ? 'اپراتور' : 'Operator',
+        label: isFa ? 'شما' : 'You',
         icon: Headset,
         tone: 'brand',
         onAction: async () => {
@@ -108,11 +108,13 @@ export function MobileConversationCard({
     label: isFa ? 'حذف' : 'Delete',
     icon: Trash2,
     tone: 'danger',
+    removes: true,
     onAction: async () => {
       const response = await fetch(`/api/conversations/${conversationId}`, { method: 'DELETE' }).catch(() => null)
       // The global «بازگردانی» toast brings it back within the undo window.
       if (response?.ok) queueUndo('conversation', [conversationId], isFa ? 'گفتگو' : 'conversation')
       router.refresh()
+      return Boolean(response?.ok)
     },
   }
 

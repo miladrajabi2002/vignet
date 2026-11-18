@@ -6,7 +6,6 @@ import { getVerticalPack } from '@/lib/verticals/registry'
 
 const AGENT_NAME_BY_BUSINESS = {
   COMMERCE: 'مشاور هوشمند فروش',
-  FOOD: 'دستیار سفارش و رزرو',
   APPOINTMENTS: 'دستیار نوبت‌دهی',
   SERVICES: 'دستیار خدمات',
   EDUCATION: 'راهنمای دوره‌ها',
@@ -17,7 +16,6 @@ const AGENT_NAME_BY_BUSINESS = {
 
 const WELCOME_BY_BUSINESS = {
   COMMERCE: 'سلام! برای انتخاب محصول، بررسی موجودی یا پیگیری سفارش در کنارتان هستم.',
-  FOOD: 'سلام! برای دیدن منو، انتخاب غذا، ثبت سفارش یا رزرو میز بفرمایید.',
   APPOINTMENTS: 'سلام! نوع خدمت و زمان مدنظرتان را بفرمایید تا نزدیک‌ترین وقت آزاد را پیدا کنم.',
   SERVICES: 'سلام! برای دریافت راهنمایی یا ثبت درخواست بفرمایید چه کمکی می‌توانم بکنم؟',
   EDUCATION: 'سلام! برای انتخاب دوره و پاسخ به سؤال‌های ثبت‌نام در کنارتان هستم.',

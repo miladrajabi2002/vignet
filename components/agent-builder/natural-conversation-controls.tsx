@@ -58,7 +58,7 @@ export function NaturalConversationControls({
                                 aria-expanded={open}
                                 aria-controls={controlsId}
                                 onClick={() => setOpen((current) => !current)}
-                                className="spatial-press flex min-h-14 w-full items-center gap-2.5 p-3.5 text-start sm:p-4"
+                                className="spatial-press spatial-press--surface flex min-h-14 w-full items-center gap-2.5 p-3.5 text-start hover:bg-black/[0.025] sm:p-4"
                         >
                                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-black/[0.055] text-[var(--text-secondary)]">
                                         <MessageCircleMore className="h-4 w-4" />
@@ -110,7 +110,7 @@ export function NaturalConversationControls({
                                                                         role="switch"
                                                                         aria-checked={active}
                                                                         onClick={() => set(key, !active)}
-                                                                        className="spatial-press flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[var(--border-default)] bg-white px-3 text-start text-[13px] font-medium text-[var(--text-primary)] transition-[border-color] duration-150 hover:border-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                                                        className="spatial-press spatial-press--surface flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[var(--border-default)] bg-white px-3 text-start text-[13px] font-medium text-[var(--text-primary)] transition-[border-color] duration-150 hover:border-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                                                 >
                                                                         <span className="min-w-0">{label}</span>
                                                                         <SwitchTrack checked={active} />

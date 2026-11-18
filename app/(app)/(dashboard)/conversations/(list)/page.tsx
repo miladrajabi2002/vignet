@@ -305,7 +305,7 @@ export default async function ConversationsPage(props: {
         const statusLabels: Record<ConvStatus, string> = {
                 OPEN: isFa ? 'باز' : 'Open',
                 RESOLVED: isFa ? 'حل‌شده' : 'Resolved',
-                HANDED_OFF: isFa ? 'نیاز به اپراتور' : 'Needs operator',
+                HANDED_OFF: isFa ? 'منتظر شما' : 'Waiting for you',
         }
         const inboxItems = pageItems.map((conversation) => {
                 const presentation = presentConversationMessages([...conversation.messages].reverse())
@@ -443,7 +443,7 @@ export default async function ConversationsPage(props: {
                                                         { key: 'ALL', label: isFa ? 'همه' : 'All', count: totalCount },
                                                         {
                                                                 key: 'HANDED_OFF',
-                                                                label: isFa ? 'تحویل اپراتور' : 'Handed off',
+                                                                label: isFa ? 'سپرده به شما' : 'Handed off',
                                                                 count: handedOffCount,
                                                         },
                                                         { key: 'OPEN', label: isFa ? 'باز' : 'Open', count: openCount },

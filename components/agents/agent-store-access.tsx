@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { StoreAccessSettings } from '@/components/agents/store-access-settings'
 import { pluginSupportsCheckout } from '@/lib/commerce/checkout-link'
 import { findCheckoutIntegration } from '@/lib/commerce/checkout-service'
+import { readCheckoutSwitch } from '@/lib/commerce/checkout-switch'
 
 export async function AgentStoreAccess({ agentId }: { agentId: string }) {
   const user = await requireUser()
@@ -41,33 +42,13 @@ export async function AgentStoreAccess({ agentId }: { agentId: string }) {
   ])
   if (!agent) notFound()
   const checkoutStore = checkoutIntegration.fallback
-  // A store whose plugin takes payments sells in chat until the owner chooses.
-  const sellingReady = Boolean(checkoutIntegration.integration)
   if (!getDashboardModules(workspaceCapabilities(agent.workspace)).includes('products')) return null
 
-  const productAccessEnabled = agent.productAccessConfigured
-    ? agent.productAccessEnabled
-    : productCount > 0
-  const orderTrackingEnabled = agent.orderTrackingConfigured
-    ? agent.orderTrackingEnabled
-    : orderCount > 0
-  const orderCaptureEnabled = agent.orderCaptureConfigured || !sellingReady
-    ? agent.orderCaptureEnabled
-    : true
-  const payLinkEnabled = agent.payLinkConfigured || !sellingReady
-    ? agent.payLinkEnabled
-    : true
-  if (
-    productAccessEnabled !== agent.productAccessEnabled ||
-    orderTrackingEnabled !== agent.orderTrackingEnabled ||
-    orderCaptureEnabled !== agent.orderCaptureEnabled ||
-    payLinkEnabled !== agent.payLinkEnabled
-  ) {
-    await prisma.agent.update({
-      where: { id: agent.id },
-      data: { productAccessEnabled, orderTrackingEnabled, orderCaptureEnabled, payLinkEnabled },
-    })
-  }
+  // What the agent really does. Defaults for owners who never chose are
+  // applied where the data changes (product and order sync, agent creation,
+  // a store whose plugin takes payments), never by opening this page.
+  const { productAccessEnabled, orderTrackingEnabled, orderCaptureEnabled, payLinkEnabled } = agent
+  const checkoutSwitch = checkoutStore ? readCheckoutSwitch(checkoutStore.capabilities) : null
 
   return (
     <section id="store-access" className="scroll-mt-28">
@@ -82,7 +63,7 @@ export async function AgentStoreAccess({ agentId }: { agentId: string }) {
       gatewayReady={agent.workspace.payGatewayEnabled && activeCards > 0}
       initialOrderUpdatesEnabled={agent.orderUpdatesEnabled}
       initialCartHoldEnabled={agent.cartHoldEnabled}
-      checkoutStore={checkoutStore ? { host: checkoutStore.storeUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''), ready: pluginSupportsCheckout(checkoutStore.pluginVersion) } : null}
+      checkoutStore={checkoutStore ? { host: checkoutStore.storeUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''), ready: pluginSupportsCheckout(checkoutStore.pluginVersion), checkoutSwitch: checkoutSwitch && { on: checkoutSwitch.on, at: checkoutSwitch.at } } : null}
       productCount={productCount}
       orderCount={orderCount}
     />
