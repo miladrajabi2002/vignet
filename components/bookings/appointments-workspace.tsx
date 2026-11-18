@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
@@ -39,6 +40,7 @@ import { SERVICE_TEMPLATES, ServiceEditor, type ServiceTemplate } from '@/compon
 import { ServicesBoard } from '@/components/bookings/services-board'
 import { DeleteServiceDialog } from '@/components/bookings/delete-service'
 import { ReminderSettingsCard, ReminderStatusLine } from '@/components/bookings/reminder-settings'
+import { progressStyle } from '@/lib/motion'
 import {
   DAY_PARTS,
   STATUS_META,
@@ -70,13 +72,10 @@ export function AppointmentsWorkspace({
   initialEditId,
   remindersEnabled = true,
   bookingCapability = true,
-  operatorConnected = false,
 }: {
   locale: Locale
   /** «Bookings» is on in Settings › Capabilities; off, the agent never books. */
   bookingCapability?: boolean
-  /** The Telegram manager bot is connected, so new bookings reach it too. */
-  operatorConnected?: boolean
   title: string
   /** Workspace switch: customer reminders 24 h / 2 h before, in-chat. */
   remindersEnabled?: boolean
@@ -424,7 +423,7 @@ export function AppointmentsWorkspace({
                         ) : (
                           <span className="mt-1.5 flex w-full items-center gap-1 px-1.5 sm:px-2.5" dir="ltr">
                             <span className={cn('h-1 flex-1 overflow-hidden rounded-full', selected ? 'bg-white/20' : 'bg-black/[0.06]')}>
-                              <span className={cn('block h-full rounded-full transition-[width] duration-500', selected ? 'bg-white' : 'bg-[var(--text-primary)]')} style={{ width: `${Math.min(100, (active / maxWeek) * 100)}%` }} />
+                              <span className={cn('progress-fill block h-full rounded-full', selected ? 'bg-white' : 'bg-[var(--text-primary)]')} style={progressStyle((active / maxWeek) * 100)} />
                             </span>
                             <span className={cn('text-[12px] font-bold tabular-nums', selected ? 'text-white' : active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>{num(active, fa)}</span>
                           </span>
@@ -485,12 +484,13 @@ export function AppointmentsWorkspace({
                 </div>
               </section>
 
-              <AgentPanel fa={fa} services={activeServices} onManage={() => switchTab('services')} remindersEnabled={remindersEnabled} bookingCapability={bookingCapability} operatorConnected={operatorConnected} />
+              <AgentPanel fa={fa} services={activeServices} onManage={() => switchTab('services')} remindersEnabled={remindersEnabled} bookingCapability={bookingCapability} />
             </div>
           )}
         </>
       )}
 
+      <AnimatePresence>
       {booking.open && (
         <BookingDialog
           locale={locale}
@@ -509,6 +509,8 @@ export function AppointmentsWorkspace({
           }}
         />
       )}
+      </AnimatePresence>
+      <AnimatePresence>
       {editor.open && (
         <ServiceEditor
           locale={locale}
@@ -524,6 +526,8 @@ export function AppointmentsWorkspace({
           }}
         />
       )}
+      </AnimatePresence>
+      <AnimatePresence>
       {deleting && (
         <DeleteServiceDialog
           locale={locale}
@@ -533,6 +537,7 @@ export function AppointmentsWorkspace({
           onPause={async () => { await toggleService(deleting, false); setDeleting(null) }}
         />
       )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -833,7 +838,7 @@ function MenuItem({ onClick, Icon, danger = false, children }: { onClick: () => 
   )
 }
 
-function AgentPanel({ fa, services, onManage, remindersEnabled, bookingCapability, operatorConnected }: { fa: boolean; services: ServiceRow[]; onManage: () => void; remindersEnabled: boolean; bookingCapability: boolean; operatorConnected: boolean }) {
+function AgentPanel({ fa, services, onManage, remindersEnabled, bookingCapability }: { fa: boolean; services: ServiceRow[]; onManage: () => void; remindersEnabled: boolean; bookingCapability: boolean }) {
   // The agent books only when the capability is on and a service can take
   // bookings (chat-engine gates the booking skill the same way).
   const live = bookingCapability && services.length > 0
@@ -841,8 +846,8 @@ function AgentPanel({ fa, services, onManage, remindersEnabled, bookingCapabilit
     ? (fa ? 'قابلیت «رزرو و نوبت‌دهی» خاموش است؛ ایجنت به مشتری می‌گوید رزرو از این راه ممکن نیست.' : 'The Bookings capability is off; the agent tells customers it cannot book here.')
     : (fa ? 'هنوز خدمت فعالی نیست؛ یک خدمت با ساعت کاری بسازید.' : 'No active service yet; add one with opening hours.')
   const steps = fa
-    ? ['مشتری در دایرکت یا سایت وقت می‌خواهد', 'ایجنت ظرفیت واقعی را می‌خواند', 'بعد از تأیید مشتری، بدون تداخل ثبت می‌کند', operatorConnected ? 'شما در پنل و ربات تلگرام خبردار می‌شوید' : 'شما در پنل خبردار می‌شوید']
-    : ['A customer asks for a time in DM or on site', 'The agent reads live capacity', 'It books conflict-free after the customer confirms', operatorConnected ? 'You get a dashboard and Telegram alert' : 'You get a dashboard alert']
+    ? ['مشتری در دایرکت یا سایت وقت می‌خواهد', 'ایجنت ظرفیت واقعی را می‌خواند', 'بعد از تأیید مشتری، بدون تداخل ثبت می‌کند', 'در پنل و با اعلان گوشی خبردار می‌شوید']
+    : ['A customer asks for a time in DM or on site', 'The agent reads live capacity', 'It books conflict-free after the customer confirms', 'You get a panel and phone notification']
   return (
     <aside className="space-y-4">
       <section className="spatial-surface rounded-card p-4">
@@ -907,8 +912,8 @@ function Onboarding({ fa, onCreate }: { fa: boolean; onCreate: (template?: Servi
           </p>
           <ol className="mx-auto mt-5 w-fit space-y-2.5 text-start lg:mx-0">
             {(fa
-              ? ['خدمت و ساعت کاری را تعریف کنید (۱ دقیقه)', 'ایجنت زمان آزاد را به مشتری پیشنهاد می‌دهد', 'نوبت‌ها اینجا و در ربات تلگرام به شما می‌رسد']
-              : ['Define a service and hours (1 minute)', 'The agent offers free times to customers', 'Bookings land here and in your Telegram bot']
+              ? ['خدمت و ساعت کاری را تعریف کنید (۱ دقیقه)', 'ایجنت زمان آزاد را به مشتری پیشنهاد می‌دهد', 'نوبت‌ها اینجا ثبت می‌شود و اعلانش به گوشی‌تان می‌رسد']
+              : ['Define a service and hours (1 minute)', 'The agent offers free times to customers', 'Bookings land here and notify your phone']
             ).map((step, index) => (
               <li key={step} className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-xs font-bold text-white">{num(index + 1, fa)}</span>

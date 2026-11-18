@@ -1,4 +1,6 @@
 import { Check } from 'lucide-react'
+import { IconSwap } from '@/components/ui/icon-swap'
+import { progressStyle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /**
@@ -41,7 +43,8 @@ export function StepProgress({
 									!done && !active && 'border border-[var(--border-hover)] bg-white text-[var(--text-muted)]',
 								)}
 							>
-								{done ? <Check aria-hidden className="h-3.5 w-3.5" strokeWidth={2.6} /> : nf.format(index + 1)}
+								{/* The number turns into a check through the shared icon swap. */}
+								<IconSwap active={done} idle={<span>{nf.format(index + 1)}</span>} done={<Check aria-hidden className="h-3.5 w-3.5" strokeWidth={2.6} />} />
 							</span>
 							<span className={cn('min-w-0 max-w-full truncate text-[13px] leading-5 sm:text-[13px]', active ? 'font-bold text-[var(--text-primary)]' : done ? 'font-medium text-[var(--text-secondary)]' : 'text-[var(--text-muted)]')}>
 								{title}
@@ -51,7 +54,7 @@ export function StepProgress({
 				})}
 			</ol>
 			<div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/[0.07]" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(filled * 100)}>
-				<div className="h-full rounded-full bg-[linear-gradient(90deg,var(--text-primary),var(--signal))] transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none rtl:bg-[linear-gradient(270deg,var(--text-primary),var(--signal))]" style={{ width: `${filled * 100}%` }} />
+				<div className="progress-fill h-full rounded-full bg-[linear-gradient(90deg,var(--text-primary),var(--signal))] rtl:bg-[linear-gradient(270deg,var(--text-primary),var(--signal))]" style={progressStyle(filled * 100)} />
 			</div>
 		</div>
 	)

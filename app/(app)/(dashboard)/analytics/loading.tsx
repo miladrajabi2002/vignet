@@ -18,6 +18,15 @@ export default function AnalyticsLoading() {
     <div className="mx-auto max-w-none space-y-5">
       <DashboardHeaderSkeleton actions={1} />
 
+      {/* Weekly quality number (C-6) */}
+      <div className="spatial-surface flex flex-wrap items-center gap-6 rounded-card p-5 sm:p-6">
+        <div className="min-w-0 flex-1 basis-[18rem]">
+          <Skeleton className="h-4 w-48 rounded-md" />
+          <Skeleton className="mt-2 h-3.5 w-72 max-w-full rounded-md" />
+        </div>
+        <Skeleton className="h-10 w-28 rounded-lg" />
+      </div>
+
       {/* KPI row */}
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <AnalyticsKpiSkeleton />

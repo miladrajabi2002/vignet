@@ -1,20 +1,22 @@
 'use client'
 
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { Bot, Building2, Mail, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { BellRing, Building2, Mail, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react'
 
-type SettingsTab = 'business' | 'capabilities' | 'operator' | 'reports'
+type SettingsTab = 'business' | 'capabilities' | 'notifications' | 'reports' | 'account'
 
 export function SettingsMobileTabs({
   business,
-  operator,
+  notifications,
   reports,
+  account,
   labels,
   navigationLabel,
 }: {
   business: ReactNode
-  operator: ReactNode
+  notifications: ReactNode
   reports: ReactNode
+  account: ReactNode
   labels: Record<SettingsTab, string>
   navigationLabel: string
 }) {
@@ -26,17 +28,19 @@ export function SettingsMobileTabs({
   const tabs: Array<{ key: SettingsTab; icon: LucideIcon }> = [
     { key: 'business', icon: Building2 },
     { key: 'capabilities', icon: SlidersHorizontal },
-    { key: 'operator', icon: Bot },
+    { key: 'notifications', icon: BellRing },
     { key: 'reports', icon: Mail },
+    { key: 'account', icon: UserRound },
   ]
   const panels: Array<{ key: Exclude<SettingsTab, 'capabilities'>; content: ReactNode }> = [
     { key: 'business', content: business },
-    { key: 'operator', content: operator },
+    { key: 'notifications', content: notifications },
     { key: 'reports', content: reports },
+    { key: 'account', content: account },
   ]
   const activePanel = active === 'capabilities' ? 'business' : active
 
-  // Deep links such as /settings#telegram-operator point at an element inside
+  // Deep links such as /settings#notifications point at an element inside
   // one panel. On mobile only the active panel is visible, so open the panel
   // that holds the target first, then scroll to it once it is laid out.
   useEffect(() => {
@@ -69,8 +73,11 @@ export function SettingsMobileTabs({
 
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let next = index
-    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length
-    else if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length
+    // In right-to-left pages the next tab sits to the left.
+    const forward = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+    const back = forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft'
+    if (event.key === forward || event.key === 'ArrowDown') next = (index + 1) % tabs.length
+    else if (event.key === back || event.key === 'ArrowUp') next = (index - 1 + tabs.length) % tabs.length
     else if (event.key === 'Home') next = 0
     else if (event.key === 'End') next = tabs.length - 1
     else return
@@ -83,7 +90,7 @@ export function SettingsMobileTabs({
   return (
     <div className="space-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-4 lg:space-y-0" data-view={active}>
       <div ref={barRef} className="sticky top-[5.25rem] z-30 -mx-1 lg:top-24 lg:mx-0">
-        <div role="tablist" aria-label={navigationLabel} className="ui-seg ui-seg-solid improve-nav grid-cols-4">
+        <div role="tablist" aria-label={navigationLabel} className="ui-seg ui-seg-solid improve-nav grid-cols-5">
           {tabs.map(({ key, icon: Icon }, index) => (
             <button
               key={key}

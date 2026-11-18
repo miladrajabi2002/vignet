@@ -118,157 +118,39 @@ export function DashboardPanelSkeleton({
 
 /* ─────────────────────────── overview blocks ─────────────────────────── */
 
-/** Mirrors the dashboard-intro arrival card hero (badge + title + attention rows + CTAs). */
-export function ArrivalIntroSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="dashboard-arrival dashboard-intro relative overflow-hidden rounded-sheet border border-[var(--border-default)] p-5 sm:p-7">
-      <div className="relative">
-        <div className="flex flex-wrap items-center gap-2">
-          <Skeleton delay={delay} className="inline-flex h-7 w-24 items-center rounded-full" />
-          <Skeleton delay={delay - 90} className="h-3 w-20 rounded-full" />
-        </div>
-        <Skeleton delay={delay} className="mt-5 h-3 w-40 rounded-md" />
-        <Skeleton delay={delay} className="mt-1.5 h-8 w-72 max-w-full rounded-lg" />
-        <Skeleton delay={delay - 90} className="mt-2.5 h-4 w-full max-w-xl rounded-md" />
-        <Skeleton delay={delay - 180} className="mt-1.5 h-4 w-2/3 max-w-xl rounded-md" />
-        <div className="mt-5 divide-y divide-[var(--border-default)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="grid min-h-14 grid-cols-[2.25rem_minmax(0,1fr)_auto_0.875rem] items-center gap-3 px-3.5">
-              <Skeleton delay={delay - index * 110} className="h-5 w-5 rounded" />
-              <Skeleton delay={delay - index * 110} className="h-3.5 w-28 rounded-md" />
-              <Skeleton delay={delay - index * 110} className="h-5 w-10 rounded-lg" />
-              <Skeleton delay={delay - index * 110} className="h-3.5 w-3.5 rounded-full" />
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-          <Skeleton delay={delay} className="h-11 w-44 rounded-xl" />
-          <Skeleton delay={delay - 110} className="h-11 w-36 rounded-xl" />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** Mirrors the IntelligenceCoreLazy shell (dark hub card, min-h-20rem). */
-export function IntelligenceCoreSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="dashboard-arrival dashboard-arrival--core min-h-[20rem] rounded-sheet border border-[var(--border-default)] bg-white/80 shadow-[var(--shadow-soft)]">
-      <div className="m-6">
-        <Skeleton delay={delay} className="h-4 w-32 rounded-full" />
-        <Skeleton delay={delay - 90} className="mx-auto mt-14 h-24 w-24 rounded-full" />
-        <Skeleton delay={delay - 180} className="mx-auto mt-8 h-3 w-44 rounded-full" />
-      </div>
-    </div>
-  )
-}
-
 /**
- * Mirrors the Vigento card on /overview: the dark `rounded-sheet` panel with
- * the ink icon tile, title + subtitle, question pills and the white CTA — and
- * the live demo chat on the second column from `sm` up.
+ * Mirrors the overview's first card (components/dashboard/overview-ops.tsx
+ * OpsCenter): «چه چیزی منتظر من است؟» with two waiting rows on the start side,
+ * the live stage on the end side from xl.
  */
-export function VigentoCardSkeleton({ delay = 0 }: { delay?: number }) {
+export function OpsCenterSkeleton({ delay = 0 }: { delay?: number }) {
   return (
-    <section className="relative overflow-hidden rounded-sheet bg-[#111] p-5 sm:p-7">
-      <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)]">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <Skeleton delay={delay} className="h-11 w-11 shrink-0 rounded-2xl" />
-            <div className="min-w-0">
-              <Skeleton delay={delay} className="h-7 w-20 max-w-full rounded-md" />
-              <Skeleton delay={delay - 90} className="mt-1 h-3.5 w-28 max-w-full rounded-md" />
-            </div>
-          </div>
-          <Skeleton delay={delay - 180} className="mt-4 hidden h-4 w-full max-w-md rounded-md sm:block" />
-          <ul className="mt-4 flex flex-wrap gap-2">
-            <li>
-              <Skeleton delay={delay} className="h-11 w-52 rounded-full" />
-            </li>
-            <li>
-              <Skeleton delay={delay - 90} className="h-11 w-44 rounded-full" />
-            </li>
-            <li>
-              <Skeleton delay={delay - 180} className="h-11 w-40 rounded-full" />
-            </li>
-          </ul>
-          <Skeleton delay={delay - 240} className="mt-5 h-11 w-40 rounded-xl" />
-        </div>
-        {/* Live demo exchange (sm+) */}
-        <div className="hidden rounded-card border border-white/10 bg-white/[0.04] p-4 sm:block">
-          <div className="flex items-center gap-2">
-            <Skeleton delay={delay} className="h-1.5 w-1.5 rounded-full" />
-            <Skeleton delay={delay - 90} className="h-3 w-28 rounded-full" />
-          </div>
-          <div className="mt-3 flex flex-col gap-2.5">
-            <Skeleton delay={delay - 120} className="h-10 w-[88%] self-end rounded-2xl rounded-br-md" />
-            <Skeleton delay={delay - 210} className="h-16 w-[70%] self-start rounded-2xl rounded-bl-md" />
-            <Skeleton delay={delay - 300} className="h-6 w-36 self-start rounded-full" />
+    <section className="dashboard-arrival dashboard-intro relative overflow-hidden rounded-card border border-[var(--border-subtle)]">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <div className="p-5 sm:p-6">
+          <Skeleton delay={delay} className="h-6 w-52 max-w-full rounded-md" />
+          <div className="mt-4 space-y-2">
+            {[0, 1].map((index) => (
+              <div key={index} className="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-3">
+                <Skeleton delay={delay - index * 110} className="h-10 w-10 shrink-0 rounded-xl" />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <Skeleton delay={delay - index * 110} className="h-4 w-3/5 rounded-md" />
+                  <Skeleton delay={delay - index * 110} className="h-3 w-4/5 rounded-md" />
+                </div>
+                <Skeleton delay={delay - index * 110} className="h-9 w-9 shrink-0 rounded-xl sm:w-24" />
+              </div>
+            ))}
           </div>
         </div>
-      </div>
-    </section>
-  )
-}
-
-/**
- * Mirrors the Telegram manager bot card on /overview: the white
- * `rounded-sheet` panel split into a pitch column (avatar, title + status
- * chip, copy, two-up capability grid, buttons) and the Telegram phone mock
- * that joins at `md`.
- */
-export function OperatorBotCardSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <section className="spatial-surface overflow-hidden rounded-sheet">
-      <div className="grid gap-0 md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <div className="p-4 sm:p-6">
-          <div className="flex items-start gap-3">
-            <Skeleton delay={delay} className="h-11 w-11 shrink-0 rounded-full" />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <Skeleton delay={delay} className="h-7 w-40 max-w-full rounded-md" />
-                <Skeleton delay={delay - 90} className="h-6 w-20 rounded-full" />
-              </div>
-              <Skeleton delay={delay - 180} className="mt-2 h-4 w-full max-w-md rounded-full" />
-            </div>
+        <div className="border-t border-[var(--border-subtle)] p-4 sm:p-6 xl:border-s xl:border-t-0">
+          <div className="flex items-center justify-between">
+            <Skeleton delay={delay - 60} className="h-5 w-36 rounded-md" />
+            <Skeleton delay={delay - 60} className="h-4 w-16 rounded-md" />
           </div>
-          {/* Capability grid joins from md, like the real card. */}
-          <div className="mt-4 hidden border-t border-[var(--border-subtle)] pt-4 sm:mt-5 sm:pt-5 md:block">
-            <ul className="grid grid-cols-2 gap-1.5">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <li key={index} className="flex min-w-0 items-center gap-2 rounded-xl bg-[var(--bg-surface)] px-2.5 py-2">
-                  <Skeleton delay={delay - index * 80} className="h-8 w-8 shrink-0 rounded-lg" />
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <Skeleton delay={delay - index * 80} className="h-3.5 w-4/5 max-w-full rounded-full" />
-                    <Skeleton delay={delay - index * 80} className="hidden h-3 w-3/5 rounded-full sm:block" />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
-            <Skeleton delay={delay} className="h-11 w-36 rounded-xl" />
-            <Skeleton delay={delay - 90} className="h-11 w-40 rounded-xl" />
-          </div>
-        </div>
-        {/* Telegram mock joins at md. */}
-        <div className="hidden md:block">
-          <div className="flex h-full flex-col">
-            <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] bg-white/95 px-4 py-2.5">
-              <Skeleton delay={delay - 60} className="h-9 w-9 shrink-0 rounded-full" />
-              <div className="min-w-0 space-y-1">
-                <Skeleton delay={delay - 90} className="h-3.5 w-28 max-w-full rounded-full" />
-                <Skeleton delay={delay - 120} className="h-3 w-10 rounded-full" />
-              </div>
-            </div>
-            <div className="flex flex-1 flex-col gap-2.5 p-4">
-              <Skeleton delay={delay - 150} className="h-10 w-[62%] self-start rounded-2xl rounded-bl-md" />
-              <Skeleton delay={delay - 240} className="h-9 w-[48%] self-end rounded-2xl rounded-br-md" />
-              <div className="mt-auto grid grid-cols-2 gap-1.5">
-                <Skeleton delay={delay - 300} className="h-9 w-full rounded-lg" />
-                <Skeleton delay={delay - 330} className="h-9 w-full rounded-lg" />
-              </div>
-            </div>
+          <Skeleton delay={delay - 120} className="mx-auto mt-12 h-24 w-24 rounded-full" />
+          <Skeleton delay={delay - 180} className="mx-auto mt-4 h-4 w-32 rounded-full" />
+          <div className="mt-8 grid grid-cols-4 gap-2">
+            {[0, 1, 2, 3].map((index) => <Skeleton key={index} delay={delay - 200 - index * 60} className="h-16 rounded-xl" />)}
           </div>
         </div>
       </div>

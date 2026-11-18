@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { LogOut, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Logo } from '@/components/ui/logo'
-import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, withStoreNav, type DashboardNavGroup } from '@/components/dashboard/nav-items'
+import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav, type DashboardNavGroup } from '@/components/dashboard/nav-items'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
@@ -25,25 +25,25 @@ const NO_CAPABILITIES: readonly CapabilityKey[] = []
 const RAIL_LABEL: Record<'fa' | 'en', Partial<Record<DashboardModuleKey, string>>> = {
         fa: {
                 overview: 'نمای کلی', conversations: 'گفتگوها', contacts: 'مشتریان', analytics: 'تحلیل‌ها',
-                appointments: 'رزروها', courses: 'دوره‌ها', products: 'محصولات', services: 'خدمات', menu: 'منو',
-                instagram: 'اینستا', payments: 'درگاه', store: 'فروشگاه', agents: 'ایجنت‌ها',
+                appointments: 'رزروها', courses: 'دوره‌ها', products: 'محصولات', services: 'خدمات',
+                instagram: 'اینستا', payments: 'درگاه', store: 'فروشگاه', agents: 'ایجنت',
                 integrations: 'اتصال‌ها', billing: 'اشتراک', settings: 'تنظیمات',
         },
         en: {
                 overview: 'Home', conversations: 'Chats', contacts: 'Customers', analytics: 'Stats',
-                appointments: 'Bookings', courses: 'Courses', products: 'Products', services: 'Services', menu: 'Menu',
-                instagram: 'Instagram', payments: 'Gateway', store: 'Store', agents: 'Agents',
+                appointments: 'Bookings', courses: 'Courses', products: 'Products', services: 'Services',
+                instagram: 'Instagram', payments: 'Gateway', store: 'Store', agents: 'Agent',
                 integrations: 'Apps', billing: 'Plan', settings: 'Settings',
         },
 }
 
-const GROUP_LABEL_KEY: Record<DashboardNavGroup, 'navGroupDaily' | 'navGroupBusiness' | 'navGroupSetup'> = {
+const GROUP_LABEL_KEY: Record<DashboardNavGroup, 'navGroupDaily' | 'navGroupBusiness' | 'navGroupAccount'> = {
 	daily: 'navGroupDaily',
 	business: 'navGroupBusiness',
-	setup: 'navGroupSetup',
+	account: 'navGroupAccount',
 }
 
-export function Sidebar({ businessType, capabilities = NO_CAPABILITIES, handedOffCount = 0, storeConnected = false, navStatus, userName }: { storeConnected?: boolean; navStatus?: NavStatusMap; businessType?: BusinessTypeValue | null; capabilities?: readonly CapabilityKey[]; handedOffCount?: number; userName?: string | null }) {
+export function Sidebar({ businessType, agentHref, capabilities = NO_CAPABILITIES, handedOffCount = 0, storeConnected = false, navStatus, userName }: { storeConnected?: boolean; navStatus?: NavStatusMap; businessType?: BusinessTypeValue | null; /** The business's one agent; the «ایجنت» link opens it directly. */ agentHref?: string; capabilities?: readonly CapabilityKey[]; handedOffCount?: number; userName?: string | null }) {
         const t = useTranslations('dashboard')
         const locale = useLocale()
         const pathname = usePathname()
@@ -61,7 +61,7 @@ export function Sidebar({ businessType, capabilities = NO_CAPABILITIES, handedOf
         useEffect(() => {
                 function onVerticalChange(event: Event) {
                         const detail = (event as CustomEvent<{ modules?: DashboardModuleKey[]; capabilities?: CapabilityKey[]; newlyEnabled?: DashboardModuleKey[] }>).detail
-                        if (detail?.modules) setNav(getDashboardNavFromModules(detail.modules, detail.capabilities))
+                        if (detail?.modules) setNav(getDashboardNavFromModules(detail.modules))
                         setNewModules(detail?.newlyEnabled ?? [])
                 }
                 window.addEventListener('vigent:vertical-changed', onVerticalChange)
@@ -85,7 +85,7 @@ export function Sidebar({ businessType, capabilities = NO_CAPABILITIES, handedOf
                         <Link
                                 href="/"
                                 aria-label={t('overview')}
-                                className="mb-3 flex min-h-12 items-center justify-center px-2"
+                                className="mb-3 flex min-h-12 shrink-0 items-center justify-center px-2 [@media(max-height:760px)]:mb-2 [@media(max-height:760px)]:min-h-10"
                         >
                                 <Logo priority className="hidden h-7 w-28 lg:block" />
                                 <span aria-hidden className="relative block h-7 w-[26px] overflow-hidden lg:hidden" dir="ltr">
@@ -97,39 +97,44 @@ export function Sidebar({ businessType, capabilities = NO_CAPABILITIES, handedOf
                             page is an ink-tinted row so the two never compete. */}
                         <Link
                                 href="/vigento"
-                                title={t('vigentoName')}
-                                className="spatial-press mb-3 flex min-h-12 items-center justify-center gap-3 rounded-control bg-[#111] text-[13px] font-medium text-white shadow-[var(--shadow-control)] lg:justify-start lg:px-3.5"
+                                title={`${t('vigentoName')} · ${t('vigentoTagline')}`}
+                                aria-label={`${t('assistantCta')} ${t('assistantCtaHint')}`}
+                                className="spatial-press mb-3 flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-control bg-[#111] text-[13px] font-medium text-white shadow-[var(--shadow-control)] lg:justify-start lg:px-3.5 [@media(max-height:760px)]:mb-2 [@media(max-height:760px)]:min-h-11"
                         >
                                 <span className="grid h-7 w-7 place-items-center rounded-chip bg-white/12">
                                         <Sparkles className="h-4 w-4" />
                                 </span>
-                                <span className="hidden flex-1 lg:block">{t('vigentoName')}</span>
-                                <span className="hidden text-[12px] font-normal text-white/70 lg:block">{t('vigentoTagline')}</span>
+                                <span className="hidden flex-1 lg:block">{t('assistantCta')}</span>
+                                <span className="hidden text-[12px] font-normal text-white/70 lg:block">{t('assistantCtaHint')}</span>
                         </Link>
 
-                        {/* Every module stays reachable on short screens: the list scrolls
-                            without a visible scrollbar and its bottom edge fades out. */}
+                        {/* The rail never scrolls: rows and gaps are flex items that shrink
+                            from their comfortable height toward a compact floor, so every
+                            module fits on short screens too. Group titles drop out first. */}
                         <nav
-                                className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(#000_calc(100%-1.75rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                                className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden [@media(max-height:760px)]:gap-1"
                                 aria-label={t('overview')}
                         >
                                 {groupDashboardNav(nav).map((section, sectionIndex) => (
-                                        <div key={section.group} className="space-y-0.5">
-                                                <p className="hidden px-3 pb-0.5 text-[12px] font-medium text-[var(--text-muted)] lg:block">{t(GROUP_LABEL_KEY[section.group])}</p>
-                                                {sectionIndex > 0 && <span aria-hidden className="mx-3 mb-2 block h-px bg-[var(--border-default)] lg:hidden" />}
+                                        <div key={section.group} className="flex min-h-0 shrink flex-col gap-0.5">
+                                                <p className="hidden shrink-0 px-3 pb-0.5 text-[12px] font-medium text-[var(--text-muted)] lg:block [@media(max-height:720px)]:lg:hidden">{t(GROUP_LABEL_KEY[section.group])}</p>
+                                                {sectionIndex > 0 && <span aria-hidden className="mx-3 mb-2 block h-px shrink-0 bg-[var(--border-default)] lg:hidden [@media(max-height:760px)]:mb-1" />}
                                                 {section.items.map(({ key, href, icon: Icon }) => {
-                                                        const active = pathname === href || pathname.startsWith(`${href}/`)
-                                                        const label = getDashboardModuleLabel(key, businessType, locale, t(key))
+                                                        const active = isDashboardNavActive(pathname, { key, href }, nav)
+                                                        // D-10: products, orders, payments and the store are one «فروش» row.
+                                                        const label = key === 'products' ? t('sales') : key === 'integrations' ? t('channelsHub') : getDashboardModuleLabel(key, businessType, locale, t(key))
                                                         const status = navStatus?.[key]
                                                         return (
                                                                 <Link
                                                                         key={key}
-                                                                        href={href}
+                                                                        href={key === 'agents' && agentHref ? agentHref : href}
                                                                         title={status ? `${label} · ${status.label}` : label}
                                                                         aria-current={active ? 'page' : undefined}
                                                                         className={cn(
                                                                                 // Tablet rail: icon over a short label (no hover there to show a tooltip).
-                                                                                'group relative flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-control py-1.5 text-[13px] transition-[background-color,color,transform] duration-150 active:scale-[0.98] lg:min-h-9 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:py-1',
+                                                                                // Height is a flex basis, not a minimum: rows shrink to the floor
+                                                                                // (min-h) when the screen is short instead of overflowing.
+                                                                                'group relative flex min-h-[2.125rem] shrink basis-10 flex-col items-center justify-center gap-0.5 rounded-control py-0.5 text-[13px] transition-[background-color,color,transform] duration-150 active:scale-[0.98] lg:min-h-7 lg:basis-9 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:py-0',
                                                                                 // The rail is a white card, so the current page is an ink-tinted
                                                                                 // row with a bold ink label and icon.
                                                                                 active
@@ -139,14 +144,14 @@ export function Sidebar({ businessType, capabilities = NO_CAPABILITIES, handedOf
                                                                 >
                                                                         <Icon className={cn('h-[1.05rem] w-[1.05rem] shrink-0', active ? 'text-[var(--text-primary)]' : 'text-[var(--text-hint)] group-hover:text-[var(--text-muted)]')} strokeWidth={active ? 2.2 : 1.9} />
                                                                         <span className="hidden min-w-0 flex-1 truncate lg:block">{label}</span>
-                                                                        <span aria-hidden className="block max-w-full truncate px-0.5 text-[10px] font-medium leading-3 lg:hidden">{RAIL_LABEL[locale === 'en' ? 'en' : 'fa'][key] ?? label}</span>
+                                                                        <span aria-hidden className="block max-w-full truncate px-0.5 text-[12px] font-medium leading-3 lg:hidden">{RAIL_LABEL[locale === 'en' ? 'en' : 'fa'][key] ?? label}</span>
                                                                         {key === 'conversations' && (
                                                                                 <>
                                                                                         <NavigationCountBadge
                                                                                                 count={handedOffCount}
                                                                                                 active
                                                                                                 locale={locale === 'en' ? 'en-US' : 'fa-IR'}
-                                                                                                label={locale === 'en' ? 'Handed to operator' : 'تحویل‌شده به اپراتور'}
+                                                                                                label={locale === 'en' ? 'Handed to you' : 'سپرده به شما'}
                                                                                                 className="hidden lg:inline-flex"
                                                                                         />
                                                                                         {handedOffCount > 0 && <span aria-hidden className="absolute end-2.5 top-2 h-2 w-2 rounded-full bg-[var(--text-primary)] ring-2 ring-white lg:hidden" />}
@@ -168,7 +173,7 @@ export function Sidebar({ businessType, capabilities = NO_CAPABILITIES, handedOf
                                 ))}
                         </nav>
                         {/* Who is signed in, and the one place to sign out of the rail. */}
-                        <div className="mt-1 flex items-center justify-center gap-2.5 border-t border-[var(--border-default)] pt-2 lg:justify-start lg:ps-1">
+                        <div className="mt-1 flex shrink-0 items-center justify-center gap-2.5 border-t border-[var(--border-default)] pt-2 lg:justify-start lg:ps-1">
                                 <span aria-hidden className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--signal-soft)] text-[13px] font-bold text-[var(--signal-strong)] lg:grid">
                                         {displayName.slice(0, 1)}
                                 </span>
@@ -176,7 +181,7 @@ export function Sidebar({ businessType, capabilities = NO_CAPABILITIES, handedOf
                                         <p className="truncate text-[13px] font-medium leading-5 text-[var(--text-primary)]">{displayName}</p>
                                         <p className="truncate text-[12px] leading-5 text-[var(--text-muted)]">{businessLabel}</p>
                                 </div>
-                                <form action={logout} data-vigent-logout="">
+                                <form action={async () => window.location.assign(await logout())} data-vigent-logout="">
                                         <button
                                                 type="submit"
                                                 aria-label={t('logout')}

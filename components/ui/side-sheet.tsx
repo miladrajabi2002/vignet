@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useIsPresent, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
+import { DURATION, EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /**
@@ -11,6 +12,9 @@ import { cn } from '@/lib/utils'
  * a near-full-height bottom sheet on phones. Portalled to <body> so dashboard
  * page transforms can never capture its `position: fixed` (see DialogShell).
  * Header and footer stay pinned; only the body scrolls.
+ *
+ * Motion: 280ms in from its edge, 200ms back out to the same edge. The exit
+ * plays when the caller wraps the conditional render in <AnimatePresence>.
  */
 export function SideSheet({
   title,
@@ -39,6 +43,9 @@ export function SideSheet({
   const onCloseRef = useRef(onClose)
   const titleId = useId()
   const reduceMotion = useReducedMotion()
+  // False while <AnimatePresence> plays the exit: release the scroll lock,
+  // keys and focus at once and stop catching clicks.
+  const isPresent = useIsPresent()
   const [host, setHost] = useState<HTMLElement | null>(null)
   const [desktop, setDesktop] = useState(true)
 
@@ -56,7 +63,7 @@ export function SideSheet({
   }, [onClose])
 
   useEffect(() => {
-    if (!host) return
+    if (!host || !isPresent) return
     const panel = panelRef.current
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
@@ -94,21 +101,25 @@ export function SideSheet({
       window.removeEventListener('keydown', handler)
       previousFocus?.focus({ preventScroll: true })
     }
-  }, [host])
+  }, [host, isPresent])
 
   if (!host) return null
 
   const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
   // Inline-end edge: left in RTL, right in LTR.
   const offscreen = desktop ? { x: rtl ? '-104%' : '104%', y: 0 } : { x: 0, y: '100%' }
+  const enter = reduceMotion ? { duration: 0 } : { duration: DURATION.sheetIn, ease: EASE.enter }
+  const leave = reduceMotion ? { duration: 0 } : { duration: DURATION.sheetOut, ease: EASE.exit }
 
   return createPortal(
     <motion.div
       className="fixed inset-0 z-[70] bg-black/35 backdrop-blur-[3px]"
       initial={reduceMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: reduceMotion ? 0 : 0.18 }}
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current() }}
+      animate={{ opacity: 1, transition: enter }}
+      exit={{ opacity: 0, transition: leave }}
+      inert={!isPresent || undefined}
+      style={isPresent ? undefined : { pointerEvents: 'none' }}
+      onMouseDown={(event) => { if (isPresent && event.target === event.currentTarget) onCloseRef.current() }}
     >
       <motion.div
         ref={panelRef}
@@ -123,8 +134,8 @@ export function SideSheet({
           className,
         )}
         initial={reduceMotion ? false : offscreen}
-        animate={{ x: 0, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.34, ease: [0.16, 1, 0.3, 1] }}
+        animate={{ x: 0, y: 0, transition: enter }}
+        exit={{ ...offscreen, transition: leave }}
       >
         <header className="relative flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 pb-4 pt-6 md:pt-5">
           <span aria-hidden className="absolute start-1/2 top-2 h-1.5 w-11 -translate-x-1/2 rounded-full bg-black/15 rtl:translate-x-1/2 md:hidden" />

@@ -75,7 +75,7 @@
         --text-primary: #111111;     /* primary text */
         --text-secondary: #55524c;   /* secondary text — warm, matches the canvas */
         --text-muted: #6f6a64;       /* muted text */
-        --text-hint: #8c8780;        /* hint / placeholder */
+        --text-hint: #736e68;        /* hint / placeholder — 4.6:1 on the canvas (S-3) */
 
         /* Ink spectrum (legacy "white" names → now black ink) */
         --white: #111111;
@@ -148,9 +148,27 @@
         /* Primary (ink) buttons — one shadow on the site, the app and admin. */
         --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 8px 20px -12px rgba(17, 17, 17, 0.55);
         --ease-spatial: cubic-bezier(0.23, 1, 0.32, 1);
-        --motion-fast: 140ms;
-        --motion-control: 180ms;
-        --motion-surface: 280ms;
+        /* Leaving: slow start, gets out of the way. Exits run 20–30% shorter than entrances. */
+        --ease-exit: cubic-bezier(0.55, 0, 1, 0.45);
+        /* Moving or resizing while on screen (progress fills, digit rolls, reflow). */
+        --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+        /* N-1: the one motion table. Every new motion takes a row from here.
+           press  — a control answering a touch (buttons, toggles, hovers)
+           enter  — something appearing or changing place on the page
+           sheet  — a bottom sheet or drawer sliding in
+           loop   — slow decorative loops (live stage, pulses) */
+        --motion-press: 160ms;
+        --motion-enter: 280ms;
+        --motion-sheet: 480ms;
+        --motion-loop: 1800ms;
+        --ease-press: var(--ease-spatial);
+        --ease-enter: var(--ease-spatial);
+        --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+        --ease-loop: cubic-bezier(0.45, 0, 0.55, 1);
+        /* Older names, kept as aliases of the table. */
+        --motion-fast: var(--motion-press);
+        --motion-control: var(--motion-press);
+        --motion-surface: var(--motion-enter);
         --motion-reveal: 420ms;
         --shadow-glow-emerald: 0 1px 3px rgba(0, 0, 0, 0.04);
         --shadow-glow-indigo: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -209,7 +227,12 @@
                 letter-spacing: 0;
         }
 
-        html[dir='rtl'] :where(p, li, label, input, textarea, select, button) {
+        /* Fields are left out on purpose: this selector (0,1,1) outranks any
+           `leading-*` utility, so a fixed-height field (h-11 + py-2.5 +
+           leading-6 = 44px) got a 28.8px line instead, overflowed by 5px and
+           drew a scrollbar on every RTL composer. Fields already inherit the
+           body's 1.8 through `font: inherit` unless they set their own. */
+        html[dir='rtl'] :where(p, li, label, button) {
                 line-height: var(--leading-body);
         }
 
@@ -373,10 +396,10 @@
                 border-radius: var(--radius-control);
                 color: rgba(255, 255, 255, 0.66);
                 font-size: 13px;
-                transition: background-color 150ms ease, color 150ms ease, transform 150ms var(--ease-spatial);
+                transition: background-color var(--motion-press) ease, color var(--motion-press) ease, transform var(--motion-press) var(--ease-spatial);
         }
         .admin-rail-link:active { transform: scale(0.98); }
-        .admin-rail-link svg { color: rgba(255, 255, 255, 0.42); transition: color 150ms ease; }
+        .admin-rail-link svg { color: rgba(255, 255, 255, 0.42); transition: color var(--motion-press) ease; }
         .admin-rail-link:focus-visible { outline: 2px solid var(--admin-accent-on-ink); outline-offset: 1px; }
         .admin-rail-link[aria-current='page'] {
                 background: rgba(255, 255, 255, 0.1);
@@ -502,7 +525,7 @@
                 font-size: var(--type-label);
                 outline: none;
                 box-shadow: var(--shadow-xs);
-                transition: border-color 160ms ease, box-shadow 180ms var(--ease-spatial), background-color 160ms ease;
+                transition: border-color var(--motion-press) ease, box-shadow var(--motion-press) var(--ease-spatial), background-color var(--motion-press) ease;
         }
         .admin-input::placeholder { color: var(--text-hint); }
         .admin-input:hover:not(:disabled) { border-color: rgba(17, 17, 17, 0.28); }
@@ -531,7 +554,7 @@
                 border-radius: var(--radius-control);
                 background: #ffffff;
                 box-shadow: var(--shadow-xs);
-                transition: border-color 160ms ease, box-shadow 180ms var(--ease-spatial), background-color 160ms ease;
+                transition: border-color var(--motion-press) ease, box-shadow var(--motion-press) var(--ease-spatial), background-color var(--motion-press) ease;
         }
         .ui-num:hover:not([data-disabled='true']) { border-color: rgba(17, 17, 17, 0.28); }
         .ui-num:focus-within {
@@ -652,7 +675,7 @@
 
         .admin-table-shell table tbody tr {
                 border-top: 1px solid var(--border-subtle);
-                transition: background-color 160ms ease;
+                transition: background-color var(--motion-press) ease;
         }
         .admin-table-shell table tbody tr:first-child { border-top: 0; }
 
@@ -670,12 +693,12 @@
                 }
         }
 
-        /* Shared application canvas — pure white, no decorative backgrounds. */
+        /* Shared application canvas — one flat colour, no decorative glows.
+           The sticky header masks scrolling content with a flat --bg-base; a
+           glow here showed as a lighter box with a hard edge above the
+           sidebar, beside that mask. */
         .dashboard-canvas {
-                background:
-                        radial-gradient(circle at 84% 2%, rgba(255, 255, 255, 0.92), transparent 24rem),
-                        radial-gradient(circle at 8% 0%, rgba(17, 17, 17, 0.025), transparent 20rem),
-                        var(--bg-base);
+                background: var(--bg-base);
                 /* Dense app surfaces use a tighter radius scale than the public
                    site; same four concentric steps, one notch smaller. */
                 --radius-chip: 6px;
@@ -794,6 +817,121 @@
 
         .spatial-press:active {
                 transform: scale(0.975);
+        }
+
+        /* Progress fills (progressStyle() in lib/motion.ts): full-width bar slid in
+           from the inline-start edge of an overflow-hidden track. Composite-only. */
+        .progress-fill {
+                width: 100%;
+                transform: translateX(calc(var(--progress, 0) * 1% - 100%));
+                transition: transform var(--motion-enter) var(--ease-move);
+        }
+
+        [dir='rtl'] .progress-fill {
+                transform: translateX(calc(100% - var(--progress, 0) * 1%));
+        }
+
+        [dir='rtl'] [dir='ltr'] .progress-fill {
+                transform: translateX(calc(var(--progress, 0) * 1% - 100%));
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+                .progress-fill {
+                        transition: none;
+                }
+        }
+
+        /* RollingNumber (components/ui/rolling-number.tsx). Every row is the same
+           height as the window, and the column moves by a percentage of its own
+           height, so a digit always lands exactly centred in its window. */
+        .rolling-number {
+                display: inline-flex;
+                align-items: center;
+                direction: ltr;
+                unicode-bidi: isolate;
+                font-variant-numeric: tabular-nums;
+                vertical-align: bottom;
+        }
+
+        .rn-col {
+                display: inline-block;
+                height: 1.2em;
+                overflow: hidden;
+        }
+
+        .rn-stack {
+                display: flex;
+                flex-direction: column;
+                transition: transform var(--motion-enter) var(--ease-move);
+        }
+
+        .rn-stack > span,
+        .rn-static {
+                display: block;
+                height: 1.2em;
+                line-height: 1.2em;
+                text-align: center;
+        }
+
+        .rn-col[data-fresh] {
+                animation: rn-fresh 200ms var(--ease-spatial);
+        }
+
+        @keyframes rn-fresh {
+                from { opacity: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+                .rn-stack { transition: none; }
+                .rn-col[data-fresh] { animation: none; }
+        }
+
+        /* IconSwap (components/ui/icon-swap.tsx): both icons share one grid cell. */
+        .icon-swap {
+                display: inline-grid;
+                place-items: center;
+                flex-shrink: 0;
+        }
+
+        .icon-swap > * {
+                grid-area: 1 / 1;
+                display: inline-flex;
+                transition:
+                        opacity 300ms cubic-bezier(0.25, 0.1, 0, 1),
+                        transform 300ms cubic-bezier(0.25, 0.1, 0, 1),
+                        filter 300ms cubic-bezier(0.25, 0.1, 0, 1);
+        }
+
+        .icon-swap > [data-layer='done'],
+        .icon-swap[data-active='true'] > [data-layer='idle'] {
+                opacity: 0;
+                transform: scale(0.3);
+                filter: blur(3px);
+        }
+
+        .icon-swap[data-active='true'] > [data-layer='done'] {
+                opacity: 1;
+                transform: none;
+                filter: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+                .icon-swap > * {
+                        transition: none;
+                }
+        }
+
+        /* Small controls (the Button primitive, icon buttons) press a little deeper. */
+        .spatial-press.spatial-press--tight:active {
+                transform: scale(0.96);
+        }
+
+        /* Wide surfaces (full-width rows, cards, triggers) don't shrink: 2.5% of a
+           360px row moves its edges ~9px. They answer the press with a neutral
+           tint instead, mid-grey so it reads on white and on the ink buttons. */
+        .spatial-press:is(.w-full, .spatial-press--surface):active {
+                transform: none;
+                box-shadow: inset 0 0 0 100vmax rgba(128, 128, 128, 0.14);
         }
 
         /* The overview opens like a composed workspace, not a pile of cards.
@@ -920,29 +1058,31 @@
         /* Mobile "More" bottom sheet. Entry is a keyframe with `backwards`
            fill so, once it finishes, the inline transform (drag / exit) wins. */
         .dashboard-more-backdrop {
-                animation: dashboard-backdrop-in 240ms ease-out backwards;
-                transition: opacity 220ms ease;
+                animation: dashboard-backdrop-in 280ms ease-out backwards;
+                transition: opacity var(--motion-press) ease;
         }
 
+        /* 280ms up; the rows ride in with the sheet in one piece (a stagger
+           inside a moving container competes with it). The transition also runs
+           the drag snap-back and a flick dismiss, so it keeps the drag curve;
+           only a tap close switches to the shorter ease-in exit. */
         .dashboard-more-sheet {
-                animation: dashboard-more-sheet-in 420ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
-                transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+                animation: dashboard-more-sheet-in 280ms var(--ease-sheet) backwards;
+                transition: transform var(--motion-press) var(--ease-sheet);
                 will-change: transform;
         }
 
-        .dashboard-more-row {
-                animation: dashboard-more-row-in 380ms var(--ease-spatial) backwards;
-                animation-delay: calc(80ms + var(--row, 0) * 28ms);
+        .dashboard-more-sheet[data-closing='tap'] {
+                transition: transform var(--motion-press) var(--ease-exit);
+        }
+
+        .dashboard-more-backdrop[data-closing='tap'] {
+                transition: opacity var(--motion-press) var(--ease-exit);
         }
 
         @keyframes dashboard-more-sheet-in {
                 from { transform: translate3d(0, calc(100% + 2rem), 0); }
                 to { transform: translate3d(0, 0, 0); }
-        }
-
-        @keyframes dashboard-more-row-in {
-                from { opacity: 0; transform: translate3d(0, 0.6rem, 0); }
-                to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
 
         @keyframes dashboard-backdrop-in {
@@ -966,6 +1106,14 @@
                 :where(a, button, summary, label, [role='button']).spatial-press:hover {
                         box-shadow: var(--shadow-float);
                         transform: translateY(-1px);
+                }
+
+                /* Flush rows and accordion headers sit inside a clipped card: a lift
+                   there shows as a cut-off shadow band, not a raised control. They
+                   answer hover with their own background/border tint instead. */
+                :where(a, button, summary, label, [role='button']).spatial-press.spatial-press--surface:hover {
+                        box-shadow: none;
+                        transform: none;
                 }
         }
 
@@ -1033,7 +1181,7 @@
         }
 
         .marketing-pressable {
-                transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+                transition: transform var(--motion-press) var(--ease-spatial),
                         box-shadow 200ms cubic-bezier(0.23, 1, 0.32, 1),
                         background-color 160ms ease;
         }
@@ -1069,7 +1217,7 @@
                 color: #ffffff;
                 background: #17171a;
                 box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 8px 28px rgba(34, 21, 66, 0.13);
-                transition: transform 180ms var(--ease-spatial), box-shadow 220ms var(--ease-spatial);
+                transition: transform var(--motion-press) var(--ease-spatial), box-shadow var(--motion-press) var(--ease-spatial);
         }
 
         a.marketing-hero-pill:focus-visible {
@@ -1101,7 +1249,7 @@
                 background:
                         radial-gradient(circle at 15% 120%, rgba(91, 61, 232, 0.3), transparent 48%),
                         #0b0b0e;
-                transition: background-color 200ms ease;
+                transition: background-color var(--motion-press) ease;
         }
 
         .marketing-hero-pill__content {
@@ -1197,19 +1345,8 @@
                 }
         }
 
-        .material-select-menu {
-                transform-origin: top center;
-                animation: material-select-in 180ms cubic-bezier(0.23, 1, 0.32, 1);
-        }
-
-        @keyframes material-select-in {
-                from { opacity: 0; transform: translateY(-4px) scale(0.98); }
-                to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-                .material-select-menu { animation: none; }
-        }
+        /* .material-select-menu: enter/exit lives in material-select.tsx (framer-motion),
+           so a CSS animation here would fight its inline transform. */
         /* Skip layout and paint work for distant homepage sections. The
            intrinsic fallback keeps the scroll geometry stable until Chrome
            approaches each section; unsupported browsers simply ignore it. */
@@ -1370,7 +1507,7 @@
                 box-shadow: var(--shadow-xs);
                 outline: none;
                 cursor: pointer;
-                transition: border-color 160ms ease, box-shadow 180ms var(--ease-spatial), transform 160ms var(--ease-spatial);
+                transition: border-color var(--motion-press) ease, box-shadow var(--motion-press) var(--ease-spatial), transform var(--motion-press) var(--ease-spatial);
         }
 
         html[dir='ltr'] select:not([multiple]) {
@@ -1554,6 +1691,12 @@
 @keyframes chat-typing-arrive {
         from { opacity: 0; transform: translateY(5px) scale(0.98); }
         to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* The test chat's welcome: greeting and suggestion chips rise in, one after another. */
+@keyframes playground-rise {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes chat-typing-pulse {
@@ -1866,7 +2009,7 @@ html[dir='rtl'] .undo-indeterminate {
 		font-weight: 500;
 		white-space: nowrap;
 		-webkit-tap-highlight-color: transparent;
-		transition: color 200ms ease;
+		transition: color var(--motion-press) ease;
 	}
 	.ui-ftab::after {
 		content: '';
@@ -1876,7 +2019,7 @@ html[dir='rtl'] .undo-indeterminate {
 		height: 2px;
 		border-radius: 2px 2px 0 0;
 		background: transparent;
-		transition: background-color 200ms ease;
+		transition: background-color var(--motion-press) ease;
 	}
 	.ui-ftab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 	.ui-ftab[aria-current='page'] { color: var(--text-primary); }
@@ -1897,7 +2040,7 @@ html[dir='rtl'] .undo-indeterminate {
 		height: auto !important;
 		background: none;
 		color: var(--text-hint);
-		transition: color 200ms ease;
+		transition: color var(--motion-press) ease;
 	}
 	.ui-seg-tab[aria-selected='true'] .ui-seg-icon,
 	.ui-seg-tab[aria-current='page'] .ui-seg-icon,
@@ -1937,7 +2080,7 @@ html[dir='rtl'] .undo-indeterminate {
 		font-weight: 500;
 		color: var(--signal);
 		text-decoration: none;
-		transition: color 160ms ease;
+		transition: color var(--motion-press) ease;
 	}
 	.ui-link:hover { color: var(--signal-strong); }
 	/* Touch screens: a 40px-tall hit area without moving the text. The
@@ -1989,10 +2132,10 @@ html[dir='rtl'] .undo-indeterminate {
 	.ls-ch { position: absolute; z-index: 1; display: flex; align-items: center; gap: 7px; transform: translateY(-50%); border-radius: 9999px; }
 	.ls-ch-tx { display: flex; min-width: 0; flex-direction: column; line-height: 1.25; }
 	.ls-ch-tx b { font-size: 12.5px; font-weight: 700; color: var(--text-primary); }
-	.ls-ch-tx small, .ls-chm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: var(--text-muted); }
+	.ls-ch-tx small, .ls-chm small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
 	.ls-chm { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; transform: translate(-50%, -18px); text-align: center; }
 	.ls-chm small { max-width: 100%; margin-top: 2px; line-height: 13px; color: var(--text-secondary); }
-	.ls-chm b { font-size: 11.5px; line-height: 14px; }
+	.ls-chm b { font-size: 12px; line-height: 14px; }
 	.ls-out {
 		position: absolute;
 		z-index: 1;
@@ -2074,7 +2217,7 @@ html[dir='rtl'] .undo-indeterminate {
 		height: 22px;
 		place-items: center;
 		border-radius: 9999px;
-		font-size: 11px;
+		font-size: 12px;
 		font-style: normal;
 		font-weight: 800;
 		color: #6b4e00;
@@ -2127,7 +2270,7 @@ html[dir='rtl'] .undo-indeterminate {
 		white-space: nowrap;
 		border-radius: 9999px;
 		padding: 1px 9px;
-		font-size: 11px;
+		font-size: 12px;
 		font-weight: 700;
 		background: #fde68a;
 		color: #7c2d12;
@@ -2165,7 +2308,7 @@ html[dir='rtl'] .undo-indeterminate {
 	.ls-mn.is-setup .ls-mt { background: #f2f1ef; color: #9a958e; }
 	.ls-mn.is-setup[aria-pressed='true'] .ls-mt { background: var(--ls-t); color: var(--ls-c); }
 	.ls-mn-tx { display: flex; min-width: 0; flex-direction: column; line-height: 1.3; }
-	.ls-mn-tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; color: var(--text-muted); }
+	.ls-mn-tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
 	.ls-mn-tx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 	.ls-mn-st { position: absolute; top: 7px; inset-inline-end: 8px; width: 7px; height: 7px; border-radius: 9999px; box-shadow: 0 0 0 3px #fff; }
 	.ls-mn-st.is-live { background: var(--ok, #16a34a); }
@@ -2177,6 +2320,9 @@ html[dir='rtl'] .undo-indeterminate {
 	/* The row scrolls; inline-size containment keeps its tiles from widening the card around it. */
 	.ls-mrow { display: flex; gap: 8px; overflow-x: auto; margin: 0 -2px; padding: 4px 2px 8px; scrollbar-width: none; contain: inline-size; }
 	.ls-mrow::-webkit-scrollbar { display: none; }
+	/* When the modules overflow (phones), the cut node fades at the far edge so the row reads as scrollable. */
+	.ls-mrow { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+	[dir='rtl'] .ls-mrow { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
 	.ls-mrow .ls-mn { position: relative; flex: none; min-width: 128px; }
 	/* Centred while the row fits; auto margins (not justify-content) keep the overflow scrollable. */
 	.ls-mrow > :first-child { margin-inline-start: auto; }
@@ -2188,18 +2334,18 @@ html[dir='rtl'] .undo-indeterminate {
 	@keyframes ls-pn-in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } }
 	.ls-pn-h { display: flex; min-width: 0; align-items: center; gap: 8px; margin-bottom: 12px; }
 	.ls-pn-h b { white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--text-primary); }
-	.ls-pn-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-muted); }
+	.ls-pn-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
 	.ls-steps { display: flex; flex-direction: column; gap: 6px; }
 	.ls-steps li { display: flex; min-width: 0; align-items: center; gap: 9px; font-size: 12px; color: var(--text-secondary); }
-	.ls-steps li > i { display: grid; flex: none; width: 20px; height: 20px; place-items: center; border: 1.5px solid #d6d2cb; border-radius: 9999px; background: #fff; font-size: 10.5px; font-style: normal; font-weight: 800; color: var(--text-muted); }
+	.ls-steps li > i { display: grid; flex: none; width: 20px; height: 20px; place-items: center; border: 1.5px solid #d6d2cb; border-radius: 9999px; background: #fff; font-size: 12px; font-style: normal; font-weight: 800; color: var(--text-muted); }
 	.ls-steps li.is-done > i { border-color: transparent; background: var(--ok-soft); color: var(--ok-ink); }
 	.ls-steps li.is-done span { color: var(--text-muted); }
 	.ls-steps li.is-next > i { border-color: var(--ls-c); color: var(--ls-c); box-shadow: 0 0 0 3px var(--ls-t); }
 	.ls-steps li.is-next span { font-weight: 700; color: var(--text-primary); }
-	.ls-steps li em { margin-inline-start: auto; white-space: nowrap; font-size: 10.5px; font-style: normal; font-weight: 700; color: var(--ls-c); }
+	.ls-steps li em { margin-inline-start: auto; white-space: nowrap; font-size: 12px; font-style: normal; font-weight: 700; color: var(--ls-c); }
 	.ls-explain { font-size: 12px; line-height: 1.9; color: var(--text-secondary); text-wrap: pretty; }
 	.ls-explain b { color: var(--text-primary); }
-	.ls-note { display: flex; align-items: flex-start; gap: 9px; border-radius: 13px; padding: 9px 11px; font-size: 11.5px; line-height: 1.8; }
+	.ls-note { display: flex; align-items: flex-start; gap: 9px; border-radius: 13px; padding: 9px 11px; font-size: 12px; line-height: 1.8; }
 	.ls-note > svg { flex: none; margin-top: 4px; }
 	.ls-note-warn { background: var(--warn-soft); color: var(--warn-ink); }
 	.ls-pill { display: inline-flex; min-height: 34px; align-items: center; gap: 6px; white-space: nowrap; border: 1px solid var(--signal-border); border-radius: 9999px; background: var(--signal-soft); padding: 0 13px 0 12px; font-size: 12.5px; font-weight: 700; color: var(--signal-strong); transition: background-color 0.18s, border-color 0.18s; }
@@ -2239,7 +2385,7 @@ html[dir='rtl'] .undo-indeterminate {
 	a.ls-stat:hover { border-color: var(--border-hover); border-color: color-mix(in srgb, var(--ls-c) 30%, transparent); transform: translateY(-2px); box-shadow: 0 16px 30px -22px var(--ls-c); }
 	.ls-stat-ic { display: grid; width: 32px; height: 32px; place-items: center; margin-bottom: 6px; border-radius: 11px; background: var(--ls-t); color: var(--ls-c); }
 	.ls-stat b { display: inline-block; white-space: nowrap; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-primary); }
-	.ls-stat small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--text-muted); }
+	.ls-stat small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
 	.ls-stat.is-hot b { color: var(--warn-ink); }
 	/* A live source (a synced store) keeps a light running along the tile's top edge. */
 	.ls-stat.is-feed::after { content: ''; position: absolute; top: -1px; inset-inline: 18px; height: 2px; background: linear-gradient(90deg, transparent, var(--ls-c), transparent) no-repeat; background-size: 40% 100%; animation: ls-feed 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
@@ -2267,7 +2413,7 @@ html[dir='rtl'] .undo-indeterminate {
 	.ls-feed li.ls-tick { animation: ls-tick 0.45s var(--vg-ease-out); }
 	.ls-feed b { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ok-ink); }
 	.ls-feed span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
-	.ls-feed small { flex: none; font-size: 11px; color: var(--text-hint); }
+	.ls-feed small { flex: none; font-size: 12px; color: var(--text-hint); }
 	.ls-narrow .ls-sum > b { justify-content: center; }
 	.ls-w2 { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 22px; }
 	.ls-wside { display: flex; min-width: 0; flex-direction: column; gap: 14px; padding-top: 6px; }
@@ -2278,7 +2424,7 @@ html[dir='rtl'] .undo-indeterminate {
 	/* the store: products and orders, the WooCommerce badge when it is connected */
 	.ls-cmk { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 12px; font: 800 12px/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em; }
 	.ls-cmk-woo { background: #7f54b3; color: #fff; box-shadow: 0 8px 16px -10px #7f54b3; }
-	.ls-src { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-inline-start: auto; white-space: nowrap; border: 1px solid var(--border-subtle); border-radius: 9999px; background: #fff; padding-block: 2px; padding-inline: 2px 10px; font-size: 11px; font-weight: 700; color: var(--ok-ink); transition: border-color 0.2s; }
+	.ls-src { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-inline-start: auto; white-space: nowrap; border: 1px solid var(--border-subtle); border-radius: 9999px; background: #fff; padding-block: 2px; padding-inline: 2px 10px; font-size: 12px; font-weight: 700; color: var(--ok-ink); transition: border-color 0.2s; }
 	.ls-src:hover { border-color: var(--border-hover); }
 	.ls-src .ls-cmk { width: 22px; height: 22px; border-radius: 9999px; font-size: 7.5px; box-shadow: none; }
 	.ls-src > i { position: relative; width: 6px; height: 6px; border-radius: 9999px; background: currentColor; }
@@ -2315,21 +2461,21 @@ html[dir='rtl'] .undo-indeterminate {
 	.ls-nx { display: flex; min-width: 0; align-items: center; gap: 12px; border-radius: 14px; background: var(--text-primary); padding: 10px 12px; color: #fff; }
 	.ls-nx-t { display: flex; flex: none; flex-direction: column; align-items: center; border-inline-end: 1px solid rgba(255, 255, 255, 0.16); padding-inline-end: 12px; }
 	.ls-nx-t b { font-size: 20px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
-	.ls-nx-t small { font-size: 10px; color: rgba(255, 255, 255, 0.62); }
+	.ls-nx-t small { font-size: 12px; color: rgba(255, 255, 255, 0.62); }
 	.ls-nx-w { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 3px; }
 	.ls-nx-w b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
-	.ls-nx-w small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: rgba(255, 255, 255, 0.7); }
-	.ls-nx-w .ui-chip { align-self: flex-start; min-height: 1.3rem; background: rgba(255, 255, 255, 0.12); font-size: 10.5px; color: #fff; }
+	.ls-nx-w small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: rgba(255, 255, 255, 0.7); }
+	.ls-nx-w .ui-chip { align-self: flex-start; min-height: 1.3rem; background: rgba(255, 255, 255, 0.12); font-size: 12px; color: #fff; }
 
 	/* courses: seats per course */
 	.ls-cr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; border: 1px solid var(--border-subtle); border-radius: 14px; background: #fff; padding: 10px 12px; animation: ls-rise 0.55s calc(var(--i, 0) * 80ms + 60ms) var(--vg-ease-out) backwards; }
 	.ls-cr-t { display: flex; min-width: 0; align-items: center; gap: 6px; }
 	.ls-cr-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 700; color: var(--text-primary); }
-	.ls-cr-s { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text-muted); }
+	.ls-cr-s { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
 	.ls-cr-n { grid-row: 1 / span 2; grid-column: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
 	.ls-cr-n b { font-size: 15px; line-height: 1.1; font-weight: 800; color: var(--text-primary); }
-	.ls-cr-n b i { font-size: 11px; font-style: normal; font-weight: 600; color: var(--text-muted); }
-	.ls-cr-n small { white-space: nowrap; font-size: 10.5px; color: var(--text-muted); }
+	.ls-cr-n b i { font-size: 12px; font-style: normal; font-weight: 600; color: var(--text-muted); }
+	.ls-cr-n small { white-space: nowrap; font-size: 12px; color: var(--text-muted); }
 	.ls-seats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
 	.ls-seats i { width: 9px; height: 9px; border: 1.3px solid #d9d5ce; border-radius: 3px; background: #fff; }
 	.ls-seats i.is-c { border-color: var(--ls-c); background: var(--ls-c); }

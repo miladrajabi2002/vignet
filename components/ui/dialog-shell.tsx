@@ -2,9 +2,18 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion, useIsPresent, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
+import { DURATION, EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
+
+/*
+ * Motion. Phones get a bottom sheet (the panel is pinned to the bottom edge and
+ * has a grabber), so it rises from that edge and goes back down to it. From
+ * `sm` up it is a centred modal: a quiet fade and scale from 0.97.
+ * The exit only plays when the caller wraps the conditional render in
+ * <AnimatePresence>; without it the dialog still unmounts at once, as before.
+ */
 
 export function DialogShell({
   title,
@@ -32,6 +41,11 @@ export function DialogShell({
   const titleId = useId()
   const subtitleId = useId()
   const reduceMotion = useReducedMotion()
+  // False while <AnimatePresence> plays the exit: the dialog is already
+  // "closed", so it lets go of the scroll lock, keys and focus straight away
+  // and stops catching clicks.
+  const isPresent = useIsPresent()
+  const [sheet, setSheet] = useState(false)
   // Portal target. Rendering in place breaks `position: fixed`: the dashboard
   // page wrapper runs a transform entrance animation (fill-mode keeps it
   // "transformed"), which turns it into the containing block. The overlay then
@@ -41,6 +55,11 @@ export function DialogShell({
 
   useEffect(() => {
     setHost(document.body)
+    const query = window.matchMedia('(max-width: 639.98px)')
+    const sync = () => setSheet(query.matches)
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
   }, [])
 
   useEffect(() => {
@@ -48,7 +67,7 @@ export function DialogShell({
   }, [onClose])
 
   useEffect(() => {
-    if (!host) return
+    if (!host || !isPresent) return
     const panel = panelRef.current
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
@@ -86,9 +105,14 @@ export function DialogShell({
       window.removeEventListener('keydown', handler)
       previousFocus?.focus()
     }
-  }, [host])
+  }, [host, isPresent])
 
   if (!host) return null
+
+  const panelHidden = sheet ? { y: '100%' } : { opacity: 0, scale: 0.97 }
+  const panelShown = sheet ? { y: 0 } : { opacity: 1, scale: 1 }
+  const enter = reduceMotion ? { duration: 0 } : sheet ? { duration: DURATION.sheetIn, ease: EASE.enter } : { duration: DURATION.modalIn, ease: EASE.enter }
+  const leave = reduceMotion ? { duration: 0 } : sheet ? { duration: DURATION.sheetOut, ease: EASE.exit } : { duration: DURATION.modalOut, ease: EASE.exit }
 
   return createPortal(
     <motion.div
@@ -103,9 +127,11 @@ export function DialogShell({
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}
       initial={reduceMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: reduceMotion ? 0 : 0.16, ease: 'easeOut' }}
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current() }}
+      animate={{ opacity: 1, transition: enter }}
+      exit={{ opacity: 0, transition: leave }}
+      inert={!isPresent || undefined}
+      style={isPresent ? undefined : { pointerEvents: 'none' }}
+      onMouseDown={(event) => { if (isPresent && event.target === event.currentTarget) onCloseRef.current() }}
     >
       <motion.div
         ref={panelRef}
@@ -113,9 +139,9 @@ export function DialogShell({
           'spatial-surface max-h-[92dvh] w-full overflow-y-auto rounded-t-sheet bg-white shadow-2xl sm:rounded-card',
           wide ? 'max-w-4xl' : compact ? 'max-w-md' : 'max-w-2xl',
         )}
-        initial={reduceMotion ? false : { opacity: 0, scale: 0.97, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+        initial={reduceMotion ? false : panelHidden}
+        animate={{ ...panelShown, transition: enter }}
+        exit={{ ...panelHidden, transition: leave }}
       >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] bg-white/95 p-4 pt-6 backdrop-blur sm:p-5">
           <span aria-hidden="true" className="absolute start-1/2 top-2 h-1.5 w-11 -translate-x-1/2 rtl:translate-x-1/2 rounded-full bg-black/15 sm:hidden" />

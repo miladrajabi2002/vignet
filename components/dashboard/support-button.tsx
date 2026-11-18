@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
@@ -12,6 +13,7 @@ import {
   SUPPORT_TELEGRAM_URL,
 } from '@/lib/marketing/contact'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
+import { IconSwap } from '@/components/ui/icon-swap'
 
 /**
  * Header support entry. The sheet leads with the two ways to reach a person
@@ -49,6 +51,7 @@ export function SupportButton() {
         <Headphones aria-hidden="true" className="h-4 w-4" />
       </button>
 
+      <AnimatePresence>
       {open && (
       <SideSheet
         onClose={() => setOpen(false)}
@@ -83,7 +86,7 @@ export function SupportButton() {
               aria-label={fa ? 'کپی شماره پشتیبانی' : 'Copy support number'}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-white hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             >
-              {copied ? <Check aria-hidden="true" className="h-3.5 w-3.5 text-[var(--ok)]" /> : <Copy aria-hidden="true" className="h-3.5 w-3.5" />}
+              <IconSwap active={copied} idle={<Copy aria-hidden="true" className="h-3.5 w-3.5" />} done={<Check aria-hidden="true" className="h-3.5 w-3.5 text-[var(--ok)]" />} />
               {copied ? (fa ? 'کپی شد' : 'Copied') : (fa ? 'کپی' : 'Copy')}
             </button>
           </div>
@@ -101,6 +104,7 @@ export function SupportButton() {
         </div>
       </SideSheet>
       )}
+      </AnimatePresence>
     </>
   )
 }

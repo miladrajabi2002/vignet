@@ -40,7 +40,6 @@ async function main() {
     'ContactRowSkeleton',
     'ContactCardSkeleton',
     'VigentoCardSkeleton',
-    'OperatorBotCardSkeleton',
     'ConversationFiltersSkeleton',
     'CommerceTabsSkeleton',
     'ProductCardSkeleton',

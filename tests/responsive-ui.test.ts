@@ -160,7 +160,7 @@ describe('shared adaptive mobile UI contract', () => {
     expect(card).toContain('ورود به گفتگو')
     expect(card).not.toContain('agent')
     expect(card).not.toContain('message summary')
-    expect((filters.match(/نیاز به اپراتور/g) ?? [])).toHaveLength(1)
+    expect((filters.match(/منتظر شما/g) ?? [])).toHaveLength(1)
   })
 
   it('keeps Excel export exclusive to contacts', () => {
@@ -219,11 +219,11 @@ describe('shared adaptive mobile UI contract', () => {
 
   it('keeps navigation counts inside tabs instead of overlapping their edges', () => {
     const agentTabs = source('components/agents/agent-tabs.tsx')
-    const improvementTabs = source('components/agents/improvement-tabs.tsx')
+    const performanceNav = source('components/agents/performance-nav.tsx')
     const countBadge = source('components/ui/navigation-count-badge.tsx')
 
     expect(agentTabs).toContain('<NavigationCountBadge')
-    expect(improvementTabs).toContain('<NavigationCountBadge')
+    expect(performanceNav).toContain('<NavigationCountBadge')
     expect(agentTabs).not.toContain('absolute -end-1 -top-1')
     expect(countBadge).toContain("count > 99 ? `${formatter.format(99)}+`")
     // Counts are neutral ink; violet is reserved for live / AI states.

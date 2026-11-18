@@ -1,12 +1,19 @@
 'use client'
 
 import { useState, type KeyboardEvent } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
+import { EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /**
  * Words as removable chips inside one field. Enter or a comma (Latin or
  * Persian) adds the typed word; Backspace on an empty field removes the last.
+ *
+ * Motion: a new chip grows in from 0.95 (160ms); a removed one fades out in
+ * 120ms while the chips after it slide into the gap at the same time
+ * (popLayout + layout="position"). The remove button is drawn at 20px but
+ * takes taps across 28px.
  */
 export function TagInput({
 	value,
@@ -31,6 +38,8 @@ export function TagInput({
 }) {
 	const [draft, setDraft] = useState('')
 	const fa = locale === 'fa'
+	const reduceMotion = useReducedMotion()
+	const move = { duration: reduceMotion ? 0 : 0.22, ease: EASE.move }
 
 	function commit(raw: string) {
 		const words = raw.split(/[,،\n]/).map((word) => word.trim().slice(0, maxLength)).filter(Boolean)
@@ -51,21 +60,33 @@ export function TagInput({
 	}
 
 	return (
-		<div className={cn('input flex h-auto min-h-11 flex-wrap items-center gap-1.5 py-1.5', className)}>
+		<div className={cn('input relative flex h-auto min-h-11 flex-wrap items-center gap-1.5 py-1.5', className)}>
+			<AnimatePresence mode="popLayout" initial={false}>
 			{value.map((word) => (
-				<span key={word} className="inline-flex items-center gap-1 rounded-full bg-black/[0.06] py-0.5 pe-1 ps-2.5 text-[12px] font-medium text-[var(--text-primary)]">
+				<motion.span
+					key={word}
+					layout="position"
+					initial={reduceMotion ? false : { opacity: 0, scale: 0.95 }}
+					animate={{ opacity: 1, scale: 1, transition: { duration: reduceMotion ? 0 : 0.16, ease: EASE.enter, layout: move } }}
+					exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.9, transition: { duration: 0.12, ease: EASE.exit } }}
+					transition={{ layout: move }}
+					className="inline-flex items-center gap-1 rounded-full bg-black/[0.06] py-0.5 pe-1 ps-2.5 text-[12px] font-medium text-[var(--text-primary)]"
+				>
 					{word}
 					<button
 						type="button"
 						onClick={() => onChange(value.filter((item) => item !== word))}
 						aria-label={fa ? `حذف ${word}` : `Remove ${word}`}
-						className="grid h-5 w-5 place-items-center rounded-full text-[var(--text-muted)] hover:bg-black/10 hover:text-[var(--text-primary)]"
+						className="relative grid h-5 w-5 place-items-center rounded-full text-[var(--text-muted)] after:absolute after:left-1/2 after:top-1/2 after:h-7 after:w-7 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full after:content-[''] hover:bg-black/10 hover:text-[var(--text-primary)]"
 					>
 						<X className="h-3 w-3" />
 					</button>
-				</span>
+				</motion.span>
 			))}
-			<input
+			</AnimatePresence>
+			<motion.input
+				layout="position"
+				transition={{ layout: move }}
 				id={id}
 				value={draft}
 				onChange={(event) => setDraft(event.target.value)}

@@ -1,7 +1,7 @@
 /**
  * What the overview's live stage shows under the agent: one entry per
  * module the business turned on or connected (store / WooCommerce, digital
- * menu, bookings, courses, the payment gateway before it is live). Every
+ * bookings, courses, the payment gateway before it is live). Every
  * number is read here; the stage only draws it. Each loader is independent
  * and fails to nothing, so one broken table never hides the stage.
  */
@@ -10,7 +10,6 @@ import type { ChannelKey } from '@/components/ui/channel-mark'
 import type { CapabilityKey } from '@/lib/verticals/registry'
 import { getPlatformGatewaySettings } from '@/lib/payments/card/platform'
 import { gatewaySetupState, type GatewaySetupStep } from '@/lib/payments/card/setup'
-import { publicSiteUrl } from '@/lib/menu/public-menu'
 import { loadGatewayOrders } from '@/lib/payments/card/fulfilment'
 
 export interface StageStore {
@@ -34,14 +33,6 @@ export interface StageStore {
   latest: { label: string; toman: number; chat: boolean }[]
 }
 
-export interface StageMenu {
-  items: number
-  linkLive: boolean
-  publicUrl: string
-  chat7: number
-  latest: number
-}
-
 export interface StageBookingRow {
   /** ISO start. */
   start: string
@@ -56,15 +47,16 @@ export interface StageBookingRow {
 }
 
 export type StageBookings =
-  | { state: 'setup'; table: boolean; steps: { service: boolean; hours: boolean } }
+  | { state: 'setup'; steps: { service: boolean; hours: boolean } }
   | {
       state: 'live'
-      table: boolean
       services: number
       /** Today's window in Tehran minutes from midnight. */
       open: number
       close: number
       today: StageBookingRow[]
+      /** The next bookings after today, for a day with nothing left on it. */
+      soon: StageBookingRow[]
       upcoming: number
       pending: number
       lost7: number
@@ -89,7 +81,6 @@ export type StageCourses =
 
 export interface StageModules {
   store: StageStore | null
-  menu: StageMenu | null
   bookings: StageBookings | null
   courses: StageCourses | null
   /** The gateway's setup steps while it is not live; null once live or when the platform has it off. */
@@ -172,40 +163,37 @@ async function loadStore(workspaceId: string, since: Date): Promise<StageStore> 
   }
 }
 
-async function loadMenu(workspaceId: string, since: Date): Promise<StageMenu> {
-  const [workspace, items, linkLive, chat7] = await Promise.all([
-    prisma.workspace.findUnique({ where: { id: workspaceId }, select: { slug: true } }),
-    prisma.product.count({ where: { workspaceId, active: true } }),
-    prisma.chatLink.count({ where: { workspaceId, enabled: true, agent: { active: true } } }),
-    prisma.orderDraft.count({ where: { workspaceId, submittedAt: { gte: since } } }),
-  ])
-  return { items, linkLive: linkLive > 0, publicUrl: `${publicSiteUrl()}/menu/${workspace?.slug ?? ''}`, chat7, latest: Math.min(chat7, 5) }
-}
-
-async function loadBookings(workspaceId: string, now: Date, table: boolean): Promise<StageBookings> {
+async function loadBookings(workspaceId: string, now: Date): Promise<StageBookings> {
   const day = tehranDay(now)
   const [services, bookable] = await Promise.all([
     prisma.service.count({ where: { workspaceId, active: true } }),
     prisma.service.count({ where: { workspaceId, active: true, weeklyRules: { some: { active: true } } } }),
   ])
-  if (!services || !bookable) return { state: 'setup', table, steps: { service: services > 0, hours: bookable > 0 } }
-  const [rows, rules, upcoming, pending, lost7] = await Promise.all([
+  if (!services || !bookable) return { state: 'setup', steps: { service: services > 0, hours: bookable > 0 } }
+  const bookingSelect = {
+    startsAt: true, endsAt: true, status: true, source: true, customerName: true,
+    service: { select: { name: true } },
+    contact: { select: { conversations: { orderBy: { lastMessageAt: 'desc' as const }, take: 1, select: { channel: true } } } },
+  }
+  const [rows, soonRows, rules, upcoming, pending, lost7] = await Promise.all([
     prisma.appointment.findMany({
       where: { workspaceId, startsAt: { gte: day.start, lt: day.end }, status: { not: 'CANCELLED' } },
       orderBy: { startsAt: 'asc' },
       take: 40,
-      select: {
-        startsAt: true, endsAt: true, status: true, source: true, customerName: true,
-        service: { select: { name: true } },
-        contact: { select: { conversations: { orderBy: { lastMessageAt: 'desc' }, take: 1, select: { channel: true } } } },
-      },
+      select: bookingSelect,
+    }),
+    prisma.appointment.findMany({
+      where: { workspaceId, startsAt: { gte: day.end }, status: { in: ['PENDING', 'CONFIRMED'] } },
+      orderBy: { startsAt: 'asc' },
+      take: 5,
+      select: bookingSelect,
     }),
     prisma.serviceAvailabilityRule.findMany({ where: { active: true, weekday: day.weekday, service: { workspaceId, active: true } }, select: { startMinute: true, endMinute: true } }),
     prisma.appointment.count({ where: { workspaceId, startsAt: { gte: now }, status: { in: ['PENDING', 'CONFIRMED'] } } }),
     prisma.appointment.count({ where: { workspaceId, startsAt: { gte: now }, status: 'PENDING' } }),
     prisma.appointment.count({ where: { workspaceId, startsAt: { gte: new Date(now.getTime() - 7 * DAY_MS), lt: now }, status: { in: ['CANCELLED', 'NO_SHOW'] } } }),
   ])
-  const today = rows.map((row) => ({
+  const toRow = (row: (typeof rows)[number]): StageBookingRow => ({
     start: row.startsAt.toISOString(),
     minutes: Math.max(5, Math.round((row.endsAt.getTime() - row.startsAt.getTime()) / 60_000)),
     status: row.status as StageBookingRow['status'],
@@ -213,13 +201,15 @@ async function loadBookings(workspaceId: string, now: Date, table: boolean): Pro
     who: shortName(row.customerName),
     agent: row.source === 'agent',
     channel: (row.contact?.conversations[0]?.channel as ChannelKey | undefined) ?? null,
-  }))
+  })
+  const today = rows.map(toRow)
+  const soon = soonRows.map(toRow)
   // The day's window: the working hours, widened to every booking, whole hours.
   const mins = [...rules.map((rule) => rule.startMinute), ...rows.map((row) => tehranMinute(row.startsAt, day.start))]
   const maxs = [...rules.map((rule) => rule.endMinute), ...rows.map((row) => tehranMinute(row.endsAt, day.start))]
   const open = mins.length ? Math.max(0, Math.floor(Math.min(...mins) / 60) * 60) : 9 * 60
   const close = maxs.length ? Math.min(24 * 60, Math.ceil(Math.max(...maxs) / 60) * 60) : 21 * 60
-  return { state: 'live', table, services, open, close: Math.max(close, open + 4 * 60), today, upcoming, pending, lost7 }
+  return { state: 'live', services, open, close: Math.max(close, open + 4 * 60), today, soon, upcoming, pending, lost7 }
 }
 
 async function loadCourses(workspaceId: string, now: Date, since: Date): Promise<StageCourses> {
@@ -293,13 +283,12 @@ export async function loadStageModules(params: {
   const has = (key: CapabilityKey) => capabilities.includes(key)
   const storeConnected = has('products') ? true : (await prisma.storeIntegration.count({ where: { workspaceId, active: true } }).catch(() => 0)) > 0
   const quiet = <T>(promise: Promise<T>) => promise.catch((error) => { console.error('[stage-modules]', error); return null })
-  const [store, menu, bookings, courses, paySetup] = await Promise.all([
+  const [store, bookings, courses, paySetup] = await Promise.all([
     storeConnected ? quiet(loadStore(workspaceId, since)) : null,
-    has('digital-menu') ? quiet(loadMenu(workspaceId, since)) : null,
-    has('bookings') ? quiet(loadBookings(workspaceId, now, params.businessType === 'FOOD')) : null,
+    has('bookings') ? quiet(loadBookings(workspaceId, now)) : null,
     has('courses') ? quiet(loadCourses(workspaceId, now, since)) : null,
     params.gatewayLive ? null : quiet(loadPaySetup(workspaceId)),
   ])
-  return { store, menu, bookings, courses, paySetup }
+  return { store, bookings, courses, paySetup }
 }
 

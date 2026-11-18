@@ -248,9 +248,9 @@ export function BulkDeleteMenu({
     return (
       <span
         className={cn(
-          'inline-flex min-w-8 shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+          'inline-flex min-w-8 shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums',
           asSheet && 'min-h-7 min-w-9 text-xs',
-          danger ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)]',
+          danger ? 'bg-red-100 text-red-700' : 'bg-[var(--bg-hover)] text-[var(--text-secondary)]',
         )}
       >
         {countsLoading ? <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> : typeof count === 'number' ? nf(count) : '—'}
@@ -286,14 +286,14 @@ export function BulkDeleteMenu({
           'flex w-full items-center gap-3 text-start transition-colors focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
           asSheet ? 'min-h-14 px-4 py-3 active:bg-black/[0.04]' : 'min-h-12 px-3 py-2',
           danger
-            ? 'text-red-700 hover:bg-red-50 focus-visible:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 dark:focus-visible:bg-red-950/40'
+            ? 'text-red-700 hover:bg-red-50 focus-visible:bg-red-50'
             : 'text-[var(--text-primary)] hover:bg-black/[0.04] focus-visible:bg-black/[0.04]',
         )}
       >
         <span className="min-w-0 flex-1">
           <span className={cn('block', asSheet ? 'text-sm' : 'text-[13px]', danger ? 'font-bold' : 'font-semibold')}>{label}</span>
           {hint && (
-            <span className={cn('mt-0.5 block leading-5 text-[var(--text-muted)]', asSheet ? 'text-xs' : 'text-[11.5px]')}>{hint}</span>
+            <span className={cn('mt-0.5 block leading-5 text-[var(--text-muted)]', asSheet ? 'text-xs' : 'text-[12px]')}>{hint}</span>
           )}
         </span>
         {countBadge(count, danger)}
@@ -342,7 +342,7 @@ export function BulkDeleteMenu({
         aria-label={triggerLabel}
         title={triggerLabel}
         className={cn(
-          'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50',
+          'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
           compactOnMobile ? 'w-11 px-0 sm:w-auto sm:px-3' : 'px-3',
         )}
       >
@@ -360,7 +360,7 @@ export function BulkDeleteMenu({
           role="menu"
           aria-label={triggerLabel}
           onKeyDown={onMenuKeyDown}
-          className="absolute end-0 top-full z-30 mt-1.5 w-80 overflow-hidden rounded-xl border border-[var(--border-default)] bg-white py-1 shadow-[var(--elev-2)] dark:bg-[var(--bg-surface)]"
+          className="absolute end-0 top-full z-30 mt-1.5 w-80 overflow-hidden rounded-xl border border-[var(--border-default)] bg-white py-1 shadow-[var(--elev-2)]"
         >
           {selectionRow && (
             <>
@@ -388,7 +388,7 @@ export function BulkDeleteMenu({
       >
         <div className="space-y-3">
           {selectionRow && (
-            <div className="overflow-hidden rounded-2xl border border-red-200 bg-white dark:border-red-900/50">{selectionRow}</div>
+            <div className="overflow-hidden rounded-2xl border border-red-200 bg-white">{selectionRow}</div>
           )}
           {presetRows.length > 0 && (
             <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-white">
@@ -396,7 +396,7 @@ export function BulkDeleteMenu({
             </div>
           )}
           {allRow && (
-            <div className="overflow-hidden rounded-2xl border border-red-200 bg-white dark:border-red-900/50">{allRow}</div>
+            <div className="overflow-hidden rounded-2xl border border-red-200 bg-white">{allRow}</div>
           )}
           {undoKind && (
             <p className="px-1 text-xs leading-5 text-[var(--text-muted)]">

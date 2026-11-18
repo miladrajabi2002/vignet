@@ -25,7 +25,7 @@ describe('vertical workspace registry', () => {
     expect(getDashboardModules(legacyCapabilities('APPOINTMENTS'))).not.toContain('products')
     expect(getDashboardModules(legacyCapabilities('COMMERCE'))).toContain('products')
     expect(getDashboardModules(legacyCapabilities('COMMERCE'))).not.toContain('appointments')
-    expect(getDashboardModules(legacyCapabilities('FOOD'))).toEqual(expect.arrayContaining(['products', 'menu']))
+    // The retired restaurant type adds nothing by itself; chosen capabilities still apply.
     expect(getDashboardModules(legacyCapabilities('FOOD'))).not.toContain('appointments')
     expect(getDashboardModules(legacyCapabilities('FOOD', ['رزرو و نوبت‌دهی']))).toContain('appointments')
     expect(getDashboardModules(legacyCapabilities('CUSTOM'))).not.toContain('appointments')

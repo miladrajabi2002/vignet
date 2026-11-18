@@ -1,12 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import QRCode from 'qrcode'
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { CalendarDays, Clock, CreditCard, GraduationCap, Package, Plus, RefreshCw, ShoppingBag, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Clock, CreditCard, GraduationCap, Package, Plus, RefreshCw, ShoppingBag, type LucideIcon } from 'lucide-react'
 import { BankCardFace } from '@/components/payments/bank-card'
 import type { GatewayWeek } from '@/lib/payments/card/dashboard'
-import type { StageBookings, StageCourses, StageMenu, StageModules, StageStore } from '@/lib/dashboard/stage-modules'
+import type { StageBookings, StageCourses, StageModules, StageStore } from '@/lib/dashboard/stage-modules'
 import { cn } from '@/lib/utils'
 
 /*
@@ -18,7 +17,7 @@ import { cn } from '@/lib/utils'
  */
 
 type Locale = 'fa' | 'en'
-export type ModKey = 'store' | 'menu' | 'bookings' | 'courses' | 'pay'
+export type ModKey = 'store' | 'bookings' | 'courses' | 'pay'
 export type ModState = 'live' | 'warn' | 'bad' | 'setup'
 export type ModNode = { key: ModKey; name: string; value: string; state: ModState; events: number }
 /** The stage calls land() when a replay token reaches the open panel; null only lights it. */
@@ -27,7 +26,6 @@ type Payment = GatewayWeek['recent'][number]
 
 export const MOD: Record<ModKey, { color: string; tint: string; icon: LucideIcon }> = {
 	store: { color: '#7f54b3', tint: '#f4effa', icon: ShoppingBag },
-	menu: { color: '#be123c', tint: '#fdeef2', icon: UtensilsCrossed },
 	bookings: { color: '#0f766e', tint: '#e3f4f1', icon: CalendarDays },
 	courses: { color: '#c2410c', tint: '#fff1e7', icon: GraduationCap },
 	pay: { color: '#b8860b', tint: '#fdf5df', icon: CreditCard },
@@ -87,13 +85,11 @@ export function moduleNodes(modules: StageModules, gateway: GatewayWeek | null, 
 			events: broken ? 0 : store.latest.length,
 		})
 	}
-	const menu = modules.menu
-	if (menu) out.push({ key: 'menu', name: fa ? 'منوی دیجیتال' : 'Digital menu', state: menu.items ? 'live' : 'setup', value: fa ? `${fmt(menu.items)} آیتم` : `${fmt(menu.items)} items`, events: menu.items ? menu.latest : 0 })
 	const bookings = modules.bookings
 	if (bookings) {
 		out.push({
 			key: 'bookings',
-			name: bookings.table ? (fa ? 'رزرو میز' : 'Tables') : fa ? 'نوبت‌دهی' : 'Bookings',
+			name: fa ? 'نوبت‌دهی' : 'Bookings',
 			state: bookings.state === 'setup' ? 'setup' : 'live',
 			value: bookings.state === 'setup'
 				? (bookings.steps.service ? (fa ? 'ساعت کاری ندارد' : 'No working hours') : fa ? 'خدمتی ندارد' : 'No service yet')
@@ -435,39 +431,6 @@ export const StorePanel = forwardRef<PanelHandle, { locale: Locale; data: StageS
 	)
 })
 
-/* ── the digital menu ────────────────────────────────────────────────── */
-
-export const MenuPanel = forwardRef<PanelHandle, { locale: Locale; data: StageMenu; narrow: boolean }>(function MenuPanel({ locale, data, narrow }, ref) {
-	const { fa, fmt } = formatters(locale)
-	const [qr, setQr] = useState<string | null>(null)
-	const [pop, setPop] = useState<{ id: number; text: string } | null>(null)
-	const bump = useBump()
-	useEffect(() => {
-		let alive = true
-		void QRCode.toDataURL(data.publicUrl, { width: 240, margin: 0, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } }).then((value) => { if (alive) setQr(value) })
-		return () => { alive = false }
-	}, [data.publicUrl])
-	useImperativeHandle(ref, () => ({ land: () => { setPop({ id: Date.now(), text: fa ? 'سفارش از منو' : 'A menu order' }); bump.fire() } }))
-	const size = narrow ? 60 : 74
-	return (
-		<>
-			<Head mod="menu" title={fa ? 'منوی دیجیتال' : 'Digital menu'} end={data.linkLive ? null : <span className="ui-chip ui-chip-warn ms-auto">{fa ? 'لینک گفتگو خاموش است' : 'The chat link is off'}</span>} />
-			<div className="flex items-stretch gap-2.5">
-				<a href={data.publicUrl} target="_blank" rel="noreferrer" className="ls-qr" aria-label={fa ? 'منوی عمومی' : 'Public menu'}>
-					{/* eslint-disable-next-line @next/next/no-img-element */}
-					{qr ? <img src={qr} alt="" width={size} height={size} /> : <span className="block" style={{ width: size, height: size }} />}
-					<span aria-hidden className="ls-scan" />
-					<Pop pop={pop} />
-				</a>
-				<div className="ls-stats min-w-0 flex-1">
-					<Stat index={0} href="/menu/orders" value={data.chat7} label={fa ? 'سفارش' : 'Orders'} format={fmt} bump={bump.bump} />
-					<Stat index={1} href="/menu" value={data.items} label={fa ? 'آیتم' : 'Items'} format={fmt} />
-				</div>
-			</div>
-		</>
-	)
-})
-
 /* ── bookings: today on one line ─────────────────────────────────────── */
 
 const minuteOfDay = (iso: string) => Math.round((((new Date(iso).getTime() + TEHRAN_OFFSET) % DAY) + DAY) % DAY / 60_000)
@@ -479,15 +442,15 @@ export const BookingsPanel = forwardRef<PanelHandle, { locale: Locale; data: Sta
 	const live = data.state === 'live'
 	const agentRows = live ? data.today.map((row, index) => (row.agent ? index : -1)).filter((index) => index >= 0) : []
 	useImperativeHandle(ref, () => ({ land: (index) => { if (agentRows.length) setDrop({ row: agentRows[(index ?? 0) % agentRows.length], id: Date.now() }) } }))
-	const noun = data.table ? (fa ? 'رزرو' : 'reservation') : fa ? 'نوبت' : 'booking'
+	const noun = fa ? 'نوبت' : 'booking'
 	const digits = (value: number) => new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US', { minimumIntegerDigits: 2, useGrouping: false }).format(value)
 	const hm = (minute: number) => `${digits(Math.floor(minute / 60) % 24)}:${digits(minute % 60)}`
 
 	if (!live) {
 		return (
 			<>
-				<Head mod="bookings" title={data.table ? (fa ? 'رزرو میز' : 'Table reservations') : fa ? 'نوبت‌دهی' : 'Bookings'} sub={data.steps.service ? (fa ? 'خدمت ثبت شده، هنوز ساعت کاری ندارد' : 'A service is in, no working hours yet') : fa ? 'هنوز خدمتی ثبت نشده' : 'No service yet'} />
-				<div className="ls-day opacity-75"><div className="absolute inset-x-0 bottom-[18px] top-0 grid place-items-center text-[11.5px] text-[var(--text-muted)]">{fa ? 'خط روز بعد از تعیین ساعت کاری پر می‌شود' : 'The day fills in once working hours are set'}</div></div>
+				<Head mod="bookings" title={fa ? 'نوبت‌دهی' : 'Bookings'} sub={data.steps.service ? (fa ? 'خدمت ثبت شده، هنوز ساعت کاری ندارد' : 'A service is in, no working hours yet') : fa ? 'هنوز خدمتی ثبت نشده' : 'No service yet'} />
+				<div className="ls-day opacity-75"><div className="absolute inset-x-0 bottom-[18px] top-0 grid place-items-center text-[12px] text-[var(--text-muted)]">{fa ? 'خط روز بعد از تعیین ساعت کاری پر می‌شود' : 'The day fills in once working hours are set'}</div></div>
 				<div className="mt-3 flex flex-wrap items-center justify-between gap-3.5">
 					<Steps items={[{ label: fa ? 'یک خدمت فعال' : 'An active service', done: data.steps.service }, { label: fa ? 'ساعت کاری برای خدمت' : 'Working hours on a service', done: data.steps.hours }]} next={fa ? 'قدم بعد' : 'Next'} />
 					<Link href="/appointments?tab=services" className="ls-cta"><Clock className="h-3.5 w-3.5" />{data.steps.service ? (fa ? 'تعیین ساعت کاری' : 'Set working hours') : fa ? 'افزودن خدمت' : 'Add a service'}</Link>
@@ -517,7 +480,7 @@ export const BookingsPanel = forwardRef<PanelHandle, { locale: Locale; data: Sta
 
 	return (
 		<>
-			<Head mod="bookings" title={data.table ? (fa ? 'رزرو میز امروز' : 'Tables today') : fa ? 'نوبت‌های امروز' : 'Today’s bookings'} sub={fa ? `${fmt(rows.length)} ${noun} · ${fmt(data.services)} ${data.table ? 'نوع میز' : 'خدمت'}` : `${fmt(rows.length)} · ${fmt(data.services)} services`} />
+			<Head mod="bookings" title={fa ? 'نوبت‌های امروز' : 'Today’s bookings'} sub={fa ? `${fmt(rows.length)} ${noun} · ${fmt(data.services)} خدمت` : `${fmt(rows.length)} · ${fmt(data.services)} services`} />
 			<div className="ls-day">
 				<div className="ls-day-in">
 					{now !== null && now > data.open ? <span className="ls-day-past" style={{ width: `calc(${at(Math.min(now, data.close))} + 16px)` }} /> : null}

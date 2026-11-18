@@ -95,6 +95,18 @@ export function UserSwitcher({
   const [filter, setFilter] = useState<PlanFilter>('all')
   const [pendingId, setPendingId] = useState<string | null>(null)
 
+  // The switch actions hand back a URL instead of redirecting on the server:
+  // a full page load keeps the new session cookie and leaves nothing of the
+  // previous account mounted (see switchSession in app/actions/impersonation).
+  async function switchTo(action: () => Promise<string>) {
+    try {
+      window.location.assign(await action())
+    } catch {
+      setPendingId(null)
+      setFailed(true)
+    }
+  }
+
   useEffect(() => {
     if (!open) return
     let cancelled = false
@@ -172,7 +184,7 @@ export function UserSwitcher({
       </label>
 
       {impersonating && (
-        <form action={stopUserImpersonation} onSubmit={() => setPendingId(OWN_ACCOUNT)} className="mt-2 shrink-0">
+        <form action={() => switchTo(stopUserImpersonation)} onSubmit={() => setPendingId(OWN_ACCOUNT)} className="mt-2 shrink-0">
         <button
           type="submit"
           disabled={pendingId !== null}
@@ -225,7 +237,7 @@ export function UserSwitcher({
               const phone = displayPhone(user.phone) ?? user.phone
               return (
                 <li key={user.id}>
-                  <form action={startUserImpersonation} onSubmit={() => setPendingId(user.id)}>
+                  <form action={(formData) => switchTo(() => startUserImpersonation(formData))} onSubmit={() => setPendingId(user.id)}>
                   <input type="hidden" name="userId" value={user.id} />
                   <button
                     type="submit"

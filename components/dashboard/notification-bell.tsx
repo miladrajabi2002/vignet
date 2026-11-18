@@ -22,7 +22,8 @@ import { cn } from '@/lib/utils'
 import { formatDateTime, smartTime } from '@/lib/format'
 import { claimNotificationArrivals } from '@/lib/notifications/browser-delivery'
 import { SwipeRow } from '@/components/ui/swipe-row'
-import { OPEN_INSTALL_GUIDE_EVENT, PUSH_ARRIVED_EVENT, readPushState, showLocalNotification, subscribePush, type PushState } from '@/lib/push/client'
+import { OPEN_INSTALL_GUIDE_EVENT, PUSH_ARRIVED_EVENT, PUSH_STATE_EVENT, readPushState, showLocalNotification, subscribePush, type PushState } from '@/lib/push/client'
+import { RollingNumber } from '@/components/ui/rolling-number'
 
 interface NotificationItem {
 	id: string
@@ -147,17 +148,25 @@ export function NotificationBell() {
 	const readingRef = useRef(false)
 	const readRevisionRef = useRef(0)
 	const unreadRef = useRef<number | null>(null)
+	const itemsRef = useRef<NotificationItem[]>([])
+	const closeReadsRef = useRef(0)
 	const [reading, setReading] = useState(false)
 	const [readError, setReadError] = useState(false)
 
 	useEffect(() => {
 		setMounted(true)
 		mountedRef.current = true
-		void readPushState().then((state) => {
+		const syncPushState = () => void readPushState().then((state) => {
 			pushStateRef.current = state
 			if (mountedRef.current) setPushState(state)
 		})
-		return () => { mountedRef.current = false }
+		syncPushState()
+		// The install guide or settings turned alerts on (or found them blocked).
+		window.addEventListener(PUSH_STATE_EVENT, syncPushState)
+		return () => {
+			mountedRef.current = false
+			window.removeEventListener(PUSH_STATE_EVENT, syncPushState)
+		}
 	}, [])
 
 	// Ring the bell once whenever the unread count grows after the first load.
@@ -166,8 +175,12 @@ export function NotificationBell() {
 		unreadRef.current = unread
 	}, [unread])
 
+	useEffect(() => {
+		itemsRef.current = items
+	}, [items])
+
 	const load = useCallback(async () => {
-		if (loadingRef.current || readingRef.current) return
+		if (loadingRef.current || readingRef.current || closeReadsRef.current > 0) return
 		loadingRef.current = true
 		const revision = readRevisionRef.current
 		try {
@@ -181,7 +194,7 @@ export function NotificationBell() {
 				unread?: number
 				scope?: string
 			}
-			if (!mountedRef.current || revision !== readRevisionRef.current || readingRef.current) return
+			if (!mountedRef.current || revision !== readRevisionRef.current || readingRef.current || closeReadsRef.current > 0) return
 			const nextItems = Array.isArray(data.items) ? data.items : []
 			setItems(nextItems)
 			setUnread(typeof data.unread === 'number' ? data.unread : 0)
@@ -248,10 +261,37 @@ export function NotificationBell() {
 		return () => window.clearTimeout(id)
 	}, [toast])
 
+	// Closing the panel means the alerts in it were seen: mark the unread ones
+	// that were on screen read, without a separate tap on «mark all read». Only
+	// the shown ids go out, so an alert arriving while the panel closes stays
+	// unread. Silent on failure; the next poll restores the true state.
+	const markShownRead = useCallback(async (ids: string[]) => {
+		closeReadsRef.current += 1
+		readRevisionRef.current += 1
+		setItems((current) => current.map((item) => (ids.includes(item.id) ? { ...item, read: true } : item)))
+		setUnread((current) => Math.max(0, current - ids.length))
+		try {
+			await fetch('/api/notifications/read', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ ids }),
+			})
+		} catch {
+			// The next poll brings back whatever the server still has unread.
+		} finally {
+			closeReadsRef.current -= 1
+			readRevisionRef.current += 1
+			if (closeReadsRef.current === 0) void load()
+		}
+	}, [load])
+
 	const closePanel = useCallback(() => {
+		if (!openRef.current) return
 		openRef.current = false
 		setOpen(false)
-	}, [])
+		const shown = itemsRef.current.filter((item) => !item.read).map((item) => item.id).slice(0, 100)
+		if (shown.length > 0) void markShownRead(shown)
+	}, [markShownRead])
 
 	useEffect(() => {
 		openRef.current = open
@@ -421,7 +461,9 @@ export function NotificationBell() {
 							aria-hidden="true"
 							className="absolute -end-1.5 -top-1.5 flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-[var(--notif)] text-[var(--notif-ink)] px-1 text-[12px] font-bold tabular-nums shadow-sm ring-2 ring-white"
 						>
-							{formatCount(unread)}
+							{/* Only the digits that change roll; the pill itself pops in and out above. */}
+							<RollingNumber value={Math.min(unread, 99)} locale={numberLocale} />
+							{unread > 99 && '+'}
 						</motion.span>
 					)}
 				</AnimatePresence>
@@ -635,9 +677,16 @@ export function NotificationBell() {
 											</div>
 										)}
 										{pushState === 'denied' && (
-											<p className="mb-3 mt-1 rounded-card border border-black/[0.06] bg-[var(--bg-surface)] p-3 text-[12px] leading-5 text-[var(--text-muted)] sm:mx-1 sm:mt-2">
-												{t('pushDeniedHint')}
-											</p>
+											<div className="mb-3 mt-1 flex items-center gap-3 rounded-card border border-black/[0.06] bg-[var(--bg-surface)] p-3 sm:mx-1 sm:mt-2">
+												<p className="min-w-0 flex-1 text-[12px] leading-5 text-[var(--text-muted)]">{t('pushDeniedHint')}</p>
+												<button
+													type="button"
+													onClick={() => window.dispatchEvent(new Event(OPEN_INSTALL_GUIDE_EVENT))}
+													className="spatial-press inline-flex min-h-9 shrink-0 items-center rounded-full border border-black/[0.1] bg-white px-3.5 text-[12px] font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+												>
+													{t('enableIosShort')}
+												</button>
+											</div>
 										)}
 
 										{sections.length === 0 ? (
@@ -666,8 +715,9 @@ export function NotificationBell() {
 																	typeLabel={t(typeMeta(item.type).label)}
 																	markReadLabel={t('markRead')}
 																	onOpen={() => {
-																		if (!item.read) void markRead(item.id)
+																		// Closing marks every shown alert read, this one included.
 																		if (item.link) closePanel()
+																		else if (!item.read) void markRead(item.id)
 																	}}
 																	onMarkRead={() => void markRead(item.id)}
 																/>
@@ -758,6 +808,7 @@ function NotificationRow({
 			{/* On phones (no hover button) a swipe marks one alert read. */}
 			<SwipeRow
 				disabled={item.read || reading}
+				hint
 				trailing={[{ key: 'read', label: markReadLabel, icon: Check, tone: 'brand', onAction: onMarkRead }]}
 				className="bg-white sm:bg-transparent"
 			>

@@ -20,9 +20,12 @@ import { cn } from '@/lib/utils'
  *   • One row is open at a time; scrolling, tapping elsewhere or tapping the
  *     row closes it. Rows do nothing on mouse/trackpad devices, so every
  *     action must also exist in the row's own menu or detail sheet.
- *   • With `hint`, the first such row on screen peeks its actions once a
- *     visit (at most HINT_MAX_PLAYS times) until the person has opened a
- *     row or run an action themselves.
+ *   • With `hint`, the first such row on screen peeks its actions every time
+ *     the page (or panel) holding the rows opens, unless the person has
+ *     already swiped one there.
+ *   • After an action, a `removes` row slides out and folds away so the list
+ *     closes up before it refreshes; any other row springs back while the
+ *     action's icon pops to confirm it.
  */
 
 export interface SwipeAction {
@@ -30,7 +33,10 @@ export interface SwipeAction {
   label: string
   icon: LucideIcon
   tone?: 'danger' | 'brand' | 'ok' | 'neutral'
-  onAction: () => void | Promise<void>
+  /** The row leaves the list once this succeeds (delete, archive). */
+  removes?: boolean
+  /** Resolve `false` when it failed, so a `removes` row comes back. */
+  onAction: () => void | boolean | Promise<void | boolean>
 }
 
 const ACTION_WIDTH = 76
@@ -39,9 +45,13 @@ const EDGE_GUARD = 20
 const FULL_SWIPE = 0.6
 const OPEN_VELOCITY = 450 // px/s
 const SNAP = { type: 'spring' as const, stiffness: 560, damping: 44, mass: 0.7 }
-const HINT_KEY = 'vigent:swipe-hint'
-const HINT_MAX_PLAYS = 3
+/** Springs back after a non-removing action: a touch softer, so it reads as "done". */
+const RETURN = { type: 'spring' as const, stiffness: 380, damping: 30, mass: 0.8 }
 const HINT_PEEK = 56
+/** The rail runs this far under the row, so its rounded corners never show a gap. */
+const RAIL_TUCK = 28
+/** A removed row the list still shows after this long comes back instead of leaving a hole. */
+const REMOVE_FALLBACK = 5000
 
 const TONE: Record<NonNullable<SwipeAction['tone']>, string> = {
   danger: 'bg-[#dc2626] text-white',
@@ -52,7 +62,11 @@ const TONE: Record<NonNullable<SwipeAction['tone']>, string> = {
 
 /** The row currently open, so opening another closes it. */
 let openRow: { close: () => void } | null = null
-/** One peek per page visit, taken by the first hinted row that scrolls into view. */
+/**
+ * One peek per page, taken by the first hinted row that scrolls into view (or
+ * by the person swiping a row first). Freed once every hinted row has
+ * unmounted, i.e. they left the page, so coming back peeks again.
+ */
 let hintClaimed = false
 /** Every mounted hinted row, so the topmost one on screen is the one that peeks. */
 const hintedRows = new Set<HTMLElement>()
@@ -70,26 +84,6 @@ function rowAboveIsVisible(element: HTMLElement) {
     if (above && fullyVisible(other)) return true
   }
   return false
-}
-
-/** Plays left, or 0 once the person has swiped a row or storage is unavailable. */
-function hintPlaysLeft() {
-  try {
-    const value = window.localStorage.getItem(HINT_KEY)
-    if (value === 'done') return 0
-    return HINT_MAX_PLAYS - (Number(value) || 0)
-  } catch {
-    return 0
-  }
-}
-
-function recordHint(value: 'played' | 'done') {
-  try {
-    const next = value === 'done' ? 'done' : String(HINT_MAX_PLAYS - hintPlaysLeft() + 1)
-    window.localStorage.setItem(HINT_KEY, next)
-  } catch {
-    // Without storage the hint just doesn't come back.
-  }
 }
 
 function useCoarsePointer() {
@@ -129,7 +123,11 @@ export function SwipeRow({
   const [openSide, setOpenSide] = useState<'leading' | 'trailing' | null>(null)
   const [armed, setArmed] = useState<'leading' | 'trailing' | null>(null)
   const [busy, setBusy] = useState(false)
-  const enabled = coarse && !disabled && (leading.length > 0 || trailing.length > 0)
+  /** The side whose action just ran, so its icon pops while the row returns. */
+  const [confirmed, setConfirmed] = useState<'leading' | 'trailing' | null>(null)
+  // A row stays swipeable until its own action finishes, even if the action
+  // disables it on the way (mark read), so the return animation is not cut off.
+  const enabled = coarse && (!disabled || busy) && (leading.length > 0 || trailing.length > 0)
 
   // Physical side of each logical rail: positive x reveals the left edge.
   const sideForX = (value: number): 'leading' | 'trailing' | null => {
@@ -148,8 +146,8 @@ export function SwipeRow({
     setOpenSide(side)
     animate(x, target, reduceMotion ? { duration: 0 } : SNAP)
     if (side) {
-      // They found the gesture on their own; the hint has done its job.
-      recordHint('done')
+      // They found the gesture on their own; no peek for the rest of this page.
+      hintClaimed = true
       if (openRow && openRow !== handle) openRow.close()
       openRow = handle
     } else if (openRow === handle) {
@@ -163,22 +161,50 @@ export function SwipeRow({
   }
   handle.close = close
 
+  async function perform(action: SwipeAction) {
+    try {
+      return (await action.onAction()) !== false
+    } catch {
+      return false
+    }
+  }
+
   async function run(action: SwipeAction, side: 'leading' | 'trailing') {
     if (stateRef.current.busy) return
     setBusy(true)
-    recordHint('done')
-    const width = rootRef.current?.offsetWidth ?? 360
-    // Full swipe: the row slides out of the way while the action runs.
-    await animate(x, signFor(side) * width, reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.4, 0, 1, 1] })
-    try {
-      await action.onAction()
-    } finally {
-      setBusy(false)
+    hintClaimed = true
+    if (openRow === handle) openRow = null
+    const root = rootRef.current
+
+    if (!action.removes || !root) {
+      // The row springs home while the action runs; the icon's pop says it went through.
       setArmed(null)
       setOpenSide(null)
-      if (openRow === handle) openRow = null
-      x.set(0)
+      setConfirmed(side)
+      await Promise.all([animate(x, 0, reduceMotion ? { duration: 0 } : RETURN), perform(action)])
+      setConfirmed(null)
+      setBusy(false)
+      return
     }
+
+    // The first action fills the rail as the row slides out, then the row
+    // folds away so the list closes up before the refresh drops it.
+    setArmed(side)
+    const height = root.offsetHeight
+    await animate(x, signFor(side) * root.offsetWidth, reduceMotion ? { duration: 0 } : { duration: 0.2, ease: [0.4, 0, 1, 1] })
+    const fold = animate(root, { height: [height, 0], opacity: [1, 0] }, { duration: reduceMotion ? 0 : 0.26, ease: [0.32, 0.72, 0, 1] })
+    const [ok] = await Promise.all([perform(action), fold])
+    if (ok) {
+      await new Promise((resolve) => window.setTimeout(resolve, REMOVE_FALLBACK))
+      // Normally the refresh has unmounted it by now; if not, bring it back.
+      if (!root.isConnected) return
+    }
+    setArmed(null)
+    setOpenSide(null)
+    x.set(0)
+    await animate(root, { height: [0, root.scrollHeight], opacity: [0, 1] }, { duration: reduceMotion ? 0 : 0.26, ease: [0.32, 0.72, 0, 1] })
+    root.style.height = ''
+    setBusy(false)
   }
 
   useEffect(() => {
@@ -331,42 +357,45 @@ export function SwipeRow({
   // The peek: nudge the row toward its first rail and back, once it is in view.
   useEffect(() => {
     const root = rootRef.current
-    if (!enabled || !hint || reduceMotion || !root || hintClaimed || hintPlaysLeft() <= 0) return
+    if (!enabled || !hint || !root) return
+    // Tracked even when this row won't peek, so the page only counts as left
+    // once its last hinted row is gone.
+    hintedRows.add(root)
     const side = stateRef.current.leading.length ? 'leading' : 'trailing'
     let timer = 0
     // Claimed but not yet played. A row that re-renders, unmounts or cannot
     // play hands the claim back, so a live list refresh or a re-render in the
-    // first 0.7s does not swallow the visit's only hint.
+    // first 0.7s does not swallow the page's hint.
     let pending = false
     const release = () => {
       if (!pending) return
       pending = false
       hintClaimed = false
     }
-    hintedRows.add(root)
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = reduceMotion || hintClaimed ? null : new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting || entry.intersectionRatio < 0.9 || hintClaimed) return
       if (rowAboveIsVisible(root)) return
       hintClaimed = true
       pending = true
-      observer.disconnect()
+      observer?.disconnect()
       timer = window.setTimeout(() => {
         if (document.hidden || stateRef.current.openSide || stateRef.current.busy || x.get() !== 0) {
           release()
           return
         }
         pending = false
-        recordHint('played')
         const peek = signFor(side) * HINT_PEEK
         void animate(x, [0, peek, peek, 0], { duration: 1.1, times: [0, 0.32, 0.55, 1], ease: [0.32, 0.72, 0, 1] })
       }, 700)
     }, { threshold: 0.9 })
-    observer.observe(root)
+    observer?.observe(root)
     return () => {
       hintedRows.delete(root)
-      observer.disconnect()
+      observer?.disconnect()
       window.clearTimeout(timer)
       release()
+      // The last hinted row is gone: they left the page, so the next one peeks again.
+      if (hintedRows.size === 0) hintClaimed = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, hint, reduceMotion, rtl])
@@ -388,6 +417,7 @@ export function SwipeRow({
             rtl={rtl}
             open={openSide === side}
             armed={armed === side}
+            confirmed={confirmed === side}
             onRun={(action) => void run(action, side)}
           />
         )
@@ -406,6 +436,7 @@ function Rail({
   rtl,
   open,
   armed,
+  confirmed,
   onRun,
 }: {
   side: 'leading' | 'trailing'
@@ -414,27 +445,32 @@ function Rail({
   rtl: boolean
   open: boolean
   armed: boolean
+  confirmed: boolean
   onRun: (action: SwipeAction) => void
 }) {
+  const reduceMotion = useReducedMotion()
   // Visible only while the row moves toward this rail.
   const onLeft = (side === 'trailing') === rtl
   const opacity = useTransform(x, (value) => ((onLeft ? value > 0 : value < 0) ? 1 : 0))
-  const width = useTransform(x, (value) => Math.max(actions.length * ACTION_WIDTH, Math.abs(value)))
+  const width = useTransform(x, (value) => Math.max(actions.length * ACTION_WIDTH, Math.abs(value)) + RAIL_TUCK)
   const first = actions[0]
+  // The tucked strip under the row touches the action nearest the row.
+  const edge = armed ? first : actions[actions.length - 1]
 
   // Laid out physically (dir="ltr") so the first action always sits at the
   // screen edge. Past the rail's own width the buttons stretch with the drag,
   // so no gap opens behind the row; armed, the first one takes it all. The
-  // rail wears the first action's colour so the stretch never shows through.
+  // rail runs RAIL_TUCK under the row (padding in the edge action's colour),
+  // so the row's rounded corners sit on colour instead of the page.
   return (
     <motion.div
       aria-hidden={!open}
       dir="ltr"
-      style={{ opacity, width }}
+      style={{ opacity, width, [onLeft ? 'paddingRight' : 'paddingLeft']: RAIL_TUCK }}
       className={cn(
         'absolute inset-y-0 flex',
         onLeft ? 'left-0 flex-row' : 'right-0 flex-row-reverse',
-        first && TONE[first.tone ?? 'neutral'],
+        edge && TONE[edge.tone ?? 'neutral'],
       )}
     >
       {actions.map((action, index) => {
@@ -460,10 +496,17 @@ function Rail({
           >
             <span
               dir="auto"
-              className="flex h-full shrink-0 flex-col items-center justify-center gap-1 px-2 text-[11px] font-bold"
+              className="flex h-full shrink-0 flex-col items-center justify-center gap-1 px-2 text-[12px] font-bold"
               style={{ width: ACTION_WIDTH }}
             >
-              <Icon className="h-5 w-5" aria-hidden="true" />
+              {/* Grows a little once a release would run it; pops when it ran. */}
+              <motion.span
+                className="flex"
+                animate={{ scale: index > 0 || reduceMotion ? 1 : confirmed ? [1, 1.32, 1] : armed ? 1.18 : 1 }}
+                transition={confirmed ? { duration: 0.36, times: [0, 0.4, 1], ease: [0.32, 0.72, 0, 1] } : SNAP}
+              >
+                <Icon className="h-5 w-5" aria-hidden="true" />
+              </motion.span>
               <span className="max-w-[4.5rem] truncate">{action.label}</span>
             </span>
           </button>

@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useMemo, useState } from 'react'
 import {
   Archive,
@@ -21,6 +22,7 @@ import { PageHeader } from '@/components/dashboard/page-header'
 import { StatusChip } from '@/components/ui/status-chip'
 import { CourseEditor } from '@/components/courses/course-editor'
 import { CourseRoster } from '@/components/courses/course-roster'
+import { progressStyle } from '@/lib/motion'
 import {
   FORMAT_META,
   STATUS_META,
@@ -151,6 +153,7 @@ export function CoursesWorkspace({
         </>
       )}
 
+      <AnimatePresence>
       {editor.open && (
         <CourseEditor
           locale={locale}
@@ -161,7 +164,9 @@ export function CoursesWorkspace({
           onDeleted={(id) => { setCourses((current) => current.filter((item) => item.id !== id)); setEditor({ open: false }) }}
         />
       )}
+      </AnimatePresence>
 
+      <AnimatePresence>
       {rosterCourse && (
         <CourseRoster
           locale={locale}
@@ -170,6 +175,7 @@ export function CoursesWorkspace({
           onSeatsChanged={(seats) => setCourses((current) => current.map((item) => (item.id === rosterCourse.id ? { ...item, seats } : item)))}
         />
       )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -220,7 +226,7 @@ function CourseCard({ course, fa, onEdit, onRoster }: { course: CourseRow; fa: b
           </span>
         </div>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/[0.06]" role="progressbar" aria-valuemin={0} aria-valuemax={course.capacity} aria-valuenow={course.seats.taken} aria-label={fa ? 'ظرفیت پرشده' : 'Seats taken'}>
-          <div className={cn('h-full rounded-full transition-[width] duration-500', full ? 'bg-amber-500' : 'bg-[var(--text-primary)]')} style={{ width: `${fill}%` }} />
+          <div className={cn('progress-fill h-full rounded-full', full ? 'bg-amber-500' : 'bg-[var(--text-primary)]')} style={progressStyle(fill)} />
         </div>
       </div>
 

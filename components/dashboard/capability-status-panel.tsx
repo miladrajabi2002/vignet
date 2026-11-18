@@ -10,7 +10,6 @@ import {
   GraduationCap,
   Headphones,
   Package,
-  QrCode,
   type LucideIcon,
 } from 'lucide-react'
 import { DashboardPanel } from '@/components/dashboard/panel'
@@ -23,7 +22,6 @@ const ICONS: Record<CapabilityKey, LucideIcon> = {
   bookings: CalendarDays,
   services: BriefcaseBusiness,
   instagram: Camera,
-  'digital-menu': QrCode,
   courses: GraduationCap,
   support: Headphones,
 }
@@ -34,7 +32,6 @@ const HOME: Record<CapabilityKey, string> = {
   bookings: '/appointments',
   services: '/services',
   instagram: '/instagram',
-  'digital-menu': '/menu',
   courses: '/courses',
   support: '/conversations',
 }

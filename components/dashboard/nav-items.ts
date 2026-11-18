@@ -3,7 +3,6 @@ import {
 	Bot,
 	Package,
 	BriefcaseBusiness,
-	QrCode,
 	MessagesSquare,
 	Users,
 	Plug,
@@ -30,7 +29,6 @@ const NAV_ITEMS = {
 	agents: { key: 'agents', href: '/agents', icon: Bot },
 	products: { key: 'products', href: '/products', icon: Package },
 	services: { key: 'services', href: '/services', icon: BriefcaseBusiness },
-	menu: { key: 'menu', href: '/menu', icon: QrCode },
 	appointments: { key: 'appointments', href: '/appointments', icon: CalendarDays },
 	courses: { key: 'courses', href: '/courses', icon: GraduationCap },
 	conversations: { key: 'conversations', href: '/conversations', icon: MessagesSquare },
@@ -57,6 +55,7 @@ export function getDashboardNavForProfile(capabilities: readonly CapabilityKey[]
  * of any capability, so the shells add it from what the layout found.
  */
 export function withStoreNav<T extends { key: DashboardModuleKey }>(items: readonly T[], storeConnected: boolean): Array<T | (typeof NAV_ITEMS)['store']> {
+	// The payment gateway and the WooCommerce store keep their own rail rows.
 	if (!storeConnected || items.some((item) => item.key === 'store')) return [...items]
 	const at = items.findIndex((item) => item.key === 'payments')
 	const next: Array<T | (typeof NAV_ITEMS)['store']> = [...items]
@@ -64,13 +63,14 @@ export function withStoreNav<T extends { key: DashboardModuleKey }>(items: reado
 	return next
 }
 
-export function getDashboardNavFromModules(modules: readonly DashboardModuleKey[], capabilities: readonly CapabilityKey[] = []) {
-	return collapseDashboardNavigationModules(modules, capabilities).map((module) => NAV_ITEMS[module]).filter(Boolean)
+export function getDashboardNavFromModules(modules: readonly DashboardModuleKey[]) {
+	return collapseDashboardNavigationModules(modules).map((module) => NAV_ITEMS[module]).filter(Boolean)
 }
 
 // The rail groups modules by job so a long vertical profile still scans in
-// three short runs. Order inside a group keeps the vertical's own order.
-export type DashboardNavGroup = 'daily' | 'business' | 'setup'
+// three short runs. Order inside a group keeps the vertical's own order,
+// except a group's lead row, which always opens it.
+export type DashboardNavGroup = 'daily' | 'business' | 'account'
 
 const NAV_GROUP: Record<DashboardModuleKey, DashboardNavGroup> = {
 	overview: 'daily',
@@ -81,20 +81,49 @@ const NAV_GROUP: Record<DashboardModuleKey, DashboardNavGroup> = {
 	analytics: 'daily',
 	products: 'business',
 	services: 'business',
-	menu: 'business',
 	instagram: 'business',
 	payments: 'business',
 	store: 'business',
-	agents: 'setup',
-	integrations: 'setup',
-	billing: 'setup',
-	settings: 'setup',
+	agents: 'business',
+	integrations: 'account',
+	billing: 'account',
+	settings: 'account',
 }
 
-const GROUP_ORDER: DashboardNavGroup[] = ['daily', 'business', 'setup']
+const GROUP_ORDER: DashboardNavGroup[] = ['daily', 'business', 'account']
+
+// The agent is what the business runs on, so it heads «کسب‌وکار».
+const GROUP_LEAD: Partial<Record<DashboardNavGroup, DashboardModuleKey>> = { business: 'agents' }
 
 export function groupDashboardNav<T extends { key: DashboardModuleKey }>(items: readonly T[]) {
 	return GROUP_ORDER
-		.map((group) => ({ group, items: items.filter((item) => NAV_GROUP[item.key] === group) }))
+		.map((group) => {
+			const rows = items.filter((item) => NAV_GROUP[item.key] === group)
+			const lead = rows.find((item) => item.key === GROUP_LEAD[group])
+			return { group, items: lead ? [lead, ...rows.filter((item) => item !== lead)] : rows }
+		})
 		.filter((section) => section.items.length > 0)
+}
+
+/** Every page that lives under the «فروش» row (products, orders, requests). */
+export const SALES_PATHS = ['/products'] as const
+
+/** D-9: every page that lives under the «اتصال‌ها» row. */
+const AGENT_CONNECTIONS = /^\/agents\/[^/]+\/channels(\/|$)/
+
+export const CHANNEL_PATHS = ['/integrations', '/instagram'] as const
+
+/**
+ * The rail row is current on its own path, or on any sales tab for «فروش».
+ * «اتصال‌ها» claims /instagram only when the menu has no Instagram row of its own.
+ */
+export function isDashboardNavActive(pathname: string, item: { key: DashboardModuleKey; href: string }, nav: readonly { key: DashboardModuleKey }[] = []): boolean {
+	// An agent's connections page is where «اتصال‌ها» lands with a single agent.
+	if (AGENT_CONNECTIONS.test(pathname)) {
+		if (item.key === 'integrations') return true
+		if (item.key === 'agents') return false
+	}
+	const channelPaths: readonly string[] = nav.some((row) => row.key === 'instagram') ? ['/integrations'] : CHANNEL_PATHS
+	const bases: readonly string[] = item.key === 'products' ? SALES_PATHS : item.key === 'integrations' ? channelPaths : [item.href]
+	return bases.some((base) => pathname === base || pathname.startsWith(`${base}/`))
 }

@@ -2,12 +2,11 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { SlidersHorizontal } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
-import {
-        OperatorChannelSetup,
-        type OperatorChannelInfo,
-        type OperatorChannelStats,
-} from '@/components/crm/operator-channel-setup'
+import { NotificationSettings, type PushDeviceRow } from '@/components/settings/notification-settings'
+import { webPushConfigured } from '@/lib/notifications/web-push'
 import { WeeklyReportCard } from '@/components/settings/weekly-report-card'
+import { AccountSettings } from '@/components/settings/account-settings'
+import { getDashboardModules } from '@/lib/verticals/registry'
 import { BusinessSettings } from '@/components/settings/business-settings'
 import { readBusinessProfile, workspaceCapabilities } from '@/lib/verticals/profile'
 import { getCapabilityReadiness } from '@/lib/verticals/readiness'
@@ -22,11 +21,8 @@ export default async function SettingsPage() {
   const t = await getTranslations()
   const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
   const user = await requireUser()
-  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1_000)
 
-  // All operator-center data is loaded together so the client can render a
-  // useful management dashboard immediately, before its optional live check.
-  const [workspace, op, open, claimed, resolved7d, total7d, delivered7d, latestAlert] = await Promise.all([
+  const [workspace, subscriptions] = await Promise.all([
     prisma.workspace.findUnique({
       where: { id: user.workspaceId },
       select: {
@@ -34,79 +30,45 @@ export default async function SettingsPage() {
         reportEmail: true,
         businessType: true,
         businessProfile: true,
+        payGatewayEnabled: true,
+        _count: { select: { storeIntegrations: true } },
       },
     }),
-    prisma.operatorChannel.findUnique({
-      where: { workspaceId: user.workspaceId },
-      select: {
-        id: true,
-        botUsername: true,
-        operatorChatId: true,
-        active: true,
-        lastError: true,
-        botToken: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    }),
-    prisma.handoffAlert.count({ where: { workspaceId: user.workspaceId, state: 'open' } }),
-    prisma.handoffAlert.count({ where: { workspaceId: user.workspaceId, state: 'claimed' } }),
-    prisma.handoffAlert.count({
-      where: { workspaceId: user.workspaceId, state: 'resolved', resolvedAt: { gte: sevenDaysAgo } },
-    }),
-    prisma.handoffAlert.count({ where: { workspaceId: user.workspaceId, createdAt: { gte: sevenDaysAgo } } }),
-    prisma.handoffAlert.count({
-      where: {
-        workspaceId: user.workspaceId,
-        createdAt: { gte: sevenDaysAgo },
-        externalMessageId: { not: null },
-      },
-    }),
-    prisma.handoffAlert.findFirst({
-      where: { workspaceId: user.workspaceId },
+    // This user's devices with push turned on (Settings → Notifications).
+    prisma.pushSubscription.findMany({
+      where: { userId: user.id, workspaceId: user.workspaceId },
       orderBy: { createdAt: 'desc' },
-      select: { createdAt: true },
+      select: { id: true, endpoint: true, userAgent: true, createdAt: true, lastSentAt: true },
+      take: 20,
     }),
   ])
-  const operatorChannel: OperatorChannelInfo | null = op
-    ? {
-        id: op.id,
-        botUsername: op.botUsername,
-        operatorChatId: op.operatorChatId,
-        active: op.active,
-        lastError: op.lastError,
-        botTokenMasked: op.botToken ? '••••' : null,
-        createdAt: op.createdAt.toISOString(),
-        updatedAt: op.updatedAt.toISOString(),
-      }
-    : null
-  const operatorStats: OperatorChannelStats = {
-    open,
-    claimed,
-    resolved7d,
-    total7d,
-    delivered7d,
-    deliveryRate: total7d > 0 ? Math.round((delivered7d / total7d) * 100) : null,
-    latestAlertAt: latestAlert?.createdAt.toISOString() ?? null,
-  }
+  const pushDevices: PushDeviceRow[] = subscriptions.map((row) => ({
+    id: row.id,
+    userAgent: row.userAgent,
+    endpointTail: row.endpoint.slice(-32),
+    createdAt: row.createdAt.toISOString(),
+    lastSentAt: row.lastSentAt?.toISOString() ?? null,
+  }))
 
   const businessProfile = workspace ? readBusinessProfile(workspace.businessProfile, workspace.businessType) : null
   const readiness = await getCapabilityReadiness(user.workspaceId, workspaceCapabilities(workspace))
+  const modules = getDashboardModules(workspaceCapabilities(workspace))
 
   return (
     <div className="mx-auto max-w-none space-y-6">
       <PageHeader
         icon={SlidersHorizontal}
         title={t('settings.title')}
-        subtitle={locale === 'fa' ? 'هویت کسب‌وکار، ربات مدیریت تلگرام و گزارش‌ها را مدیریت کنید.' : 'Manage business identity, the Telegram manager bot and reports.'}
+        subtitle={locale === 'fa' ? 'کسب‌وکار، اعلان‌ها، گزارش‌ها و حساب شما.' : 'Your business, notifications, reports and your account.'}
       />
       <SettingsMobileTabs
         navigationLabel={locale === 'fa' ? 'بخش‌های تنظیمات' : 'Settings sections'}
         labels={{
           business: locale === 'fa' ? 'کسب‌وکار' : 'Business',
           capabilities: locale === 'fa' ? 'قابلیت‌ها' : 'Capabilities',
-          operator: locale === 'fa' ? 'ربات مدیریت' : 'Manager bot',
+          notifications: locale === 'fa' ? 'اعلان‌ها' : 'Notifications',
           reports: locale === 'fa' ? 'گزارش‌ها' : 'Reports',
+          account: locale === 'fa' ? 'حساب' : 'Account',
         }}
         business={workspace ? (
           <BusinessSettings
@@ -116,8 +78,9 @@ export default async function SettingsPage() {
             readiness={readiness}
           />
         ) : null}
-        operator={<OperatorChannelSetup current={operatorChannel} stats={operatorStats} />}
+        notifications={<NotificationSettings fa={locale === 'fa'} devices={pushDevices} pushConfigured={webPushConfigured()} />}
         reports={<WeeklyReportCard initialEmail={workspace?.reportEmail ?? ''} />}
+        account={<AccountSettings name={user.name ?? null} phone={user.phone ?? null} email={user.email ?? null} payments={Boolean(workspace?.payGatewayEnabled) || modules.includes('payments')} store={(workspace?._count.storeIntegrations ?? 0) > 0} />}
       />
     </div>
   )

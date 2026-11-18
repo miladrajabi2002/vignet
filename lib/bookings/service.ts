@@ -400,7 +400,7 @@ export async function createAppointment(
   return result
 }
 
-/** The owner's «رزرو جدید» alert (bell + manager bot). */
+/** The owner's «رزرو جدید» alert (bell + push). */
 export async function announceAppointment(
   workspaceId: string,
   appointment: { customerName: string; startsAt: Date; timezone: string; service: { name: string } },
@@ -419,7 +419,6 @@ export async function announceAppointment(
       : `رزرو جدید برای ${appointment.service.name}`,
     body: `${appointment.customerName} · ${when}${opts.paid ? ` · ${opts.paid}` : ''}`,
     link: '/appointments',
-    operatorTelegram: true,
   })
 }
 
@@ -443,7 +442,6 @@ export async function notifyAppointmentCancellation(params: {
     title: `رزرو ${params.appointment.service.name} لغو شد`,
     body: `${params.appointment.customerName} · ${when}`,
     link: '/appointments',
-    operatorTelegram: true,
   })
 }
 

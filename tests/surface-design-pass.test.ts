@@ -7,14 +7,15 @@ describe('web widget layout tiers', () => {
   const widget = source('public/widget/loader.src.js')
 
   it('keeps the full-screen sheet for phones only and docks the panel on tablets', () => {
-    expect(widget).toContain("'@media (max-width:600px){'")
+    expect(widget).toContain("'@media ' + SHEET_QUERY + '{'")
     expect(widget).toContain("'@media (min-width:601px) and (max-width:1024px){'")
-    expect(widget).toContain("window.matchMedia('(max-width: 600px)').matches")
+    expect(widget).toContain('window.matchMedia(SHEET_QUERY).matches')
+    expect(widget).toContain('(orientation:landscape) and (pointer:coarse)')
     expect(widget).toContain("window.matchMedia('(min-width: 601px) and (max-width: 1024px)').matches")
     // The sheet rules must not leak back into the 768px touch-sizing block.
     const touch = widget.slice(
       widget.indexOf("'@media (max-width:768px){'"),
-      widget.indexOf("'@media (max-width:600px){'"),
+      widget.indexOf("'@media ' + SHEET_QUERY + '{'"),
     )
     expect(touch).not.toContain('.vgt-panel{')
     expect(touch).not.toContain('.vgt-backdrop')
@@ -43,7 +44,7 @@ describe('web widget layout tiers', () => {
 
   it('ships the new tiers in the minified artifact', () => {
     const built = source('public/widget/loader.js')
-    expect(built).toContain('@media (max-width:600px){')
+    expect(built).toContain('(max-width:600px), (max-width:960px)')
     expect(built).toContain('@media (min-width:601px) and (max-width:1024px){')
     expect(built).toContain('.vgt-root.vgt-rtl .vgt-rail-shell{direction:rtl;}')
   })

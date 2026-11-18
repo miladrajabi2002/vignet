@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
 import { ChevronLeft, LogOut, Menu, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, withStoreNav } from '@/components/dashboard/nav-items'
+import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav } from '@/components/dashboard/nav-items'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
@@ -26,7 +26,8 @@ import { logout } from '@/app/actions/auth'
 // the business profile had no capabilities.
 const NO_CAPABILITIES: readonly CapabilityKey[] = []
 
-// Matches the sheet's exit transition in globals.css (.dashboard-more-sheet).
+// Matches the sheet's exit transition in globals.css (.dashboard-more-sheet):
+// 200ms ease-in on a tap close, 220ms on the drag curve after a flick.
 const SHEET_EXIT_MS = 220
 // A downward drag past this distance, or a quick flick, dismisses the sheet.
 const DISMISS_DISTANCE = 110
@@ -34,7 +35,7 @@ const DISMISS_VELOCITY = 0.55
 
 // Screens that own the bottom of the phone: forms, and an open conversation
 // whose reply box sits where the tab bar would.
-const FOCUS_FORM = /^\/(?:(?:agents\/[^/]+\/)?instagram\/(?:new|[^/]+\/edit)|agents\/new|conversations\/[^/]+)(?:\/|$)/
+const FOCUS_FORM = /^\/(?:(?:agents\/[^/]+\/)?instagram\/(?:new|[^/]+\/edit)|agents\/new|conversations\/[^/]+|vigento)(?:\/|$)/
 
 function isActivePath(pathname: string, href: string) {
 	return pathname === href || pathname.startsWith(`${href}/`)
@@ -42,6 +43,7 @@ function isActivePath(pathname: string, href: string) {
 
 export function MobileNav({
 	businessType,
+	agentHref,
 	capabilities = NO_CAPABILITIES,
 	handedOffCount = 0,
 	instagramConnected = false,
@@ -49,6 +51,8 @@ export function MobileNav({
 	navStatus,
 }: {
 	businessType?: BusinessTypeValue | null
+	/** The business's one agent; the «ایجنت» link opens it directly. */
+	agentHref?: string
 	capabilities?: readonly CapabilityKey[]
 	handedOffCount?: number
 	/** A live Instagram channel promotes Instagram into the bar's fourth slot. */
@@ -66,6 +70,9 @@ export function MobileNav({
 	const [newModules, setNewModules] = useState<DashboardModuleKey[]>([])
 	const [open, setOpen] = useState(false)
 	const [closing, setClosing] = useState(false)
+	// A tap close (backdrop, X, Escape, a link) leaves on the ease-in exit curve;
+	// a flick keeps the drag curve so the release speed carries on.
+	const [closeVia, setCloseVia] = useState<'tap' | 'drag'>('tap')
 	const [dragY, setDragY] = useState(0)
 	const [dragging, setDragging] = useState(false)
 	const [mounted, setMounted] = useState(false)
@@ -75,7 +82,10 @@ export function MobileNav({
 	const dragStartRef = useRef<{ y: number; time: number } | null>(null)
 	const closeTimerRef = useRef<number | null>(null)
 
-	const bottomNav = (['overview', 'conversations', 'contacts'] as const).flatMap((key) => {
+	// «ایجنت» holds the third slot; contacts moves into the «More» sheet. A
+	// profile without the agent module keeps contacts there instead.
+	const hasAgents = nav.some(({ key }) => key === 'agents')
+	const bottomNav = (['overview', 'conversations', hasAgents ? 'agents' : 'contacts'] as const).flatMap((key) => {
 		const item = nav.find((candidate) => candidate.key === key)
 		return item ? [item] : []
 	})
@@ -84,17 +94,17 @@ export function MobileNav({
 	const contextualItem = instagramConnected
 		? nav.find(({ key }) => key === 'instagram') ?? getDashboardNavFromModules(['instagram'])[0]
 		: nav.find(({ key }) =>
-			['products', 'services', 'appointments', 'courses', 'menu', 'agents'].includes(key) &&
+			['products', 'services', 'appointments', 'courses', 'agents'].includes(key) &&
 			!bottomNav.some((item) => item.key === key),
 		)
 	if (contextualItem) bottomNav.push(contextualItem)
 
 	// The sheet lists only what the bottom bar does not already show, in the
-	// rail's group order (daily → business → setup).
+	// rail's group order (daily → business → account).
 	const sheetNav = groupDashboardNav(nav.filter((item) => !bottomNav.some((primary) => primary.key === item.key)))
 		.flatMap((section) => section.items)
 	// "More" reads as the current tab when the open page lives inside the sheet.
-	const moreActive = sheetNav.some(({ href }) => isActivePath(pathname, href))
+	const moreActive = sheetNav.some((item) => isDashboardNavActive(pathname, item, nav))
 	const hasNewInSheet = sheetNav.some(({ key }) => newModules.includes(key))
 	// Something inside the sheet needs the owner: the «More» item says so.
 	const alertInSheet = sheetNav.some(({ key }) => navStatus?.[key]?.tone === 'alert')
@@ -109,8 +119,9 @@ export function MobileNav({
 		setOpen(true)
 	}
 
-	const requestClose = useCallback(() => {
+	const requestClose = useCallback((via?: unknown) => {
 		if (closeTimerRef.current) return
+		setCloseVia(via === 'drag' ? 'drag' : 'tap')
 		const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 		if (reduceMotion) {
 			setOpen(false)
@@ -142,7 +153,7 @@ export function MobileNav({
 	useEffect(() => {
 		function onVerticalChange(event: Event) {
 			const detail = (event as CustomEvent<{ modules?: DashboardModuleKey[]; capabilities?: CapabilityKey[]; newlyEnabled?: DashboardModuleKey[] }>).detail
-			if (detail?.modules) setNav(getDashboardNavFromModules(detail.modules, detail.capabilities))
+			if (detail?.modules) setNav(getDashboardNavFromModules(detail.modules))
 			setNewModules(detail?.newlyEnabled ?? [])
 		}
 		window.addEventListener('vigent:vertical-changed', onVerticalChange)
@@ -220,7 +231,7 @@ export function MobileNav({
 		setDragging(false)
 		const delta = event.clientY - start.y
 		const velocity = delta / Math.max(1, performance.now() - start.time)
-		if (delta > DISMISS_DISTANCE || (delta > 24 && velocity > DISMISS_VELOCITY)) requestClose()
+		if (delta > DISMISS_DISTANCE || (delta > 24 && velocity > DISMISS_VELOCITY)) requestClose('drag')
 		else setDragY(0)
 	}
 
@@ -236,7 +247,8 @@ export function MobileNav({
 			: {}
 
 	// Create/edit forms carry their own bottom action bar; a second floating
-	// bar under it would cover the field being filled in.
+	// bar under it would cover the field being filled in. Vigento covers the
+	// whole screen on phones and has its own back button.
 	if (FOCUS_FORM.test(pathname)) return null
 
 	return (
@@ -253,11 +265,11 @@ export function MobileNav({
 						className="fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 rounded-card border border-black/[0.08] bg-white/95 p-1 shadow-[var(--elev-2)] backdrop-blur-xl [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
 					>
 						{bottomNav.map(({ key, href, icon: Icon }) => {
-							const active = isActivePath(pathname, href)
+							const active = isDashboardNavActive(pathname, { key, href }, nav)
 							return (
 								<Link
 									key={key}
-									href={href}
+									href={key === 'agents' && agentHref ? agentHref : href}
 									aria-current={active ? 'page' : undefined}
 									className={cn(
 										'spatial-press group flex min-h-[3.4rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[12px] transition-colors',
@@ -273,7 +285,7 @@ export function MobileNav({
 												count={handedOffCount}
 												active
 												locale={numberLocale}
-												label={locale === 'en' ? 'Handed to operator' : 'تحویل‌شده به اپراتور'}
+												label={locale === 'en' ? 'Handed to you' : 'سپرده به شما'}
 												className="absolute -top-1.5 end-0 h-[1.1rem] min-w-[1.1rem] text-[12px] ring-2 ring-white"
 											/>
 										)}
@@ -283,7 +295,7 @@ export function MobileNav({
 										)}
 									</span>
 									<span className="max-w-full truncate">
-										{getDashboardModuleLabel(key, businessType, locale, t(key))}
+										{key === 'products' ? t('sales') : key === 'integrations' ? t('channelsHub') : getDashboardModuleLabel(key, businessType, locale, t(key))}
 									</span>
 								</Link>
 							)
@@ -324,6 +336,7 @@ export function MobileNav({
 							aria-label={t('closeNavigation')}
 							onClick={requestClose}
 							style={backdropStyle}
+							data-closing={closing ? closeVia : undefined}
 							className="dashboard-more-backdrop absolute inset-0 cursor-default bg-black/40 backdrop-blur-[3px]"
 						/>
 
@@ -335,6 +348,7 @@ export function MobileNav({
 							aria-labelledby="dashboard-more-title"
 							tabIndex={-1}
 							style={sheetStyle}
+							data-closing={closing ? closeVia : undefined}
 							className="dashboard-more-sheet absolute inset-x-2 mx-auto flex max-h-[min(88dvh,40rem)] max-w-lg flex-col overflow-hidden rounded-sheet border border-white/80 bg-[var(--bg-base)] shadow-[0_-10px_40px_-12px_rgba(17,17,17,0.35)] outline-none [bottom:max(0.5rem,env(safe-area-inset-bottom))]"
 						>
 							{/* Grab zone: handle + title row. Dragging it down dismisses. */}
@@ -366,11 +380,11 @@ export function MobileNav({
 								<nav aria-label={t('more')}>
 									<ul className="grid grid-cols-4 gap-x-1 gap-y-3">
 										{sheetNav.map(({ key, href, icon: Icon }, index) => {
-											const active = isActivePath(pathname, href)
+											const active = isDashboardNavActive(pathname, { key, href }, nav)
 											return (
 												<li key={key} className="dashboard-more-row" style={{ '--row': index } as CSSProperties}>
 													<Link
-														href={href}
+														href={key === 'agents' && agentHref ? agentHref : href}
 														onClick={requestClose}
 														aria-current={active ? 'page' : undefined}
 														className="spatial-press group flex flex-col items-center gap-1.5 rounded-control px-0.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
@@ -388,11 +402,11 @@ export function MobileNav({
 																<NavStatusMark status={navStatus[key]!} locale={locale} className="absolute -start-1 -top-1 rounded-full bg-white p-[3px] shadow-[var(--elev-1)]" />
 															)}
 															{newModules.includes(key) && (
-																<span className="absolute -end-1 -top-1 rounded-full bg-[#111] px-1.5 py-px text-[10.5px] font-bold text-white ring-2 ring-[var(--bg-base)]">{t('newLabel')}</span>
+																<span className="absolute -end-1 -top-1 rounded-full bg-[#111] px-1.5 py-px text-[12px] font-bold text-white ring-2 ring-[var(--bg-base)]">{t('newLabel')}</span>
 															)}
 														</span>
 														<span className={cn('max-w-full truncate text-[12px] leading-4', active ? 'font-bold text-[var(--text-primary)]' : 'font-medium text-[var(--text-secondary)]')}>
-															{getDashboardModuleLabel(key, businessType, locale, t(key))}
+															{key === 'products' ? t('sales') : key === 'integrations' ? t('channelsHub') : getDashboardModuleLabel(key, businessType, locale, t(key))}
 														</span>
 													</Link>
 												</li>
@@ -410,13 +424,13 @@ export function MobileNav({
 								>
 									<Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
 									<span className="min-w-0 flex-1 truncate text-[13px]">
-										<span className="font-bold">{t('vigentoName')}</span>
-										<span className="text-white/60"> · {t('vigentoTagline')}</span>
+										<span className="font-bold">{t('assistantCta')}</span>
+										<span className="text-white/60"> · {t('assistantCtaHint')}</span>
 									</span>
 									<ChevronLeft className="h-4 w-4 shrink-0 text-white/50 ltr:rotate-180" aria-hidden="true" />
 								</Link>
 
-								<form action={logout} className="mt-1" data-vigent-logout="">
+								<form action={async () => window.location.assign(await logout())} className="mt-1" data-vigent-logout="">
 									<button
 										type="submit"
 										className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:text-danger active:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"

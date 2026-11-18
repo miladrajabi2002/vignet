@@ -7,7 +7,6 @@ function source(path: string) {
 
 // Forms whose changes go live only on an explicit "save".
 const SAVE_FORMS = [
-  'components/agents/agent-settings-form.tsx',
   'components/settings/business-settings.tsx',
   'components/products/product-form.tsx',
   'components/instagram/automation-form.tsx',
@@ -17,14 +16,11 @@ const SAVE_FORMS = [
 
 // Settings that save by themselves, with a status where the button used to be.
 const AUTO_SAVE_FORMS = [
-  'components/agents/agent-settings-form.tsx',
   'components/channels/chat-link-channel.tsx',
   'components/channels/messenger-channel.tsx',
   'components/channels/web-widget-channel.tsx',
   'components/settings/weekly-report-card.tsx',
-  'components/menu/menu-design.tsx',
   'components/crm/contact-detail.tsx',
-  'components/crm/operator-channel-setup.tsx',
   'components/products/low-stock-card.tsx',
 ]
 
@@ -36,8 +32,17 @@ describe('one save feel across the panels', () => {
       expect(file, path).toContain('useAutoSave({')
       expect(file, path).toMatch(/<AutoSave(Status|Dock)\b[^>]*onRetry=/)
     }
-    for (const path of AUTO_SAVE_FORMS.filter((item) => item !== 'components/agents/agent-settings-form.tsx')) {
+    for (const path of AUTO_SAVE_FORMS) {
       expect(source(path), path).not.toContain('<SaveButton')
+    }
+    // Every agent setting, behavior layers included, saves by itself through
+    // one hook that sends only the fields that changed.
+    expect(source('components/agents/use-agent-settings.ts')).toContain('useAutoSave({')
+    for (const path of ['components/agents/agent-settings-form.tsx', 'components/agents/agent-quick-settings.tsx']) {
+      const file = source(path)
+      expect(file, path).toContain('useAgentSettings(')
+      expect(file, path).toMatch(/<AutoSaveStatus\b[^>]*onRetry=/)
+      expect(file, path).not.toContain('<SaveButton')
     }
     const status = source('components/ui/auto-save-status.tsx')
     expect(status).toContain('ui-save-check')

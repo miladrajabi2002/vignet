@@ -2,7 +2,7 @@ import { createElement, type ComponentType } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ArrowLeft } from 'lucide-react'
-import { BookingsPanel, CoursesPanel, MenuPanel, moduleNodes, PayPanel, StorePanel } from '@/components/dashboard/stage-panels'
+import { BookingsPanel, CoursesPanel, moduleNodes, PayPanel, StorePanel } from '@/components/dashboard/stage-panels'
 import { LiveStage } from '@/components/dashboard/live-stage'
 import type { StageModules, StageStore } from '@/lib/dashboard/stage-modules'
 import type { GatewayWeek } from '@/lib/payments/card/dashboard'
@@ -28,9 +28,8 @@ const gatewayLive: GatewayWeek = {
 }
 const full: StageModules = {
   store: woo,
-  menu: { items: 46, linkLive: true, publicUrl: 'https://vigent.ir/menu/sib', chat7: 34, latest: 2 },
   bookings: {
-    state: 'live', table: false, services: 3, open: 9 * 60, close: 21 * 60, upcoming: 41, pending: 6, lost7: 3,
+    state: 'live', services: 3, open: 9 * 60, close: 21 * 60, upcoming: 41, pending: 6, lost7: 3, soon: [],
     today: [
       { start: iso(-120), minutes: 60, status: 'COMPLETED', service: 'پاکسازی پوست', who: 'الهام ر.', agent: false, channel: null },
       { start: iso(50), minutes: 60, status: 'CONFIRMED', service: 'پاکسازی پوست', who: 'مریم ک.', agent: true, channel: 'INSTAGRAM' },
@@ -54,7 +53,7 @@ const render = (type: unknown, props: Record<string, unknown>) => renderToStatic
 describe('live stage modules', () => {
   it('lists one node per module, in order, with real states and replays', () => {
     const nodes = moduleNodes(full, gatewayLive, 'fa')
-    expect(nodes.map((node) => node.key)).toEqual(['store', 'menu', 'bookings', 'courses', 'pay'])
+    expect(nodes.map((node) => node.key)).toEqual(['store', 'bookings', 'courses', 'pay'])
     expect(nodes.find((node) => node.key === 'store')).toMatchObject({ state: 'live', events: 2, name: 'ووکامرس' })
     expect(nodes.find((node) => node.key === 'bookings')).toMatchObject({ state: 'live', events: 2 })
     expect(nodes.find((node) => node.key === 'courses')).toMatchObject({ state: 'live', events: 3 })
@@ -67,10 +66,10 @@ describe('live stage modules', () => {
   })
 
   it('shows setup nodes when nothing is ready and no pay node when the platform has the gateway off', () => {
-    const fresh: StageModules = { store: { ...woo, source: 'none', url: null, plugin: null, sync: null, products: 0, latest: [], links: null, orders7: { count: 0, toman: 0 }, chat7: 0 }, menu: null, bookings: { state: 'setup', table: true, steps: { service: true, hours: false } }, courses: null, paySetup: { card: true, phone: false, test: false, switch: false } }
+    const fresh: StageModules = { store: { ...woo, source: 'none', url: null, plugin: null, sync: null, products: 0, latest: [], links: null, orders7: { count: 0, toman: 0 }, chat7: 0 }, bookings: { state: 'setup', steps: { service: true, hours: false } }, courses: null, paySetup: { card: true, phone: false, test: false, switch: false } }
     const nodes = moduleNodes(fresh, null, 'fa')
     expect(nodes.map((node) => [node.key, node.state])).toEqual([['store', 'setup'], ['bookings', 'setup'], ['pay', 'setup']])
-    expect(nodes.find((node) => node.key === 'bookings')?.name).toBe('رزرو میز')
+    expect(nodes.find((node) => node.key === 'bookings')?.name).toBe('نوبت‌دهی')
     expect(moduleNodes({ ...fresh, paySetup: null }, null, 'fa').some((node) => node.key === 'pay')).toBe(false)
   })
 
@@ -100,10 +99,8 @@ describe('live stage modules', () => {
     expect(manual.match(/class="ls-stat"/g)).toHaveLength(2)
     expect(render(StorePanel, { data: { ...woo, source: 'none', products: 0, url: null, sync: null } })).toContain('افزودن اولین محصول')
 
-    expect(render(MenuPanel, { data: full.menu, narrow: false })).toContain('href="/menu/orders"')
-    expect(render(MenuPanel, { data: { ...full.menu, linkLive: false }, narrow: false })).toContain('لینک گفتگو خاموش است')
     expect(render(BookingsPanel, { data: full.bookings, narrow: false })).toContain('منتظر پیش‌پرداخت')
-    expect(render(BookingsPanel, { data: { state: 'setup', table: false, steps: { service: true, hours: false } }, narrow: true })).toContain('تعیین ساعت کاری')
+    expect(render(BookingsPanel, { data: { state: 'setup', steps: { service: true, hours: false } }, narrow: true })).toContain('تعیین ساعت کاری')
     const courses = render(CoursesPanel, { data: full.courses })
     expect(courses).toContain('در فهرست انتظار')
     expect(courses).toContain('ls-seat-bar')

@@ -1,5 +1,7 @@
 'use client'
 
+import { progressStyle } from '@/lib/motion'
+
 export interface NamedPoint {
   label: string
   value: number
@@ -34,8 +36,8 @@ export function DashboardBarList({
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]">
             <div
-              className="h-full rounded-full transition-[width] duration-300"
-              style={{ width: `${(d.value / max) * 100}%`, background: color }}
+              className="progress-fill h-full rounded-full"
+              style={progressStyle((d.value / max) * 100, { background: color })}
             />
           </div>
         </li>

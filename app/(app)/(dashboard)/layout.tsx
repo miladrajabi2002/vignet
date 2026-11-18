@@ -8,6 +8,7 @@ import { Sidebar } from '@/components/dashboard/sidebar'
 import { Header } from '@/components/dashboard/header'
 import { computeOnboarding } from '@/lib/onboarding'
 import { readBusinessProfile, workspaceCapabilities } from '@/lib/verticals/profile'
+import { toBusinessType } from '@/lib/verticals/registry'
 import { OnboardingShell } from '@/components/onboarding/onboarding-shell'
 import { VerticalChangeNotice } from '@/components/dashboard/vertical-change-notice'
 import { ScopedIntlProvider } from '@/components/i18n/scoped-intl-provider'
@@ -22,7 +23,7 @@ import { ModuleAccessBanner } from '@/components/dashboard/module-access-banner'
 import { loadGatewayNavState } from '@/lib/payments/card/dashboard'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
-import { PwaRuntime } from '@/components/pwa/pwa-runtime'
+import { OfflineBanner, PwaRuntime } from '@/components/pwa/pwa-runtime'
 
 export const metadata: Metadata = {
   title: { template: '%s · پنل ویجنت', default: 'پنل ویجنت' },
@@ -39,7 +40,7 @@ export default async function DashboardLayout({
   const userSwitcher = canSwitchUsers(user)
     ? {
         currentUserId: user.id,
-        currentName: user.name ?? user.phone,
+        currentName: user.name ?? user.phone ?? user.email ?? '',
         impersonating: user.impersonatedByAdmin === true,
       }
     : undefined
@@ -47,6 +48,7 @@ export default async function DashboardLayout({
   const workspace = await prisma.workspace.findUnique({
     where: { id: user.workspaceId },
     select: {
+      name: true,
       onboardingStep: true,
       onboardingCompleted: true,
       businessType: true,
@@ -67,6 +69,7 @@ export default async function DashboardLayout({
   const onboardingDone = workspace?.onboardingCompleted ?? false
   const businessProfile = readBusinessProfile(workspace?.businessProfile, workspace?.businessType)
   const capabilities = workspaceCapabilities(workspace)
+  const businessType = toBusinessType(workspace?.businessType)
 
   // During onboarding: hide sidebar + header entirely. The user sees ONLY
   // the onboarding flow, full-screen, with its own progress indicator.
@@ -98,7 +101,10 @@ export default async function DashboardLayout({
   // Conversations handed to a human — shown as a count on the Conversations
   // nav item (desktop rail + phone bar). Served by @@index([workspaceId, status]).
   // A live Instagram channel promotes Instagram into the phone bar.
-  const [handedOffCount, instagramChannel, connectedStore, gateway, commerce] = await Promise.all([
+  const [workspaceAgents, handedOffCount, instagramChannel, connectedStore, gateway, commerce] = await Promise.all([
+    // One agent per business: its nav link opens that agent directly. Workspaces
+    // that still have several (or none yet) keep the /agents page.
+    prisma.agent.findMany({ where: { workspaceId: user.workspaceId }, select: { id: true }, take: 2 }),
     prisma.conversation.count({
       where: { workspaceId: user.workspaceId, status: 'HANDED_OFF' },
     }),
@@ -113,9 +119,10 @@ export default async function DashboardLayout({
     }),
     // The gateway's live state for its menu mark; silent on a database without its tables.
     loadGatewayNavState(user.workspaceId).catch(() => null),
-    // Paid orders to deliver and pre-orders to answer: a count on «محصولات» / «منو».
+    // Paid orders to deliver and pre-orders to answer: a count on «محصولات».
     loadCommerceAttention(user.workspaceId),
   ])
+  const agentHref = workspaceAgents.length === 1 ? `/agents/${workspaceAgents[0].id}` : undefined
   const fa = (await getLocale()) !== 'en'
   // Marks beside menu items whose connection is live, half set up or needs the owner.
   const navStatus: NavStatusMap = {}
@@ -132,13 +139,32 @@ export default async function DashboardLayout({
       commerce.requests ? (fa ? `${commerce.requests.toLocaleString('fa-IR')} درخواست منتظر شما` : `${commerce.requests} requests wait for you`) : null,
     ].filter(Boolean).join(fa ? '، ' : ', ')
     navStatus.products = { tone: 'alert', count: commerceCount, label: parts }
-    if (commerce.orders) navStatus.menu = { tone: 'alert', count: commerce.orders, label: fa ? `${commerce.orders.toLocaleString('fa-IR')} سفارش منتظر رسیدگی` : `${commerce.orders} orders to deliver` }
   }
   if (connectedStore) {
     navStatus.store = connectedStore.lastSyncStatus === 'error'
       ? { tone: 'alert', label: fa ? 'آخرین همگام‌سازی فروشگاه خطا داشت' : 'The last store sync failed' }
       : { tone: 'live', label: fa ? 'فروشگاه ووکامرس وصل است' : 'The WooCommerce store is connected' }
   }
+
+  // D-10: payments and the store are tabs of «فروش» (the products row) when
+  // the business sells products, so that row carries their marks too.
+  {
+    const parts = [navStatus.products, navStatus.payments, navStatus.store].filter((part): part is NonNullable<typeof part> => Boolean(part))
+    const alerts = parts.filter((part) => part.tone === 'alert')
+    if (alerts.length) {
+      const count = alerts.reduce((sum, part) => sum + (part.count ?? 0), 0)
+      navStatus.products = { tone: 'alert', ...(count ? { count } : {}), label: alerts.map((part) => part.label).join(fa ? '؛ ' : '; ') }
+    } else if (!navStatus.products && parts.length) {
+      navStatus.products = parts.find((part) => part.tone === 'setup') ?? parts[0]
+    }
+  }
+
+  // The name the owner typed in the business profile wins over the workspace's own name (same as the overview).
+  const rawProfile = workspace?.businessProfile
+  const profileBusinessName = rawProfile && typeof rawProfile === 'object' && !Array.isArray(rawProfile) && typeof (rawProfile as Record<string, unknown>).businessName === 'string'
+    ? String((rawProfile as Record<string, unknown>).businessName).trim()
+    : ''
+  const businessDisplayName = profileBusinessName || workspace?.name || null
 
   const plan = workspace?.plan ?? 'TRIAL'
   const planEnd = plan === 'TRIAL'
@@ -153,6 +179,9 @@ export default async function DashboardLayout({
   // Normal dashboard with sidebar + header
   return (
     <ScopedIntlProvider messagePaths={DASHBOARD_CLIENT_MESSAGE_PATHS}>
+    {/* Offline bar: in the page flow above the canvas, so it pushes the
+        header and sidebar down rather than covering them. */}
+    <OfflineBanner fa={fa} />
     <div className="dashboard-canvas vg-motion flex min-h-dvh bg-[var(--bg-base)]">
       {/* Keyboard users can jump past the sidebar/header chrome in one Tab. */}
       <a
@@ -161,11 +190,13 @@ export default async function DashboardLayout({
       >
         {t('skipToContent')}
       </a>
-      <Sidebar businessType={workspace?.businessType} capabilities={capabilities} handedOffCount={handedOffCount} storeConnected={Boolean(connectedStore)} navStatus={navStatus} userName={user.name ?? user.phone} />
+      <Sidebar businessType={businessType} agentHref={agentHref} capabilities={capabilities} handedOffCount={handedOffCount} storeConnected={Boolean(connectedStore)} navStatus={navStatus} userName={user.name ?? user.phone ?? user.email ?? ''} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header
           name={user.name}
-          businessType={workspace?.businessType}
+          businessName={businessDisplayName}
+          businessType={businessType}
+          agentHref={agentHref}
           capabilities={capabilities}
           plan={plan}
           creditIRR={workspace?.aiCreditBalanceIRR ?? 0}
@@ -190,12 +221,12 @@ export default async function DashboardLayout({
           </div>
         )}
         <VerticalChangeNotice
-          businessType={workspace?.businessType}
+          businessType={businessType}
           capabilities={capabilities}
         />
         <main id="dashboard-main" tabIndex={-1} className="dashboard-shell-content flex-1 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 sm:pt-5 md:pb-10 focus:outline-none">
           <div className="dashboard-main">
-            <ModuleAccessBanner businessType={workspace?.businessType} capabilities={capabilities} />
+            <ModuleAccessBanner businessType={businessType} capabilities={capabilities} />
             {children}
           </div>
         </main>
@@ -205,7 +236,7 @@ export default async function DashboardLayout({
             user's exact position on back navigation. */}
         <GlobalUndoToast />
         <ScrollRestoration />
-        {/* Install offer, push opt-in, offline banner (the installed panel). */}
+        {/* Install offer and push opt-in (the installed panel). */}
         <PwaRuntime userId={user.id} fa={fa} />
       </div>
     </div>

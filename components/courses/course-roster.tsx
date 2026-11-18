@@ -148,7 +148,7 @@ export function CourseRoster({
           <p className="flex items-center gap-2 text-sm text-[var(--text-muted)]"><Loader2 className="h-4 w-4 animate-spin" />{fa ? 'در حال بارگذاری…' : 'Loading…'}</p>
         ) : rows.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[var(--border-default)] p-6 text-center text-sm leading-7 text-[var(--text-muted)]">
-            {fa ? 'هنوز کسی ثبت‌نام نکرده. وقتی مشتری در گفتگو ثبت‌نام کند، اینجا و در ربات تلگرام مدیریت خبردار می‌شوید.' : 'No sign-ups yet. When someone enrols in chat, you hear here and in the manager bot.'}
+            {fa ? 'هنوز کسی ثبت‌نام نکرده. وقتی مشتری در گفتگو ثبت‌نام کند، اینجا می‌بینید و اعلانش به گوشی‌تان می‌رسد.' : 'No sign-ups yet. When someone enrols in chat, you see it here and get a phone notification.'}
           </p>
         ) : sections.filter((section) => grouped[section.status].length).map((section) => (
           <section key={section.status}>

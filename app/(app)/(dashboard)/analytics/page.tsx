@@ -23,6 +23,8 @@ import type { TrendPoint } from '@/components/dashboard/charts/conversation-char
 import { channelLabel } from '@/components/crm/channel-badge'
 import { cn } from '@/lib/utils'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { weeklyQuality } from '@/lib/analytics/quality'
+import { progressStyle } from '@/lib/motion'
 
 export const generateMetadata = dashboardTitle('تحلیل‌ها', 'Analytics')
 
@@ -62,6 +64,7 @@ export default async function AnalyticsPage() {
     assistantMsgCount,
     csatRows,
     idleClosed,
+    quality,
   ] = await Promise.all([
     prisma.workspace.findUniqueOrThrow({
       where: { id: workspaceId },
@@ -115,6 +118,7 @@ export default async function AnalyticsPage() {
       // Empty until the satisfaction migration is applied.
     }).catch(() => [] as Array<{ satisfaction: number | null; topics: string[] }>),
     prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', resolvedReason: 'IDLE', createdAt: { gte: since } } }),
+    weeklyQuality(workspaceId).catch(() => null),
   ])
 
   const resolveRate = totalConversations > 0 ? Math.round((resolvedConversations / totalConversations) * 100) : 0
@@ -208,6 +212,42 @@ export default async function AnalyticsPage() {
         subtitle={fa ? `۳۰ روز گذشته · ${workspace.name}` : `Last 30 days · ${workspace.name}`}
       />
 
+      {/* C-6: the one number to follow every week. */}
+      {quality ? (
+        <section aria-labelledby="quality-title" className="spatial-surface flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card p-5 sm:p-6">
+          <div className="min-w-0 flex-1 basis-[18rem]">
+            <h2 id="quality-title" className="text-[14px] font-bold text-[var(--text-secondary)]">{fa ? 'کیفیت گفتگوها در ۷ روز اخیر' : 'Conversation quality, last 7 days'}</h2>
+            <p className="mt-1 text-[13px] leading-6 text-[var(--text-muted)]">
+              {fa
+                ? 'سهم گفتگوهایی که بدون نیاز به شما و بدون نارضایتی مشتری تمام شد.'
+                : 'Share of conversations that ended without needing you and without an unhappy customer.'}
+              {quality.current.total > 0 ? (
+                <span className="block text-[12px] text-[var(--text-hint)]">
+                  {fa
+                    ? `رضایت در ${nfFa(quality.current.scored, fa)} گفتگو از روی خود پیام‌ها سنجیده شد؛ بقیه فقط از نظر سپردن به شما شمرده شده‌اند.`
+                    : `Satisfaction was read from ${nfFa(quality.current.scored, fa)} conversations; the rest count only by whether they needed you.`}
+                </span>
+              ) : null}
+            </p>
+          </div>
+          <div className="flex items-end gap-4">
+            <p className="text-[40px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
+              {quality.current.pct === null ? '—' : `${nfFa(quality.current.pct, fa)}${fa ? '٪' : '%'}`}
+            </p>
+            <div className="pb-1 text-[13px] leading-5 text-[var(--text-muted)]">
+              <p>{quality.current.total ? (fa ? `${nfFa(quality.current.clean, fa)} از ${nfFa(quality.current.total, fa)} گفتگو` : `${nfFa(quality.current.clean, fa)} of ${nfFa(quality.current.total, fa)} conversations`) : (fa ? 'این هفته هنوز گفتگویی نبوده' : 'No conversations yet this week')}</p>
+              {quality.current.pct !== null && quality.previous.pct !== null ? (
+                <p className={cn('font-semibold', quality.current.pct >= quality.previous.pct ? 'text-[var(--ok-ink,#047857)]' : 'text-amber-800')}>
+                  {quality.current.pct === quality.previous.pct
+                    ? (fa ? 'مثل هفتهٔ قبل' : 'Same as last week')
+                    : `${quality.current.pct > quality.previous.pct ? '+' : '−'}${nfFa(Math.abs(quality.current.pct - quality.previous.pct), fa)} ${fa ? 'واحد نسبت به هفتهٔ قبل' : 'points vs last week'}`}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       {/* KPI row */}
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {kpis.map((kpi) => (
@@ -227,7 +267,7 @@ export default async function AnalyticsPage() {
       <section className="grid gap-4 xl:grid-cols-[1.4fr_0.6fr]">
         <DashboardPanel
           title={fa ? 'روند ۳۰ روزه گفتگوها' : '30-day conversation trend'}
-          subtitle={fa ? 'گفتگوهای روزانه به‌همراه حل‌شده و تحویل اپراتور' : 'Daily conversations, resolutions and handoffs'}
+          subtitle={fa ? 'گفتگوهای روزانه به‌همراه حل‌شده و سپرده به شما' : 'Daily conversations, resolutions and handoffs'}
         >
           <ConversationChart
             data={trend}
@@ -240,7 +280,7 @@ export default async function AnalyticsPage() {
           <div className={cn('mt-3 flex flex-wrap items-center gap-4 text-[12px]', totalConversations === 0 && 'text-[var(--text-muted)]')}>
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--signal)]" />{fa ? 'کل گفتگوها' : 'Total'}</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--text-primary)]" />{fa ? 'حل‌شده' : 'Resolved'}</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-600" />{fa ? 'تحویل اپراتور' : 'Handed off'}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-600" />{fa ? 'سپرده به شما' : 'Handed off'}</span>
           </div>
         </DashboardPanel>
 
@@ -300,7 +340,7 @@ export default async function AnalyticsPage() {
               { label: fa ? 'گفتگو دریافت شد' : 'Conversations received', value: totalConversations, color: 'bg-[color-mix(in_srgb,var(--signal)_30%,white)]' },
               { label: fa ? 'ایجنت جواب داد' : 'Answered by agent', value: totalConversations - handedOff, color: 'bg-[color-mix(in_srgb,var(--signal)_62%,white)]' },
               { label: fa ? 'حل شد' : 'Resolved', value: resolvedConversations, color: 'bg-[var(--signal)]' },
-              { label: fa ? 'تحویل اپراتور' : 'Handed to operator', value: handedOff, color: 'bg-amber-600' },
+              { label: fa ? 'سپرده به شما' : 'Handed to you', value: handedOff, color: 'bg-amber-600' },
             ].map((step) => {
               const max = totalConversations || 1
               const pct = Math.round((step.value / max) * 100)
@@ -311,7 +351,7 @@ export default async function AnalyticsPage() {
                     <span className="font-medium tabular-nums text-[var(--text-primary)]">{nfFa(step.value, fa)} · {nfFa(pct, fa)}{fa ? '٪' : '%'}</span>
                   </div>
                   <div className="h-7 overflow-hidden rounded-lg bg-[var(--bg-muted)]">
-                    <div className={cn('h-full rounded-lg transition-[width] duration-300', step.color)} style={{ width: `${pct}%` }} />
+                    <div className={cn('progress-fill h-full rounded-lg', step.color)} style={progressStyle(pct)} />
                   </div>
                 </div>
               )
@@ -405,7 +445,7 @@ export default async function AnalyticsPage() {
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">
               <p className="text-2xl font-bold tabular-nums text-amber-700">{nfFa(handedOff, fa)}</p>
-              <p className="mt-1 text-[12px] text-amber-700/70">{fa ? 'تحویل اپراتور' : 'Handed off'}</p>
+              <p className="mt-1 text-[12px] text-amber-700/70">{fa ? 'سپرده به شما' : 'Handed off'}</p>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center">
               <p className="text-2xl font-bold tabular-nums text-emerald-700">{nfFa(resolvedConversations, fa)}</p>
@@ -414,7 +454,7 @@ export default async function AnalyticsPage() {
           </div>
           <div className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--bg-surface)] p-3 text-[12px] text-[var(--text-muted)]">
             <Zap className="h-3.5 w-3.5 shrink-0 text-[var(--ok)]" />
-            {fa ? 'برای بهبود نرخ حل، قوانین انتقال به اپراتور را در تنظیمات ایجنت دقیق‌تر کنید.' : 'Tune handoff rules per agent to lift your resolution rate.'}
+            {fa ? 'برای بهبود نرخ حل، قانون‌های سپردن گفتگو به شما را در تنظیمات ایجنت دقیق‌تر کنید.' : 'Tune handoff rules per agent to lift your resolution rate.'}
           </div>
         </DashboardPanel>
       </section>

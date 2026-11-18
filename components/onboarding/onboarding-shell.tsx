@@ -4,14 +4,14 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { Bot, Check, ChevronLeft, Package, Plug, Store } from 'lucide-react'
+import { Bot, Check, ChevronLeft, Plug, Store } from 'lucide-react'
 import { Logo } from '@/components/ui/logo'
 import { cn } from '@/lib/utils'
 
+// O-4: three steps — read the business, try the agent, pick a channel.
 const STEPS = [
-  { label: 'کسب‌وکار', en: 'Business', icon: Store },
-  { label: 'ایجنت', en: 'Agent', icon: Bot },
-  { label: 'محصولات و خدمات', en: 'Products & services', icon: Package },
+  { label: 'منبع و خواندن', en: 'Source', icon: Store },
+  { label: 'گفتگوی آزمایشی', en: 'Test chat', icon: Bot },
   { label: 'افزودن اتصال', en: 'Connect an app', icon: Plug },
 ] as const
 
@@ -30,16 +30,14 @@ export function OnboardingShell({
 }) {
   const pathname = usePathname()
   const fa = useLocale() !== 'en'
-  const completed = [profileComplete, hasAgent, hasKnowledge, hasChannel]
-  const pathStep = pathname.startsWith('/agents')
+  const completed = [profileComplete && hasAgent, hasKnowledge, hasChannel]
+  const pathStep = pathname.startsWith('/agents') || pathname.startsWith('/products')
     ? 1
-    : pathname.startsWith('/products')
+    : pathname.startsWith('/integrations') || pathname.includes('/channels') || pathname.startsWith('/instagram')
       ? 2
-      : pathname.startsWith('/integrations') || pathname.includes('/channels') || pathname.startsWith('/instagram')
-        ? 3
-        : -1
+      : -1
   const firstIncomplete = completed.findIndex((value) => !value)
-  const current = pathStep >= 0 ? pathStep : firstIncomplete >= 0 ? firstIncomplete : 3
+  const current = pathStep >= 0 ? pathStep : firstIncomplete >= 0 ? firstIncomplete : 2
   const away = pathname !== '/onboarding'
   const setupReady = completed.every(Boolean)
 
@@ -81,7 +79,7 @@ export function OnboardingShell({
         {/* Phones only show step icons, so the current step is named in words. */}
         <p className="mx-auto flex max-w-6xl items-center justify-between px-2 pt-2 text-[12px] text-[var(--text-muted)] lg:hidden">
           <span className="font-bold text-[var(--text-primary)]">{fa ? STEPS[current].label : STEPS[current].en}</span>
-          <span className="tabular-nums">{fa ? `مرحله ${(current + 1).toLocaleString('fa-IR')} از ۴` : `Step ${current + 1} of 4`}</span>
+          <span className="tabular-nums">{fa ? `مرحله ${(current + 1).toLocaleString('fa-IR')} از ۳` : `Step ${current + 1} of 3`}</span>
         </p>
       </header>
       <main className={cn('min-h-[calc(100dvh-5rem)]', away && 'px-4 pb-10 pt-5 sm:px-6')}>

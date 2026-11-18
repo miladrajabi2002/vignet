@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { IconSwap } from '@/components/ui/icon-swap'
 
 export function CopyButton({
   value,
@@ -53,15 +54,15 @@ export function CopyButton({
       aria-label={accessibleLabel}
       title={accessibleLabel}
       className={cn(
-        'spatial-press inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+        'spatial-press spatial-press--tight inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
         className,
       )}
     >
-      {copied ? (
-        <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-      ) : (
-        <Copy className="h-4 w-4" aria-hidden="true" />
-      )}
+      <IconSwap
+        active={copied}
+        idle={<Copy className="h-4 w-4" aria-hidden="true" />}
+        done={<Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />}
+      />
       {showLabel && <span>{accessibleLabel}</span>}
       {/* Announce the copy result to assistive tech; icon swaps alone are silent. */}
       <span role="status" aria-live="polite" className="sr-only">

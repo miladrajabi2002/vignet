@@ -10,7 +10,6 @@ import {
   GraduationCap,
   Headphones,
   Package,
-  QrCode,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react'
@@ -51,7 +50,6 @@ const OPTION_META: Record<CapabilityKey, {
   bookings: { icon: CalendarDays, fa: ['تقویم و ظرفیت', 'بدون تداخل'], en: ['Calendar & capacity', 'Conflict-free'] },
   services: { icon: BriefcaseBusiness, fa: ['معرفی به مشتری', 'ثبت درخواست'], en: ['Customer-ready catalog', 'Request capture'] },
   instagram: { icon: Camera, fa: ['دایرکت و کامنت', 'پاسخ خودکار'], en: ['DMs & comments', 'Automated replies'] },
-  'digital-menu': { icon: QrCode, fa: ['QR و لینک عمومی', 'سفارش‌گیری'], en: ['QR & public link', 'Ordering'] },
   courses: { icon: GraduationCap, fa: ['ظرفیت و جلسات', 'ثبت‌نام در گفتگو'], en: ['Capacity & sessions', 'In-chat enrollment'] },
   support: { icon: Headphones, fa: ['جواب از روی دانش شما', 'تحویل به اپراتور'], en: ['Knowledge answers', 'Operator handoff'] },
 }
@@ -95,7 +93,7 @@ export function CapabilityOptions({
     const active = selected.includes(option.key)
     const meta = OPTION_META[option.key] ?? { icon: Sparkles, fa: [], en: [] }
     const Icon = meta.icon
-    const sections = collapseDashboardNavigationModules(option.modules, [option.key])
+    const sections = collapseDashboardNavigationModules(option.modules)
       .filter((module) => !CORE.has(module))
       .map((module) => sectionLabel(module, businessType, locale))
     const isDefault = typeDefaults.has(option.key)
@@ -106,7 +104,7 @@ export function CapabilityOptions({
         type="button"
         aria-pressed={active}
         onClick={() => onToggle(option.key)}
-        className="spatial-press group flex w-full items-center gap-3 px-3.5 py-3 text-start transition-colors duration-150 hover:bg-black/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+        className="spatial-press spatial-press--surface group flex w-full items-center gap-3 px-3.5 py-3 text-start transition-colors duration-150 hover:bg-black/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
       >
         <span className={cn(
           'grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors duration-150',

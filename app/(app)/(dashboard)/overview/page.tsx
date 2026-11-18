@@ -1,204 +1,118 @@
-import { loadGatewayWeek } from '@/lib/payments/card/dashboard'
-import { loadStageModules } from '@/lib/dashboard/stage-modules'
-import Link from 'next/link'
+import { Suspense, type ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
-import {
-  AlertCircle,
-  ArrowLeft,
-  ArrowRight,
-  Bot,
-  CalendarCheck2,
-  FlaskConical,
-  MessagesSquare,
-  Minus,
-  TrendingDown,
-  TrendingUp,
-  Package,
-  Sparkles,
-} from 'lucide-react'
+import { AlertTriangle, BookOpen, CalendarX2, CreditCard, MessageCircle, Package, ShoppingBag, Sparkles, CalendarCheck2 } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { computeOnboarding } from '@/lib/onboarding'
-import { DashboardPanel } from '@/components/dashboard/panel'
+import { loadGatewayWeek, type GatewayWeek } from '@/lib/payments/card/dashboard'
+import { loadStageModules, type StageModules } from '@/lib/dashboard/stage-modules'
+import { loadCommerceAttention } from '@/lib/commerce/attention'
+import { workspaceCapabilities } from '@/lib/verticals/profile'
+import type { CapabilityKey } from '@/lib/verticals/registry'
+import { conversationsDailyByWorkspace } from '@/lib/dashboard/charts'
+import { dashboardTitle } from '@/lib/dashboard/page-title'
+import {
+  clock,
+  dayClock,
+  dayMonth,
+  loadFeed,
+  loadHeroProducts,
+  loadOverviewChannels,
+  loadOverviewPulse,
+  loadPendingEnrollments,
+  loadRecentChats,
+  numberFormat,
+  pickFocus,
+  tehranDayStart,
+  tomanShort,
+  weekdayDate,
+  ago,
+  type OverviewChannel,
+  type OverviewFocus,
+  type OverviewLang,
+} from '@/lib/dashboard/overview'
+import { channelLabel } from '@/components/crm/channel-badge'
 import {
   DashboardCompletionChecklist,
   SetupGapsCard,
   type DashboardChecklistFacts,
   type SetupGap,
 } from '@/components/dashboard/completion-checklist'
-import { OperatorBotCard, OpsCenter, VigentoCard } from '@/components/dashboard/overview-ops'
-import { LiveStage, type FlowInput, type FlowOutput } from '@/components/dashboard/live-stage'
-import type { ChannelKey } from '@/components/ui/channel-mark'
-import { ConversationChart } from '@/components/dashboard/charts/lazy'
-import type { TrendPoint } from '@/components/dashboard/charts/conversation-chart'
-import { getDashboardNavigationModules, getVerticalPack, menuOwnsCatalog } from '@/lib/verticals/registry'
-import { workspaceCapabilities } from '@/lib/verticals/profile'
-import { getCapabilityReadiness } from '@/lib/verticals/readiness'
-import { CapabilityStatusPanel } from '@/components/dashboard/capability-status-panel'
-import { getMonthlyMessageCount } from '@/lib/billing/entitlements'
-import { formatDateTime } from '@/lib/format'
-import { dateLocaleTag } from '@/lib/localized-date'
-import { ChannelBadge } from '@/components/crm/channel-badge'
-import { ContactAvatar } from '@/components/crm/contact-avatar'
-import { contactDisplayName, channelHandleFor, channelAvatarFor } from '@/lib/crm/display'
-import { contactAvatarSrc } from '@/lib/crm/avatar'
+import { DashboardPanelSkeleton } from '@/components/dashboard/dashboard-skeletons'
+import { OverviewHeader, type SentencePart } from '@/components/dashboard/overview/header'
+import { OverviewHero } from '@/components/dashboard/overview/hero'
+import { OverviewWaiting, type WaitingRow } from '@/components/dashboard/overview/waiting'
+import { KpiStrip, type Kpi } from '@/components/dashboard/overview/kpi-strip'
+import { ReceivingCards } from '@/components/dashboard/overview/receiving-cards'
+import { TrendCard, type TrendMark } from '@/components/dashboard/overview/trend-card'
+import { Connections } from '@/components/dashboard/overview/connections'
+import { ActivityFeed, type FeedItem } from '@/components/dashboard/overview/activity-feed'
+import { Permissions, type Permission } from '@/components/dashboard/overview/permissions'
 import { cn } from '@/lib/utils'
-import { summaryHeadline } from '@/lib/conversations/summary-view'
-import { loadGatewayOrders } from '@/lib/payments/card/fulfilment'
-import { Sparkline } from '@/components/admin/sparkline'
-import {
-  chargesDailyByWorkspace,
-  contactsDailyByWorkspace,
-  conversationsDailyByWorkspace,
-  resolvedDailyByWorkspace,
-} from '@/lib/dashboard/charts'
-import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('نمای کلی', 'Overview')
 
-const TREND_DAYS = 14
+const DAY_MS = 86_400_000
 
-
-const PLAN_NAMES_FA: Record<string, string> = {
-  TRIAL: 'آزمایشی',
-  STARTER: 'استارتر',
-  PRO: 'حرفه‌ای',
-  BUSINESS: 'سازمانی',
-}
-
+/*
+ * The overview (redesign «نمای کلی جدید»). Phones get their own order:
+ * the rows below are `display: contents` under lg and every block carries
+ * its place in the phone column (`max-lg:order-*`).
+ */
 export default async function OverviewPage() {
   const user = await requireUser()
   const locale = await getLocale()
-  const lang: 'fa' | 'en' = locale === 'en' ? 'en' : 'fa'
+  const lang: OverviewLang = locale === 'en' ? 'en' : 'fa'
   const fa = lang === 'fa'
+  const nf = numberFormat(lang)
   const workspaceId = user.workspaceId
   const now = new Date()
-  const sevenDaysAgo = daysAgo(7)
-  const fourteenDaysAgo = daysAgo(14)
+  const sevenDaysAgo = new Date(now.getTime() - 7 * DAY_MS)
 
-  // Redirect to onboarding if not complete
-  const ws = await prisma.workspace.findUnique({
-    where: { id: workspaceId },
-    select: { onboardingCompleted: true },
-  })
-  if (!ws?.onboardingCompleted) {
-    redirect('/onboarding')
-  }
+  const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { onboardingCompleted: true } })
+  if (!ws?.onboardingCompleted) redirect('/onboarding')
 
   const [
     workspace,
     onboarding,
     conversations7d,
-    previousConversations7d,
     contacts7d,
     handedOff,
     openConversations,
     totalConversations,
-    resolvedConversations,
     pendingImprovements,
-    activeAgents,
     activeProducts,
     activeChannels,
-    upcomingAppointments,
-    trendRows,
-    recentConversations,
-    subscription,
-    messagesUsed,
-    operatorChannel,
     primaryAgent,
     readyKnowledgeSources,
     activeServices,
-    conversationsMiniTrend,
-    contactsMiniTrend,
-    resolvedMiniTrend,
-    chargesMonthlyTrend,
-    channelTraffic7d,
-    connectedChannelTypes,
     resolved7d,
-    handedOff7d,
-    orders7d,
-    conversationsToday,
-    previousContacts7d,
     gatewayWeek,
+    channels,
   ] = await Promise.all([
     prisma.workspace.findUniqueOrThrow({
       where: { id: workspaceId },
       select: {
-        name: true,
-        plan: true,
-        trialEndsAt: true,
-        aiCreditBalanceIRR: true,
         businessType: true,
         businessProfile: true,
         dashboardChecklistDismissedAt: true,
+        bookingRemindersEnabled: true,
       },
     }),
     computeOnboarding(workspaceId),
     prisma.conversation.count({ where: { workspaceId, createdAt: { gte: sevenDaysAgo } } }),
-    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: fourteenDaysAgo, lt: sevenDaysAgo } } }),
     prisma.contact.count({ where: { workspaceId, identifiedAt: { gte: sevenDaysAgo } } }),
     prisma.conversation.count({ where: { workspaceId, status: 'HANDED_OFF' } }),
     prisma.conversation.count({ where: { workspaceId, status: 'OPEN' } }),
     prisma.conversation.count({ where: { workspaceId } }),
-    prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }] } }),
     prisma.improvementSuggestion.count({ where: { workspaceId, status: 'PENDING' } }),
-    prisma.agent.count({ where: { workspaceId, active: true } }),
     prisma.product.count({ where: { workspaceId, active: true } }),
     // The public chat link is a connection too; the agent's own connections tab counts it.
     Promise.all([
       prisma.agentChannel.count({ where: { active: true, agent: { workspaceId } } }),
       prisma.chatLink.count({ where: { workspaceId, enabled: true } }),
-    ]).then(([channels, chatLinks]) => channels + chatLinks),
-    prisma.appointment.count({
-      where: { workspaceId, startsAt: { gte: now }, status: { in: ['PENDING', 'CONFIRMED'] } },
-    }),
-    prisma.conversation.findMany({
-      where: { workspaceId, createdAt: { gte: daysAgo(TREND_DAYS) } },
-      orderBy: { createdAt: 'asc' },
-      select: { createdAt: true },
-    }),
-    prisma.conversation.findMany({
-      where: { workspaceId },
-      orderBy: [{ lastMessageAt: 'desc' }, { createdAt: 'desc' }],
-      take: 4,
-      select: {
-        id: true,
-        channel: true,
-        status: true,
-        summary: true,
-        lastMessageAt: true,
-        createdAt: true,
-        contact: {
-          select: {
-            id: true,
-            name: true,
-            phone: true,
-            telegramUsername: true,
-            baleUsername: true,
-            rubikaUsername: true,
-            whatsappName: true,
-            instagramUsername: true,
-            telegramAvatarUrl: true,
-            baleAvatarUrl: true,
-            rubikaAvatarUrl: true,
-            whatsappAvatarUrl: true,
-            instagramAvatarUrl: true,
-          },
-        },
-        agent: { select: { name: true } },
-        _count: { select: { messages: true } },
-      },
-    }),
-    prisma.subscription.findUnique({
-      where: { workspaceId },
-      select: { currentPeriodEnd: true },
-    }),
-    getMonthlyMessageCount(workspaceId),
-    prisma.operatorChannel.findUnique({
-      where: { workspaceId },
-      select: { active: true, operatorChatId: true, botUsername: true },
-    }),
+    ]).then(([agentChannels, chatLinks]) => agentChannels + chatLinks),
     prisma.agent.findFirst({
       where: { workspaceId },
       orderBy: { createdAt: 'asc' },
@@ -207,88 +121,37 @@ export default async function OverviewPage() {
         name: true,
         systemPrompt: true,
         promptConfig: true,
+        productAccessEnabled: true,
+        orderTrackingEnabled: true,
+        orderCaptureEnabled: true,
+        restockAlertsEnabled: true,
+        payLinkEnabled: true,
+        cardPayEnabled: true,
+        voiceInputEnabled: true,
+        imageInputEnabled: true,
+        requireCustomerInfo: true,
       },
     }),
-    prisma.knowledgeBase.count({
-      where: {
-        workspaceId,
-        status: 'READY',
-        type: { not: 'PRODUCT_CATALOG' },
-      },
-    }),
+    prisma.knowledgeBase.count({ where: { workspaceId, status: 'READY', type: { not: 'PRODUCT_CATALOG' } } }),
     prisma.service.count({ where: { workspaceId, active: true } }),
-    conversationsDailyByWorkspace(workspaceId, 7),
-    contactsDailyByWorkspace(workspaceId, 7),
-    resolvedDailyByWorkspace(workspaceId, 7),
-    chargesDailyByWorkspace(workspaceId, 30),
-    prisma.conversation.groupBy({ by: ['channel'], where: { workspaceId, createdAt: { gte: sevenDaysAgo } }, _count: { _all: true } }),
-    prisma.agentChannel.groupBy({ by: ['type'], where: { active: true, agent: { workspaceId } } }),
     prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }], createdAt: { gte: sevenDaysAgo } } }),
-    prisma.conversation.count({ where: { workspaceId, status: 'HANDED_OFF', createdAt: { gte: sevenDaysAgo } } }),
-    // Store orders plus card-to-card orders paid through the gateway (the orders page lists both).
-    Promise.all([
-      prisma.storeOrder.count({ where: { workspaceId, deletedAt: null, createdAt: { gte: sevenDaysAgo } } }),
-      loadGatewayOrders(workspaceId, { take: 200 }).then((rows) => rows.filter((row) => row.paidAt >= sevenDaysAgo).length),
-    ]).then(([store, gateway]) => store + gateway),
-    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: startOfToday() } } }),
-    prisma.contact.count({ where: { workspaceId, identifiedAt: { gte: fourteenDaysAgo, lt: sevenDaysAgo } } }),
     loadGatewayWeek(workspaceId).catch(() => null),
+    loadOverviewChannels(workspaceId),
   ])
 
-  const pack = getVerticalPack(workspace.businessType)
   const capabilities = workspaceCapabilities(workspace)
-  const modules = getDashboardNavigationModules(capabilities)
-  const [readiness, stageModules] = await Promise.all([
-    getCapabilityReadiness(workspaceId, capabilities),
+  const focus = pickFocus(capabilities, workspace.businessType)
+  const [stageModules, commerce, pulse, heroProducts, enrollments, chats] = await Promise.all([
     loadStageModules({ workspaceId, capabilities, businessType: workspace.businessType, gatewayLive: Boolean(gatewayWeek), now }),
+    loadCommerceAttention(workspaceId),
+    loadOverviewPulse(workspaceId, focus, now),
+    focus === 'products' ? loadHeroProducts(workspaceId, lang) : Promise.resolve(null),
+    capabilities.includes('courses') ? loadPendingEnrollments(workspaceId) : Promise.resolve(null),
+    // Chat-first businesses get them as the hero; the others under an empty hero.
+    loadRecentChats(workspaceId, lang, 5),
   ])
-  const businessLabel = fa ? pack.titleFa : pack.titleEn
-  const profile = isRecord(workspace.businessProfile) ? workspace.businessProfile : {}
-  const profileName = typeof profile.businessName === 'string' ? profile.businessName.trim() : ''
-  const displayName = profileName || workspace.name
 
-  const trend = buildTrend(trendRows.map((row) => row.createdAt), lang)
-  const resolveRate = totalConversations
-    ? Math.round((resolvedConversations / totalConversations) * 100)
-    : 0
-  const conversationDelta = percentDelta(conversations7d, previousConversations7d)
-  const contactDelta = percentDelta(contacts7d, previousContacts7d)
-  const deltaHint = fa ? 'نسبت به ۷ روز قبل' : 'vs the previous 7 days'
-  const deltaText = (delta: number) => `${nf.format(Math.abs(delta))}${fa ? '٪' : '%'}`
-  const hasBookingModule = modules.includes('appointments')
-  // A menu-only business manages its items and orders inside the menu.
-  const catalogHref = menuOwnsCatalog(capabilities) ? '/menu' : '/products'
-
-  const verticalOutcome = hasBookingModule
-    ? {
-        label: fa ? 'نوبت‌های پیش رو' : 'Upcoming appointments',
-        value: upcomingAppointments,
-        hint: fa ? 'تأییدشده و در انتظار' : 'confirmed and pending',
-        icon: CalendarCheck2,
-        href: '/appointments',
-      }
-    : workspace.businessType === 'COMMERCE' || workspace.businessType === 'FOOD'
-      ? {
-          label: fa ? 'محصول یا آیتم فعال' : 'Active catalog items',
-          value: activeProducts,
-          hint: fa ? 'آماده پاسخ‌گویی ایجنت' : 'ready for agent answers',
-          icon: Package,
-          href: catalogHref,
-        }
-      : {
-          label: fa ? 'ایجنت فعال' : 'Active agents',
-          value: activeAgents,
-          hint: fa ? 'در فضای کاری شما' : 'in your workspace',
-          icon: Bot,
-          href: '/agents',
-        }
-
-  const planEnd = workspace.plan === 'TRIAL' ? workspace.trialEndsAt : subscription?.currentPeriodEnd
-  const daysLeft = planEnd
-    ? Math.max(0, Math.ceil((planEnd.getTime() - now.getTime()) / 86_400_000))
-    : null
-  const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
-  const Arrow = fa ? ArrowLeft : ArrowRight
+  // ── First-run checklist, then the gaps that never go away by themselves.
   const hasConfiguredAgent = !!primaryAgent
     && primaryAgent.name.trim().length > 0
     && (primaryAgent.systemPrompt.trim().length > 0 || primaryAgent.promptConfig !== null)
@@ -298,28 +161,22 @@ export default async function OverviewPage() {
     hasKnowledge: readyKnowledgeSources > 0 || activeProducts > 0 || activeServices > 0,
     hasActiveChannel: activeChannels > 0,
     hasConversation: totalConversations > 0,
-    hasOperator: !!operatorChannel?.active && !!operatorChannel.operatorChatId,
     knowledgePostponed: onboarding.checks.knowledgeSkipped,
     channelPostponed: onboarding.checks.channelSkipped,
   }
-  // What the agent cannot work without, by what this business does. Unlike the
-  // first-run checklist this never goes away for good: only filling the gap
-  // removes a line.
   const agentBaseHref = primaryAgent ? `/agents/${primaryAgent.id}` : '/agents/new'
   const setupGaps: SetupGap[] = [
     ...(capabilities.includes('products') && activeProducts === 0 ? [{ key: 'products' as const, href: '/products/new' }] : []),
     ...(capabilities.includes('bookings') && activeServices === 0 ? [{ key: 'services' as const, href: '/appointments?tab=services' }] : []),
-    ...(readyKnowledgeSources === 0 ? [{ key: 'knowledge' as const, href: `${agentBaseHref}/improve?tab=knowledge` }] : []),
+    ...(readyKnowledgeSources === 0 ? [{ key: 'knowledge' as const, href: `${agentBaseHref}/knowledge` }] : []),
     ...(activeChannels === 0 ? [{ key: 'channel' as const, href: `${agentBaseHref}/channels` }] : []),
   ]
   const checklistCompleted = checklistFacts.hasConfiguredAgent
     && checklistFacts.hasKnowledge
     && checklistFacts.hasActiveChannel
     && checklistFacts.hasConversation
-
-  // Completion is evaluated before rendering, so the checklist disappears
-  // without client-side flicker. Persisting the same dismissal timestamp makes
-  // that decision permanent for the workspace on every device and session.
+  // Completion is decided before rendering, so the checklist disappears without
+  // flicker; persisting the timestamp makes that permanent on every device.
   if (checklistCompleted && !workspace.dashboardChecklistDismissedAt) {
     await prisma.workspace.updateMany({
       where: { id: workspaceId, dashboardChecklistDismissedAt: null },
@@ -327,343 +184,448 @@ export default async function OverviewPage() {
     })
   }
 
-  // Real 7-day traffic per app, connected apps first, busiest first.
-  const trafficByChannel = new Map(channelTraffic7d.map((row) => [row.channel as string, row._count._all]))
-  const connectedSet = new Set(connectedChannelTypes.map((row) => row.type as string))
-  const FLOW_CHANNELS: ChannelKey[] = ['INSTAGRAM', 'TELEGRAM', 'WEB_WIDGET', 'BALE', 'RUBIKA', 'CHAT_LINK', 'WHATSAPP']
-  const flowInputs: FlowInput[] = FLOW_CHANNELS
-    .map((channel) => ({ channel, count: trafficByChannel.get(channel) ?? 0, connected: connectedSet.has(channel) || (trafficByChannel.get(channel) ?? 0) > 0 }))
-    .filter((input) => input.connected)
-    .sort((a, b) => b.count - a.count)
-  const isCommerce = workspace.businessType === 'COMMERCE' || workspace.businessType === 'FOOD'
-  const flowOutputs: FlowOutput[] = [
-    { key: 'resolved', label: fa ? 'حل خودکار' : 'Auto-resolved', value: resolved7d, href: '/conversations?status=RESOLVED', tone: 'ok' },
-    { key: 'handoff', label: fa ? 'سپرده به اپراتور' : 'Handed to a person', value: handedOff7d, href: '/conversations?status=HANDED_OFF', tone: 'warn' },
-    { key: 'contacts', label: fa ? 'مشتری تازه در CRM' : 'New CRM customers', value: contacts7d, href: '/contacts', tone: 'signal' },
-    hasBookingModule
-      ? { key: 'bookings', label: fa ? 'نوبت پیش رو' : 'Upcoming bookings', value: upcomingAppointments, href: '/appointments', tone: 'ink' }
-      : isCommerce
-        ? { key: 'orders', label: fa ? 'سفارش فروشگاه' : 'Store orders', value: orders7d, href: `${catalogHref}/orders`, tone: 'ink' }
-        : { key: 'open', label: fa ? 'گفتگوی باز' : 'Open chats', value: openConversations, href: '/conversations?status=OPEN', tone: 'ink' },
+  // ── Share of this week's chats the agent closed alone.
+  const autoRate = conversations7d > 0 ? Math.round((resolved7d / conversations7d) * 100) : null
+
+  // ── What waits for the owner; each thing counted once.
+  const bookingsLive = stageModules.bookings?.state === 'live' ? stageModules.bookings : null
+  const coursesLive = stageModules.courses?.state === 'live' ? stageModules.courses : null
+  const gatewayReview = gatewayWeek?.review ?? 0
+  const pendingBookings = bookingsLive?.pending ?? 0
+  const noShows = bookingsLive?.today.filter((row) => row.status === 'NO_SHOW') ?? []
+  const fullCourse = coursesLive?.list.find((course) => course.capacity > 0 && course.confirmed >= course.capacity && course.waitlisted > 0)
+  const downChannels = channels.filter((channel) => channel.health === 'down')
+  const waitingCandidates: (WaitingRow | false | null | undefined)[] = [
+    handedOff > 0 && {
+      key: 'handoff',
+      title: fa ? `${nf.format(handedOff)} گفتگو منتظر پاسخ شماست` : `${handedOff} chats wait for your reply`,
+      detail: pulse.oldestHandoff
+        ? (fa ? `قدیمی‌ترین از ${dayClock(pulse.oldestHandoff, now, lang)}` : `Oldest from ${dayClock(pulse.oldestHandoff, now, lang)}`)
+        : (fa ? 'ایجنت سپرده؛ خلاصهٔ هر گفتگو آماده است' : 'Handed over, each with a summary'),
+      href: '/conversations?status=HANDED_OFF',
+      action: fa ? 'پاسخ' : 'Reply',
+      icon: MessageCircle,
+      tone: 'warn' as const,
+      primary: true,
+    },
+    gatewayReview > 0 && {
+      key: 'payments',
+      title: fa ? `${nf.format(gatewayReview)} پرداخت منتظر تأیید شما` : `${gatewayReview} payments to confirm`,
+      detail: fa ? 'واریز کارت‌به‌کارت که باید بررسی شود' : 'Card transfers to check',
+      href: '/payments',
+      action: fa ? 'بررسی' : 'Review',
+      icon: CreditCard,
+      tone: 'warn' as const,
+    },
+    pendingBookings > 0 && {
+      key: 'bookings',
+      title: fa ? `${nf.format(pendingBookings)} نوبت منتظر تأیید شما` : `${pendingBookings} bookings to confirm`,
+      detail: fa ? 'رزروهایی که هنوز قطعی نشده‌اند' : 'Bookings not confirmed yet',
+      href: '/appointments',
+      action: fa ? 'بررسی' : 'Review',
+      icon: CalendarCheck2,
+      tone: 'warn' as const,
+    },
+    (enrollments?.count ?? 0) > 0 && {
+      key: 'enrollments',
+      title: fa ? `${nf.format(enrollments!.count)} ثبت‌نام منتظر تأیید شما` : `${enrollments!.count} sign-ups to confirm`,
+      detail: fa ? 'صندلی نگه داشته شده؛ پرداخت را تأیید کنید' : 'Seats are held; confirm the payment',
+      href: focus === 'courses' ? '#hero' : '/courses',
+      action: fa ? 'بررسی' : 'Review',
+      icon: BookOpen,
+      tone: 'warn' as const,
+    },
+    commerce.orders > 0 && {
+      key: 'orders',
+      title: fa ? `${nf.format(commerce.orders)} سفارش پرداخت‌شده منتظر ارسال` : `${commerce.orders} paid orders to send`,
+      detail: fa ? 'مشتری پول را داده؛ کالا را بفرستید' : 'Paid for; send them',
+      href: focus === 'products' ? '#hero' : '/products/orders',
+      action: fa ? 'دیدن' : 'View',
+      icon: Package,
+      tone: 'neutral' as const,
+    },
+    commerce.requests > 0 && {
+      key: 'requests',
+      title: fa ? `${nf.format(commerce.requests)} درخواست خرید منتظر جواب` : `${commerce.requests} purchase requests to answer`,
+      detail: fa ? 'پیش‌سفارش یا «خبرم کن» که ایجنت ثبت کرده' : 'Pre-orders and restock requests the agent took',
+      href: '/products/requests',
+      action: fa ? 'جواب' : 'Answer',
+      icon: ShoppingBag,
+      tone: 'neutral' as const,
+    },
+    noShows.length > 0 && {
+      key: 'no-show',
+      title: noShows.length === 1
+        ? (fa ? `${noShows[0].who} سر نوبتش نیامد` : `${noShows[0].who} missed their booking`)
+        : (fa ? `${nf.format(noShows.length)} نفر امروز سر نوبت نیامدند` : `${noShows.length} no-shows today`),
+      detail: fa ? `${clock(noShows[0].start, lang)} · پیام بدهید یا وقت تازه بگذارید` : `${clock(noShows[0].start, lang)} · message them or rebook`,
+      href: '/appointments',
+      action: fa ? 'دیدن' : 'View',
+      icon: CalendarX2,
+      tone: 'neutral' as const,
+    },
+    fullCourse && {
+      key: 'course-full',
+      title: fa ? `${fullCourse.title} پر شد` : `${fullCourse.title} is full`,
+      detail: fa ? `${nf.format(fullCourse.waitlisted)} نفر در لیست انتظارند` : `${fullCourse.waitlisted} on the waitlist`,
+      href: '/courses',
+      action: fa ? 'دیدن' : 'View',
+      icon: BookOpen,
+      tone: 'neutral' as const,
+    },
+    pendingImprovements > 0 && {
+      key: 'improve',
+      title: fa ? `${nf.format(pendingImprovements)} پیشنهاد بهبود ایجنت` : `${pendingImprovements} agent improvements`,
+      detail: fa ? 'از سؤال‌هایی که ایجنت جوابشان را نمی‌دانست' : 'From questions the agent could not answer',
+      href: primaryAgent ? `/agents/${primaryAgent.id}/improve` : '/agents',
+      action: fa ? 'دیدن' : 'Review',
+      icon: Sparkles,
+      tone: 'neutral' as const,
+    },
+    ...downChannels.map((channel) => ({
+      key: `down-${channel.id}`,
+      title: fa ? `اتصال ${channelLabel(channel.type, lang)} قطع شده` : `${channelLabel(channel.type, lang)} is disconnected`,
+      detail: channel.lastInboundAt
+        ? (fa ? `آخرین پیام ${ago(channel.lastInboundAt, now, lang)} رسید` : `Last message ${ago(channel.lastInboundAt, now, lang)}`)
+        : (fa ? 'پیامی از این اتصال نمی‌رسد' : 'No messages arrive from it'),
+      href: `/agents/${channel.agentId}/channels`,
+      action: fa ? 'اتصال دوباره' : 'Reconnect',
+      icon: AlertTriangle,
+      tone: 'bad' as const,
+    })),
   ]
-  const vigentoAnswer = fa
-    ? `امروز ${nf.format(conversationsToday)} گفتگوی تازه داشتید؛ ${handedOff > 0 ? `${nf.format(handedOff)} گفتگو منتظر شماست` : 'هیچ گفتگویی منتظر شما نیست'}${pendingImprovements > 0 ? ` و ${nf.format(pendingImprovements)} پیشنهاد بهبود آمادهٔ تأیید است` : ''}.`
-    : `${nf.format(conversationsToday)} new conversations today; ${handedOff > 0 ? `${nf.format(handedOff)} are waiting for you` : 'nothing is waiting for you'}${pendingImprovements > 0 ? `, and ${nf.format(pendingImprovements)} improvements are ready to approve` : ''}.`
+  const waiting = waitingCandidates.filter((row): row is WaitingRow => Boolean(row))
 
+  // ── The header sentence, from real counts only.
+  const sentence: SentencePart[][] = []
+  if (focus === 'bookings' && bookingsLive?.today.length) {
+    const next = bookingsLive.today.find((row) => new Date(row.start) > now && (row.status === 'PENDING' || row.status === 'CONFIRMED'))
+    sentence.push(fa
+      ? [{ text: 'امروز ' }, { text: `${nf.format(bookingsLive.today.length)} نوبت`, strong: true }, { text: ' دارید' }, ...(next ? [{ text: ' و بعدی ساعت ' }, { text: clock(next.start, lang), strong: true }, { text: ' است.' }] : [{ text: '.' }])]
+      : [{ text: 'You have ' }, { text: `${bookingsLive.today.length} bookings`, strong: true }, { text: ' today' }, ...(next ? [{ text: '; the next is at ' }, { text: clock(next.start, lang), strong: true }, { text: '.' }] : [{ text: '.' }])])
+  } else if (focus === 'products' && commerce.orders > 0) {
+    sentence.push(fa
+      ? [{ text: `${nf.format(commerce.orders)} سفارش`, strong: true }, { text: ' پولش رسیده و منتظر ارسال است.' }]
+      : [{ text: `${commerce.orders} orders`, strong: true }, { text: ' are paid for and waiting to be sent.' }])
+  } else if (focus === 'courses' && coursesLive) {
+    const next = coursesLive.list.filter((course) => course.next).sort((a, b) => a.next!.localeCompare(b.next!))[0]
+    if (next) {
+      sentence.push(fa
+        ? [{ text: 'جلسهٔ بعدی «' }, { text: next.title, strong: true }, { text: '» ' }, { text: dayClock(next.next!, now, lang), strong: true }, { text: ' است.' }]
+        : [{ text: 'The next session of ' }, { text: next.title, strong: true }, { text: ' is ' }, { text: dayClock(next.next!, now, lang), strong: true }, { text: '.' }])
+    }
+  } else if (focus === 'chats' && pulse.today > 0) {
+    sentence.push(fa
+      ? [{ text: 'امروز ' }, { text: `${nf.format(pulse.today)} گفتگو`, strong: true }, { text: ' آمده.' }]
+      : [{ text: '' }, { text: `${pulse.today} chats`, strong: true }, { text: ' came in today.' }])
+  }
+  if (autoRate !== null) {
+    sentence.push(fa
+      ? [{ text: 'ایجنت این هفته ' }, { text: `${nf.format(autoRate)}٪`, strong: true }, { text: ' گفتگوها را بدون شما بست.' }]
+      : [{ text: 'This week the agent closed ' }, { text: `${autoRate}%`, strong: true }, { text: ' of chats without you.' }])
+  }
+  const waitingBits: SentencePart[] = [
+    ...(handedOff ? [{ text: fa ? `${nf.format(handedOff)} گفتگو` : `${handedOff} chats`, strong: true, tone: 'warn' as const }] : []),
+    ...(gatewayReview ? [{ text: fa ? `${nf.format(gatewayReview)} پرداخت` : `${gatewayReview} payments`, strong: true, tone: 'warn' as const }] : []),
+  ]
+  const downNames = downChannels.map((channel) => channelLabel(channel.type, lang))
+  if (waitingBits.length || downNames.length) {
+    const clause: SentencePart[] = []
+    waitingBits.forEach((bit, index) => {
+      if (index) clause.push({ text: fa ? ' و ' : ' and ' })
+      clause.push(bit)
+    })
+    if (waitingBits.length) clause.push({ text: fa ? ' منتظر شماست' : ' wait for you' })
+    if (downNames.length) {
+      clause.push({ text: waitingBits.length ? (fa ? ' و ' : ' and ') : '' })
+      clause.push({ text: downNames.join(fa ? ' و ' : ' and '), strong: true, tone: 'bad' })
+      clause.push({ text: fa ? ' قطع است' : downNames.length > 1 ? ' are down' : ' is down' })
+    }
+    clause.push({ text: '.' })
+    sentence.push(clause)
+  }
+
+  // ── KPI strip.
+  const todayDelta = percentDelta(pulse.today, pulse.yesterdaySoFar)
+  const sales7 = stageModules.store?.orders7.toman ?? gatewayWeek?.amount ?? 0
+  const thirdKpi: Kpi = focus === 'bookings'
+    ? { href: '/appointments', label: fa ? 'نوبت‌های این هفته' : 'Bookings this week', value: nf.format(pulse.week?.total ?? 0), note: pulse.week?.byAgent ? (fa ? `${nf.format(pulse.week.byAgent)} را ایجنت گرفت` : `${pulse.week.byAgent} by the agent`) : undefined }
+    : focus === 'products'
+      ? { href: '/products/orders', label: fa ? 'فروش ۷ روز' : 'Sales, 7 days', value: tomanShort(sales7, lang), note: fa ? 'تومان' : 'toman' }
+      : focus === 'courses'
+        ? { href: '/courses', label: fa ? 'ثبت‌نام این هفته' : 'Sign-ups this week', value: nf.format(pulse.week?.total ?? 0), note: pulse.week?.byAgent ? (fa ? `${nf.format(pulse.week.byAgent)} را ایجنت گرفت` : `${pulse.week.byAgent} by the agent`) : undefined }
+        : { href: '/contacts', label: fa ? 'مشتری تازه در ۷ روز' : 'New customers, 7d', value: nf.format(contacts7d) }
+  const kpis: Kpi[] = [
+    {
+      href: '/conversations',
+      label: fa ? 'گفتگوهای امروز' : 'Chats today',
+      value: nf.format(pulse.today),
+      delta: todayDelta === null ? undefined : { value: todayDelta, text: `${nf.format(Math.abs(todayDelta))}${fa ? '٪' : '%'}`, hint: fa ? 'نسبت به دیروز تا همین ساعت' : 'vs yesterday at this hour' },
+    },
+    {
+      href: '/conversations?status=RESOLVED',
+      label: fa ? 'بسته‌شده بدون شما' : 'Closed without you',
+      value: autoRate === null ? '—' : `${nf.format(autoRate)}${fa ? '٪' : '%'}`,
+      note: resolved7d ? (fa ? `${nf.format(resolved7d)} گفتگو` : `${resolved7d} chats`) : undefined,
+    },
+    thirdKpi,
+  ]
+
+  const showChecklist = !workspace.dashboardChecklistDismissedAt && !checklistCompleted
   return (
-    <div className="mx-auto max-w-none space-y-5 sm:space-y-6">
-      {!workspace.dashboardChecklistDismissedAt && !checklistCompleted ? (
-        <DashboardCompletionChecklist
-          locale={lang}
-          facts={checklistFacts}
-        />
-      ) : (
-        <SetupGapsCard locale={lang} gaps={setupGaps} />
-      )}
+    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 lg:gap-4">
+      {showChecklist ? <DashboardCompletionChecklist locale={lang} facts={checklistFacts} /> : <SetupGapsCard locale={lang} gaps={setupGaps} />}
 
-      <OpsCenter
-        locale={lang}
-        businessName={displayName}
-        businessLabel={businessLabel}
-        connectedApps={activeChannels}
-        attention={[
-          {
-            key: 'handoff',
-            href: '/conversations?status=HANDED_OFF',
-            icon: AlertCircle,
-            value: handedOff,
-            label: fa ? 'منتظر اپراتور' : 'Awaiting you',
-            hint: fa ? 'با خلاصهٔ آماده' : 'summary ready',
-            urgent: handedOff > 0,
-          },
-          {
-            key: 'improve',
-            href: primaryAgent ? `/agents/${primaryAgent.id}/improve` : '/agents',
-            icon: Sparkles,
-            value: pendingImprovements,
-            label: fa ? 'پیشنهاد بهبود' : 'Improvements',
-            hint: fa ? 'آمادهٔ تأیید شما' : 'ready to approve',
-            urgent: pendingImprovements > 0,
-          },
-          hasBookingModule
-            ? { key: 'bookings', href: '/appointments', icon: CalendarCheck2, value: upcomingAppointments, label: fa ? 'نوبت پیش رو' : 'Upcoming', hint: fa ? 'تأییدشده و در انتظار' : 'confirmed and pending', urgent: false }
-            : { key: 'open', href: '/conversations?status=OPEN', icon: MessagesSquare, value: openConversations, label: fa ? 'گفتگوی باز' : 'Open chats', hint: fa ? 'ایجنت در حال پیگیری' : 'the agent is on it', urgent: false },
-        ]}
-        primaryAction={{ href: '/conversations', label: fa ? 'رسیدگی به گفتگوها' : 'Open conversations', icon: MessagesSquare }}
-        secondaryAction={hasBookingModule
-          ? { href: '/appointments', label: fa ? 'مدیریت نوبت‌ها' : 'Manage appointments', icon: CalendarCheck2 }
-          : primaryAgent
-            ? { href: `/agents/${primaryAgent.id}`, label: fa ? 'تست ایجنت' : 'Test the agent', icon: FlaskConical }
-            : { href: '/agents/new', label: fa ? 'ساخت اولین ایجنت' : 'Create your first agent', icon: Sparkles }}
-        flow={
-          <LiveStage
-            locale={lang}
-            agentName={primaryAgent?.name?.trim() || (fa ? 'ایجنت' : 'Agent')}
-            automationRate={conversations7d > 0 ? Math.round((resolved7d / conversations7d) * 100) : null}
-            inputs={flowInputs}
-            outputs={flowOutputs}
-            // Once the payment gateway is live, its cards take the flow on.
-            gateway={gatewayWeek}
-            // Everything else the business turned on or connected sits under the agent.
-            modules={stageModules}
-          />
-        }
+      <OverviewHeader
+        lang={lang}
+        date={weekdayDate(now, lang)}
+        sentence={sentence}
       />
 
-      <VigentoCard locale={lang} liveAnswer={vigentoAnswer} />
-
-      <OperatorBotCard
-        locale={lang}
-        connected={Boolean(operatorChannel?.operatorChatId)}
-        paused={operatorChannel ? !operatorChannel.active : false}
-        botUsername={operatorChannel?.botUsername}
-      />
-
-      <section aria-label={fa ? 'شاخص‌های اصلی' : 'Key outcomes'} className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <OutcomeCard
-          href="/conversations"
-          label={fa ? 'گفتگو در ۷ روز' : 'Conversations, 7d'}
-          value={nf.format(conversations7d)}
-          delta={conversationDelta === null ? undefined : { value: conversationDelta, text: deltaText(conversationDelta) }}
-          hint={conversationDelta === null ? (fa ? 'هنوز هفتهٔ قبلی برای مقایسه نیست' : 'measurement started') : deltaHint}
-          series={conversationsMiniTrend.series}
-        />
-        <OutcomeCard
-          href="/analytics"
-          label={fa ? 'نرخ حل گفتگو' : 'Resolution rate'}
-          value={`${nf.format(resolveRate)}${fa ? '٪' : '%'}`}
-          hint={fa ? 'بدون گفتگوهایی که فقط ساکت ماندند' : 'not counting chats that just went quiet'}
-          series={resolvedMiniTrend.series}
-        />
-        <OutcomeCard
-          href="/contacts"
-          label={fa ? 'مشتری جدید در ۷ روز' : 'New customers, 7d'}
-          value={nf.format(contacts7d)}
-          delta={contactDelta === null ? undefined : { value: contactDelta, text: deltaText(contactDelta) }}
-          hint={contactDelta === null ? (fa ? 'از همهٔ اتصال‌ها' : 'from every connected channel') : deltaHint}
-          series={contactsMiniTrend.series}
-        />
-        <OutcomeCard
-          href={verticalOutcome.href}
-          label={verticalOutcome.label}
-          value={nf.format(verticalOutcome.value)}
-          hint={verticalOutcome.hint}
-        />
-      </section>
-
-      {/* Until the gateway is live: what it does and the way to set it up. */}
-
-      <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <DashboardPanel
-          title={fa ? 'روند گفتگوهای ۱۴ روز اخیر' : 'Conversation trend, last 14 days'}
-          subtitle={fa ? 'جزئیات بیشتر در بخش تحلیل‌ها' : 'One primary trend; deeper analysis stays in Analytics'}
-          action={<Link href="/analytics" className="ui-link">{fa ? 'گزارش کامل' : 'Full report'}<Arrow aria-hidden /></Link>}
-        >
-          <ConversationChart
-            data={trend}
-            empty={{
-              title: fa ? 'هنوز گفتگویی ثبت نشده' : 'No conversations yet',
-              hint: fa ? 'با اولین گفتگو، روند همین‌جا رسم می‌شود.' : 'The trend is drawn here from the first conversation.',
-            }}
+      <Row className="lg:items-stretch">
+        <Slot className="max-lg:order-1 lg:col-span-8 [&>*]:h-full">
+          <OverviewHero
+            lang={lang}
+            focus={focus}
+            now={now.toISOString()}
+            bookings={stageModules.bookings}
+            courses={stageModules.courses}
+            enrollments={enrollments}
+            products={heroProducts}
+            store={stageModules.store}
+            salesToday={gatewayWeek ? gatewayWeek.daily[gatewayWeek.daily.length - 1] ?? 0 : null}
+            chats={chats}
+            handedOff={handedOff}
+            conversationsToday={pulse.today}
+            openConversations={openConversations}
+            contacts7d={contacts7d}
           />
-        </DashboardPanel>
+        </Slot>
+        <Slot className="max-lg:order-2 lg:col-span-4 [&>*]:h-full">
+          <OverviewWaiting
+            lang={lang}
+            rows={waiting}
+            talkingNow={pulse.talkingNow}
+            idle={{ href: '/conversations', label: fa ? `دیدن گفتگوهای امروز (${nf.format(pulse.today)})` : `See today’s chats (${pulse.today})` }}
+          />
+        </Slot>
+      </Row>
 
-        <DashboardPanel
-          title={fa ? 'آخرین گفتگوها' : 'Recent customer cases'}
-          subtitle={fa ? 'تازه‌ترین گفتگوها در یک نگاه' : 'The latest conversations at a glance'}
-          action={<Link href="/conversations" className="ui-link">{fa ? 'همه گفتگوها' : 'All conversations'}<Arrow aria-hidden /></Link>}
-          bodyClassName="divide-y divide-[var(--border-subtle)]"
-        >
-          {recentConversations.length ? recentConversations.map((conversation) => {
-            const timestamp = conversation.lastMessageAt ?? conversation.createdAt
-            const channelHandle = channelHandleFor({
-              channel: conversation.channel,
-              telegramUsername: conversation.contact?.telegramUsername,
-              baleUsername: conversation.contact?.baleUsername,
-              rubikaUsername: conversation.contact?.rubikaUsername,
-              whatsappName: conversation.contact?.whatsappName,
-              instagramUsername: conversation.contact?.instagramUsername,
-            })
-            const channelAvatar = channelAvatarFor({
-              channel: conversation.channel,
-              telegramAvatarUrl: conversation.contact?.telegramAvatarUrl,
-              baleAvatarUrl: conversation.contact?.baleAvatarUrl,
-              rubikaAvatarUrl: conversation.contact?.rubikaAvatarUrl,
-              whatsappAvatarUrl: conversation.contact?.whatsappAvatarUrl,
-              instagramAvatarUrl: conversation.contact?.instagramAvatarUrl,
-            })
-            const channelAvatarSrc = contactAvatarSrc({
-              contactId: conversation.contact?.id,
-              channel: conversation.channel,
-              rawUrl: channelAvatar,
-            })
-            const channelId = conversation.contact ? (conversation.channel as string) : null
-            const who = contactDisplayName({
-              name: conversation.contact?.name,
-              phone: conversation.contact?.phone,
-              handle: channelHandle,
-              channel: conversation.channel,
-              channelId,
-              anonymousLabel: fa ? 'مشتری بدون نام' : 'Unnamed customer',
-            })
-            return (
-              <Link
-                key={conversation.id}
-                href={`/conversations/${conversation.id}`}
-                className={cn(
-                  'group grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 overflow-hidden px-3 py-2.5 transition-colors hover:bg-[var(--bg-hover)]',
-                  conversation.status === 'HANDED_OFF' && 'bg-amber-500/5',
-                )}
-              >
-                <ContactAvatar src={channelAvatarSrc} alt={who} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center justify-between gap-2">
-                    <span dir={fa ? 'rtl' : 'ltr'} className="min-w-0 truncate text-xs font-semibold text-[var(--text-primary)]">{who}</span>
-                    {/* Today's chats show the time only; the date is noise on a phone. */}
-                    <span className="shrink-0 whitespace-nowrap text-[12px] text-[var(--text-muted)]">{timestamp.toDateString() === now.toDateString() ? timestamp.toLocaleTimeString(fa ? 'fa-IR' : 'en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Tehran' }) : formatDateTime(timestamp, lang)}</span>
-                  </span>
-                  <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
-                    <ChannelBadge type={conversation.channel} />
-                    <span>·</span>
-                    <span className="whitespace-nowrap tabular-nums">{nf.format(conversation._count.messages)} {fa ? 'پیام' : 'messages'}</span>
-                    {(summaryHeadline(conversation.summary) || conversation.agent.name) && (
-                      <>
-                        <span>·</span>
-                        <span dir={fa ? 'rtl' : 'ltr'} className="min-w-0 truncate">{summaryHeadline(conversation.summary) || conversation.agent.name}</span>
-                      </>
-                    )}
-                  </span>
-                </span>
-                <Arrow className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] opacity-0 transition-opacity group-hover:opacity-100" />
-              </Link>
-            )
-          }) : (
-            <EmptyState text={fa ? 'هنوز گفتگویی ثبت نشده است.' : 'No conversations yet.'} />
-          )}
-        </DashboardPanel>
-      </section>
+      <div className="max-lg:order-3">
+        <KpiStrip items={kpis} label={fa ? 'شاخص‌های اصلی' : 'Key numbers'} />
+      </div>
 
-      <section className="grid items-start gap-4 xl:grid-cols-[1fr_0.72fr]">
-        <CapabilityStatusPanel capabilities={capabilities} readiness={readiness} fa={fa} />
-
-        <DashboardPanel
-          title={fa ? 'پلن و اعتبار' : 'Plan & credit'}
-          subtitle={fa ? 'جزئیات در بخش «اشتراک و اعتبار»' : 'A compact summary; details stay in Billing'}
-          action={<Link href="/billing" className="ui-link">{fa ? 'مدیریت' : 'Manage'}<Arrow aria-hidden /></Link>}
-        >
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-[12px] text-[var(--text-muted)]">{fa ? 'اعتبار پاسخ' : 'Reply credit'}</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-[var(--text-primary)]">
-                {nf.format(Math.round(workspace.aiCreditBalanceIRR / 10))} <span className="text-xs font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'toman'}</span>
-              </p>
-            </div>
-            <div className="text-end">
-              <p className="text-[12px] text-[var(--text-muted)]">{fa ? 'پلن فعلی' : 'Current plan'}</p>
-              <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-                {fa ? PLAN_NAMES_FA[workspace.plan] : workspace.plan.toLowerCase()}
-              </p>
-              {daysLeft !== null && <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">{fa ? `${nf.format(daysLeft)} روز باقی` : `${nf.format(daysLeft)} days left`}</p>}
-            </div>
-          </div>
-          <div className="spatial-inset mt-4 flex items-center justify-between gap-3 rounded-xl px-3 py-2.5">
-            <div>
-              <p className="text-[12px] text-[var(--text-muted)]">{fa ? 'پاسخ موفق این ماه' : 'Successful replies this month'}</p>
-              <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--text-primary)]">{nf.format(messagesUsed)}</p>
-            </div>
-            <p className="max-w-40 text-end text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'بدون سقف پیام؛ مصرف از اعتبار پاسخ کم می‌شود.' : 'No message cap; usage is deducted from reply credit.'}</p>
-          </div>
-          <div className="spatial-inset mt-4 flex items-center gap-3 rounded-xl px-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="text-[12px] text-[var(--text-muted)]">{fa ? 'هزینه پاسخ‌های AI در ۳۰ روز' : 'AI reply cost, 30 days'}</p>
-              <p className="mt-0.5 text-sm font-bold tabular-nums text-[var(--text-primary)]">
-                {nf.format(Math.round(chargesMonthlyTrend.total / 10))} <span className="text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'toman'}</span>
-              </p>
-            </div>
-            <div className="w-24 shrink-0"><Sparkline data={chargesMonthlyTrend.series} color="#111111" width={96} height={28} fluid /></div>
-          </div>
-        </DashboardPanel>
-      </section>
+      <Suspense fallback={<LowerSkeleton />}>
+        <OverviewLower
+          data={loadLowerData({ workspaceId, capabilities, lang, now, gatewayLive: Boolean(gatewayWeek) })}
+          lang={lang}
+          now={now}
+          focus={focus}
+          gatewayWeek={gatewayWeek}
+          stageModules={stageModules}
+          channels={channels}
+          workspace={{ bookingRemindersEnabled: workspace.bookingRemindersEnabled }}
+          capabilities={capabilities}
+          permissions={primaryAgent ? permissionsFor({ agent: primaryAgent, focus, lang, gatewayLive: Boolean(gatewayWeek), store: stageModules.store, reminders: capabilities.includes('bookings') ? workspace.bookingRemindersEnabled : null }) : []}
+        />
+      </Suspense>
     </div>
   )
 }
 
-function OutcomeCard({
-  href,
-  label,
-  value,
-  delta,
-  hint,
-  series,
+/** A desktop row of the 12-column grid; under lg it dissolves into the phone column. */
+function Row({ children, className }: { children: ReactNode; className?: string }) {
+  return <section className={cn('grid gap-4 max-lg:contents lg:grid-cols-12 lg:items-start', className)}>{children}</section>
+}
+
+function Slot({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('min-w-0', className)}>{children}</div>
+}
+
+/** Everything below the KPI strip, streamed in after the top of the page. */
+function loadLowerData(params: { workspaceId: string; capabilities: readonly CapabilityKey[]; lang: OverviewLang; now: Date; gatewayLive: boolean }) {
+  const { workspaceId, now } = params
+  return Promise.all([
+    conversationsDailyByWorkspace(workspaceId, 30).catch(() => ({ series: Array.from({ length: 30 }, () => 0), total: 0 })),
+    loadFeed(params),
+    params.gatewayLive
+      ? prisma.payDevice.findMany({ where: { workspaceId, active: true }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, lastSmsAt: true } })
+        .then((rows) => rows.map((row) => ({ id: row.id, name: row.name, lastSmsAt: row.lastSmsAt?.toISOString() ?? null })))
+        .catch(() => [])
+      : Promise.resolve(null),
+  ])
+}
+
+async function OverviewLower({
+  data,
+  lang,
+  now,
+  focus,
+  gatewayWeek,
+  stageModules,
+  channels,
+  workspace,
+  capabilities,
+  permissions,
 }: {
-  href: string
-  label: string
-  value: string
-  /** Change against the previous period; the sign picks the arrow and tone. */
-  delta?: { value: number; text: string }
-  hint: string
-  series?: number[]
+  data: ReturnType<typeof loadLowerData>
+  lang: OverviewLang
+  now: Date
+  focus: OverviewFocus
+  gatewayWeek: GatewayWeek | null
+  stageModules: StageModules
+  channels: OverviewChannel[]
+  workspace: { bookingRemindersEnabled: boolean }
+  capabilities: readonly CapabilityKey[]
+  permissions: Permission[]
 }) {
-  const DeltaIcon = !delta || delta.value === 0 ? Minus : delta.value > 0 ? TrendingUp : TrendingDown
+  const [trend, feed, devices] = await data
+  const fa = lang === 'fa'
+  const todayStart = tehranDayStart(now)
+
+  const labels = trend.series.map((_, index) => dayMonth(new Date(todayStart.getTime() - (trend.series.length - 1 - index) * DAY_MS + DAY_MS / 2), lang))
+  const marks: TrendMark[] = channels
+    .map((channel) => ({ channel, index: trend.series.length - 1 - Math.floor((todayStart.getTime() - tehranDayStart(new Date(channel.createdAt)).getTime()) / DAY_MS) }))
+    .filter(({ index }) => index >= 0 && index < trend.series.length)
+    .map(({ channel, index }) => ({
+      index,
+      label: fa ? `${channelLabel(channel.type, lang)} وصل شد` : `${channelLabel(channel.type, lang)} connected`,
+      date: dayMonth(channel.createdAt, lang),
+      color: '#15803d',
+    }))
+    .sort((a, b) => a.index - b.index)
+
+  const feedItems: FeedItem[] = feed.map((event) => {
+    const at = new Date(event.at)
+    const day = at >= todayStart ? (fa ? 'امروز' : 'Today') : at >= tehranDayStart(now, -1) ? (fa ? 'دیروز' : 'Yesterday') : weekdayDate(at, lang)
+    return { ...event, day, time: clock(at, lang) }
+  })
+  const saleLabel = focus === 'bookings' ? (fa ? 'نوبت' : 'Bookings') : focus === 'courses' ? (fa ? 'ثبت‌نام' : 'Sign-ups') : (fa ? 'فروش' : 'Sales')
+
+  const cards = gatewayWeek?.cards ?? []
+
   return (
-    <Link href={href} className="dashboard-card group rounded-card border border-[var(--border-subtle)] bg-white p-4 transition-[border-color] hover:border-[var(--border-strong)] sm:p-5">
-      <span className="block text-[13px] font-medium leading-5 text-[var(--text-secondary)]">{label}</span>
-      <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-2xl font-bold tabular-nums tracking-tight text-[var(--text-primary)] sm:text-3xl">{value}</span>
-        {delta && (
-          <span dir="ltr" className={cn('ui-chip tabular-nums', delta.value > 0 ? 'ui-chip-ok' : delta.value < 0 ? 'ui-chip-danger' : 'ui-chip-neutral')}>
-            <DeltaIcon aria-hidden className="h-3 w-3" strokeWidth={2.2} />
-            {delta.text}
-          </span>
-        )}
-      </p>
-      <p className="mt-1 min-h-4 text-[12px] leading-5 text-[var(--text-muted)]">{hint}</p>
-      {series?.length ? <div className="mt-2 h-7"><Sparkline data={series} color="#111111" height={28} fluid /></div> : null}
-    </Link>
+    <>
+      <Row>
+        {cards.length ? (
+          <Slot className="max-lg:order-4 lg:col-span-7">
+            <ReceivingCards lang={lang} cards={cards} />
+          </Slot>
+        ) : null}
+      </Row>
+
+      <Row>
+        <Slot className="max-lg:order-8 lg:col-span-7">
+          <TrendCard lang={lang} series={trend.series} labels={labels} marks={marks} />
+        </Slot>
+        <Slot className="max-lg:order-6 lg:col-span-5">
+          <Connections
+            lang={lang}
+            now={now}
+            channels={channels}
+            store={stageModules.store}
+            reminders={capabilities.includes('bookings') ? workspace.bookingRemindersEnabled : null}
+            devices={devices}
+          />
+        </Slot>
+      </Row>
+
+      <Row>
+        <Slot className={cn('max-lg:order-9', permissions.length ? 'lg:col-span-7' : 'lg:col-span-12')}>
+          <ActivityFeed lang={lang} items={feedItems} saleLabel={saleLabel} />
+        </Slot>
+        {permissions.length ? (
+          <Slot className="max-lg:order-7 lg:col-span-5">
+            <Permissions lang={lang} items={permissions} />
+          </Slot>
+        ) : null}
+      </Row>
+    </>
   )
 }
 
-function EmptyState({ text }: { text: string }) {
-  return <div className="py-10 text-center text-xs text-[var(--text-muted)]">{text}</div>
+/** The agent's real switches that matter for this business. */
+function permissionsFor({
+  agent,
+  focus,
+  lang,
+  gatewayLive,
+  store,
+  reminders,
+}: {
+  agent: {
+    id: string
+    productAccessEnabled: boolean
+    orderTrackingEnabled: boolean
+    orderCaptureEnabled: boolean
+    restockAlertsEnabled: boolean
+    payLinkEnabled: boolean
+    cardPayEnabled: boolean
+    voiceInputEnabled: boolean
+    imageInputEnabled: boolean
+    requireCustomerInfo: boolean
+  }
+  focus: OverviewFocus
+  lang: OverviewLang
+  gatewayLive: boolean
+  store: StageModules['store']
+  reminders: boolean | null
+}): Permission[] {
+  const fa = lang === 'fa'
+  const settings = `/agents/${agent.id}/settings`
+  const catalog = `/agents/${agent.id}/catalog`
+  const sw = (key: string, on: boolean, label: [string, string], onSub: [string, string], offSub: [string, string], href: string, optional = false): Permission => ({
+    key,
+    label: fa ? label[0] : label[1],
+    sub: on
+      ? (fa ? onSub[0] : onSub[1])
+      : optional
+        ? (fa ? `خاموش · اختیاری؛ ${onSub[0]}` : `Off · optional; ${onSub[1].toLowerCase()}`)
+        : `${fa ? 'خاموش · ' : 'Off · '}${fa ? offSub[0] : offSub[1]}`,
+    state: on ? 'on' : 'off',
+    optional,
+    href,
+  })
+  const items: Permission[] = []
+  if (focus === 'products' || store) {
+    items.push(
+      sw('products', agent.productAccessEnabled, ['دیدن محصولات', 'See products'], ['قیمت و موجودی را می‌گوید', 'Tells prices and stock'], ['دربارهٔ کالاها جواب نمی‌دهد', 'Cannot answer about products'], catalog),
+      sw('tracking', agent.orderTrackingEnabled, ['پیگیری سفارش', 'Order tracking'], ['وضعیت و کد رهگیری را می‌دهد', 'Gives status and tracking code'], ['مشتری باید از خودتان بپرسد', 'Customers must ask you'], catalog),
+      sw('capture', agent.orderCaptureEnabled, ['ثبت سفارش در گفتگو', 'Take orders in chat'], ['سبد را خودش می‌سازد', 'Builds the cart itself'], ['فقط به سایت می‌فرستد', 'Only sends people to the site'], catalog),
+      sw('restock', agent.restockAlertsEnabled, ['خبرم کن وقتی موجود شد', 'Back-in-stock alerts'], ['برای کالای ناموجود شماره می‌گیرد', 'Takes a number for sold-out items'], ['فقط می‌گوید ناموجود است', 'Only says it is sold out'], catalog),
+    )
+    if (store?.source === 'woo') {
+      items.push(sw('paylink', agent.payLinkEnabled, ['لینک پرداخت سایت', 'Site payment link'], ['لینک پرداخت سفارش را می‌فرستد', 'Sends the order’s payment link'], ['سفارش را به شما می‌سپارد', 'Hands the order to you'], catalog, true))
+    }
+  }
+  if (gatewayLive) {
+    items.push(sw('cardpay', agent.cardPayEnabled, ['پرداخت کارت‌به‌کارت در گفتگو', 'Card transfer in chat'], ['کارت و مبلغ را می‌دهد؛ پیامک بانک تأیید می‌کند', 'Gives the card; the bank SMS confirms'], ['درگاه در گفتگو استفاده نمی‌شود', 'The gateway is not used in chat'], catalog, true))
+  }
+  if (reminders !== null) {
+    items.push(sw('reminders', reminders, ['یادآور نوبت', 'Booking reminders'], ['پیش از نوبت به مشتری پیام می‌دهد', 'Messages customers before their booking'], ['مشتری یادآوری نمی‌گیرد', 'Customers get no reminder'], '/appointments'))
+  }
+  items.push(
+    { key: 'handoff', label: fa ? 'سپردن گفتگو به شما' : 'Hand chats to you', sub: fa ? 'وقتی جواب را نمی‌داند' : 'When it does not know the answer', state: 'always', href: settings },
+    sw('contact', agent.requireCustomerInfo, ['گرفتن نام و شماره', 'Ask for name and number'], ['اول گفتگو نام و شماره می‌پرسد', 'Asks at the start of a chat'], ['مشتری ناشناس می‌ماند', 'Customers stay anonymous'], settings, true),
+    sw('voice', agent.voiceInputEnabled, ['شنیدن پیام صوتی', 'Listen to voice notes'], ['ویس مشتری را می‌فهمد', 'Understands voice notes'], ['به ویس جواب نمی‌دهد', 'Does not answer voice notes'], settings),
+    sw('image', agent.imageInputEnabled, ['دیدن عکس', 'See photos'], ['عکسی که مشتری می‌فرستد را می‌بیند', 'Looks at photos customers send'], ['عکس مشتری را نمی‌بیند', 'Cannot see customer photos'], settings, true),
+  )
+  return items
 }
 
-function buildTrend(rows: Date[], locale: 'fa' | 'en'): TrendPoint[] {
-  const formatter = new Intl.DateTimeFormat(dateLocaleTag(locale), {
-    month: 'short',
-    day: 'numeric',
-  })
-  const buckets = new Map<string, { date: Date; value: number }>()
-  for (let index = TREND_DAYS - 1; index >= 0; index--) {
-    const date = daysAgo(index)
-    date.setHours(0, 0, 0, 0)
-    buckets.set(date.toISOString().slice(0, 10), { date, value: 0 })
-  }
-  for (const row of rows) {
-    const key = new Date(row).toISOString().slice(0, 10)
-    const bucket = buckets.get(key)
-    if (bucket) bucket.value += 1
-  }
-  return [...buckets.values()].map(({ date, value }) => ({
-    label: formatter.format(date),
-    value,
-  }))
+function LowerSkeleton() {
+  return (
+    <div aria-hidden className="grid gap-4 max-lg:order-4 lg:grid-cols-12">
+      <DashboardPanelSkeleton rows={3} className="lg:col-span-5" />
+      <DashboardPanelSkeleton delay={-110} rows={2} className="lg:col-span-4" />
+      <DashboardPanelSkeleton delay={-220} chartHeight={150} className="lg:col-span-3" />
+      <DashboardPanelSkeleton delay={-130} chartHeight={190} className="lg:col-span-7" />
+      <DashboardPanelSkeleton delay={-240} rows={4} className="lg:col-span-5" />
+    </div>
+  )
 }
 
 function percentDelta(current: number, previous: number): number | null {
   if (previous === 0) return current === 0 ? 0 : null
   return Math.round(((current - previous) / previous) * 100)
-}
-
-function startOfToday(): Date {
-  const date = new Date()
-  date.setHours(0, 0, 0, 0)
-  return date
-}
-
-function daysAgo(days: number): Date {
-  return new Date(Date.now() - days * 86_400_000)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }

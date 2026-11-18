@@ -21,6 +21,7 @@ import {
 import { cn } from '@/lib/utils'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { WOO_BTN_SECONDARY, WOO_TINT, storeHost } from '@/components/integrations/woo-styles'
+import { IconSwap } from '@/components/ui/icon-swap'
 
 /**
  * Building blocks of the WooCommerce surfaces (the «ووکامرس» tab, the
@@ -240,7 +241,7 @@ export function CopyLinkButton({
 
     return (
         <button type="button" onClick={copy} className={className}>
-            {copied ? <Check className="h-4 w-4" strokeWidth={3} /> : <Copy className="h-4 w-4" />}
+            <IconSwap active={copied} idle={<Copy className="h-4 w-4" />} done={<Check className="h-4 w-4" strokeWidth={3} />} />
             <span aria-live="polite">{copied ? copiedLabel : label}</span>
         </button>
     )

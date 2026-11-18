@@ -319,7 +319,6 @@ export async function enrollInCourse(workspaceId: string, courseId: string, inpu
       title: waitlisted ? `فهرست انتظار «${result.course.title}»` : `ثبت‌نام تازه در «${result.course.title}»`,
       body: `${result.enrollment.name}${result.enrollment.phone ? ` · ${result.enrollment.phone}` : ''} · ${waitlisted ? `نفر ${waitlistPosition?.toLocaleString('fa-IR')} در انتظار` : `${seats.left.toLocaleString('fa-IR')} جای خالی مانده`}`,
       link: `/courses?course=${courseId}`,
-      operatorTelegram: 'bookings',
     })
   }
   return {
@@ -395,7 +394,6 @@ export async function promoteWaitlist(workspaceId: string, courseId: string): Pr
     title: `${promoted.rows.length.toLocaleString('fa-IR')} نفر از فهرست انتظار «${promoted.course.title}» جا گرفتند`,
     body: promoted.rows.map((row) => row.name).join('، '),
     link: `/courses?course=${courseId}`,
-    operatorTelegram: 'bookings',
   })
   return promoted.rows.length
 }

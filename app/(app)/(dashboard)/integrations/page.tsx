@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import { channelLabel } from '@/components/crm/channel-badge'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
@@ -14,6 +15,7 @@ import { WOO_LINK_CARD, WOO_TINT } from '@/components/integrations/woo-styles'
 import { StatusChip } from '@/components/ui/status-chip'
 import { prisma } from '@/lib/prisma'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { ChannelsTabs } from '@/components/integrations/channels-tabs'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('اتصال‌ها', 'Connections')
@@ -35,6 +37,11 @@ export default async function IntegrationsPage() {
         const t = await getTranslations('integrations')
         const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
         const nf = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
+
+        // With a single agent its connections tab is the one page for this:
+        // the same tiles, live settings, no second copy.
+        const agentIds = await prisma.agent.findMany({ where: { workspaceId: user.workspaceId }, select: { id: true }, take: 2 })
+        if (agentIds.length === 1) redirect(`/agents/${agentIds[0].id}/channels`)
 
         const [groups, primaryAgent] = await Promise.all([
                 prisma.agentChannel.groupBy({
@@ -69,6 +76,8 @@ export default async function IntegrationsPage() {
                                 title={t('title')}
                                 subtitle={t('subtitle')}
                         />
+                        {/* D-9: channels and Instagram scenarios are one place. */}
+                        <ChannelsTabs active="channels" fa={locale === 'fa'} />
 
                         <Link
                                 href="/store"
@@ -138,7 +147,7 @@ export default async function IntegrationsPage() {
                                         return (
                                                 <Link
                                                         key={type}
-                                                        href={primaryAgent ? (type === 'INSTAGRAM' ? `/agents/${primaryAgent.id}/instagram` : `/agents/${primaryAgent.id}/channels?open=${type}`) : '/agents/new'}
+                                                        href={type === 'INSTAGRAM' ? '/instagram' : primaryAgent ? `/agents/${primaryAgent.id}/channels?open=${type}` : '/agents/new'}
                                                         className="spatial-surface group flex flex-col gap-3 rounded-card p-5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-[var(--border-strong)] motion-reduce:transform-none"
                                                 >
                                                         <div className="flex items-center justify-between">
@@ -154,8 +163,12 @@ export default async function IntegrationsPage() {
                                                                 <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                                                                         {available
                                                                                 ? connected
-                                                                                        ? `${nf.format(count)} ${t('connected').toLowerCase()}`
-                                                                                        : t('manageInAgent')
+                                                                                        ? type === 'INSTAGRAM'
+                                                                                                ? (locale === 'fa' ? 'وصل است · سناریوها و پاسخ کامنت‌ها همین‌جا' : 'Connected · scenarios and comment replies here')
+                                                                                                : `${nf.format(count)} ${t('connected').toLowerCase()}`
+                                                                                        : type === 'INSTAGRAM'
+                                                                                                ? (locale === 'fa' ? 'اتصال و سناریوها در یک جا' : 'Connection and scenarios in one place')
+                                                                                                : t('manageInAgent')
                                                                                 : t('comingSoon')}
                                                                 </p>
                                                         </div>

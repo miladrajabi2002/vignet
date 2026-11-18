@@ -1,0 +1,55 @@
+'use client'
+
+/* eslint-disable @next/next/no-img-element -- uploaded image previews. */
+
+import { useRef, useState } from 'react'
+import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { uploadFileWithProgress } from '@/components/ui/upload-dropzone'
+
+/** A single uploaded image (cover, logo): pick, preview, remove. */
+export function ImageField({ label, value, onChange, wide = false }: { label: string; value: string; onChange: (value: string) => void; wide?: boolean }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [progress, setProgress] = useState<number | null>(null)
+  const [error, setError] = useState('')
+
+  async function upload(file: File) {
+    setError('')
+    setProgress(0)
+    try {
+      const body = new FormData()
+      body.set('file', file)
+      const { response, status } = await uploadFileWithProgress('/api/uploads/products', body, setProgress)
+      const url = (response as { url?: string } | null)?.url
+      if (status >= 400 || !url) throw new Error('upload')
+      onChange(url)
+    } catch {
+      setError('آپلود نشد؛ JPG، PNG یا WebP تا چند مگابایت را امتحان کنید.')
+    } finally {
+      setProgress(null)
+    }
+  }
+
+  return (
+    <div className="min-w-0">
+      <p className="mb-1.5 text-[13px] text-[var(--text-secondary)]">{label}</p>
+      <div className={cn('relative grid place-items-center overflow-hidden rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--bg-base)]', wide ? 'aspect-[16/7]' : 'aspect-[16/7] sm:aspect-auto sm:h-full sm:min-h-[8.5rem]')}>
+        {value ? (
+          <>
+            <img src={value} alt="" className={cn('h-full w-full', wide ? 'object-cover' : 'object-contain p-3')} />
+            <button type="button" onClick={() => onChange('')} aria-label={`حذف ${label}`} className="absolute end-2 top-2 grid h-10 w-10 place-items-center rounded-xl bg-white/90 text-red-600 shadow-sm">
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => input.current?.click()} className="flex min-h-11 flex-col items-center gap-1 p-4 text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            {progress != null ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
+            {progress != null ? `${Math.round(progress)}٪` : `انتخاب ${label}`}
+          </button>
+        )}
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = '' }} />
+      </div>
+      {error && <p role="alert" className="mt-1 text-[12px] text-red-700">{error}</p>}
+    </div>
+  )
+}

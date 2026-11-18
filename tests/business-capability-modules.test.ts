@@ -5,6 +5,8 @@ import {
   getDashboardNavigationModules,
   getDefaultCapabilities,
   legacyCapabilities,
+  normalizeCapabilities,
+  toBusinessType,
 } from '@/lib/verticals/registry'
 import { normalizeBusinessProfile, readBusinessProfile, workspaceCapabilities } from '@/lib/verticals/profile'
 import { buildCapabilityReadiness, type ReadinessFacts } from '@/lib/verticals/readiness'
@@ -14,7 +16,6 @@ describe('capabilities stored as keys', () => {
     expect(getDashboardModules(['services'])).toContain('services')
     expect(getDashboardModules(['services'])).not.toContain('products')
     expect(getDashboardModules(['bookings'])).toEqual(expect.arrayContaining(['appointments', 'services']))
-    expect(getDashboardModules(['digital-menu'])).toEqual(expect.arrayContaining(['menu', 'products']))
     expect(getDashboardModules(['courses'])).toContain('courses')
     expect(getDashboardModules(['support'])).not.toContain('products')
     // Instagram is its own section; the catalog comes only with selling products.
@@ -29,14 +30,9 @@ describe('capabilities stored as keys', () => {
     expect(nav).not.toContain('services')
   })
 
-  it('a menu-only business has no separate products link, but keeps the module', () => {
-    expect(getDashboardNavigationModules(['digital-menu'])).toContain('menu')
-    expect(getDashboardNavigationModules(['digital-menu'])).not.toContain('products')
-    // The agent still sells from the catalog.
-    expect(getDashboardModules(['digital-menu'])).toContain('products')
-    // Selling products brings the link back; Instagram alone does not.
-    expect(getDashboardNavigationModules(['digital-menu', 'products'])).toContain('products')
-    expect(getDashboardNavigationModules(['digital-menu', 'instagram'])).not.toContain('products')
+  it('the retired digital menu is ignored wherever a stored profile still names it', () => {
+    expect(normalizeCapabilities(['digital-menu', 'products'])).toEqual(['products'])
+    expect(getDashboardModules(normalizeCapabilities(['digital-menu']))).not.toContain('products')
     expect(getDashboardNavigationModules(['products'])).toContain('products')
   })
 
@@ -46,12 +42,14 @@ describe('capabilities stored as keys', () => {
     expect(stored.services).toEqual(['Service catalog & management'])
     const profile = readBusinessProfile(stored, 'FOOD')!
     expect(profile.capabilities).toEqual(['services'])
-    // FOOD no longer forces the digital menu once keys are stored.
-    expect(getDashboardModules(profile.capabilities)).not.toContain('menu')
+    // The retired FOOD type reads as a custom business and forces nothing.
+    expect(getDashboardModules(profile.capabilities)).not.toContain('products')
   })
 
   it('the business type only pre-fills defaults', () => {
-    expect(getDefaultCapabilities('FOOD')).toEqual(['digital-menu'])
+    // The retired restaurant type falls back to a custom business.
+    expect(getDefaultCapabilities('FOOD')).toEqual([])
+    expect(toBusinessType('FOOD')).toBe('CUSTOM')
     expect(getDefaultCapabilities('APPOINTMENTS')).toEqual(['bookings'])
     expect(getDefaultCapabilities('CUSTOM')).toEqual([])
     // Instagram is not a sales capability: its type starts without a catalog.
@@ -61,7 +59,7 @@ describe('capabilities stored as keys', () => {
 
 describe('profiles saved before keys existed keep their menu', () => {
   it('reproduces the sections the type used to force', () => {
-    expect(getDashboardModules(legacyCapabilities('FOOD', ['پشتیبانی و پیگیری مشتری']))).toEqual(expect.arrayContaining(['menu', 'products']))
+    expect(getDashboardModules(legacyCapabilities('FOOD', ['پشتیبانی و پیگیری مشتری']))).not.toContain('products')
     expect(getDashboardModules(legacyCapabilities('SOCIAL', ['پاسخ دایرکت']))).toEqual(expect.arrayContaining(['instagram', 'products']))
     expect(getDashboardModules(legacyCapabilities('EDUCATION', ['پشتیبانی و پیگیری مشتری']))).toContain('services')
   })

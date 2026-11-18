@@ -3,7 +3,9 @@
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Check, ChevronDown } from 'lucide-react'
+import { EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 export type MaterialSelectOption = {
@@ -57,6 +59,7 @@ export function MaterialSelect({
         const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value))
         const [highlighted, setHighlighted] = useState(selectedIndex)
         const selected = options.find((option) => option.value === value)
+        const reduceMotion = useReducedMotion()
 
         useEffect(() => setMounted(true), [])
         useEffect(() => setHighlighted(selectedIndex), [selectedIndex])
@@ -110,7 +113,8 @@ export function MaterialSelect({
 
         function select(index: number) {
                 const option = options[index]
-                if (!option || option.disabled) return
+                // A click on the menu while it plays its exit does nothing.
+                if (!open || !option || option.disabled) return
                 onValueChange(option.value)
                 setOpen(false)
                 requestAnimationFrame(() => triggerRef.current?.focus())
@@ -155,7 +159,7 @@ export function MaterialSelect({
                                 }}
                                 onKeyDown={onKeyDown}
                                 className={cn(
-                                        'spatial-press flex min-h-11 w-full min-w-0 items-center gap-2 rounded-control border border-black/[0.08] bg-white px-3 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-black/[0.14] focus-visible:border-black/20 focus-visible:shadow-[var(--elev-1)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
+                                        'spatial-press spatial-press--surface flex min-h-11 w-full min-w-0 items-center gap-2 rounded-control border border-black/[0.08] bg-white px-3 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-black/[0.14] focus-visible:border-black/20 focus-visible:shadow-[var(--elev-1)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
                                         open && 'border-black/20 shadow-[var(--elev-1)]',
                                         buttonClassName,
                                 )}
@@ -169,14 +173,23 @@ export function MaterialSelect({
                                 <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-150', open && 'rotate-180')} />
                         </button>
 
-                        {mounted && open && position && createPortal(
-                                <div
+                        {/* The menu grows out of the trigger: from its top edge when it opens
+                            below, from its bottom edge when it flips above. 160ms in, 120ms out;
+                            a transition, so a click mid-open turns it around from where it is. */}
+                        {mounted && position && createPortal(
+                                <AnimatePresence>
+                                {open && (
+                                <motion.div
+                                        key="menu"
                                         ref={menuRef}
                                         id={`${id}-menu`}
                                         role="listbox"
                                         aria-label={ariaLabel}
+                                        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: position.bottom !== undefined ? 4 : -4 }}
+                                        animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: reduceMotion ? 0 : 0.16, ease: EASE.enter } }}
+                                        exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.95, y: position.bottom !== undefined ? 4 : -4, transition: { duration: 0.12, ease: EASE.exit } }}
                                         className={cn('material-select-menu fixed z-[120] max-h-[min(22rem,60dvh)] overscroll-contain overflow-y-auto rounded-card border border-black/10 bg-white/95 p-1.5 shadow-[var(--elev-2)] backdrop-blur-xl', menuClassName)}
-                                        style={position}
+                                        style={{ ...position, transformOrigin: position.bottom !== undefined ? 'bottom center' : 'top center' }}
                                 >
                                         {options.map((option, index) => {
                                                 const active = index === highlighted
@@ -204,7 +217,9 @@ export function MaterialSelect({
                                                         </button>
                                                 )
                                         })}
-                                </div>,
+                                </motion.div>
+                                )}
+                                </AnimatePresence>,
                                 document.body,
                         )}
                 </div>

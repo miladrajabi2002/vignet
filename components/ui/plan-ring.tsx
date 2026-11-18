@@ -146,7 +146,7 @@ export function PlanRing({
         <span
           aria-hidden="true"
           className={cn(
-            'absolute -bottom-1.5 left-1/2 grid h-[1.0625rem] min-w-[1.375rem] -translate-x-1/2 place-items-center whitespace-nowrap rounded-full border-2 border-white px-1 text-[10.5px] font-extrabold leading-none tabular-nums',
+            'absolute -bottom-1.5 left-1/2 grid h-[1.1875rem] min-w-[1.5rem] -translate-x-1/2 place-items-center whitespace-nowrap rounded-full border-2 border-white px-1 text-[12px] font-extrabold leading-none tabular-nums',
             badgeTone,
             badgeClassName,
           )}

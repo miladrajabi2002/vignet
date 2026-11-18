@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import {
 	BarChart3,
 	Bot,
+	BellRing,
 	Check,
 	CircleAlert,
 	Code2,
@@ -23,7 +24,7 @@ import {
 	WandSparkles,
 	Zap,
 } from 'lucide-react'
-import { InstagramIcon, TelegramIcon, TelegramPlane } from '@/components/marketing/social-links'
+import { InstagramIcon } from '@/components/marketing/social-links'
 import { cn } from '@/lib/utils'
 import { DemoPointer } from './pointer'
 
@@ -142,14 +143,14 @@ export function CreditFlowMotion({ locale, className }: { locale: MotionLocale; 
 			title: t('پاسخ هوش مصنوعی', 'AI reply'),
 			sub: t('«قیمت کت مشکی؟» ← پاسخ داده شد', '“Black coat price?” → answered'),
 			show: 0, wait: 1, result: 2,
-			chip: <Chip step={2} tone="violet">{t('کسر ۴۵۰ تومان', '−450 toman')}</Chip>,
+			chip: <Chip step={2} tone="violet">{t('کسر ۴۵۰ تومان', '−$0.02')}</Chip>,
 		},
 		{
 			icon: InstagramIcon as typeof Bot, tint: '#fdf2f8', color: '#be185d',
 			title: t('اتوماسیون اینستاگرام', 'Instagram automation'),
 			sub: t('کامنت «قیمت؟» ← دایرکت خودکار', 'Comment “price?” → auto DM'),
 			show: 4, wait: 4, result: 5,
-			chip: <Chip step={5}><Check className="size-3.5" strokeWidth={2.4} />{t('رایگان · ۰ تومان', 'Free · 0 toman')}</Chip>,
+			chip: <Chip step={5}><Check className="size-3.5" strokeWidth={2.4} />{t('رایگان · ۰ تومان', 'Free · $0')}</Chip>,
 		},
 		{
 			icon: CircleAlert, tint: '#f4f4f5', color: '#52525b',
@@ -166,9 +167,9 @@ export function CreditFlowMotion({ locale, className }: { locale: MotionLocale; 
 				title={t('اعتبار پاسخ', 'Reply credit')}
 				meta={
 					<span className="relative grid justify-items-end text-[14px] font-bold tabular-nums">
-						<span className="vg-u3 [grid-area:1/1]">{t('۱۲۰٬۰۰۰ تومان', '120,000 toman')}</span>
-						<span className="vg-t3 [grid-area:1/1]">{t('۱۱۹٬۵۵۰ تومان', '119,550 toman')}</span>
-						<span className="vg-x3 absolute end-[calc(100%+8px)] top-0.5 whitespace-nowrap rounded-full bg-[#fef2f2] px-1.5 text-[11px] font-bold text-[#b91c1c]">{t('−۴۵۰', '−450')}</span>
+						<span className="vg-u3 [grid-area:1/1]">{t('۱۲۰٬۰۰۰ تومان', '$12.00')}</span>
+						<span className="vg-t3 [grid-area:1/1]">{t('۱۱۹٬۵۵۰ تومان', '$11.98')}</span>
+						<span className="vg-x3 absolute end-[calc(100%+8px)] top-0.5 whitespace-nowrap rounded-full bg-[#fef2f2] px-1.5 text-[11px] font-bold text-[#b91c1c]">{t('−۴۵۰', '−$0.02')}</span>
 						<span className="vg-x8 absolute end-[calc(100%+8px)] top-0.5 whitespace-nowrap rounded-full bg-[#f0fdf4] px-1.5 text-[11px] font-medium text-[#166534]">{t('بدون تغییر', 'unchanged')}</span>
 					</span>
 				}
@@ -307,10 +308,10 @@ export function HandoffMotion({ locale, className }: { locale: MotionLocale; cla
 				</div>
 				<div className="flex flex-col gap-2">
 					<div className="vg-t3 flex flex-col gap-2 rounded-2xl border border-vg-line bg-white p-2.5">
-						<div className="flex items-center gap-2 text-[12px] font-bold"><span className="inline-flex size-6 items-center justify-center rounded-full bg-[#e0f2fe] text-[#0369a1]"><TelegramIcon className="size-3.5" /></span>{t('ربات اپراتور', 'Operator bot')}<span className="ms-auto text-[10.5px] font-normal text-vg-cap">{t('همین حالا', 'now')}</span></div>
+						<div className="flex items-center gap-2 text-[12px] font-bold"><span className="inline-flex size-6 items-center justify-center rounded-[7px] bg-vg-ink text-white"><BellRing className="size-3.5" strokeWidth={2} /></span>{t('اعلان ویجنت', 'Vigent alert')}<span className="ms-auto text-[10.5px] font-normal text-vg-cap">{t('همین حالا', 'now')}</span></div>
 						<div className="text-[12px] font-bold">{t('گفتگوی حساس · سارا', 'Sensitive chat · Sara')}</div>
-						<div className="vg-t4 rounded-xl bg-vg-bg p-2 text-[11.5px] leading-[1.8] text-vg-sub">{t('خلاصه: پرداخت ۲٬۴۸۰٬۰۰۰ تومان موفق، سفارش ثبت نشده، اینستاگرام.', 'Summary: 2,480,000 toman paid, order not created, Instagram.')}</div>
-						<span className="relative inline-flex h-8 w-fit items-center gap-1.5 rounded-chip bg-vg-ink px-3 text-[11.5px] text-white"><TelegramPlane className="size-3.5" />{t('پاسخ از تلگرام', 'Reply from Telegram')}<Tap step={5} /></span>
+						<div className="vg-t4 rounded-xl bg-vg-bg p-2 text-[11.5px] leading-[1.8] text-vg-sub">{t('خلاصه: پرداخت ۲٬۴۸۰٬۰۰۰ تومان موفق، سفارش ثبت نشده، اینستاگرام.', 'Summary: $89 paid, order not created, Instagram.')}</div>
+						<span className="relative inline-flex h-8 w-fit items-center gap-1.5 rounded-chip bg-vg-ink px-3 text-[11.5px] text-white"><MessageCircle className="size-3.5" strokeWidth={2} />{t('پاسخ در پنل', 'Reply in the panel')}<Tap step={5} /></span>
 					</div>
 					<Chip step={6} tone="violet"><UserRound className="size-3.5" strokeWidth={2} />{t('در دست اپراتور', 'With an operator')}</Chip>
 				</div>
@@ -357,7 +358,7 @@ export function AutomationMotion({ locale, kind = 'comment', className }: { loca
 				{trigger}
 				<div className="flex min-h-[150px] flex-col gap-1.5 rounded-2xl border border-vg-line bg-white p-2.5">
 					<div className="flex items-center gap-1.5 text-[12px] font-bold"><Send className="size-3.5 -rotate-12" strokeWidth={2} />{t('دایرکت · sara.m', 'DM · sara.m')}</div>
-					<div className="vg-t3 max-w-[90%] self-end rounded-control rounded-se-[5px] px-3 py-2 text-[12px] leading-[1.8] text-white ltr:self-start ltr:rounded-se-control ltr:rounded-ss-[5px]" style={{ background: igGradient }}>{t('سلام سارا 🌿 کت پاییزه ۲٬۴۸۰٬۰۰۰ تومانه؛ لینک خرید 👇', 'Hi Sara 🌿 The autumn coat is 2,480,000 toman — buy link 👇')}</div>
+					<div className="vg-t3 max-w-[90%] self-end rounded-control rounded-se-[5px] px-3 py-2 text-[12px] leading-[1.8] text-white ltr:self-start ltr:rounded-se-control ltr:rounded-ss-[5px]" style={{ background: igGradient }}>{t('سلام سارا 🌿 کت پاییزه ۲٬۴۸۰٬۰۰۰ تومانه؛ لینک خرید 👇', 'Hi Sara 🌿 The autumn coat is $89 — buy link 👇')}</div>
 					<div className="vg-t4 flex w-[170px] items-center gap-2 self-end rounded-xl border border-vg-line p-1.5 ltr:self-start">
 						<span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f6ede2] text-[#92400e]"><Link2 className="size-4" strokeWidth={2} /></span>
 						<span className="min-w-0"><span className="block truncate text-[11.5px] font-bold">{t('کت پاییزه', 'Autumn coat')}</span><span className="block text-[10.5px] text-vg-cap">{t('مشاهده و خرید', 'View & buy')}</span></span>
@@ -408,7 +409,7 @@ export function ToneMotion({ locale, className }: { locale: MotionLocale; classN
 
 export function WorkspaceAssemblyMotion({ locale, className }: { locale: MotionLocale; className?: string }) {
 	const t = tr(locale)
-	const types = [t('فروشگاه', 'Store'), t('رستوران', 'Restaurant'), t('کلینیک', 'Clinic')]
+	const types = [t('فروشگاه', 'Store'), t('آموزش', 'Education'), t('کلینیک', 'Clinic')]
 	const modules = [
 		{ icon: Bot, label: t('ایجنت فروش', 'Sales agent') },
 		{ icon: Inbox, label: t('صندوق گفتگو', 'Inbox') },

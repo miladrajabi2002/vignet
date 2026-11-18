@@ -4,6 +4,7 @@ import { useCallback, useId, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, FileText, Loader2, RotateCcw, UploadCloud, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { middleTruncate } from '@/lib/format'
+import { progressStyle } from '@/lib/motion'
 
 /**
  * Upload queue UX — the "never make them start over" primitive.
@@ -321,10 +322,10 @@ export function UploadDropzone<T = unknown>({
                     >
                       <div
                         className={cn(
-                          'h-full rounded-full transition-[width] duration-200',
+                          'progress-fill h-full rounded-full',
                           item.status === 'error' ? 'bg-danger' : item.status === 'done' ? 'bg-success' : 'bg-[var(--text-primary)]',
                         )}
-                        style={{ width: `${item.progress}%` }}
+                        style={progressStyle(item.progress)}
                       />
                     </div>
                     <span className="w-9 shrink-0 text-end text-[12px] font-semibold tabular-nums text-[var(--text-muted)]">

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SOLUTIONS, getLocalizedSolutions } from '@/lib/marketing/solutions'
+import { FA_ONLY_SOLUTIONS, SOLUTIONS, getLocalizedSolutions } from '@/lib/marketing/solutions'
 
 interface MessageTree {
   [key: string]: string | MessageTree
@@ -32,7 +32,8 @@ describe('message locale quality', () => {
 
   it('provides complete Persian-free English content for every solution route', async () => {
     const englishSolutions = await getLocalizedSolutions('en')
-    expect(englishSolutions.map(({ slug }) => slug)).toEqual(SOLUTIONS.map(({ slug }) => slug))
+    // Persian-only solutions (Iranian payment rails, Persian chatbot) are left off vigent.me.
+    expect(englishSolutions.map(({ slug }) => slug)).toEqual(SOLUTIONS.map(({ slug }) => slug).filter((slug) => !FA_ONLY_SOLUTIONS.has(slug)))
     expect(JSON.stringify(englishSolutions)).not.toMatch(/[\u0600-\u06ff]/u)
     for (const solution of englishSolutions) {
       expect(solution.benefits).toHaveLength(4)

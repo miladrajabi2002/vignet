@@ -2,10 +2,10 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import Link from 'next/link'
 import type { Plan } from '@prisma/client'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
-import { ChevronRight, LogOut } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { NotificationBell } from '@/components/dashboard/notification-bell'
 import { MobileNav } from '@/components/dashboard/mobile-nav'
-import { logout } from '@/app/actions/auth'
+import { HeaderLogoutButton } from '@/components/dashboard/header-logout-button'
 import { getVerticalPack, type BusinessTypeValue, type CapabilityKey } from '@/lib/verticals/registry'
 import { AdminPanelButton, UserSwitcher } from '@/components/dashboard/user-switcher'
 import { cn } from '@/lib/utils'
@@ -47,11 +47,15 @@ function PlanCredit({
   const urgency = planUrgency(standing)
   const { daysLeft } = standing
   // A running period reads as "<n> days"; one that has ended says how long ago.
+  // A platform-owner subscription runs to 2099; anything past a decade reads
+  // as no end date rather than "۲۶٬۷۱۶ روز".
   const days = daysLeft === null
     ? null
-    : standing.active
-      ? (fa ? `${nf.format(daysLeft)} روز` : `${nf.format(daysLeft)} days`)
-      : daysLeft < 0 ? planDaysLabel(standing, fa) : null
+    : daysLeft > 3650
+      ? (fa ? 'بدون تاریخ پایان' : 'no end date')
+      : standing.active
+        ? (fa ? `${nf.format(daysLeft)} روز` : `${nf.format(daysLeft)} days`)
+        : daysLeft < 0 ? planDaysLabel(standing, fa) : null
   return (
     <span className={cn(
       'block min-w-0 truncate whitespace-nowrap text-[12px] leading-4 text-[var(--text-muted)]',
@@ -133,7 +137,7 @@ function HeaderPlan({
       ) : (
         // The last week of a period, or after it: the card becomes the way to renew.
         <span className={cn(
-          'shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-extrabold leading-4 text-white',
+          'shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-extrabold leading-4 text-white',
           urgency === 'soon' ? 'bg-amber-600' : 'bg-red-600',
         )}>
           {standing.plan === 'TRIAL'
@@ -147,7 +151,9 @@ function HeaderPlan({
 
 export async function Header({
   name,
+  businessName,
   businessType,
+  agentHref,
   capabilities,
   plan,
   creditIRR,
@@ -159,7 +165,11 @@ export async function Header({
   userSwitcher,
 }: {
   name?: string | null
+  /** The workspace's own name, shown under the greeting with today's date. */
+  businessName?: string | null
   businessType?: BusinessTypeValue | null
+  /** The business's one agent; the nav's «ایجنت» link opens it directly. */
+  agentHref?: string
   capabilities?: readonly CapabilityKey[]
   plan: Plan
   creditIRR: number
@@ -203,9 +213,17 @@ export async function Header({
       : setups.length
         ? { tone: 'setup', label: setups[0][1]!.label, href: `/${setups[0][0]}` }
         : { tone: 'ok', label: fa ? 'همه‌چیز کار می‌کند' : 'Everything is working', href: null }
-  const businessLabel = fa
+  // «گلدان‌سرا · سه‌شنبه ۲۱ آبان»: the business's own name, not the form option
+  // it picked; the vertical's title only stands in until a name is set.
+  const businessLabel = businessName?.trim() || (fa
     ? getVerticalPack(businessType).titleFa
-    : getVerticalPack(businessType).titleEn
+    : getVerticalPack(businessType).titleEn)
+  const today = new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-US', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Asia/Tehran',
+  }).format(new Date())
 
   return (
     <header className="dashboard-shell-header sticky top-0 z-30 [padding-top:max(0.75rem,env(safe-area-inset-top))]">
@@ -234,7 +252,7 @@ export async function Header({
               />
             )}
           </div>
-          <MobileNav businessType={businessType} capabilities={capabilities} handedOffCount={handedOffCount} instagramConnected={instagramConnected} storeConnected={storeConnected} navStatus={navStatus} />
+          <MobileNav businessType={businessType} agentHref={agentHref} capabilities={capabilities} handedOffCount={handedOffCount} instagramConnected={instagramConnected} storeConnected={storeConnected} navStatus={navStatus} />
           <div className="hidden min-w-0 sm:block">
             <div className="truncate text-sm font-bold leading-5 text-[var(--text-primary)] xl:text-[15px] xl:leading-6">
               {name ? t('greeting', { name }) : t('welcome')}
@@ -249,7 +267,7 @@ export async function Header({
                 <span className="sr-only">{health.label}</span>
               )}
               <span className="truncate">
-                {businessLabel} · {fa ? 'مرکز مدیریت ویجنت' : 'Vigent management center'}
+                {businessLabel} · {today}
               </span>
             </div>
           </div>
@@ -277,17 +295,10 @@ export async function Header({
               />
             )}
           </div>
+          {/* Vigento lives in the sidebar (md+) and in the phone bar's «More» sheet, not here. */}
           {userSwitcher ? <AdminPanelButton fa={fa} /> : <SupportButton />}
           <NotificationBell />
-          <form action={logout} data-vigent-logout="">
-            <button
-              type="submit"
-              aria-label={t('logout')}
-              className="spatial-press hidden h-12 w-12 items-center justify-center rounded-card border border-black/[0.07] bg-white/80 text-[var(--text-muted)] shadow-[var(--elev-1)] hover:border-black/[0.12] hover:bg-white hover:text-[var(--text-primary)] sm:inline-flex xl:h-14 xl:w-14 xl:rounded-card"
-            >
-              <LogOut className="h-[1.05rem] w-[1.05rem] rtl:rotate-180 xl:h-[1.15rem] xl:w-[1.15rem]" />
-            </button>
-          </form>
+          <HeaderLogoutButton label={t('logout')} />
         </div>
       </div>
       <ImprovementActivityIndicator />

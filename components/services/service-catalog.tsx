@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimatePresence } from 'framer-motion'
 import { useMemo, useState } from 'react'
 import {
   BriefcaseBusiness,
@@ -214,6 +215,7 @@ export function ServiceCatalog({
         </>
       )}
 
+      <AnimatePresence>
       {editor.open && (
         <ServiceEditor
           variant="catalog"
@@ -229,6 +231,8 @@ export function ServiceCatalog({
           }}
         />
       )}
+      </AnimatePresence>
+      <AnimatePresence>
       {deleting && (
         <DeleteServiceDialog
           locale="fa"
@@ -238,6 +242,7 @@ export function ServiceCatalog({
           onPause={async () => { await toggle(deleting, false); setDeleting(null) }}
         />
       )}
+      </AnimatePresence>
     </div>
   )
 }

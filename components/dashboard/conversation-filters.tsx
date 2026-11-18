@@ -339,7 +339,7 @@ export function ConversationFilters({
                                 >
                                         <MessageCircleWarning className="h-3.5 w-3.5" aria-hidden="true" />
                                         <span className="hidden sm:inline">
-                                                {isFa ? 'نیاز به اپراتور' : 'Needs operator'}
+                                                {isFa ? 'منتظر شما' : 'Waiting for you'}
                                         </span>
                                         <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[12px] tabular-nums">
                                                 {nf.format(operatorCount)}

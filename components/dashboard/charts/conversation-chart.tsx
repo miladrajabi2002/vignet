@@ -56,7 +56,7 @@ export function ConversationChart({
 
   const seriesName = (key: 'total' | 'resolved' | 'handoff') =>
     fa
-      ? { total: 'کل گفتگوها', resolved: 'حل‌شده', handoff: 'تحویل اپراتور' }[key]
+      ? { total: 'کل گفتگوها', resolved: 'حل‌شده', handoff: 'سپرده به شما' }[key]
       : { total: 'Total', resolved: 'Resolved', handoff: 'Handed off' }[key]
 
   // The total is split in two so the open day can be dashed: `settled` stops

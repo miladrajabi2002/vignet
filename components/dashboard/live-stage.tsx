@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { AlertCircle, ArrowLeft, ArrowRight, Bot, CalendarCheck2, CheckCircle2, MessagesSquare, MoreHorizontal, Package, Plug, UserPlus, type LucideIcon } from 'lucide-react'
 import { CHANNEL_TONES, ChannelMark, type ChannelKey } from '@/components/ui/channel-mark'
-import { BookingsPanel, CoursesPanel, MenuPanel, MOD, modVars, moduleNodes, PayPanel, StorePanel, type ModKey, type ModNode, type PanelHandle } from '@/components/dashboard/stage-panels'
+import { BookingsPanel, CoursesPanel, MOD, modVars, moduleNodes, PayPanel, StorePanel, type ModKey, type ModNode, type PanelHandle } from '@/components/dashboard/stage-panels'
 import type { GatewayWeek } from '@/lib/payments/card/dashboard'
 import type { StageModules } from '@/lib/dashboard/stage-modules'
 import { cn } from '@/lib/utils'
@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
  *
  * Under the agent, every module the business turned on or connected has a
  * node and a lane: the store (WooCommerce or the catalog), the digital
- * menu, bookings, courses and the payment gateway. The chosen node opens
+ * bookings, courses and the payment gateway. The chosen node opens
  * its panel below. Each lane replays only that module's real events (a coin
  * for a payment, a parcel for an order, a calendar for a booking the agent
  * made, a cap for a sign-up); a module still being set up has a grey, still
@@ -174,11 +174,10 @@ function firstModule(nodes: ModNode[]): ModKey | null {
 /* Replay tokens on the module lanes. */
 const TOKENS: Record<Exclude<ModKey, 'pay'>, string> = {
 	store: `<rect x="-8" y="-8" width="16" height="16" rx="5" fill="${MOD.store.color}"/><path d="M-4-2h8l-1 6h-6z" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><path d="M-2-2a2 2 0 0 1 4 0" fill="none" stroke="#fff" stroke-width="1.4"/>`,
-	menu: `<circle r="8" fill="${MOD.menu.color}"/><path d="M-3-4v8M1-4v3a2 2 0 0 0 2 2v3" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
 	bookings: `<rect x="-8" y="-8" width="16" height="16" rx="4" fill="${MOD.bookings.color}"/><path d="M-5-3h10M-2-7v3M2-7v3" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><circle cx="0" cy="2" r="1.6" fill="#fff"/>`,
 	courses: `<circle r="8" fill="${MOD.courses.color}"/><path d="M-5-1 0-4 5-1 0 2zM-3 0v3c2 1.6 4 1.6 6 0V0" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>`,
 }
-const GAPS: Record<Exclude<ModKey, 'pay'>, number> = { store: 4600, menu: 5000, bookings: 5200, courses: 5600 }
+const GAPS: Record<Exclude<ModKey, 'pay'>, number> = { store: 4600, bookings: 5200, courses: 5600 }
 
 // useLayoutEffect warns on the server; the stage only measures in the browser.
 const useBrowserLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -443,7 +442,6 @@ export function LiveStage({
 		switch (active) {
 			case 'pay': return <PayPanel ref={panelRef} locale={locale} gateway={gateway} payments={payments} setup={modules.paySetup} narrow={Boolean(geo?.narrow)} width={panelWidth} Arrow={Arrow} />
 			case 'store': return modules.store ? <StorePanel ref={panelRef} locale={locale} data={modules.store} /> : null
-			case 'menu': return modules.menu ? <MenuPanel ref={panelRef} locale={locale} data={modules.menu} narrow={Boolean(geo?.narrow)} /> : null
 			case 'bookings': return modules.bookings ? <BookingsPanel ref={panelRef} locale={locale} data={modules.bookings} narrow={Boolean(geo?.narrow)} /> : null
 			case 'courses': return modules.courses ? <CoursesPanel ref={panelRef} locale={locale} data={modules.courses} /> : null
 			default: return null
@@ -541,7 +539,7 @@ export function LiveStage({
 									<span className={cn('grid shrink-0 place-items-center rounded-lg', geo.narrow ? 'h-[26px] w-[26px]' : 'h-[30px] w-[30px]', TONE_TILE[output.tone])}><Icon className="h-3.5 w-3.5" /></span>
 									<span className="min-w-0">
 										<b className={cn('block font-bold tabular-nums', geo.narrow ? 'text-[14.5px] leading-[18px]' : 'text-[15px] leading-5', output.value === 0 ? 'text-[var(--text-hint)]' : 'text-[var(--text-primary)]')}>{fmt(output.value)}</b>
-										<small className={cn('block text-[var(--text-muted)]', geo.narrow ? 'text-[10.5px] leading-[14px]' : 'truncate text-[11.5px] leading-4')}>{output.label}</small>
+										<small className={cn('block text-[var(--text-muted)]', geo.narrow ? 'text-[12px] leading-[14px]' : 'truncate text-[12px] leading-4')}>{output.label}</small>
 									</span>
 								</Link>
 							)

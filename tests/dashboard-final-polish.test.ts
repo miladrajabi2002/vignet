@@ -42,14 +42,16 @@ describe('additive business capabilities', () => {
     expect(getDashboardNavigationModules(legacyCapabilities('APPOINTMENTS'))).not.toContain('services')
   })
 
-  it('enables the real food menu and Instagram together', () => {
+  it('reads a retired restaurant profile as a custom business with its other capabilities', () => {
     const modules = getDashboardModules(legacyCapabilities('FOOD', ['مدیریت و فروش در اینستاگرام']))
-    expect(modules).toEqual(expect.arrayContaining(['menu', 'products', 'instagram']))
+    expect(modules).toEqual(expect.arrayContaining(['products', 'instagram']))
+    expect(modules).not.toContain('menu')
   })
 
   it('offers every cross-business capability while prioritizing relevant ones', () => {
-    const food = getBusinessServiceOptions('FOOD')
-    expect(food.map((option) => option.key)).toEqual(expect.arrayContaining(['digital-menu', 'instagram', 'products', 'services', 'bookings']))
-    expect(food[0].recommendedFor).toContain('FOOD')
+    const commerce = getBusinessServiceOptions('COMMERCE')
+    expect(commerce.map((option) => option.key)).toEqual(expect.arrayContaining(['instagram', 'products', 'services', 'bookings', 'courses', 'support']))
+    expect(commerce.map((option) => option.key)).not.toContain('digital-menu')
+    expect(commerce[0].recommendedFor).toContain('COMMERCE')
   })
 })

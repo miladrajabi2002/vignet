@@ -1,6 +1,5 @@
 export const BUSINESS_TYPES = [
   'COMMERCE',
-  'FOOD',
   'APPOINTMENTS',
   'SERVICES',
   'EDUCATION',
@@ -16,7 +15,6 @@ export type DashboardModuleKey =
   | 'agents'
   | 'products'
   | 'services'
-  | 'menu'
   | 'appointments'
   | 'courses'
   | 'conversations'
@@ -58,7 +56,7 @@ export interface VerticalPack {
   suggestedServicesFa: readonly string[]
   suggestedServicesEn: readonly string[]
   /** Existing agent-builder preset used after onboarding. */
-  agentTemplate: 'commerce' | 'food' | 'appointments' | 'services' | 'education' | 'support' | 'instagram' | 'custom'
+  agentTemplate: 'commerce' | 'appointments' | 'services' | 'education' | 'support' | 'instagram' | 'custom'
 }
 
 /** Stable capability identifiers stored on the business profile. */
@@ -67,7 +65,6 @@ export const CAPABILITY_KEYS = [
   'products',
   'bookings',
   'services',
-  'digital-menu',
   'courses',
   'support',
 ] as const
@@ -87,11 +84,10 @@ export interface BusinessServiceOption {
 }
 
 export const BUSINESS_SERVICE_OPTIONS: readonly BusinessServiceOption[] = [
-  { key: 'instagram', fa: 'مدیریت اینستاگرام', en: 'Instagram management', aliases: ['مدیریت و فروش در اینستاگرام', 'Instagram sales & management'], descriptionFa: 'پاسخ دایرکت، مدیریت کامنت و استوری، و اتوماسیون بدون کسر اعتبار', descriptionEn: 'DM replies, comment and story management, and no-credit automations with an active subscription', modules: ['instagram'], recommendedFor: ['SOCIAL', 'COMMERCE', 'FOOD', 'SERVICES', 'EDUCATION'] },
-  { key: 'products', fa: 'فروش و مدیریت محصولات', en: 'Product sales & management', descriptionFa: 'کاتالوگ، قیمت، موجودی و پیشنهاد محصول در پاسخ ایجنت', descriptionEn: 'Catalog, pricing, stock and product recommendations', modules: ['products'], recommendedFor: ['COMMERCE', 'SOCIAL', 'FOOD'] },
-  { key: 'bookings', fa: 'رزرو و نوبت‌دهی', en: 'Bookings & appointments', descriptionFa: 'تقویم، ظرفیت، زمان آزاد و ثبت نوبت بدون تداخل', descriptionEn: 'Calendar, capacity, availability and conflict-free booking', modules: ['appointments', 'services'], recommendedFor: ['APPOINTMENTS', 'FOOD', 'SERVICES', 'EDUCATION'] },
+  { key: 'instagram', fa: 'مدیریت اینستاگرام', en: 'Instagram management', aliases: ['مدیریت و فروش در اینستاگرام', 'Instagram sales & management'], descriptionFa: 'پاسخ دایرکت، مدیریت کامنت و استوری، و اتوماسیون بدون کسر اعتبار', descriptionEn: 'DM replies, comment and story management, and no-credit automations with an active subscription', modules: ['instagram'], recommendedFor: ['SOCIAL', 'COMMERCE', 'SERVICES', 'EDUCATION'] },
+  { key: 'products', fa: 'فروش و مدیریت محصولات', en: 'Product sales & management', descriptionFa: 'کاتالوگ، قیمت، موجودی و پیشنهاد محصول در پاسخ ایجنت', descriptionEn: 'Catalog, pricing, stock and product recommendations', modules: ['products'], recommendedFor: ['COMMERCE', 'SOCIAL'] },
+  { key: 'bookings', fa: 'رزرو و نوبت‌دهی', en: 'Bookings & appointments', descriptionFa: 'تقویم، ظرفیت، زمان آزاد و ثبت نوبت بدون تداخل', descriptionEn: 'Calendar, capacity, availability and conflict-free booking', modules: ['appointments', 'services'], recommendedFor: ['APPOINTMENTS', 'SERVICES', 'EDUCATION'] },
   { key: 'services', fa: 'معرفی و مدیریت خدمات', en: 'Service catalog & management', descriptionFa: 'ثبت خدمات، مدت، محل ارائه و استفاده مستقیم توسط ایجنت', descriptionEn: 'Service catalog, duration, location and direct agent usage', modules: ['services'], recommendedFor: ['SERVICES', 'APPOINTMENTS', 'EDUCATION', 'SUPPORT'] },
-  { key: 'digital-menu', fa: 'منوی دیجیتال و سفارش‌گیری', en: 'Digital menu & ordering', descriptionFa: 'لینک عمومی، QR Code و منوی حرفه‌ای متصل به کاتالوگ', descriptionEn: 'Public link, QR code and a catalog-connected menu', modules: ['menu', 'products'], recommendedFor: ['FOOD'] },
   { key: 'courses', fa: 'دوره و ثبت‌نام', en: 'Courses & enrollment', aliases: ['دوره، مشاوره و ثبت‌نام', 'Courses, consulting & enrollment'], descriptionFa: 'دوره با ظرفیت و جلسات، ثبت‌نام در گفتگو و فهرست ثبت‌نام‌شدگان', descriptionEn: 'Courses with capacity and sessions, in-chat enrollment and a roster', modules: ['courses'], recommendedFor: ['EDUCATION', 'SERVICES'] },
   { key: 'support', fa: 'پشتیبانی و پیگیری مشتری', en: 'Customer support & follow-up', descriptionFa: 'پاسخ دانش‌محور، ثبت درخواست و تحویل موارد حساس به اپراتور', descriptionEn: 'Knowledge-grounded support, requests and safe handoff', modules: [], recommendedFor: ['SUPPORT', 'COMMERCE', 'SERVICES'] },
 ] as const
@@ -130,21 +126,6 @@ const PACKS: Record<BusinessTypeValue, VerticalPack> = {
     suggestedServicesFa: ['فروش محصول', 'مشاوره خرید', 'پیگیری سفارش'],
     suggestedServicesEn: ['Product sales', 'Buying advice', 'Order tracking'],
     agentTemplate: 'commerce',
-  },
-  FOOD: {
-    key: 'FOOD',
-    titleFa: 'رستوران، کافه و سفارش غذا',
-    titleEn: 'Food & hospitality',
-    descriptionFa: 'منو، پیشنهاد هوشمند، ثبت سفارش و پاسخ‌گویی سریع به مشتری',
-    descriptionEn: 'Menu, smart recommendations, order capture and fast customer service',
-    featuresFa: ['منو دیجیتال', 'ثبت سفارش بیرون‌بر', 'رزرو میز', 'پشتیبانی سریع سفارش'],
-    featuresEn: ['Digital menu', 'Takeaway ordering', 'Table booking', 'Fast order support'],
-    coreModules: CORE_DASHBOARD_MODULES,
-    defaultCapabilities: ['digital-menu'],
-    capabilities: CORE_CAPABILITY_PACKS,
-    suggestedServicesFa: ['سفارش بیرون‌بر', 'رزرو میز', 'پشتیبانی سفارش'],
-    suggestedServicesEn: ['Takeaway orders', 'Table booking', 'Order support'],
-    agentTemplate: 'food',
   },
   APPOINTMENTS: {
     key: 'APPOINTMENTS',
@@ -197,8 +178,8 @@ const PACKS: Record<BusinessTypeValue, VerticalPack> = {
     titleEn: 'Customer support',
     descriptionFa: 'پاسخ دانش‌محور، تشخیص موارد حساس و تحویل به‌موقع به اپراتور',
     descriptionEn: 'Knowledge-grounded answers, sensitive-case detection and timely operator handoff',
-    featuresFa: ['پاسخ دانش‌محور', 'تحویل به اپراتور', 'پیگیری در ربات تلگرام', 'گزارش عملکرد'],
-    featuresEn: ['Knowledge-grounded replies', 'Operator handoff', 'Follow-up via Telegram bot', 'Performance reports'],
+    featuresFa: ['پاسخ دانش‌محور', 'تحویل به اپراتور', 'اعلان فوری روی گوشی', 'گزارش عملکرد'],
+    featuresEn: ['Knowledge-grounded replies', 'Operator handoff', 'Instant phone alerts', 'Performance reports'],
     coreModules: CORE_DASHBOARD_MODULES,
     defaultCapabilities: ['support'],
     capabilities: CORE_CAPABILITY_PACKS,
@@ -243,7 +224,6 @@ const MODULE_ORDER: readonly DashboardModuleKey[] = [
   'agents',
   'products',
   'services',
-  'menu',
   'appointments',
   'courses',
   'conversations',
@@ -259,6 +239,14 @@ const MODULE_ORDER: readonly DashboardModuleKey[] = [
 
 export function isBusinessType(value: unknown): value is BusinessTypeValue {
   return typeof value === 'string' && (BUSINESS_TYPES as readonly string[]).includes(value)
+}
+
+/**
+ * A stored business type as a current one. The database enum still carries
+ * the retired FOOD value; it reads as CUSTOM, like any unknown value.
+ */
+export function toBusinessType(value: unknown): BusinessTypeValue {
+  return isBusinessType(value) ? value : 'CUSTOM'
 }
 
 export function getVerticalPack(value: unknown): VerticalPack {
@@ -304,7 +292,6 @@ export function getDefaultCapabilities(value: unknown): CapabilityKey[] {
 
 const LEGACY_TYPE_CAPABILITIES: Record<BusinessTypeValue, readonly CapabilityKey[]> = {
   COMMERCE: ['products'],
-  FOOD: ['digital-menu'],
   APPOINTMENTS: ['bookings'],
   SERVICES: ['services'],
   EDUCATION: ['services'],
@@ -316,7 +303,6 @@ const LEGACY_TYPE_CAPABILITIES: Record<BusinessTypeValue, readonly CapabilityKey
 const PRODUCT_INTENT = /(محصول|فروش|کالا|منو|سفارش|product|store|shop|catalog|menu|order|commerce)/i
 const BOOKING_INTENT = /(رزرو|نوبت|وقت|قرار|جلسه|ملاقات|booking|appointment|reservation|schedule|meeting)/i
 const SERVICE_INTENT = /(خدمت|خدمات|مشاوره|دوره|ویزیت|بازدید|درخواست|service|consult|course|visit)/i
-const MENU_INTENT = /(منو|غذا|کافه|رستوران|menu|food|restaurant|cafe)/i
 const INSTAGRAM_INTENT = /(اینستاگرام|دایرکت|کامنت|instagram|direct|\bdm\b|comment)/i
 
 export function legacyCapabilities(type: unknown, services: readonly string[] = []): CapabilityKey[] {
@@ -333,7 +319,6 @@ export function legacyCapabilities(type: unknown, services: readonly string[] = 
   if (PRODUCT_INTENT.test(text)) found.add('products')
   if (BOOKING_INTENT.test(text)) found.add('bookings')
   if (SERVICE_INTENT.test(text)) found.add('services')
-  if (MENU_INTENT.test(text)) found.add('digital-menu')
   if (INSTAGRAM_INTENT.test(text)) found.add('instagram')
   // Instagram used to bring the catalog section along with it.
   if (found.has('instagram')) found.add('products')
@@ -370,29 +355,16 @@ export function capabilitiesBringingModule(
  */
 export function collapseDashboardNavigationModules(
   modules: readonly DashboardModuleKey[],
-  capabilities: readonly CapabilityKey[] = [],
 ): DashboardModuleKey[] {
   const folded = new Set<DashboardModuleKey>()
   if (modules.includes('appointments')) folded.add('services')
-  if (menuOwnsCatalog(capabilities)) folded.add('products')
   return modules.filter((module) => !folded.has(module))
-}
-
-/**
- * A business whose catalog exists only for its digital menu. The menu
- * workspace adds, edits and removes its items and lists their orders, so a
- * separate «محصولات» link would show the same rows twice. The products module
- * itself stays on (the agent sells from it); only the link is folded away.
- */
-export function menuOwnsCatalog(capabilities: readonly CapabilityKey[]): boolean {
-  return capabilities.includes('digital-menu')
-    && capabilitiesBringingModule('products', capabilities, 'digital-menu').length === 0
 }
 
 export function getDashboardNavigationModules(
   capabilities: readonly CapabilityKey[] = [],
 ): DashboardModuleKey[] {
-  return collapseDashboardNavigationModules(getDashboardModules(capabilities), capabilities)
+  return collapseDashboardNavigationModules(getDashboardModules(capabilities))
 }
 
 /** All useful cross-business capabilities, with the relevant ones shown first. */
@@ -400,13 +372,12 @@ export function getBusinessServiceOptions(value: unknown): BusinessServiceOption
   const type = getVerticalPack(value).key
   const priority: Record<BusinessTypeValue, readonly CapabilityKey[]> = {
     COMMERCE: ['products', 'instagram', 'support', 'bookings', 'services'],
-    FOOD: ['digital-menu', 'products', 'bookings', 'instagram', 'services'],
     APPOINTMENTS: ['bookings', 'services', 'instagram', 'support'],
     SERVICES: ['services', 'bookings', 'instagram', 'courses', 'support'],
     EDUCATION: ['courses', 'services', 'bookings', 'instagram', 'support'],
     SUPPORT: ['support', 'services', 'instagram', 'bookings'],
     SOCIAL: ['instagram', 'products', 'support', 'services'],
-    CUSTOM: ['services', 'products', 'bookings', 'instagram', 'digital-menu', 'courses', 'support'],
+    CUSTOM: ['services', 'products', 'bookings', 'instagram', 'courses', 'support'],
   }
   const order = priority[type]
   return [...BUSINESS_SERVICE_OPTIONS].sort((a, b) => {
@@ -426,10 +397,8 @@ export function getDashboardModuleLabel(
   if (module === 'services') {
     return fa ? 'خدمات' : 'Services'
   }
-  if (module === 'menu') return fa ? 'منوی دیجیتال' : 'Digital menu'
   if (module === 'courses') return fa ? 'دوره‌ها' : 'Courses'
   if (module === 'appointments') {
-    if (businessType === 'FOOD') return fa ? 'رزرو میز' : 'Table bookings'
     if (businessType === 'SERVICES') return fa ? 'خدمات و زمان‌بندی' : 'Services & schedule'
     if (businessType === 'EDUCATION') return fa ? 'جلسات و خدمات' : 'Sessions & services'
     return fa ? 'رزروها و خدمات' : 'Bookings & services'
@@ -445,8 +414,6 @@ export function fromLegacyBusinessKey(value: string | null | undefined): Busines
     case 'store':
     case 'commerce':
       return 'COMMERCE'
-    case 'food':
-      return 'FOOD'
     case 'appointments':
     case 'booking':
       return 'APPOINTMENTS'

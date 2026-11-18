@@ -403,7 +403,7 @@ async function seedTest(ownerPhone?: string) {
 	const owner = ownerPhone ? await prisma.user.findUnique({ where: { phone: ownerPhone }, select: { workspaceId: true } }) : null
 	const template = owner ? await prisma.agent.findFirst({ where: { workspaceId: owner.workspaceId }, orderBy: { createdAt: 'asc' }, select: { promptConfig: true } }) : null
 	const t = tracker('test')
-	const profile = { businessName: 'بوتیک نمونه', capabilities: ['instagram', 'products', 'bookings', 'services', 'digital-menu', 'courses', 'support'], services: ['فروش و مدیریت محصولات', 'رزرو و نوبت‌دهی', 'دوره و ثبت‌نام'] }
+	const profile = { businessName: 'بوتیک نمونه', capabilities: ['instagram', 'products', 'bookings', 'services', 'courses', 'support'], services: ['فروش و مدیریت محصولات', 'رزرو و نوبت‌دهی', 'دوره و ثبت‌نام'] }
 
 	const workspace = await prisma.workspace.create({
 		data: {

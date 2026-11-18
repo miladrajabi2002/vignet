@@ -18,11 +18,9 @@ import {
   GraduationCap,
   Headphones,
   Package,
-  QrCode,
   Settings2,
   ShoppingBag,
   Sparkles,
-  Utensils,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -50,7 +48,6 @@ import type { CapabilityReadinessMap } from '@/lib/verticals/readiness'
 
 const TYPE_ICONS: Record<BusinessTypeValue, LucideIcon> = {
   COMMERCE: ShoppingBag,
-  FOOD: Utensils,
   APPOINTMENTS: CalendarDays,
   SERVICES: BriefcaseBusiness,
   EDUCATION: GraduationCap,
@@ -64,7 +61,6 @@ const OPTION_ICONS: Record<CapabilityKey, LucideIcon> = {
   bookings: CalendarDays,
   services: BriefcaseBusiness,
   instagram: Camera,
-  'digital-menu': QrCode,
   courses: GraduationCap,
   support: Headphones,
 }
@@ -392,7 +388,7 @@ export function BusinessSettings({
                 const on = keys.includes(option.key)
                 const Icon = OPTION_ICONS[option.key] ?? Sparkles
                 // Same folding as the real menu: services live inside bookings.
-                const sections = collapseDashboardNavigationModules(option.modules, [option.key]).filter((module) => !CORE.has(module))
+                const sections = collapseDashboardNavigationModules(option.modules).filter((module) => !CORE.has(module))
                 const recommended = option.recommendedFor.includes(type)
                 const isDefault = typeDefaults.includes(option.key)
                 // Off here, but another capability still brings the section.

@@ -1,79 +1,34 @@
-import {
-  ArrivalIntroSkeleton,
-  DashboardPanelSkeleton,
-  IntelligenceCoreSkeleton,
-  ModuleTileSkeleton,
-  OperatorBotCardSkeleton,
-  OutcomeCardSkeleton,
-  PlanCreditSkeleton,
-  RecentCaseRowSkeleton,
-  VigentoCardSkeleton,
-} from '@/components/dashboard/dashboard-skeletons'
+import { DashboardPanelSkeleton } from '@/components/dashboard/dashboard-skeletons'
+import { Skeleton } from '@/components/ui/skeleton'
 
 /**
- * Route-level skeleton for /overview — an exact mirror of the page:
- * operations center (summary + live flow), Vigento card, the Telegram
- * manager bot card, 4-up outcome KPI row, trend + recent cases,
- * tools + plan & credit.
- * Same staggered mobile-style shimmer as the rest of the product.
+ * Route-level skeleton for /overview, mirroring the page: the title and sentence,
+ * the hero beside «منتظر من», the KPI strip, then cards / credit
+ * and the trend beside the connections.
  */
 export default function OverviewLoading() {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      className="mx-auto max-w-none space-y-5 sm:space-y-6"
-    >
+    <div role="status" aria-busy="true" className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 lg:gap-4">
       <span className="sr-only">در حال بارگذاری داشبورد...</span>
-      {/* ── Operations center: summary + live flow in one card ── */}
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <ArrivalIntroSkeleton />
-        <IntelligenceCoreSkeleton delay={-160} />
+
+      <div className="space-y-2.5 px-0.5 pb-1.5 pt-1">
+        <Skeleton className="h-7 w-40 rounded-md" />
+        <Skeleton className="h-4 w-full max-w-[520px] rounded-md" />
+      </div>
+
+      <section className="grid gap-4 lg:grid-cols-12">
+        <DashboardPanelSkeleton rows={6} className="lg:col-span-8 lg:min-h-[480px]" />
+        <DashboardPanelSkeleton delay={-130} rows={4} className="lg:col-span-4" />
       </section>
 
-      {/* ── Vigento AI copilot card ── */}
-      <VigentoCardSkeleton delay={-80} />
+      <Skeleton delay={-200} className="h-[72px] w-full rounded-[18px] lg:h-[60px]" />
 
-      {/* ── Telegram manager bot card ── */}
-      <OperatorBotCardSkeleton delay={-160} />
-
-      {/* ── KPI row (4 outcome cards) ── */}
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <OutcomeCardSkeleton />
-        <OutcomeCardSkeleton delay={-110} />
-        <OutcomeCardSkeleton delay={-220} />
-        <OutcomeCardSkeleton delay={-330} />
-      </section>
-
-      {/* ── Trend chart + recent cases (same 2-col grid as the page at xl) ── */}
-      <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <DashboardPanelSkeleton chartHeight={220} />
-        <DashboardPanelSkeleton
-          delay={-130}
-          bodyClassName="divide-y divide-[var(--border-subtle)] -mx-5 sm:-mx-6"
-        >
-          <div className="px-5 sm:px-6">
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <RecentCaseRowSkeleton key={index} delay={-index * 110} />
-              ))}
-            </div>
-          </div>
-        </DashboardPanelSkeleton>
-      </section>
-
-      {/* ── Tools + plan & credit ── */}
-      <section className="grid gap-4 xl:grid-cols-[1fr_0.72fr]">
-        <DashboardPanelSkeleton>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <ModuleTileSkeleton key={index} delay={-index * 70} />
-            ))}
-          </div>
-        </DashboardPanelSkeleton>
-        <DashboardPanelSkeleton delay={-130} action>
-          <PlanCreditSkeleton delay={-130} />
-        </DashboardPanelSkeleton>
+      <section className="grid gap-4 lg:grid-cols-12">
+        <DashboardPanelSkeleton rows={3} className="lg:col-span-5" />
+        <DashboardPanelSkeleton delay={-110} rows={2} className="lg:col-span-4" />
+        <DashboardPanelSkeleton delay={-220} chartHeight={150} className="lg:col-span-3" />
+        <DashboardPanelSkeleton delay={-130} chartHeight={190} className="lg:col-span-7" />
+        <DashboardPanelSkeleton delay={-240} rows={4} className="lg:col-span-5" />
       </section>
     </div>
   )

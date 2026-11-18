@@ -15,7 +15,12 @@ const IRIS = {
 }
 
 const config: Config = {
+  // No dark theme: `dark:` variants are not used anywhere. 'class' keeps any
+  // stray one inert instead of following the phone's dark mode.
   darkMode: 'class',
+  // `hover:` only where a real pointer hovers. Without this a tap on a phone
+  // fires the hover state and it sticks (cards stay lifted until the next tap).
+  future: { hoverOnlyWhenSupported: true },
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -59,7 +64,7 @@ const config: Config = {
           tint: '#f3f1ff',
           sub: '#55524c',
           cap: '#6f6a64',
-          dim: '#8c8780',
+          dim: '#736e68', // 4.6:1 on the canvas (S-3)
           ok: '#15803d',
           line: 'rgba(17,17,17,0.08)',
         },
@@ -134,6 +139,15 @@ const config: Config = {
       },
       transitionTimingFunction: {
         smooth: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        // N-1: the motion table (app/globals.css) as utilities: ease-press, ease-sheet…
+        press: 'var(--ease-press)',
+        enter: 'var(--ease-enter)',
+        sheet: 'var(--ease-sheet)',
+      },
+      transitionDuration: {
+        press: 'var(--motion-press)',
+        enter: 'var(--motion-enter)',
+        sheet: 'var(--motion-sheet)',
       },
     },
   },

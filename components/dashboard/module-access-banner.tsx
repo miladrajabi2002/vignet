@@ -18,7 +18,6 @@ import {
 // Optional sections and the capability that puts each one in the menu.
 const SECTIONS: Array<{ prefix: string; module: DashboardModuleKey; capability: CapabilityKey }> = [
   { prefix: '/products', module: 'products', capability: 'products' },
-  { prefix: '/menu', module: 'menu', capability: 'digital-menu' },
   { prefix: '/appointments', module: 'appointments', capability: 'bookings' },
   { prefix: '/services', module: 'services', capability: 'services' },
   { prefix: '/instagram', module: 'instagram', capability: 'instagram' },

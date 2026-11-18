@@ -28,6 +28,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { DURATION, EASE } from '@/lib/motion'
 import { AlertTriangle, Loader2, RotateCcw, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -128,9 +129,9 @@ export function ConfirmDialog({
         <motion.div
           className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/50 backdrop-blur-[6px] sm:items-center sm:p-4"
           initial={reduceMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.16, ease: 'easeOut' }}
+          animate={{ opacity: 1, transition: { duration: reduceMotion ? 0 : DURATION.modalIn, ease: EASE.enter } }}
+          // Leaves shorter than it came, on the ease-in curve: by now attention has moved on.
+          exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : DURATION.modalOut, ease: EASE.exit } }}
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !busy) onClose()
           }}
@@ -143,9 +144,8 @@ export function ConfirmDialog({
             aria-describedby={description ? descriptionId : undefined}
             className="relative w-full overflow-hidden rounded-t-sheet border border-b-0 border-black/10 bg-white shadow-[var(--elev-2)] sm:max-w-[28rem] sm:rounded-card sm:border-b sm:shadow-[var(--elev-2)]"
             initial={reduceMotion ? false : { opacity: 0, y: 28, scale: 0.985 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.99 }}
-            transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.16, 1, 0.3, 1] }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: reduceMotion ? 0 : 0.24, ease: EASE.enter } }}
+            exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 12, scale: 0.99, transition: { duration: DURATION.modalOut, ease: EASE.exit } }}
           >
             <span aria-hidden className="mx-auto mt-2.5 block h-1.5 w-10 rounded-full bg-black/15 sm:hidden" />
             <div className="px-5 pb-5 pt-5 text-center sm:p-6 sm:pb-5 sm:text-start">

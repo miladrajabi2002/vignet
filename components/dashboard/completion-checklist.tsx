@@ -8,16 +8,14 @@ import {
   ArrowRight,
   Bot,
   Check,
-  Circle,
   Database,
-  Headphones,
   LoaderCircle,
   MessageCircleMore,
   Share2,
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { progressStyle } from '@/lib/motion'
 
 export interface SetupGap {
   key: 'products' | 'services' | 'knowledge' | 'channel'
@@ -72,7 +70,6 @@ export interface DashboardChecklistFacts {
   hasKnowledge: boolean
   hasActiveChannel: boolean
   hasConversation: boolean
-  hasOperator: boolean
   knowledgePostponed: boolean
   channelPostponed: boolean
 }
@@ -143,16 +140,6 @@ export function DashboardCompletionChecklist({
       done: facts.hasConversation,
       icon: MessageCircleMore,
     },
-    {
-      key: 'operator',
-      title: fa ? 'ربات مدیریت تلگرام' : 'Telegram manager bot',
-      description: fa ? 'گفتگوهای حساس، سفارش‌ها و گزارش‌ها را داخل تلگرام خودتان مدیریت کنید.' : 'Manage sensitive chats, orders and reports right inside your Telegram.',
-      cta: fa ? 'اتصال ربات مدیریت' : 'Connect manager bot',
-      href: '/settings#telegram-operator',
-      done: facts.hasOperator,
-      optional: true,
-      icon: Headphones,
-    },
   ]
   const requiredItems = items.filter((item) => !item.optional)
   const completedCount = requiredItems.filter((item) => item.done).length
@@ -180,125 +167,102 @@ export function DashboardCompletionChecklist({
     }
   }
 
-  if (!visible) return null
+  // O-6: the card goes away by itself once the essential work is done.
+  if (!visible || requiredComplete) return null
+  const pending = orderedItems.filter((item) => !item.done)
+  const finished = orderedItems.filter((item) => item.done)
 
   return (
     <section
       aria-labelledby="dashboard-checklist-title"
-      className="dashboard-arrival spatial-surface relative isolate overflow-hidden rounded-sheet"
+      className="dashboard-arrival spatial-surface relative overflow-hidden rounded-sheet"
     >
-      <div aria-hidden className="pointer-events-none absolute -start-24 -top-28 h-64 w-64 rounded-full bg-[var(--accent-soft)] opacity-70 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -end-20 top-0 h-48 w-48 rounded-full bg-emerald-100/60 blur-3xl" />
-
-      <div className="relative border-b border-[var(--border-subtle)] p-5 sm:p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex min-h-7 items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 text-[12px] font-bold text-[var(--accent-strong)]">
-                {fa ? 'مسیر پیشنهادی شروع' : 'Recommended launch path'}
-              </span>
-              <span className="text-[12px] font-medium text-[var(--text-muted)]">
-                {fa
-                  ? `${remainingCount.toLocaleString('fa-IR')} کار اصلی باقی مانده`
-                  : `${remainingCount} essential ${remainingCount === 1 ? 'task' : 'tasks'} remaining`}
-              </span>
-            </div>
-            <h2 id="dashboard-checklist-title" className="mt-3 text-xl font-bold tracking-[-0.02em] text-[var(--text-primary)] rtl:tracking-normal sm:text-2xl">
-              {requiredComplete
-                ? (fa ? 'پایه‌های ایجنت آماده‌اند؛ حالا کیفیت را بهتر کنید' : 'Your agent is ready; now refine the quality')
-                : (fa ? 'ایجنت را برای کار واقعی آماده کنید' : 'Get your agent ready for real work')}
-            </h2>
-            <p className="mt-1.5 max-w-xl text-sm leading-6 text-[var(--text-secondary)]">
-              {fa
-                ? 'کارهایی که در راه‌اندازی اولیه انجام دادید تیک خورده‌اند و کارهای باقی‌مانده اول فهرست آمده‌اند.'
-                : 'Tasks completed during onboarding are marked done; the remaining work appears first.'}
-            </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5">
+        <h2 id="dashboard-checklist-title" className="text-[15px] font-bold text-[var(--text-primary)]">
+          {fa
+            ? `${remainingCount.toLocaleString('fa-IR')} کار تا راه‌اندازی کامل`
+            : `${remainingCount} ${remainingCount === 1 ? 'task' : 'tasks'} to finish setup`}
+        </h2>
+        <div
+          className="flex min-w-32 flex-1 items-center gap-2"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          aria-label={fa ? 'پیشرفت راه‌اندازی' : 'Setup progress'}
+        >
+          <div className="h-1.5 max-w-48 flex-1 overflow-hidden rounded-full bg-[var(--bg-muted)]">
+            <div className="progress-fill h-full rounded-full bg-[var(--text-primary)]" style={progressStyle(progress)} />
           </div>
-
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div
-              className="min-w-40 flex-1 rounded-2xl border border-[var(--border-default)] bg-white/80 p-3 shadow-[var(--shadow-sm)] sm:flex-none"
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progress}
-              aria-label={fa ? 'پیشرفت آماده‌سازی' : 'Setup progress'}
-            >
-              <div className="flex items-center justify-between gap-4 text-[12px]">
-                <span className="font-medium text-[var(--text-secondary)]">
-                  {fa ? `${completedCount.toLocaleString('fa-IR')} از ${requiredItems.length.toLocaleString('fa-IR')} انجام شد` : `${completedCount} of ${requiredItems.length} complete`}
-                </span>
-                <span className="font-bold tabular-nums text-[var(--text-primary)]">{progress.toLocaleString(fa ? 'fa-IR' : 'en-US')}%</span>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]">
-                <div
-                  className="h-full rounded-full bg-[var(--text-primary)] transition-[width] duration-300 motion-reduce:transition-none"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={dismiss}
-              disabled={dismissing}
-              className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white/80 px-3 text-xs font-semibold text-[var(--text-secondary)] shadow-[var(--shadow-sm)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:cursor-wait disabled:opacity-60"
-              aria-label={fa ? 'حذف چک‌لیست و دیگر نشان ندادن آن' : 'Remove checklist and do not show it again'}
-            >
-              {dismissing ? <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <X className="h-4 w-4" />}
-              <span className="hidden sm:inline">{fa ? 'دیگر نشان نده' : 'Do not show again'}</span>
-            </button>
-          </div>
-          {error && (
-            <p role="alert" className="text-xs font-medium text-red-600 lg:absolute lg:bottom-2 lg:end-6">
-              {fa ? 'حذف انجام نشد؛ دوباره تلاش کنید.' : 'Could not remove it. Please try again.'}
-            </p>
-          )}
+          <span className="text-[12px] font-semibold tabular-nums text-[var(--text-muted)]">
+            {fa ? `${completedCount.toLocaleString('fa-IR')} از ${requiredItems.length.toLocaleString('fa-IR')}` : `${completedCount} of ${requiredItems.length}`}
+          </span>
         </div>
+        <button
+          type="button"
+          onClick={dismiss}
+          disabled={dismissing}
+          className="spatial-press grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:cursor-wait disabled:opacity-60"
+          aria-label={fa ? 'حذف این کارت و دیگر نشان ندادن آن' : 'Remove this card and do not show it again'}
+          title={fa ? 'دیگر نشان نده' : 'Do not show again'}
+        >
+          {dismissing ? <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" /> : <X className="h-4 w-4" />}
+        </button>
+        {error && (
+          <p role="alert" className="w-full text-xs font-medium text-red-600">
+            {fa ? 'حذف انجام نشد؛ دوباره تلاش کنید.' : 'Could not remove it. Please try again.'}
+          </p>
+        )}
       </div>
 
-      <ol className="relative grid gap-px bg-[var(--border-subtle)] md:grid-cols-2 xl:grid-cols-5">
-        {orderedItems.map((item, index) => {
+      <ul className="divide-y divide-[var(--border-subtle)]">
+        {pending.map((item) => {
           const Icon = item.icon
           return (
-            <li key={item.key} className="bg-[var(--bg-surface)]">
+            <li key={item.key}>
               <Link
                 href={item.href}
-                className="group flex min-h-full items-start gap-3 p-4 transition-colors hover:bg-white focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:p-5"
+                className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
               >
-                <span className={cn(
-                  'mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border transition-colors',
-                  item.done
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                    : 'border-[var(--border-default)] bg-white text-[var(--text-muted)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)]',
-                )}>
-                  {item.done ? <Check className="h-4 w-4" strokeWidth={2.4} /> : <Icon className="h-4 w-4" />}
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-muted)] group-hover:text-[var(--text-primary)]">
+                  <Icon className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="text-sm font-bold text-[var(--text-primary)]">{item.title}</span>
                     {item.optional && (
-                      <span className="rounded-full bg-[var(--bg-muted)] px-1.5 py-0.5 text-[12px] font-bold text-[var(--text-muted)]">
-                        {fa ? 'پیشنهادی' : 'Optional'}
-                      </span>
+                      <span className="rounded-full bg-[var(--bg-muted)] px-1.5 py-0.5 text-[12px] font-bold text-[var(--text-muted)]">{fa ? 'پیشنهادی' : 'Optional'}</span>
                     )}
                   </span>
-                  <span className="mt-1 block text-xs leading-5 text-[var(--text-secondary)]">{item.description}</span>
-                  <span className={cn(
-                    'mt-3 inline-flex min-h-6 items-center gap-1 text-[12px] font-bold',
-                    item.done ? 'text-emerald-700' : 'text-[var(--text-primary)]',
-                  )}>
-                    {item.done ? (fa ? 'انجام شده' : 'Completed') : item.cta}
-                    {!item.done && <Arrow className="h-3 w-3 transition-transform group-hover:rtl:-translate-x-0.5 group-hover:ltr:translate-x-0.5" />}
-                  </span>
+                  <span className="mt-0.5 block text-[13px] leading-5 text-[var(--text-secondary)]">{item.description}</span>
                 </span>
-                <span className="sr-only">{fa ? `مرحله ${index + 1}` : `Step ${index + 1}`}</span>
-                {!item.done && <Circle aria-hidden className="mt-2 h-2.5 w-2.5 shrink-0 text-[var(--border-strong)]" />}
+                <span className="hidden shrink-0 items-center gap-1 text-[13px] font-bold text-[var(--text-primary)] sm:inline-flex">
+                  {item.cta}
+                  <Arrow className="h-3.5 w-3.5 transition-transform group-hover:rtl:-translate-x-0.5 group-hover:ltr:translate-x-0.5" />
+                </span>
               </Link>
             </li>
           )
         })}
-      </ol>
+      </ul>
+
+      {finished.length > 0 && (
+        <details className="group/done border-t border-[var(--border-subtle)]">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-4 text-[12px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:px-5">
+            <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.6} />
+            {fa ? `انجام‌شده (${finished.length.toLocaleString('fa-IR')})` : `Done (${finished.length})`}
+            <span className="text-[var(--text-hint)]">· {fa ? 'کارهایی که در راه‌اندازی اولیه انجام دادید تیک خورده‌اند' : 'what you did during setup is ticked'}</span>
+          </summary>
+          <ul className="flex flex-wrap gap-1.5 px-4 pb-3 sm:px-5">
+            {finished.map((item) => (
+              <li key={item.key} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-800">
+                <Check className="h-3 w-3" strokeWidth={2.6} />
+                {item.title}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   )
 }
