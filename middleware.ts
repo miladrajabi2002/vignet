@@ -1,47 +1,28 @@
 import { NextResponse, type NextFetchEvent, type NextMiddleware, type NextRequest } from 'next/server'
 import NextAuth from 'next-auth'
-import { authConfig, PROTECTED_PREFIXES } from '@/auth.config'
-import { LOCALE_COOKIE } from '@/lib/locale'
-import { isMarketingPath, SITE_ROUTE_PREFIX } from '@/lib/marketing/site-variant'
+import { authConfig, PROTECTED_PREFIXES, sessionCookiesFor } from '@/auth.config'
+import { SITE_ROUTE_PREFIX } from '@/lib/marketing/site-variant'
 import { redirectToPanel } from '@/lib/auth/panel-host'
+import { isEnglishHost } from '@/lib/marketing/site-urls'
 
-const { auth } = NextAuth(authConfig)
-
-const LOCALE_COOKIE_OPTIONS = {
-  path: '/',
-  maxAge: 60 * 60 * 24 * 365,
-  sameSite: 'lax',
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-} as const
+// The session cookie's Domain follows the host (see auth.config sessionCookiesFor):
+// one static instance per domain. NextAuth's lazy (function) config cannot be
+// used here: its auth(handler) returns a Promise, not a middleware function.
+const faAuth = NextAuth({ ...authConfig, ...sessionCookiesFor('vigent.ir') }).auth
+const enAuth = NextAuth({ ...authConfig, ...sessionCookiesFor('vigent.me') }).auth
 
 // ── Public site ─────────────────────────────────────────────────────────
-// next.config.mjs (siteRewrites) serves /pricing and /en/pricing from
-// /vg-site/<variant>/pricing, the page prerendered for this visitor's locale
-// and signed-in state. That runs after middleware, so middleware only:
-//   - keeps the internal /vg-site paths from being public URLs (they would
-//     duplicate every page for crawlers);
-//   - remembers English for visitors arriving on /en, like the /en rewrite
-//     below does for app pages.
-// (A middleware rewrite cannot do the routing: Next compares its origin with
-// the `-H 127.0.0.1` listen address while middleware URLs always say
-// "localhost", so every middleware rewrite is proxied as an external URL.)
+// next.config.mjs (siteRewrites) serves /pricing from /vg-site/<variant>/pricing,
+// the page prerendered for this host's locale (vigent.me → English) and the
+// visitor's signed-in state; its redirects send the old vigent.ir/en/* URLs to
+// vigent.me. Middleware only keeps the internal /vg-site paths from being
+// public URLs (they would duplicate every page for crawlers).
 function routePublicSite(req: NextRequest): NextResponse | null {
   const { pathname } = req.nextUrl
   if (pathname === SITE_ROUTE_PREFIX || pathname.startsWith(`${SITE_ROUTE_PREFIX}/`)) {
     return new NextResponse('Not Found', { status: 404 })
   }
-
-  const onEnPrefix = pathname === '/en' || pathname.startsWith('/en/')
-  if (!onEnPrefix) return null
-  const rest = pathname.slice(3) || '/'
-  if (!isMarketingPath(rest)) return null
-  // Blog and status are fa-only: the /en handling below redirects them.
-  if (rest.startsWith('/blog') || rest === '/status') return null
-
-  const res = NextResponse.next()
-  res.cookies.set(LOCALE_COOKIE, 'en', LOCALE_COOKIE_OPTIONS)
-  return res
+  return null
 }
 
 // The `authorized` callback in authConfig gates access (and redirects).
@@ -51,59 +32,20 @@ function routePublicSite(req: NextRequest): NextResponse | null {
 // is never visible to `headers()` in a server component, which left the layout
 // reading an empty pathname and redirecting /onboarding → /onboarding in a loop
 // (blank page after a new user's first login).
-const authMiddleware = auth((req) => {
+function forwardPathname(req: NextRequest) {
   const requestHeaders = new Headers(req.headers)
   requestHeaders.set('x-pathname', req.nextUrl.pathname)
 
-  // ── English URL prefix (/en, /en/pricing, …) ──────────────────────────
-  // Rendering is locale-cookie based, so English previously had no URL of its
-  // own: /en 404'd, sharing an English page meant sharing a cookie, and no
-  // hreflang alternates could exist. Now /en/<path> rewrites to <path> with a
-  // request-level locale override (i18n/request.ts reads the header first), so
-  // crawlers and shared links get stable, indexable English URLs.
-  const { pathname } = req.nextUrl
-  if (pathname === '/en' || pathname.startsWith('/en/')) {
-    const rest = pathname.slice(3) || '/'
-
-    // Never rewrite API, build assets or auth-protected dashboard paths —
-    // those must keep flowing through their own matcher rules/auth checks.
-    // A 308 redirect strips the prefix and re-enters middleware normally.
-    // Blog and status pages are fa-only ISR pages (Persian content; a shared
-    // rewrite would let /en/* serve the cached fa HTML at an English URL), so
-    // they redirect too instead of pretending to be bilingual.
-    const isPassthrough =
-      rest.startsWith('/api/') ||
-      rest.startsWith('/_next/') ||
-      rest === '/api' ||
-      rest === '/_next' ||
-      rest.startsWith('/blog') ||
-      rest === '/status' ||
-      PROTECTED_PREFIXES.some((p) => rest === p || rest.startsWith(`${p}/`))
-    if (isPassthrough) {
-      const url = req.nextUrl.clone()
-      url.pathname = rest
-      return NextResponse.redirect(url, 308)
-    }
-
-    const url = req.nextUrl.clone()
-    url.pathname = rest
-    requestHeaders.set('x-vigent-locale', 'en')
-    requestHeaders.set('x-pathname', rest)
-    const res = NextResponse.rewrite(url, { request: { headers: requestHeaders } })
-    // Persist English for this visitor so navigation inside the app stays
-    // English even when links drop the /en prefix (mirrors /api/locale).
-    res.cookies.set(LOCALE_COOKIE, 'en', LOCALE_COOKIE_OPTIONS)
-    return res
-  }
-
   return NextResponse.next({ request: { headers: requestHeaders } })
-}) as unknown as NextMiddleware
+}
+const faAuthMiddleware = faAuth(forwardPathname) as unknown as NextMiddleware
+const enAuthMiddleware = enAuth(forwardPathname) as unknown as NextMiddleware
 
 const isDashboardPath = (path: string) =>
   PROTECTED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
-  return routePublicSite(req) ?? redirectToPanel(req, isDashboardPath) ?? authMiddleware(req, event)
+  return routePublicSite(req) ?? redirectToPanel(req, isDashboardPath) ?? (isEnglishHost(req.headers.get('host')) ? enAuthMiddleware : faAuthMiddleware)(req, event)
 }
 
 export const config = {
@@ -140,12 +82,8 @@ export const config = {
     // object should not be disturbed or locked"). The route authenticates
     // itself (webhook token + signature, or getCurrentUser for manual sync).
     '/api/settings/:path*',
-    '/api/operator-channel/:path*',
     '/api/workspace/:path*',
     '/api/billing/checkout',
-    // English public URL prefix (see the /en handling above).
-    '/en',
-    '/en/:path*',
     // Internal paths of the static public site (routePublicSite).
     '/vg-site/:path*',
   ],

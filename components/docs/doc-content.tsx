@@ -2,7 +2,7 @@ import type { ComponentType } from 'react'
 import type { DocMotion, DocPage, Locale } from '@/lib/docs/content'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
-import { DOCS_NAV } from '@/lib/docs/nav'
+import { docsNavFor } from '@/lib/docs/nav'
 import { CopyButton } from '@/components/ui/copy-button'
 import { MarketingHeroPill } from '@/components/marketing/animated-pill'
 import {
@@ -36,9 +36,10 @@ export function DocContent({
   page: DocPage
   locale: Locale
 }) {
-  const currentIndex = DOCS_NAV.findIndex((item) => item.slug === page.slug)
-  const previous = currentIndex > 0 ? DOCS_NAV[currentIndex - 1] : null
-  const next = currentIndex >= 0 && currentIndex < DOCS_NAV.length - 1 ? DOCS_NAV[currentIndex + 1] : null
+  const nav = docsNavFor(locale)
+  const currentIndex = nav.findIndex((item) => item.slug === page.slug)
+  const previous = currentIndex > 0 ? nav[currentIndex - 1] : null
+  const next = currentIndex >= 0 && currentIndex < nav.length - 1 ? nav[currentIndex + 1] : null
   const ForwardArrow = locale === 'fa' ? ArrowLeft : ArrowRight
   const BackArrow = locale === 'fa' ? ArrowRight : ArrowLeft
 
@@ -70,7 +71,8 @@ export function DocContent({
             case 'list':
               return (
                 <ul key={i} className="space-y-2">
-                  {block.items.map((item, j) => (
+                  {/* An item with an empty translation exists in one language only. */}
+                  {block.items.filter((item) => pick(item, locale)).map((item, j) => (
                     <li key={j} className="flex gap-3 text-[var(--text-secondary)]">
                       <span className="mt-2.5 h-1 w-1 shrink-0 rounded-full bg-[var(--text-muted)]" />
                       <span className="leading-relaxed">{pick(item, locale)}</span>

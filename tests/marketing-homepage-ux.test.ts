@@ -7,13 +7,11 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8')
 
 const HOME_SECTIONS = [
 	'components/marketing/site/home/hero.tsx',
-	'components/marketing/site/home/quick-facts.tsx',
+	'components/marketing/site/home/ask-vigent.tsx',
 	'components/marketing/site/home/capabilities.tsx',
 	'components/marketing/site/home/instagram.tsx',
-	'components/marketing/site/home/onboarding.tsx',
 	'components/marketing/site/home/solutions-strip.tsx',
 	'components/marketing/site/home/pricing.tsx',
-	'components/marketing/popular-posts.tsx',
 	'components/marketing/site/faq.tsx',
 ]
 
@@ -32,7 +30,7 @@ describe('marketing homepage UX contracts', () => {
 			...[...linkSources.matchAll(/href="#([a-z-]+)"/g)].map((match) => match[1]),
 		])
 
-		expect([...anchorIds].sort()).toEqual(['capabilities', 'instagram', 'pricing', 'what'])
+		expect([...anchorIds].sort()).toEqual(['ask', 'capabilities', 'pricing'])
 		for (const id of anchorIds) expect(sections).toContain(`id="${id}"`)
 		expect(read('app/(marketing)/vg-site/[variant]/(chrome)/solutions/[slug]/page.tsx')).not.toContain('/#demo')
 	})
@@ -43,10 +41,12 @@ describe('marketing homepage UX contracts', () => {
 
 		expect(mobileNav).toContain('grid-cols-5')
 		expect(mobileNav).toContain('env(safe-area-inset-bottom)')
-		// Signed in, the centre button is the dashboard and the last slot the blog;
-		// signed out, they are sign-up and log-in.
+		// The centre button asks Vigent; the last slot is sign-up, or the
+		// dashboard once signed in. The top bar keeps only the logo.
+		expect(mobileNav).toContain('href={`${homeHref}#ask`}')
+		expect(mobileNav).toContain('openAskVigent(event, isLandingPath)')
 		expect(mobileNav).toContain("href={authenticated ? '/overview' : '/login?next=/onboarding'}")
-		expect(mobileNav).toContain("href={authenticated ? '/blog' : '/login'}")
+		expect(mobileNav).not.toContain("'/login'}")
 		expect(mobileNav).toContain('copy.startFree')
 		expect(mobileNav).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')")
 		expect(navbar).toContain('<MarketingMobileBottomNav')
@@ -68,8 +68,8 @@ describe('marketing homepage UX contracts', () => {
 
 		expect(ui).toContain("export const SIGNUP_HREF = '/login?next=/onboarding'")
 		expect(hero.match(/<Link href=\{SIGNUP_HREF\}/g)).toHaveLength(1)
-		// The secondary action scrolls to the "what is Vigent" section instead of a separate demo.
-		expect(hero).toContain('href="#what"')
+		// The secondary action opens «از ویجنت بپرس» (the homepage chat).
+		expect(hero).toContain('href="#ask"')
 	})
 
 	it('reveals sections only after hydration and never hides content for reduced motion', () => {
@@ -136,19 +136,6 @@ describe('marketing homepage UX contracts', () => {
 		}
 	})
 
-	it('uses one adaptive onboarding flow instead of duplicated or viewport-locking markup', () => {
-		const onboarding = read('components/marketing/site/home/onboarding.tsx')
-		const player = read('components/marketing/site/home/onboarding-player.tsx')
-
-		expect(onboarding.match(/<OnboardingPlayer\b/g)).toHaveLength(1)
-		expect(player).toContain('role="tablist"')
-		expect(player).toContain('role="tabpanel"')
-		for (const source of [onboarding, player]) {
-			expect(source).not.toContain('360svh')
-			expect(source).not.toContain('sticky top-0 h-[100svh]')
-		}
-	})
-
 	it('advertises the active language without inventing duplicate hreflang URLs', () => {
 		const page = read('app/(marketing)/vg-site/[variant]/(chrome)/page.tsx')
 
@@ -156,12 +143,17 @@ describe('marketing homepage UX contracts', () => {
 		expect(page).toContain("alternateLocale: locale === 'fa' ? ['en_US'] : ['fa_IR']")
 		expect(page).toContain("'content-language': locale === 'fa' ? 'fa-IR' : 'en-US'")
 		expect(page).toContain('title: { absolute: copy.title }')
-		expect(page).toContain('/android-chrome-512x512.png')
 		expect(page).not.toContain('/icon.png')
-		// /en URLs are real (middleware rewrite + x-vigent-locale), so hreflang
-		// alternates are now expected — and must point at the /en prefix.
-		expect(page).toMatch(/languages:\s*\{[^}]*en:\s*`\$\{SITE_URL\}\/en`/s)
-		expect(page).toContain("'x-default': SITE_URL")
+		// Each language has its own domain: the homepage pairs vigent.ir and
+		// vigent.me through the shared helper (canonical + hreflang).
+		expect(page).toContain("siteAlternates(locale, '/')")
+		const urls = read('lib/marketing/site-urls.ts')
+		expect(urls).toContain("languages['x-default'] = siteHref('en', resolved.en!)")
+		// The Organization node (logo included) is shared by both domains.
+		const organization = read('lib/seo/organization.ts')
+		expect(page).toContain('organizationJsonLd(locale)')
+		expect(organization).toContain('/android-chrome-512x512.png')
+		expect(organization).toContain("'@id': ORGANIZATION_ID")
 	})
 
 	it('publishes a directly callable support number from the shared constant', () => {
@@ -172,11 +164,15 @@ describe('marketing homepage UX contracts', () => {
 		// The number lives in exactly one place; every surface must consume it.
 		expect(contact).toContain("export const SUPPORT_PHONE_E164 = '+989128352271'")
 		expect(contact).toContain("export const SUPPORT_PHONE_DISPLAY = '09128352271'")
+		// vigent.ir's footer dials the Iranian line; vigent.me's the UK number.
 		expect(footer).toContain('href={`tel:${SUPPORT_PHONE_E164}`}')
-		expect(footer).toContain('{faNum(locale, SUPPORT_PHONE_DISPLAY)}')
-		expect(footer).toContain('aria-label={`${c.call} ${faNum(locale, SUPPORT_PHONE_DISPLAY)}`}')
-		expect(page).toContain('telephone: SUPPORT_PHONE_E164')
-		expect(page).toContain("contactType: 'customer support'")
+		expect(footer).toContain("{faNum('fa', SUPPORT_PHONE_DISPLAY)}")
+		expect(footer).toContain("aria-label={`${c.call} ${faNum('fa', SUPPORT_PHONE_DISPLAY)}`}")
+		expect(footer).toContain('href={`tel:${UK_PHONE_E164}`}')
+		const organization = read('lib/seo/organization.ts')
+		expect(page).toContain('organizationJsonLd(locale)')
+		expect(organization).toContain('telephone: SUPPORT_PHONE_E164')
+		expect(organization).toContain("contactType: 'customer support'")
 	})
 
 	it('shows the live eNamad seal in the footer without costing the first paint', () => {

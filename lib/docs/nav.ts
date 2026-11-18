@@ -16,7 +16,6 @@ import {
         Camera,
         Wrench,
         Truck,
-        UtensilsCrossed,
         type LucideIcon,
 } from 'lucide-react'
 
@@ -108,12 +107,6 @@ export const DOCS_NAV: DocNavItem[] = [
                 title: { fa: 'فروش و پیگیری سفارش در گفتگو', en: 'Selling and order updates in chat' },
         },
         {
-                slug: 'digital-menu',
-                href: '/docs/digital-menu',
-                icon: UtensilsCrossed,
-                title: { fa: 'منوی دیجیتال رستوران و کافه', en: 'Digital menu for restaurants and cafés' },
-        },
-        {
                 slug: 'models',
                 href: '/docs/models',
                 icon: Cpu,
@@ -144,3 +137,10 @@ export const DOCS_NAV: DocNavItem[] = [
                 title: { fa: 'سوالات متداول', en: 'FAQ' },
         },
 ]
+
+/** Guides about Iran-only features: listed and served on vigent.ir only. */
+export const FA_ONLY_DOCS: ReadonlySet<string> = new Set(['payment-gateway'])
+
+export function docsNavFor(locale: string): DocNavItem[] {
+        return locale === 'en' ? DOCS_NAV.filter((item) => !FA_ONLY_DOCS.has(item.slug)) : DOCS_NAV
+}

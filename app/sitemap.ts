@@ -1,12 +1,18 @@
 import type { MetadataRoute } from 'next'
+import { headers } from 'next/headers'
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
-import { SOLUTIONS } from '@/lib/marketing/solutions'
-import { DOCS_NAV } from '@/lib/docs/nav'
+import { SOLUTIONS, hasEnglishSolution } from '@/lib/marketing/solutions'
+import { DOCS_NAV, FA_ONLY_DOCS } from '@/lib/docs/nav'
 import { getMainWorkspaceId } from '@/lib/blog/workspace'
+import { isEnglishHost, siteHref } from '@/lib/marketing/site-urls'
+import type { Locale } from '@/lib/locale'
 
 // Stays dynamic (a static sitemap would need the DB at build time), but the
 // DB reads below are cached for an hour — crawlers hit sitemaps aggressively.
+// Each domain serves its own sitemap: vigent.ir/sitemap.xml lists the Persian
+// pages, vigent.me/sitemap.xml the English ones, and every page that exists in
+// both languages carries its hreflang pair.
 export const dynamic = 'force-dynamic'
 
 // The platform's own blog workspace. Shared with every blog page and the admin
@@ -21,98 +27,60 @@ const getBlogEntries = unstable_cache(
                 const [posts, categories] = await Promise.all([
                         prisma.blogPost.findMany({
                                 where: { workspaceId: wsId, status: 'PUBLISHED' },
-                                select: { slug: true, updatedAt: true },
+                                select: { slug: true, updatedAt: true, enTitle: true, enContent: true },
                         }),
                         prisma.blogCategory.findMany({
                                 where: { workspaceId: wsId },
                                 select: { slug: true, updatedAt: true },
                         }),
                 ])
-                return { posts, categories }
+                return {
+                        posts: posts.map((post) => ({ slug: post.slug, updatedAt: post.updatedAt, english: Boolean(post.enTitle && post.enContent) })),
+                        categories,
+                }
         },
-        ['sitemap-blog-entries'],
+        ['sitemap-blog-entries-v2'],
         { revalidate: 3600 },
 )
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-        const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir'
-        const entries: MetadataRoute.Sitemap = [
-                { url: `${base}/`, lastModified: new Date(), changeFrequency: 'weekly', priority: 1 },
-                // English landing pages (middleware renders /en/* from the same routes).
-                { url: `${base}/en`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
-                {
-                        url: `${base}/pricing`,
-                        lastModified: new Date(),
-                        changeFrequency: 'monthly',
-                        priority: 0.8,
-                },
-                // Fully-English pricing page (locale-aware shell + cards) — restored
-                // now that /en/pricing no longer serves a mixed fa shell.
-                {
-                        url: `${base}/en/pricing`,
-                        lastModified: new Date(),
-                        changeFrequency: 'monthly',
-                        priority: 0.7,
-                },
-                {
-                        url: `${base}/privacy`,
-                        lastModified: new Date(),
-                        changeFrequency: 'yearly',
-                        priority: 0.2,
-                },
-                {
-                        url: `${base}/terms`,
-                        lastModified: new Date(),
-                        changeFrequency: 'yearly',
-                        priority: 0.2,
-                },
-                {
-                        url: `${base}/blog`,
-                        lastModified: new Date(),
-                        changeFrequency: 'daily',
-                        priority: 0.8,
-                },
-                {
-                        url: `${base}/docs`,
-                        lastModified: new Date(),
-                        changeFrequency: 'weekly',
-                        priority: 0.6,
-                },
-        ]
+type Freq = NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>
 
-        // The bilingual solutions hub: /solutions (fa) and /en/solutions (en)
-        // share one route via the middleware rewrite and resolve per request,
-        // so both URLs are legitimate, indexable entries.
-        entries.push({
-                url: `${base}/solutions`,
-                lastModified: new Date(),
-                changeFrequency: 'monthly',
-                priority: 0.9,
-        })
-        entries.push({
-                url: `${base}/en/solutions`,
-                lastModified: new Date(),
-                changeFrequency: 'monthly',
-                priority: 0.9,
-        })
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+        const locale: Locale = isEnglishHost((await headers()).get('host')) ? 'en' : 'fa'
+        const entries: MetadataRoute.Sitemap = []
+
+        /** One page of this site; `paired` adds its hreflang counterpart. */
+        const add = (path: string, changeFrequency: Freq, priority: number, paired = true, lastModified: Date = new Date()) => {
+                entries.push({
+                        url: siteHref(locale, path),
+                        lastModified,
+                        changeFrequency,
+                        priority,
+                        ...(paired ? { alternates: { languages: { fa: siteHref('fa', path), en: siteHref('en', path) } } } : {}),
+                })
+        }
+
+        add('/', 'weekly', 1)
+        add('/pricing', 'monthly', 0.8)
+        add('/solutions', 'monthly', 0.9)
+        add('/blog', 'daily', 0.8)
+        add('/docs', 'weekly', 0.6)
+        add('/about', 'yearly', 0.3)
+        add('/privacy', 'yearly', 0.2)
+        add('/terms', 'yearly', 0.2)
+        add('/data-deletion', 'yearly', 0.2)
 
         for (const s of SOLUTIONS) {
-                entries.push({
-                        url: `${base}/solutions/${s.slug}`,
-                        lastModified: new Date(),
-                        changeFrequency: 'monthly',
-                        priority: 0.8,
-                })
+                const english = hasEnglishSolution(s.slug)
+                if (locale === 'en' && !english) continue
+                add(`/solutions/${s.slug}`, 'monthly', 0.8, english)
         }
 
         for (const doc of DOCS_NAV) {
                 if (doc.href === '/docs') continue
-                entries.push({
-                        url: `${base}${doc.href}`,
-                        lastModified: new Date(),
-                        changeFrequency: 'monthly',
-                        priority: 0.55,
-                })
+                const english = !FA_ONLY_DOCS.has(doc.slug)
+                if (locale === 'en' && !english) continue
+                add(doc.href, 'monthly', 0.55, english)
         }
 
         // Blog URLs come from the hourly cache — a DB failure degrades to the
@@ -120,20 +88,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         try {
                 const { posts, categories } = await getBlogEntries()
                 for (const p of posts) {
-                        entries.push({
-                                url: `${base}/blog/${p.slug}`,
-                                lastModified: p.updatedAt,
-                                changeFrequency: 'monthly',
-                                priority: 0.7,
-                        })
+                        if (locale === 'en' && !p.english) continue
+                        add(`/blog/${p.slug}`, 'monthly', 0.7, p.english, p.updatedAt)
                 }
                 for (const c of categories) {
-                        entries.push({
-                                url: `${base}/blog/category/${c.slug}`,
-                                lastModified: c.updatedAt,
-                                changeFrequency: 'weekly',
-                                priority: 0.5,
-                        })
+                        add(`/blog/category/${c.slug}`, 'weekly', 0.5, true, c.updatedAt)
                 }
         } catch (e) {
                 console.error('[sitemap] blog entries unavailable:', e)

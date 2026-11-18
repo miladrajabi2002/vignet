@@ -540,3 +540,30 @@ export function analyzeSeo(input: {
 	const score = Math.round((total / checks.length) * 100)
 	return { score, checks }
 }
+
+/** The English columns of a post from admin input (empty strings become null). */
+export function englishPostFields(input: {
+	enTitle?: string | null
+	enExcerpt?: string | null
+	enContent?: string | null
+	enSeoTitle?: string | null
+	enSeoDescription?: string | null
+	enSeoKeywords?: string[]
+}) {
+	const clean = (value: string | null | undefined) => value?.trim() || null
+	const enContent = clean(input.enContent)
+	const enTitle = clean(input.enTitle)
+	const hasEnglish = Boolean(enTitle && enContent)
+	return {
+		enTitle: hasEnglish ? enTitle : null,
+		enContent: hasEnglish ? enContent : null,
+		enExcerpt: hasEnglish ? clean(input.enExcerpt) || deriveExcerpt(enContent!) : null,
+		enSeoTitle: hasEnglish ? clean(input.enSeoTitle) : null,
+		enSeoDescription: hasEnglish ? clean(input.enSeoDescription) : null,
+		enSeoKeywords: hasEnglish ? (input.enSeoKeywords ?? []).map((k) => k.trim()).filter(Boolean) : [],
+		enReadingMinutes: hasEnglish ? readingMinutes(enContent!) : 0,
+	}
+}
+
+/** Prisma filter: posts that have an English version (shown on vigent.me). */
+export const HAS_ENGLISH_POST = { enTitle: { not: null }, enContent: { not: null } } as const

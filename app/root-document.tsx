@@ -6,6 +6,7 @@ import { Providers } from '@/components/providers'
 import { dirForLocale, type Locale } from '@/lib/locale'
 import { ChunkLoadRecovery } from '@/components/system/chunk-load-recovery'
 import { ServiceWorkerRegister } from '@/components/system/service-worker-register'
+import { siteUrl } from '@/lib/marketing/site-urls'
 import { alt as shareImageAlt, contentType as shareImageType, size as shareImageSize } from '@/lib/seo/share-image'
 
 /*
@@ -32,7 +33,6 @@ const geistMono = localFont({
                 preload: false,
 })
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://vigent.ir'
 
 export const rootViewport: Viewport = {
         width: 'device-width',
@@ -49,7 +49,7 @@ const ROOT_METADATA_COPY = {
         },
         en: {
                 title: 'Vigent — AI Sales and Customer Support Agent',
-                description: 'Manage sales and customer support across Instagram, Telegram, Bale, Rubika and your website from one intelligent dashboard.',
+                description: 'Manage sales and customer support across Instagram, Telegram and your website from one intelligent dashboard.',
                 openGraphDescription: 'Bring customer sales and support across every channel into one intelligent business dashboard.',
         },
 } as const
@@ -66,7 +66,8 @@ export function rootMetadata(requestLocale: string): Metadata {
         const copy = ROOT_METADATA_COPY[locale]
 
         return {
-        metadataBase: new URL(siteUrl),
+        // Each language has its own domain: relative URLs resolve on it.
+        metadataBase: new URL(siteUrl(locale)),
         title: {
                         default: copy.title,
                 template: '%s — Vigent',

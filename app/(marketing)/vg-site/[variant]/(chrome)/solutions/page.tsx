@@ -4,13 +4,13 @@ import { getLocale } from 'next-intl/server'
 import { ArrowDown, Check, Clock, CreditCard, Layers, MessageSquare, Moon, Phone, Sparkles, UserRound, X } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY } from '@/lib/marketing/contact'
 import { getLocalizedSolutions } from '@/lib/marketing/solutions'
-import { Container, ForwardArrow, SUPPORT_TEL, SectionPill, btnDark, btnGhost, btnLg, type IconType } from '@/components/marketing/site/ui'
+import { Container, ForwardArrow, supportTel, supportPhoneDisplay, SectionPill, btnDark, btnGhost, btnLg, type IconType } from '@/components/marketing/site/ui'
 import { SOLUTION_CARDS, SOLUTION_ORDER } from '@/components/marketing/site/solution-meta'
 import { ProblemPicker, type ProblemView } from '@/components/marketing/site/solutions/problem-picker'
 import { cn } from '@/lib/utils'
+import { siteAlternates, siteUrl } from '@/lib/marketing/site-urls'
 import { enterSite, type SiteParams } from '@/lib/marketing/enter-site'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir').replace(/\/$/, '')
 
 const PAGE_COPY = {
 	fa: {
@@ -70,7 +70,7 @@ const PAGE_COPY = {
 		helpTitle: 'Still not sure?',
 		helpBody: 'Call Vigent support and we’ll find the right solution for your business in one short conversation.',
 		helpCta: 'Call support',
-		helpAria: `Call Vigent support at ${SUPPORT_PHONE_DISPLAY}`,
+		helpAria: `Call Vigent at ${supportPhoneDisplay('en')}`,
 		baPill: 'Before and after',
 		baTitle: 'A working day, before and after Vigent',
 		baCols: ['Situation', 'Without Vigent', 'With Vigent'],
@@ -88,8 +88,8 @@ const PROBLEMS: Record<'fa' | 'en', { short: string; problem: string; answer: st
 		{ short: 'گفتگوی حساس دیر دیده می‌شود', problem: 'گفتگوی حساس — مثل مشکل پرداخت — بین ده‌ها پیام معمولی گم می‌شود.', answer: 'ایجنت موضوع را تشخیص می‌دهد و گفتگو را با خلاصهٔ کامل به اپراتور می‌سپارد؛ پیگیری قابل ردیابی می‌شود.', gain: 'موارد حساس اول دیده می‌شوند', slug: 'customer-support-ai' },
 	],
 	en: [
-		{ short: 'Messages are scattered across apps', problem: 'Instagram DMs in one place, Telegram in another, Bale and Rubika elsewhere, plus the website form. The result is lost messages and late replies.', answer: 'Every channel connects to one agent and messages land in a single inbox — read, reply and see the contact’s details in one place.', gain: 'No message gets lost', slug: 'unified-inbox' },
-		{ short: 'Customers go unanswered after hours', problem: 'A customer messages at night and waits until morning — or never comes back.', answer: 'The agent answers around the clock from your real business data, in fluent Persian and your brand’s tone.', gain: 'Answers in seconds, day and night', slug: 'persian-ai-chatbot' },
+		{ short: 'Messages are scattered across apps', problem: 'Instagram DMs in one place, Telegram in another, plus the website form. The result is lost messages and late replies.', answer: 'Every channel connects to one agent and messages land in a single inbox — read, reply and see the contact’s details in one place.', gain: 'No message gets lost', slug: 'unified-inbox' },
+		{ short: 'Customers go unanswered after hours', problem: 'A customer messages at night and waits until morning — or never comes back.', answer: 'The agent answers around the clock from your real business data, in your brand’s tone.', gain: 'Answers in seconds, day and night', slug: 'customer-support-ai' },
 		{ short: 'Customers hear outdated prices and stock', problem: 'Prices and stock live in a spreadsheet, the site and a teammate’s head. Customers hear stale numbers.', answer: 'Your WooCommerce store syncs through the official plugin, so the agent always answers from the latest price and stock.', gain: 'The right number, every time', slug: 'woocommerce' },
 		{ short: 'Customer history lives nowhere', problem: 'Details, past purchases and requests are never in one place.', answer: 'From the first message a contact record builds itself: contact details, channels, conversation history and orders — right beside the messages.', gain: 'One record per customer', slug: 'unified-inbox' },
 		{ short: 'Operators repeat the same answers all day', problem: '“Is this model available? What price? Any photos?” — and the operator repeats the same explanation every time.', answer: 'The agent finds the available model, states the price and sends the product card inside the same conversation.', gain: 'Your team focuses on what matters', slug: 'ecommerce-ai' },
@@ -118,7 +118,8 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
 	await enterSite(params)
 	const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
 	const isFa = locale === 'fa'
-	const canonical = isFa ? `${SITE_URL}/solutions` : `${SITE_URL}/en/solutions`
+	const alternates = siteAlternates(locale, '/solutions')
+	const canonical = alternates.canonical
 	return {
 		title: isFa
 			? 'مشکلات کسب‌وکارها و راه‌حل‌های هوش مصنوعی'
@@ -126,14 +127,7 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
 		description: isFa
 			? 'مرور مشکلات واقعی کسب‌وکارهای آنلاین — پیام‌های پخش‌شده، پاسخ دیر، اطلاعات پراکنده — و راهکارهای دقیق ویجنت برای هر کدام با صندوق پیام یکپارچه، ایجنت هوش مصنوعی و CRM.'
 			: 'A tour of the real problems online businesses face — scattered messages, late replies, dispersed data — and Vigent\u2019s concrete answers: unified inbox, AI agent and CRM.',
-		alternates: {
-			canonical,
-			languages: {
-				fa: `${SITE_URL}/solutions`,
-				en: `${SITE_URL}/en/solutions`,
-				'x-default': `${SITE_URL}/solutions`,
-			},
-		},
+		alternates,
 		robots: {
 			index: true,
 			follow: true,
@@ -166,13 +160,14 @@ export default async function SolutionsIndexPage({ params }: { params: SiteParam
 		href: `/solutions/${item.slug}`,
 	}))
 
+	const SITE_URL = siteUrl(locale)
 	const jsonLd = {
 		'@context': 'https://schema.org',
 		'@graph': [
 			{
 				'@type': 'WebPage',
-				'@id': `${SITE_URL}${isFa ? '' : '/en'}/solutions#webpage`,
-				url: `${SITE_URL}${isFa ? '' : '/en'}/solutions`,
+				'@id': `${SITE_URL}/solutions#webpage`,
+				url: `${SITE_URL}/solutions`,
 				name: isFa ? 'راهکارهای ویجنت' : 'Vigent Solutions',
 				inLanguage: isFa ? 'fa-IR' : 'en-US',
 				breadcrumb: { '@id': `${SITE_URL}/solutions#breadcrumb` },
@@ -316,7 +311,7 @@ export default async function SolutionsIndexPage({ params }: { params: SiteParam
 						})}
 						{/* Fills the last slot of the 3-column grid (featured card spans two). */}
 						<li className="hidden lg:block">
-							<a href={SUPPORT_TEL} aria-label={copy.helpAria} className="vg-press vg-lift flex h-full min-h-[220px] flex-col gap-2.5 rounded-3xl border border-dashed border-black/15 p-[26px] text-start">
+							<a href={supportTel(locale)} aria-label={copy.helpAria} className="vg-press vg-lift flex h-full min-h-[220px] flex-col gap-2.5 rounded-3xl border border-dashed border-black/15 p-[26px] text-start">
 								<span aria-hidden className="inline-flex size-[46px] items-center justify-center rounded-control bg-white text-vg-ink"><Phone className="size-[21px]" strokeWidth={1.8} /></span>
 								<h3 className="mt-1 text-[22px] font-bold">{copy.helpTitle}</h3>
 								<p className="text-[15px] leading-[1.9] text-vg-sub">{copy.helpBody}</p>

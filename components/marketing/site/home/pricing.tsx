@@ -4,6 +4,7 @@ import { Check, InstagramGlyph, Sparkles } from '@/components/marketing/site/spr
 import { ShieldCheck } from 'lucide-react'
 import { getEffectivePlanDefs, isUnlimitedPlanLimit, PAID_PLANS, type PaidPlan } from '@/lib/billing/plans'
 import { cn } from '@/lib/utils'
+import { planPriceLabel } from '@/lib/marketing/prices'
 import { Container, SIGNUP_HREF, SectionHead, btnDark, btnGhost, type SiteLocale } from '../ui'
 import { PlanLimits, PlanTabs, type PlanView } from './plan-tabs'
 
@@ -26,7 +27,7 @@ const COPY = {
 		customers: 'مشتری در CRM',
 		toman: 'تومان',
 		limitsLabel: 'سقف‌های پلن',
-		all: 'همهٔ قابلیت‌ها + ایجنت نامحدود',
+		all: 'همهٔ قابلیت‌ها در هر پلن',
 		same: 'همهٔ قابلیت‌ها در هر سه پلن یکسان است؛ پلن‌ها فقط در سقف اتصال‌ها، محصولات، سفارش‌ها و مشتری‌ها فرق دارند. هر وقت به سقف برسید، پنل خودش پلن مناسب بعدی را پیشنهاد می‌دهد.',
 		pick: (name: string) => `انتخاب ${name}`,
 		badge: 'پیشنهاد ما',
@@ -50,9 +51,9 @@ const COPY = {
 		products: 'Catalog products',
 		orders: 'Store orders',
 		customers: 'CRM customers',
-		toman: 'toman',
+		toman: 'USD',
 		limitsLabel: 'Plan limits',
-		all: 'Every feature + unlimited agents',
+		all: 'Every feature on every plan',
 		same: 'Every plan has every feature; plans differ only in their limits on apps, products, orders and customers. When you reach a limit, the panel suggests the right next plan.',
 		pick: (name: string) => `Choose ${name}`,
 		badge: 'Recommended',
@@ -75,7 +76,7 @@ export async function Pricing({ locale }: { locale: SiteLocale }) {
 			id: plan,
 			name,
 			audience: t(`plans.${PLAN_KEY[plan]}.audience`),
-			price: number.format(def.priceIRR / 10),
+			price: planPriceLabel(def, locale),
 			unit: t('tomanPerMonth'),
 			// Plans differ only in these limits, so they render as a label/value
 			// table with the numbers aligned — comparable at a glance.

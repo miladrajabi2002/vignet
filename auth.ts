@@ -1,8 +1,11 @@
-import NextAuth from 'next-auth'
+import NextAuth, { type NextAuthConfig } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
-import { authConfig } from '@/auth.config'
+import { headers } from 'next/headers'
+import { authConfig, sessionCookiesFor } from '@/auth.config'
+import { resolveAuthRedirect } from '@/lib/auth/panel-host'
 import { prisma } from '@/lib/prisma'
 import { sendWelcomeSms, verifyOTP } from '@/lib/sms/ippanel'
+import { normalizeEmail, verifyEmailOTP } from '@/lib/auth/email-otp'
 import { normalizePhone } from '@/lib/phone'
 import { generateSlug } from '@/lib/utils'
 import { TRIAL_SIGNUP_CREDIT_IRR } from '@/lib/billing/plans'
@@ -17,8 +20,32 @@ import { ADMIN_VISIBLE_USER_WHERE } from '@/lib/admin/reporting-scope'
 /** Effectively "lifetime" for the platform owner's own subscription. */
 const PLATFORM_OWNER_PLAN_END = new Date('2099-12-31T23:59:59Z')
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+/** The host a session belongs to: the route's request, or the current RSC/action request. */
+async function sessionHost(req: Request | undefined): Promise<string | null> {
+  if (req) return req.headers.get('host')
+  try {
+    return (await headers()).get('host')
+  } catch {
+    return null // outside a request (scripts): the default (vigent.ir) cookie
+  }
+}
+
+// Lazy config: the session cookie's Domain follows the host (.vigent.ir or
+// .vigent.me), so each domain keeps its own sign-in.
+export const { handlers, auth, signIn, signOut } = NextAuth(async (req) => withHost(await sessionHost(req)))
+
+function withHost(host: string | null): NextAuthConfig {
+  return {
   ...authConfig,
+  ...sessionCookiesFor(host),
+  callbacks: {
+    ...authConfig.callbacks,
+    // NEXTAUTH_URL is vigent.ir, so Auth.js would send every server-side
+    // signOut/signIn redirect there; panel.vigent.me must stay on its own panel.
+    redirect({ url, baseUrl }: { url: string; baseUrl: string }) {
+      return resolveAuthRedirect(url, baseUrl, host)
+    },
+  },
   logger: {
     error(error) {
       if (error?.name === 'UnknownAction') return
@@ -82,6 +109,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       name: 'phone-otp',
       credentials: {
         phone: { label: 'Phone', type: 'text' },
+        // vigent.me / panel.vigent.me sign in by email instead (no SMS abroad).
+        email: { label: 'Email', type: 'text' },
         code: { label: 'Code', type: 'text' },
         name: { label: 'Name', type: 'text' },
       },
@@ -89,36 +118,40 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const startedAt = Date.now()
         const requestId = getRequestId(request.headers)
         const ip = getClientIp(request.headers)
-        const phone = normalizePhone(String(credentials?.phone ?? ''))
+        const email = credentials?.email ? normalizeEmail(credentials.email) : null
+        const phone = email ? null : normalizePhone(String(credentials?.phone ?? ''))
+        // The identity this sign-in proves: a phone number or an email address.
+        const identity = phone ?? email
         const code = String(credentials?.code ?? '')
         const name = credentials?.name ? String(credentials.name).trim() : null
-        if (!phone || !/^\d{6}$/.test(code)) {
-          await persistLog('warn', 'auth:otp:authorize-invalid-input', 'Malformed phone login credentials', {
-            metadata: { requestId, ip, phoneValid: Boolean(phone), codeLength: code.length },
+        if (!identity || !/^\d{6}$/.test(code)) {
+          await persistLog('warn', 'auth:otp:authorize-invalid-input', 'Malformed login credentials', {
+            metadata: { requestId, ip, phoneValid: Boolean(phone), emailValid: Boolean(email), codeLength: code.length },
           })
           return null
         }
+        const isOwner = phone ? isPlatformOwnerPhone(phone) : false
 
         // Sending a code is rate-limited separately. The verification endpoint
         // also needs its own cap or an attacker can brute-force the 6-digit code.
-        if (!(await allowOtpVerificationAttempt(phone, request.headers))) {
+        if (!(await allowOtpVerificationAttempt(phone ?? `email:${email}`, request.headers))) {
           await persistLog('warn', 'auth:otp:authorize-rate-limit', 'OTP sign-in rate limit exceeded', {
-            metadata: { phone, requestId, ip, durationMs: Date.now() - startedAt },
+            metadata: { identity, requestId, ip, durationMs: Date.now() - startedAt },
           })
           return null
         }
 
         // Verify (and consume) the OTP from Redis.
-        const valid = await verifyOTP(phone, code)
+        const valid = phone ? await verifyOTP(phone, code) : await verifyEmailOTP(email!, code)
         if (!valid) {
           await persistLog('warn', 'auth:otp:authorize-invalid-code', 'Incorrect or expired OTP supplied for sign-in', {
-            metadata: { phone, requestId, ip, durationMs: Date.now() - startedAt },
+            metadata: { identity, requestId, ip, durationMs: Date.now() - startedAt },
           })
           return null
         }
 
         // Upsert user — first-time login creates a workspace + owner.
-        let user = await prisma.user.findUnique({ where: { phone } })
+        let user = await prisma.user.findUnique({ where: phone ? { phone } : { email: email! } })
         const existingUserAtStart = Boolean(user)
         if (!user) {
           // Name is required to register (the registration form enforces this
@@ -126,11 +159,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           // workspace/user without an owner name.
           if (!name) {
             await persistLog('warn', 'auth:otp:registration-name-missing', 'Valid OTP could not create a user because the name was missing', {
-              metadata: { phone, requestId, ip, durationMs: Date.now() - startedAt },
+              metadata: { identity, requestId, ip, durationMs: Date.now() - startedAt },
             })
             return null
           }
-          const platformRole = isPlatformOwnerPhone(phone) ? 'ADMIN' : 'USER'
+          const platformRole = isOwner ? 'ADMIN' : 'USER'
           // One transaction: a failed user.create must not leave an ownerless
           // workspace row holding trial credit.
           user = await prisma.$transaction(async (tx) => {
@@ -147,20 +180,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             })
             return tx.user.create({
               data: {
-                phone,
+                ...(phone ? { phone } : { email: email!, language: 'en' }),
                 name,
                 workspaceId: workspace.id,
                 platformRole,
               },
             })
           })
-          await sendWelcomeSms(phone, { name })
-        } else if ((name && !user.name) || user.platformRole !== (isPlatformOwnerPhone(phone) ? 'ADMIN' : 'USER')) {
+          if (phone) await sendWelcomeSms(phone, { name })
+        } else if ((name && !user.name) || user.platformRole !== (isOwner ? 'ADMIN' : 'USER')) {
           user = await prisma.user.update({
             where: { id: user.id },
             data: {
               ...(name && !user.name ? { name } : {}),
-              platformRole: isPlatformOwnerPhone(phone) ? 'ADMIN' : 'USER',
+              platformRole: isOwner ? 'ADMIN' : 'USER',
             },
           })
         }
@@ -208,14 +241,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         } catch (error) {
           captureWarning('auth:login-event-write', error, {
             workspaceId: user.workspaceId,
-            metadata: { phone, userId: user.id, requestId },
+            metadata: { identity, userId: user.id, requestId },
           })
         }
 
-        await persistLog('info', 'auth:otp:sign-in-success', 'Phone OTP sign-in completed', {
+        await persistLog('info', 'auth:otp:sign-in-success', phone ? 'Phone OTP sign-in completed' : 'Email OTP sign-in completed', {
           workspaceId: user.workspaceId,
           metadata: {
-            phone,
+            identity,
             userId: user.id,
             requestId,
             ip,
@@ -235,4 +268,5 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-})
+  }
+}

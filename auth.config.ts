@@ -26,6 +26,30 @@ export const PROTECTED_PREFIXES = [
 ]
 
 /**
+ * The session cookie for a request's host: one session for vigent.ir and
+ * panel.vigent.ir (Domain=.vigent.ir), another for vigent.me and
+ * panel.vigent.me (Domain=.vigent.me). See lib/auth/panel-host.
+ */
+export function sessionCookiesFor(host: string | null | undefined): Pick<NextAuthConfig, 'cookies'> {
+  const domain = sessionCookieDomain(host)
+  if (!domain) return {}
+  return {
+    cookies: {
+      sessionToken: {
+        name: sessionCookieName(),
+        options: {
+          httpOnly: true,
+          sameSite: 'lax' as const,
+          path: '/',
+          secure: process.env.NODE_ENV === 'production',
+          domain,
+        },
+      },
+    },
+  }
+}
+
+/**
  * Edge-safe auth config — shared by middleware and the Node auth instance.
  * Contains NO providers that need Node APIs (Prisma, ioredis); those are
  * added in auth.ts.
@@ -34,23 +58,6 @@ export const authConfig = {
   pages: { signIn: '/login' },
   session: { strategy: 'jwt' },
   trustHost: true,
-  // One session for vigent.ir and panel.vigent.ir (see lib/auth/panel-host).
-  ...(sessionCookieDomain()
-    ? {
-        cookies: {
-          sessionToken: {
-            name: sessionCookieName(),
-            options: {
-              httpOnly: true,
-              sameSite: 'lax' as const,
-              path: '/',
-              secure: process.env.NODE_ENV === 'production',
-              domain: sessionCookieDomain(),
-            },
-          },
-        },
-      }
-    : {}),
   providers: [],
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {

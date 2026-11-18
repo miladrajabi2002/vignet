@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { LegalMobileNavigation } from '@/components/marketing/legal-mobile-navigation'
 import { MarketingHeroPill } from '@/components/marketing/animated-pill'
@@ -14,13 +15,18 @@ export function LegalPage({
 	description,
 	updatedAt,
 	sections,
+	notice,
 }: {
 	eyebrow: string
 	title: string
 	description: string
 	updatedAt: string
 	sections: LegalSection[]
+	/** Shown above the first section (e.g. a deletion confirmation code). */
+	notice?: ReactNode
 }) {
+	// Persian pages on vigent.ir, English on vigent.me.
+	const fa = /[\u0600-\u06FF]/.test(title)
 	return (
 		<div className="marketing-page-shell min-h-screen px-3 pb-20 pt-24 sm:px-5 sm:pt-28">
 			<div className="mx-auto max-w-[1200px]">
@@ -36,10 +42,11 @@ export function LegalPage({
 				</header>
 
 				<div className="relative z-10 mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start">
-					<LegalMobileNavigation sections={sections.map((section) => section.title)} />
+					<LegalMobileNavigation sections={sections.map((section) => section.title)} locale={fa ? 'fa' : 'en'} />
 
 					<article className="spatial-surface rounded-sheet bg-white p-6 sm:p-9">
 						<div className="mx-auto max-w-3xl space-y-10">
+							{notice}
 							{sections.map((section, index) => (
 								<LegalSectionBlock key={section.title} index={index + 1} section={section} />
 							))}
@@ -47,8 +54,8 @@ export function LegalPage({
 					</article>
 
 					<aside className="spatial-surface hidden rounded-card bg-white p-5 lg:sticky lg:top-24 lg:block">
-						<p className="text-xs font-semibold text-black">خلاصه سند</p>
-						<nav className="mt-3" aria-label="فهرست سند">
+						<p className="text-xs font-semibold text-black">{fa ? 'خلاصه سند' : 'On this page'}</p>
+						<nav className="mt-3" aria-label={fa ? 'فهرست سند' : 'Page contents'}>
 							<ol className="space-y-1">
 								{sections.map((section, index) => (
 									<li key={section.title}>

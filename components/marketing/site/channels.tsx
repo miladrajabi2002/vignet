@@ -17,6 +17,17 @@ export const CHANNELS: { id: ChannelId; icon: IconType; tint: string; color: str
 	{ id: 'link', icon: Link2, tint: '#f4f4f5', color: '#3f3f46', label: { fa: 'چت لینک بیو', en: 'Bio chat link' }, short: { fa: 'چت لینک', en: 'Chat link' } },
 ]
 
+/**
+ * The channels a site shows. Bale and Rubika are Iranian messengers: they are
+ * part of vigent.ir's pitch and are left out on vigent.me.
+ */
+const FA_ONLY_CHANNELS: ReadonlySet<ChannelId> = new Set(['bale', 'rubika'])
+const EN_CHANNELS = CHANNELS.filter((channel) => !FA_ONLY_CHANNELS.has(channel.id))
+
+export function channelsFor(locale: SiteLocale) {
+	return locale === 'en' ? EN_CHANNELS : CHANNELS
+}
+
 export function ChannelBadge({ channel, size = 34, iconSize = 18, radius = 10 }: { channel: (typeof CHANNELS)[number]; size?: number; iconSize?: number; radius?: number }) {
 	const Icon = channel.icon
 	return (

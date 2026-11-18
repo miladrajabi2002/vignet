@@ -1,26 +1,24 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { PopularPosts } from '@/components/marketing/popular-posts'
 import { Hero } from '@/components/marketing/site/home/hero'
-import { QuickFacts } from '@/components/marketing/site/home/quick-facts'
+import { AskVigent } from '@/components/marketing/site/home/ask-vigent'
+import { CustomerRow } from '@/components/marketing/site/home/customer-row'
 import { Capabilities } from '@/components/marketing/site/home/capabilities'
 import { InstagramSection } from '@/components/marketing/site/home/instagram'
-import { Onboarding } from '@/components/marketing/site/home/onboarding'
 import { SolutionsStrip } from '@/components/marketing/site/home/solutions-strip'
 import { Pricing } from '@/components/marketing/site/home/pricing'
 import { Faq } from '@/components/marketing/site/faq'
-import { SUPPORT_PHONE_E164 } from '@/lib/marketing/contact'
 import { jsonLdScript } from '@/lib/seo/json-ld'
+import { organizationJsonLd, websiteJsonLd } from '@/lib/seo/organization'
+import { ORGANIZATION_ID, siteAlternates, siteUrl } from '@/lib/marketing/site-urls'
 import { enterSite, type SiteParams } from '@/lib/marketing/enter-site'
 
 // Every section is server-rendered HTML (crawlable by search and answer
-// engines). Only three small islands hydrate: the Instagram demo (loaded near
-// the viewport), the desktop onboarding stepper and the phone plan tabs.
+// engines). Only a few small islands hydrate: the ask box, the Instagram demo
+// (loaded near the viewport) and the phone plan tabs.
 // Below-the-fold sections use content-visibility, so they cost nothing until
 // the visitor scrolls toward them.
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir').replace(/\/+$/, '')
-
 const HOME_METADATA_COPY = {
         fa: {
                 title: 'ویجنت | ایجنت هوش مصنوعی فروش و پشتیبانی',
@@ -31,15 +29,15 @@ const HOME_METADATA_COPY = {
         },
         en: {
                 title: 'Vigent | AI Sales, Support and Omnichannel CRM',
-                description: 'Vigent unifies AI customer support, sales, booking, CRM and Instagram automation across Instagram, Telegram, Bale, Rubika and your website.',
+                description: 'Vigent unifies AI customer support, sales, booking, CRM and Instagram automation across Instagram, Telegram and your website.',
                                 openGraphTitle: 'Vigent | Intelligent Business Operations',
                 openGraphDescription: 'Run sales, support, booking, CRM and customer conversations across every channel with one AI agent and one dashboard.',
                 twitterDescription: 'AI-powered sales, support, booking and omnichannel CRM in one workspace.',
         },
 } as const
 
-// Popular posts (views, publish dates) and prices refresh every 5 minutes;
-// blog and price edits in the admin panel revalidate immediately.
+// Prices refresh every 5 minutes; price edits in the admin panel revalidate
+// immediately. The blog lives on /blog (header and footer link to it).
 export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: SiteParams }): Promise<Metadata> {
@@ -47,26 +45,18 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
         const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
         const copy = HOME_METADATA_COPY[locale]
 
-        // The English homepage is a real URL (/en via middleware rewrite), so its
-        // canonical must point at ITSELF - a hardcoded root canonical told
-        // crawlers the entire English page was a duplicate of the Persian one.
-        const canonicalUrl = locale === 'en' ? `${SITE_URL}/en` : SITE_URL
+        // Each homepage is canonical on its own domain and names the other one
+        // through hreflang (vigent.ir ↔ vigent.me).
+        const SITE_URL = siteUrl(locale)
+        const alternates = siteAlternates(locale, '/')
+        const canonicalUrl = alternates.canonical
 
         return {
                 title: { absolute: copy.title },
                 description: copy.description,
                 applicationName: 'Vigent',
                 category: 'business software',
-                alternates: {
-                        canonical: canonicalUrl,
-                        // Real English URLs now exist (/en via middleware rewrite), so
-                        // hreflang alternates are sound; crawlers pick the right locale.
-                        languages: {
-                                fa: SITE_URL,
-                                en: `${SITE_URL}/en`,
-                                'x-default': SITE_URL,
-                        },
-                },
+                alternates,
                 openGraph: {
                         type: 'website',
                         url: canonicalUrl,
@@ -115,7 +105,7 @@ const STRUCTURED_DATA_COPY = {
         },
         en: {
                 alternateName: 'Vigent AI',
-                description: 'An AI agent platform for business sales, customer support and order follow-up across websites, Telegram, Bale and Instagram.',
+                description: 'An AI agent platform for business sales, customer support and order follow-up across websites, Telegram and Instagram.',
                 features: [
                         'Knowledge-grounded AI customer support',
                         'Omnichannel inbox and CRM',
@@ -138,42 +128,13 @@ export default async function HomePage({ params }: { params: SiteParams }) {
         const locale = requestLocale === 'en' ? 'en' : 'fa'
         const structuredDataCopy = STRUCTURED_DATA_COPY[locale]
         const faqItems = (t.raw('items') as { q: string; a: string }[]) ?? []
+        const SITE_URL = siteUrl(locale)
 
         // Structured data: Organization + WebSite + SoftwareApplication + FAQPage — helps
         // Google show the brand card, product info and FAQ rich results.
         const jsonLd = [
-                {
-                        '@context': 'https://schema.org',
-                        '@type': 'Organization',
-                        '@id': `${SITE_URL}/#organization`,
-                        name: 'Vigent',
-                        alternateName: structuredDataCopy.alternateName,
-                        url: SITE_URL,
-                        logo: {
-                                '@type': 'ImageObject',
-                                url: `${SITE_URL}/android-chrome-512x512.png`,
-                                width: 512,
-                                height: 512,
-                        },
-                        image: `${SITE_URL}/android-chrome-512x512.png`,
-                        telephone: SUPPORT_PHONE_E164,
-                        contactPoint: {
-                                '@type': 'ContactPoint',
-                                telephone: SUPPORT_PHONE_E164,
-                                contactType: 'customer support',
-                                availableLanguage: ['fa', 'en'],
-                        },
-                },
-                {
-                        '@context': 'https://schema.org',
-                        '@type': 'WebSite',
-                        '@id': `${SITE_URL}/#website`,
-                        name: 'Vigent',
-                        alternateName: structuredDataCopy.alternateName,
-                        url: SITE_URL,
-                        inLanguage: locale === 'fa' ? 'fa-IR' : 'en',
-                        publisher: { '@id': `${SITE_URL}/#organization` },
-                },
+                organizationJsonLd(locale),
+                websiteJsonLd(locale, structuredDataCopy.alternateName),
                 {
                         '@context': 'https://schema.org',
                         '@type': 'SoftwareApplication',
@@ -183,13 +144,13 @@ export default async function HomePage({ params }: { params: SiteParams }) {
                         applicationCategory: 'BusinessApplication',
                         operatingSystem: 'Web',
                         inLanguage: locale === 'fa' ? 'fa-IR' : 'en-US',
-                        provider: { '@id': `${SITE_URL}/#organization` },
+                        provider: { '@id': ORGANIZATION_ID },
                         description: structuredDataCopy.description,
                         featureList: structuredDataCopy.features,
                         offers: {
                                 '@type': 'Offer',
                                 price: '0',
-                                priceCurrency: 'IRR',
+                                priceCurrency: locale === 'fa' ? 'IRR' : 'USD',
                                 url: `${SITE_URL}/login?next=/onboarding`,
                                 description: structuredDataCopy.offer,
                         },
@@ -216,16 +177,14 @@ export default async function HomePage({ params }: { params: SiteParams }) {
                                 dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
                         />
                         <Hero locale={locale} />
-                        <QuickFacts locale={locale} />
+                        {/* H-9: shown only with three or more consenting customers. */}
+                        <CustomerRow locale={locale} />
+                        <AskVigent locale={locale} />
                         <Capabilities locale={locale} />
                         <InstagramSection locale={locale} />
-                        <Onboarding locale={locale} />
                         <SolutionsStrip locale={locale} />
                         <Suspense fallback={null}>
                                 <Pricing locale={locale} />
-                        </Suspense>
-                        <Suspense fallback={null}>
-                                <PopularPosts />
                         </Suspense>
                         <Faq locale={locale} items={faqItems} />
                 </>

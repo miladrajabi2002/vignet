@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Target } from 'lucide-react'
 import { Container, ForwardArrow, SectionPill, type SiteLocale } from '../ui'
 import { SOLUTION_CARDS, SOLUTION_ORDER } from '../solution-meta'
+import { hasEnglishSolution } from '@/lib/marketing/solutions'
 
 const COPY = {
 	fa: { pill: 'راهکار برای مسئلهٔ شما', title: 'دنبال چه چیزی آمده‌اید؟', all: 'همهٔ راهکارها' },
@@ -18,7 +19,7 @@ export function SolutionsStrip({ locale }: { locale: SiteLocale }) {
 					<h2 id="solutions-strip-title" className="mt-3 text-[28px] font-bold leading-[1.5] lg:mt-3.5 lg:text-[36px] lg:leading-[1.4]">{c.title}</h2>
 				</div>
 				<ul className="vg-rv-group mt-4 grid grid-cols-2 gap-2.5 lg:mt-8 lg:grid-cols-4 lg:gap-3">
-					{SOLUTION_ORDER.map((slug) => {
+					{SOLUTION_ORDER.filter((slug) => locale === 'fa' || hasEnglishSolution(slug)).map((slug) => {
 						const meta = SOLUTION_CARDS[slug]
 						const Icon = meta.icon
 						return (

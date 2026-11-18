@@ -27,7 +27,7 @@ import { InstagramGlyph, TelegramPlane } from '@/components/marketing/social-lin
 import { cn } from '@/lib/utils'
 import { DemoPointer } from '@/components/motion/pointer'
 import { BankCardFace } from '@/components/payments/bank-card'
-import { CHANNELS, ChannelBadge } from '../channels'
+import { ChannelBadge, channelsFor, type ChannelId } from '../channels'
 import { type IconType, type SiteLocale } from '../ui'
 
 /*
@@ -85,18 +85,22 @@ function Chip({ step, children, tone = 'ok', className }: { step: number; childr
 
 function UnifiedInboxScene({ locale }: { locale: SiteLocale }) {
 	const t = tr(locale)
+	const channels = channelsFor(locale)
+	const byId = (id: ChannelId) => channels.find((channel) => channel.id === id) ?? channels[0]
+	// Bale and Rubika rows are vigent.ir only; vigent.me shows the widget and chat link instead.
+	const en = locale === 'en'
 	const rows = [
-		{ ch: 0, name: t('سارا', 'Sara'), text: t('کت مشکی سایز M موجوده؟', 'Black cardigan in M?'), status: t('پاسخ داده شد', 'Answered'), tone: 'ok' },
-		{ ch: 1, name: t('امیر', 'Amir'), text: t('سفارشم کی می‌رسه؟', 'When does my order arrive?'), status: t('حل شد', 'Resolved'), tone: 'ok' },
-		{ ch: 2, name: t('مهدی', 'Mehdi'), text: t('قرارداد سازمانی', 'Enterprise contract'), status: t('نیاز به شما', 'Needs you'), tone: 'warn' },
-		{ ch: 4, name: t('نگار', 'Negar'), text: t('جمعه ساعت ۵ وقت دارید؟', 'Friday 5 pm free?'), status: t('رزرو شد', 'Booked'), tone: 'ok' },
-		{ ch: 3, name: t('رضا', 'Reza'), text: t('فاکتور رسمی می‌دید؟', 'Can I get an invoice?'), status: t('پاسخ داده شد', 'Answered'), tone: 'ok' },
+		{ ch: 'instagram' as ChannelId, name: t('سارا', 'Sara'), text: t('کت مشکی سایز M موجوده؟', 'Black cardigan in M?'), status: t('پاسخ داده شد', 'Answered'), tone: 'ok' },
+		{ ch: 'telegram' as ChannelId, name: t('امیر', 'Adam'), text: t('سفارشم کی می‌رسه؟', 'When does my order arrive?'), status: t('حل شد', 'Resolved'), tone: 'ok' },
+		{ ch: (en ? 'link' : 'bale') as ChannelId, name: t('مهدی', 'Mike'), text: t('قرارداد سازمانی', 'Enterprise contract'), status: t('نیاز به شما', 'Needs you'), tone: 'warn' },
+		{ ch: 'site' as ChannelId, name: t('نگار', 'Nina'), text: t('جمعه ساعت ۵ وقت دارید؟', 'Friday 5 pm free?'), status: t('رزرو شد', 'Booked'), tone: 'ok' },
+		{ ch: (en ? 'instagram' : 'rubika') as ChannelId, name: t('رضا', 'Ryan'), text: t('فاکتور رسمی می‌دید؟', 'Can I get an invoice?'), status: t('پاسخ داده شد', 'Answered'), tone: 'ok' },
 	] as const
 	return (
 		<Frame clock="13s">
 			<Head icon={Inbox} title={t('صندوق گفتگو', 'Conversations')} meta={<span className="rounded-full bg-vg-ink px-2.5 py-1 text-[11.5px] text-white">{t('همه', 'All')}</span>} />
 			<div className="flex justify-between gap-1 rounded-2xl bg-vg-bg p-2">
-				{CHANNELS.map((channel, i) => (
+				{channels.map((channel, i) => (
 					<span key={channel.id} className="relative">
 						<ChannelBadge channel={channel} size={36} iconSize={17} />
 						<span className={cn(`vg-x${i}`, 'absolute -end-1 -top-1 size-3 rounded-full border-2 border-vg-bg bg-vg-signal')} />
@@ -106,7 +110,7 @@ function UnifiedInboxScene({ locale }: { locale: SiteLocale }) {
 			<div className="flex grow gap-3">
 				<div className="flex min-w-0 grow flex-col gap-1.5">
 					{rows.map((row, i) => {
-						const channel = CHANNELS[row.ch]
+						const channel = byId(row.ch)
 						return (
 							<div key={row.name} className={cn(`vg-t${i}`, 'flex items-center gap-2.5 rounded-2xl border px-2.5 py-2', i === 2 ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-vg-line bg-white')}>
 								<ChannelBadge channel={channel} size={32} iconSize={15} />
@@ -121,16 +125,16 @@ function UnifiedInboxScene({ locale }: { locale: SiteLocale }) {
 				</div>
 				<div className="vg-t6 hidden w-[200px] shrink-0 flex-col gap-2 rounded-2xl bg-vg-bg p-3 lg:flex">
 					<div className="flex items-center gap-2"><span className="inline-flex size-9 items-center justify-center rounded-full bg-vg-soft font-bold text-[#4c2fd0]">{t('س', 'S')}</span><div><div className="text-[13px] font-bold">{t('سارا', 'Sara')}</div><div className="text-[11px] text-vg-cap">{t('۳ اتصال', '3 channels')}</div></div></div>
-					<div className="flex gap-1">{[0, 4, 1].map((c) => <ChannelBadge key={c} channel={CHANNELS[c]} size={24} iconSize={12} radius={7} />)}</div>
+					<div className="flex gap-1">{(['instagram', 'site', 'telegram'] as const).map((c) => <ChannelBadge key={c} channel={byId(c)} size={24} iconSize={12} radius={7} />)}</div>
 					<div className="rounded-xl bg-white p-2 text-[11.5px] leading-[1.8] text-vg-sub">{t('۲ سفارش قبلی · آخرین خرید: کت کرم', '2 past orders · last: cream coat')}</div>
 					<span className="vg-t7 w-fit rounded-full bg-[#dcfce7] px-2 py-0.5 text-[11px] text-[#166534]">{t('قصد خرید بالا', 'High intent')}</span>
 					<span className="vg-t8 mt-auto flex flex-col gap-1 rounded-xl bg-vg-ink p-2.5 text-[11.5px] leading-[1.7] text-white">
 						<Inbox className="size-4 text-[#b9adff]" strokeWidth={2} />
-						{t('۶ اتصال، ۱ صندوق؛ هیچ پیامی گم نمی‌شود', '6 channels, 1 inbox — nothing gets lost')}
+						{t('۶ اتصال، ۱ صندوق؛ هیچ پیامی گم نمی‌شود', '4 channels, 1 inbox — nothing gets lost')}
 					</span>
 				</div>
 			</div>
-			<Chip step={7} tone="ink" className="self-center lg:hidden"><Inbox className="size-3.5" strokeWidth={2} />{t('۶ اتصال · ۱ صندوق · بدون پیام گم‌شده', '6 channels · 1 inbox · nothing lost')}</Chip>
+			<Chip step={7} tone="ink" className="self-center lg:hidden"><Inbox className="size-3.5" strokeWidth={2} />{t('۶ اتصال · ۱ صندوق · بدون پیام گم‌شده', '4 channels · 1 inbox · nothing lost')}</Chip>
 		</Frame>
 	)
 }
@@ -154,10 +158,10 @@ function PersianChatbotScene({ locale }: { locale: SiteLocale }) {
 						<span className="flex h-6 grow items-center gap-[3px]">{[0.1, 0.3, 0.5, 0.2, 0.4, 0.15, 0.35, 0.05, 0.25, 0.45].map((d) => <span key={d} className="vg-wave h-5 w-[3px] rounded bg-vg-signal/70" style={{ animationDelay: `${d}s` }} />)}</span>
 						<span className="text-[11px] text-vg-cap">0:05</span>
 					</div>
-					<p className="vg-t1 self-start ps-1 text-[11.5px] ltr:self-end leading-[1.8] text-vg-cap">{t('«ارسال به شیراز چند روزه؟ پرداخت در محل هم دارید؟»', '“How long to Shiraz? Do you take cash on delivery?”')}</p>
+					<p className="vg-t1 self-start ps-1 text-[11.5px] ltr:self-end leading-[1.8] text-vg-cap">{t('«ارسال به شیراز چند روزه؟ پرداخت در محل هم دارید؟»', '“How long to Manchester? Do you take cash on delivery?”')}</p>
 					<div className="relative flex flex-col">
 						<Typing step={2} className="absolute end-0 top-0 ltr:end-auto ltr:start-0" />
-						<div className={cn(OUT, 'vg-t3')}>{t('سلام، شب بخیر 🌙 ارسال به شیراز ۳ تا ۴ روز کاریه و پرداخت در محل هم داریم.', 'Hi, good evening 🌙 Shiraz takes 3–4 business days, and yes, cash on delivery is available.')}</div>
+						<div className={cn(OUT, 'vg-t3')}>{t('سلام، شب بخیر 🌙 ارسال به شیراز ۳ تا ۴ روز کاریه و پرداخت در محل هم داریم.', 'Hi, good evening 🌙 Manchester takes 3–4 business days, and yes, cash on delivery is available.')}</div>
 					</div>
 					<div className="vg-t4 flex flex-wrap justify-end gap-1.5 ltr:justify-start">
 						<span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] text-vg-sub"><FileText className="size-3" strokeWidth={2} />{t('منبع: قوانین ارسال', 'Source: shipping policy')}</span>
@@ -232,7 +236,7 @@ function EcommerceScene({ locale }: { locale: SiteLocale }) {
 				<div className={cn(IN, 'vg-t4 bg-white')}>{t('دومی رو برمی‌دارم', 'I’ll take the second one')}</div>
 				<div className={cn(OUT, 'vg-t5 w-[230px] bg-white text-vg-ink shadow-[0_10px_30px_-18px_rgba(17,17,17,0.5)] ring-1 ring-vg-line')}>
 					<div className="flex items-center gap-2 text-[12px] font-bold"><ShoppingCart className="size-3.5 text-vg-signal" strokeWidth={2} />{t('ترِیل پرو · سایز ۴۲', 'Trail Pro · size 42')}</div>
-					<div className="mt-1 flex items-center justify-between text-[11.5px] text-vg-sub">{t('۲٬۸۵۰٬۰۰۰ تومان', '2,850,000 toman')}<span className="relative rounded-md bg-vg-ink px-2 py-0.5 text-[11px] text-white">{t('پرداخت امن', 'Pay')}<DemoPointer at={6} /></span></div>
+					<div className="mt-1 flex items-center justify-between text-[11.5px] text-vg-sub">{t('۲٬۸۵۰٬۰۰۰ تومان', '$149')}<span className="relative rounded-md bg-vg-ink px-2 py-0.5 text-[11px] text-white">{t('پرداخت امن', 'Pay')}<DemoPointer at={6} /></span></div>
 				</div>
 				<div className="mt-auto flex flex-wrap justify-center gap-1.5">
 					<Chip step={7}><CheckCheck className="size-3.5" strokeWidth={2} />{t('سفارش #۱۰۴۲ ثبت شد', 'Order #1042 placed')}</Chip>
@@ -324,7 +328,7 @@ function InstagramScene({ locale }: { locale: SiteLocale }) {
 				</div>
 				<div className="flex grow flex-col gap-2 rounded-2xl border border-vg-line bg-white p-3">
 					<div className="flex items-center gap-2 text-[12.5px] font-bold"><Send className="size-3.5 -rotate-12" strokeWidth={2} />{t('دایرکت · neda.r', 'DM · neda.r')}</div>
-					<div className="vg-t2 max-w-[88%] self-end rounded-control rounded-se-[5px] bg-[linear-gradient(160deg,#8a3ffc,#3797f0)] ltr:self-start ltr:rounded-se-control ltr:rounded-ss-[5px] px-3 py-2 text-[12.5px] leading-[1.8] text-white">{t('سلام ندا جان 🌿 مانتو کتان ۱٬۲۸۰٬۰۰۰ تومنه؛ سایز ۳۶ تا ۴۲ موجوده.', 'Hi Neda 🌿 The linen coat is 1,280,000 toman, sizes 36–42 in stock.')}</div>
+					<div className="vg-t2 max-w-[88%] self-end rounded-control rounded-se-[5px] bg-[linear-gradient(160deg,#8a3ffc,#3797f0)] ltr:self-start ltr:rounded-se-control ltr:rounded-ss-[5px] px-3 py-2 text-[12.5px] leading-[1.8] text-white">{t('سلام ندا جان 🌿 مانتو کتان ۱٬۲۸۰٬۰۰۰ تومنه؛ سایز ۳۶ تا ۴۲ موجوده.', 'Hi Nadia 🌿 The linen coat is $89, sizes 36–42 in stock.')}</div>
 					<div className="vg-t3 flex w-[180px] items-center gap-2 self-end rounded-xl ltr:self-start border border-vg-line p-1.5">
 						<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#f6ede2]"><Coat className="h-7 w-5" /></span>
 						<span className="min-w-0"><span className="block truncate text-[11.5px] font-bold">{t('مانتو کتان کرم', 'Cream linen coat')}</span><span className="block text-[10.5px] text-vg-cap">{t('مشاهده و خرید', 'View & buy')}</span></span>
@@ -432,7 +436,7 @@ function WooCommerceScene({ locale }: { locale: SiteLocale }) {
 					<div className={cn(IN, 'vg-t3 bg-white')}>{t('کیف چرم قهوه‌ای چنده؟', 'How much is the brown leather bag?')}</div>
 					<div className="relative flex flex-col">
 						<Typing step={4} className="absolute end-0 top-0 ltr:end-auto ltr:start-0" />
-						<div className={cn(OUT, 'vg-t5')}>{t('الان با تخفیف ۱٬۰۵۰٬۰۰۰ تومنه و فقط ۲ تا مونده 👌', 'It’s 1,050,000 toman on sale now, only 2 left 👌')}</div>
+						<div className={cn(OUT, 'vg-t5')}>{t('الان با تخفیف ۱٬۰۵۰٬۰۰۰ تومنه و فقط ۲ تا مونده 👌', 'It’s $59 on sale now, only 2 left 👌')}</div>
 					</div>
 					<div className="vg-t6 flex w-[200px] items-center gap-2 self-end rounded-xl ltr:self-start border border-vg-line bg-white p-1.5">
 						<span className="size-9 shrink-0 rounded-lg bg-[linear-gradient(160deg,#a16207,#713f12)]" />
@@ -456,7 +460,7 @@ function CardToCardScene({ locale }: { locale: SiteLocale }) {
 			<Typing step={1} />
 			<div className={cn(OUT, 'vg-t2')}>{t('سفارش A7K2Q9 ثبت شد؛ دقیقاً همین مبلغ رو واریز کنید 👇', 'Order A7K2Q9 is in — transfer exactly this amount 👇')}</div>
 			<div className="vg-t3 flex w-[min(17rem,100%)] flex-col gap-2 self-end rounded-[20px] border border-vg-line bg-white p-2.5 ltr:self-start">
-				<BankCardFace bankKey="mellat" pan="6104 33•• •••• 5675" holder={t('نگار رضایی', 'Negar Rezaei')} lang={locale} size="sm" />
+				<BankCardFace bankKey="mellat" pan="6104 33•• •••• 5675" holder={t('نگار رضایی', 'Nina Ross')} lang={locale} size="sm" />
 				<div className="flex items-center justify-between rounded-xl bg-vg-bg px-2.5 py-1.5 text-[12px]"><span className="text-vg-sub">{t('مبلغ دقیق', 'Exact amount')}</span><b dir="ltr" className="font-mono">1,250,347</b></div>
 			</div>
 			<div className="vg-t5 flex items-center gap-2 rounded-2xl border border-dashed border-vg-line bg-white px-3 py-2 text-[12px]">

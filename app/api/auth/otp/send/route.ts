@@ -7,6 +7,7 @@ import { rateLimit } from '@/lib/ratelimit'
 import { getClientIp } from '@/lib/security/request-ip'
 import { captureError, persistLog } from '@/lib/errors/capture'
 import { getRequestId, requestIdHeaders } from '@/lib/observability/request-context'
+import { normalizeEmail, sendEmailOTP } from '@/lib/auth/email-otp'
 
 export async function POST(req: Request) {
   const startedAt = Date.now()
@@ -22,6 +23,27 @@ export async function POST(req: Request) {
       metadata: { requestId, ip, durationMs: Date.now() - startedAt },
     })
     return NextResponse.json({ error: 'INVALID_PHONE' }, { status: 400, headers: responseHeaders })
+  }
+
+  // vigent.me signs in by email (no SMS abroad): { email } instead of { phone }.
+  const emailInput = (body as { email?: unknown })?.email
+  if (emailInput !== undefined) {
+    const email = normalizeEmail(emailInput)
+    if (!email) return NextResponse.json({ error: 'INVALID_EMAIL' }, { status: 400, headers: responseHeaders })
+    if (!(await rateLimit(`otp_ip:${ip}`, 10, 3600, { failClosed: true }))) {
+      return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429, headers: responseHeaders })
+    }
+    try {
+      const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } })
+      await sendEmailOTP(email, { ip, requestId })
+      return NextResponse.json({ ok: true, isNewUser: !existing, requestId }, { headers: responseHeaders })
+    } catch (e) {
+      if (e instanceof OtpRateLimitError) {
+        return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429, headers: responseHeaders })
+      }
+      captureError('auth:email-otp:send-route', e, { metadata: { email, requestId, ip } })
+      return NextResponse.json({ error: 'EMAIL_FAILED' }, { status: 500, headers: responseHeaders })
+    }
   }
 
   const parsed = phoneSchema.safeParse((body as { phone?: string })?.phone)

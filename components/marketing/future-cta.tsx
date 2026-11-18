@@ -5,7 +5,7 @@ import { useSitePathname } from '@/components/marketing/site/use-site-pathname'
 import { useLocale } from 'next-intl'
 import { Phone } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY } from '@/lib/marketing/contact'
-import { CtaPair, SUPPORT_TEL, toSiteLocale } from '@/components/marketing/site/ui'
+import { CtaPair, supportTel, supportPhoneDisplay, toSiteLocale } from '@/components/marketing/site/ui'
 
 // Each title is split into a lead and a closing `mark`: the mark is the phrase
 // the signature stroke underlines and the star lands on.
@@ -24,7 +24,7 @@ const COPY = {
 	en: {
 		start: 'Start free',
 		call: 'Call support',
-		callAria: `Call Vigent support at ${SUPPORT_PHONE_DISPLAY}`,
+		callAria: `Call Vigent at ${supportPhoneDisplay('en')}`,
 		aria: 'Get started with Vigent',
 		variants: {
 			home: { lead: 'Give it one try —', mark: 'you’ll see', desc: 'Take a few minutes, build your agent from your own info and test it with a few real messages. Not for you? You’ve lost nothing.' },
@@ -110,7 +110,7 @@ export function FutureCta() {
 						className="vg-dawn-rise mt-7 [--rise-d:1050ms] sm:mt-9"
 						primary={copy.start}
 						secondary={copy.call}
-						secondaryHref={SUPPORT_TEL}
+						secondaryHref={supportTel(locale)}
 						secondaryIcon={Phone}
 						secondaryAria={copy.callAria}
 					/>

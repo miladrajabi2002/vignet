@@ -114,7 +114,6 @@ describe('marketing launch performance boundaries', () => {
 			'app/global-error.tsx',
 			'app/(app)/admin/login/login-form.tsx',
 			'app/(app)/c/[slug]/chat-client.tsx',
-			'app/(app)/menu/[slug]/page.tsx',
 		]
 
 		for (const file of rootOnlyFiles) {
@@ -131,7 +130,6 @@ describe('marketing launch performance boundaries', () => {
 		expect(isProtected('/')).toBe(false)
 		expect(isProtected('/blog')).toBe(false)
 		expect(isProtected('/docs/getting-started')).toBe(false)
-		expect(isProtected('/menu/public-shop')).toBe(false)
 		expect(isProtected('/overview')).toBe(true)
 		expect(isProtected('/appointments')).toBe(true)
 		expect(isProtected('/instagram/new')).toBe(true)

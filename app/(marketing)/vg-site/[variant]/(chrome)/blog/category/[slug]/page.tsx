@@ -6,6 +6,8 @@ import { toPublicPost } from '@/lib/blog/public-post'
 import { getMainWorkspaceId } from '@/lib/blog/workspace'
 import { MarketingHeroPill } from '@/components/marketing/animated-pill'
 import { enterSite } from '@/lib/marketing/enter-site'
+import { categoryName, localizePost, publishedPostWhere } from '@/lib/blog/localized'
+import { siteAlternates } from '@/lib/marketing/site-urls'
 
 // ISR: category pages re-render at most every 5 minutes; admin publishes
 // revalidate them immediately.
@@ -25,7 +27,7 @@ interface Props {
 const getWorkspaceId = getMainWorkspaceId
 
 export async function generateMetadata(props: Props) {
-    await enterSite(props.params)
+    const { locale } = await enterSite(props.params)
     const params = await props.params;
     const wsId = await getWorkspaceId()
     if (!wsId) return {}
@@ -33,27 +35,27 @@ export async function generateMetadata(props: Props) {
                 where: { workspaceId: wsId, slug: params.slug },
         })
     if (!cat) return {}
-    const description = cat.description ?? cat.name
+    const name = categoryName(cat, locale)
+    const description = (locale === 'fa' ? cat.description : cat.descriptionEn) ?? name
+    // The sitemap lists category pages, so they need a canonical and OG tags
+    // like every other indexable route.
+    const alternates = siteAlternates(locale, `/blog/category/${cat.slug}`)
     return {
-                title: cat.name,
+                title: name,
                 description,
-                // The sitemap lists category pages, so they need a canonical and OG tags
-                // like every other indexable route.
-                alternates: { canonical: `/blog/category/${cat.slug}` },
+                alternates,
                 openGraph: {
-                        title: cat.name,
+                        title: name,
                         description,
                         type: 'website',
-                        url: `/blog/category/${cat.slug}`,
+                        url: alternates.canonical,
                 },
         }
 }
 
 export default async function PublicBlogCategoryPage(props: Props) {
-    await enterSite(props.params)
+    const { locale } = await enterSite(props.params)
     const params = await props.params;
-    // Static fa page — see the blog index for why locale is fixed here.
-    const locale = 'fa' as const
     const wsId = await getWorkspaceId()
     if (!wsId) notFound()
 
@@ -63,9 +65,9 @@ export default async function PublicBlogCategoryPage(props: Props) {
     if (!category) notFound()
 
     const posts = await prisma.blogPost.findMany({
-                where: { workspaceId: wsId, status: 'PUBLISHED', categoryId: category.id },
+                where: { ...publishedPostWhere(wsId, locale), categoryId: category.id },
                 orderBy: { publishedAt: 'desc' },
-                include: { category: { select: { name: true, slug: true } } },
+                include: { category: { select: { name: true, nameEn: true, slug: true } } },
                 take: 50,
         })
 
@@ -73,12 +75,12 @@ export default async function PublicBlogCategoryPage(props: Props) {
         <div className="marketing-page-shell min-h-screen px-3 pb-24 pt-24 sm:px-5 sm:pt-28">
                         <div className="mx-auto max-w-[1200px]">
                         <header className="relative mb-6 border-b border-black/[0.08] px-1 pb-6 pt-2 sm:mb-10 sm:px-2 sm:pb-12 sm:pt-4">
-                                <MarketingHeroPill>بلاگ</MarketingHeroPill>
+                                <MarketingHeroPill>{locale === 'fa' ? 'بلاگ' : 'Blog'}</MarketingHeroPill>
                                 <h1 className="mt-4 text-[clamp(1.75rem,7.6vw,2.25rem)] font-bold leading-[1.3] text-vg-ink sm:text-5xl">
-                                        {category.name}
+                                        {categoryName(category, locale)}
                                 </h1>
-                                {category.description && (
-                                        <p className="mt-3 max-w-2xl text-[15px] leading-8 text-vg-sub">{category.description}</p>
+                                {(locale === 'fa' ? category.description : category.descriptionEn) && (
+                                        <p className="mt-3 max-w-2xl text-[15px] leading-8 text-vg-sub">{locale === 'fa' ? category.description : category.descriptionEn}</p>
                                 )}
                         </header>
 
@@ -96,7 +98,7 @@ export default async function PublicBlogCategoryPage(props: Props) {
                                         {locale === 'fa' ? 'هیچ پستی در این دسته نیست.' : 'No posts in this category.'}
                                 </div>
                         ) : (
-                                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{posts.map((post) => <PublicPostCard key={post.id} post={toPublicPost(post)} locale={locale} />)}</div>
+                                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{posts.map((post) => <PublicPostCard key={post.id} post={toPublicPost(localizePost(post, locale))} locale={locale} />)}</div>
                         )}
                         </div>
                 </div>

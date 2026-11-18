@@ -822,3 +822,51 @@
 	.cap-mq::-webkit-scrollbar { display: none; }
 	.cap-mq::before, .cap-mq::after, .cap-mq-dup { display: none; }
 }
+
+/* «از من بپرس» in the header: a quiet field-like pill (never ink: the Start
+   CTA is the bar's only ink element) with a violet spark. */
+.vg-ask-field { background: rgba(17, 17, 17, .045); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .06); color: rgba(17, 17, 17, .62); }
+.vg-ask-field .vg-ask-spark { color: var(--signal, #5b3de8); transition: transform 240ms var(--vg-ease-out); }
+@media (hover: hover) and (pointer: fine) {
+	.vg-ask-field:hover { background: rgba(17, 17, 17, .07); color: #111111; }
+	.vg-ask-field:hover .vg-ask-spark { transform: rotate(-14deg) scale(1.08); }
+}
+.vg-glass[data-tone='dark'] .vg-ask-field { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .74); }
+.vg-glass[data-tone='dark'] .vg-ask-field .vg-ask-spark { color: #b4a7ff; }
+@media (hover: hover) and (pointer: fine) {
+	.vg-glass[data-tone='dark'] .vg-ask-field:hover { background: rgba(255, 255, 255, .13); color: #ffffff; }
+}
+
+/* The cycling question: out goes up, in rises from below; the spark ticks with it. */
+.vg-ask-in { animation: vg-ask-in 340ms var(--vg-ease-out) both; }
+.vg-ask-out { animation: vg-ask-out 260ms var(--vg-ease-out) both; }
+.vg-ask-tick { animation: vg-ask-tick 520ms var(--vg-ease-out) both; }
+@keyframes vg-ask-in { from { opacity: 0; transform: translate3d(0, 75%, 0); } }
+@keyframes vg-ask-out { to { opacity: 0; transform: translate3d(0, -75%, 0); } }
+@keyframes vg-ask-tick { 0% { transform: scale(1); } 35% { transform: scale(.72) rotate(-20deg); } 100% { transform: scale(1) rotate(0); } }
+
+/* Phones: the ask dock. It sinks away while the chat sheet rises in its place. */
+.vg-dock { transition: transform 360ms var(--vg-ease-out), opacity 220ms ease, visibility 0s; }
+/* visibility (delayed until the fade ends) takes the hidden dock out of the tab order too. */
+html[data-vg-ask-open] .vg-dock, html[data-vg-menu-open] .vg-dock { opacity: 0; visibility: hidden; transform: translate3d(0, 14px, 0) scale(.96); pointer-events: none; transition: transform 360ms var(--vg-ease-out), opacity 220ms ease, visibility 0s 360ms; }
+.vg-dock-mic { transition: transform 160ms var(--vg-ease-out), background-color 200ms ease; }
+.vg-dock-mic:active { transform: scale(.9); }
+.vg-dock-mic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 rgba(91, 61, 232, .28); animation: vg-dock-mic 4s var(--vg-ease-out) 1.2s infinite; }
+@keyframes vg-dock-mic { 0%, 70%, 100% { box-shadow: 0 0 0 0 rgba(91, 61, 232, 0); } 8% { box-shadow: 0 0 0 0 rgba(91, 61, 232, .3); } 40% { box-shadow: 0 0 0 9px rgba(91, 61, 232, 0); } }
+
+/* Phones: the header menu — two lines that fold into an X, and a card that
+   drops from the bar with its rows following a few ms apart. */
+.vg-burger span { transition: transform 300ms var(--vg-ease-out), width 300ms var(--vg-ease-out); }
+.vg-burger[aria-expanded='true'] span:first-child { transform: translateY(3.5px) rotate(45deg); width: 18px; }
+.vg-burger[aria-expanded='true'] span:last-child { transform: translateY(-3.5px) rotate(-45deg); width: 18px; }
+.vg-menu { transform-origin: top center; transition: transform 300ms var(--vg-ease-out), opacity 200ms ease; }
+.vg-menu[data-state='closed'] { opacity: 0; transform: translate3d(0, -8px, 0) scale(.97); pointer-events: none; }
+.vg-menu-row { transition: transform 360ms var(--vg-ease-out), opacity 260ms ease; transition-delay: calc(var(--i, 0) * 32ms + 40ms); }
+.vg-menu[data-state='closed'] .vg-menu-row { opacity: 0; transform: translate3d(0, -6px, 0); transition-delay: 0ms; }
+.vg-menu-scrim { transition: opacity 240ms ease; }
+.vg-menu-scrim[data-state='closed'] { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+	.vg-ask-in, .vg-ask-out, .vg-ask-tick, .vg-dock-mic::after { animation: none; }
+	.vg-dock, html[data-vg-ask-open] .vg-dock, html[data-vg-menu-open] .vg-dock, .vg-burger span, .vg-menu, .vg-menu-row, .vg-menu-scrim { transition: none; }
+}

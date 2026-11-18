@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { isEnglishHost } from '@/lib/marketing/site-urls'
 
 /**
  * The dashboard lives on its own host (panel.vigent.ir) so the installed PWA,
@@ -12,6 +13,10 @@ import { NextResponse, type NextRequest } from 'next/server'
  * them to the parent domain and removes the host-only copy, then redirects —
  * nobody is logged out by the move, and a later logout clears the only copy.
  *
+ * vigent.me has its own pair: panel.vigent.me (PANEL_ORIGIN_EN) with the
+ * session on .vigent.me (AUTH_COOKIE_DOMAIN_EN). A browser never sends one
+ * domain's cookie to the other, so each domain signs in on its own.
+ *
  * Unset PANEL_ORIGIN (local development) and nothing changes.
  *
  * Edge-safe: no Node APIs, used by middleware and auth.config.
@@ -19,18 +24,43 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 const SESSION_MAX_AGE_S = 30 * 24 * 60 * 60 // Auth.js default session lifetime
 
-export function panelOrigin(): URL | null {
-  const raw = process.env.PANEL_ORIGIN?.trim()
-  if (!raw) return null
+function parseOrigin(raw: string | undefined): URL | null {
+  if (!raw?.trim()) return null
   try {
-    return new URL(raw)
+    return new URL(raw.trim())
   } catch {
     return null
   }
 }
 
-export function sessionCookieDomain(): string | undefined {
-  return process.env.AUTH_COOKIE_DOMAIN?.trim() || undefined
+/** The panel of the domain a request came in on (vigent.me → panel.vigent.me). */
+export function panelOrigin(host?: string | null): URL | null {
+  return parseOrigin(isEnglishHost(host) ? process.env.PANEL_ORIGIN_EN : process.env.PANEL_ORIGIN)
+}
+
+/**
+ * Where an Auth.js redirect (signOut/signIn `redirectTo`) should land. Auth.js
+ * resolves them against NEXTAUTH_URL (vigent.ir); resolve relative paths
+ * against the request's own panel instead, and allow only our own origins.
+ */
+export function resolveAuthRedirect(url: string, baseUrl: string, host?: string | null): string {
+  const base = panelOrigin(host)?.origin ?? baseUrl
+  if (url.startsWith('/') && !url.startsWith('//')) return `${base}${url}`
+  try {
+    const target = new URL(url)
+    const allowed = [baseUrl, process.env.PANEL_ORIGIN, process.env.PANEL_ORIGIN_EN, process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_EN_SITE_URL]
+      .map((raw) => parseOrigin(raw)?.origin)
+    if (allowed.includes(target.origin)) return target.href
+  } catch {
+    // not a URL: fall through to the panel itself
+  }
+  return base
+}
+
+/** The parent domain the session cookie is written for, per site. */
+export function sessionCookieDomain(host?: string | null): string | undefined {
+  const value = isEnglishHost(host) ? process.env.AUTH_COOKIE_DOMAIN_EN : process.env.AUTH_COOKIE_DOMAIN
+  return value?.trim() || undefined
 }
 
 export function sessionCookieName(): string {
@@ -42,8 +72,9 @@ function requestHost(req: NextRequest): string {
 }
 
 export function isPanelHost(req: NextRequest): boolean {
-  const panel = panelOrigin()
-  return !!panel && requestHost(req) === panel.host.toLowerCase()
+  const host = requestHost(req)
+  const panel = panelOrigin(host)
+  return !!panel && host === panel.host.toLowerCase()
 }
 
 /**
@@ -51,7 +82,8 @@ export function isPanelHost(req: NextRequest): boolean {
  * with the session carried over. API calls are never redirected.
  */
 export function redirectToPanel(req: NextRequest, isDashboardPath: (path: string) => boolean): NextResponse | null {
-  const panel = panelOrigin()
+  const host = requestHost(req)
+  const panel = panelOrigin(host)
   if (!panel || isPanelHost(req)) return null
   if (req.method !== 'GET' && req.method !== 'HEAD') return null
   const { pathname, search } = req.nextUrl
@@ -60,7 +92,7 @@ export function redirectToPanel(req: NextRequest, isDashboardPath: (path: string
 
   const target = new URL(`${pathname}${search}`, panel)
   const res = NextResponse.redirect(target, 307)
-  const domain = sessionCookieDomain()
+  const domain = sessionCookieDomain(host)
   if (!domain) return res
 
   const name = sessionCookieName()

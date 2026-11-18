@@ -20,10 +20,14 @@ type OTPCredentialLike = { code?: string }
 export function PhoneOtpForm({
   preferredPlan,
   nextPath,
+  channel = 'phone',
 }: {
   preferredPlan?: string
   nextPath?: string
+  /** vigent.me sends the code by email (no SMS outside Iran). */
+  channel?: 'phone' | 'email'
 }) {
+  const byEmail = channel === 'email'
   const t = useTranslations('auth')
   const locale = useLocale()
   const reduce = useReducedMotion()
@@ -58,8 +62,12 @@ export function PhoneOtpForm({
 
   async function requestOtp() {
     setError(null)
-    const normalized = toEnglishDigits(phone).replace(/\D/g, '')
-    if (normalized.length < 10) {
+    if (byEmail) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(phone.trim())) {
+        setError('INVALID_EMAIL')
+        return
+      }
+    } else if (toEnglishDigits(phone).replace(/\D/g, '').length < 10) {
       setError('INVALID_PHONE')
       return
     }
@@ -68,7 +76,7 @@ export function PhoneOtpForm({
       const res = await fetch('/api/auth/otp/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify(byEmail ? { email: phone.trim() } : { phone }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -114,7 +122,7 @@ export function PhoneOtpForm({
       setLoading(true)
       try {
         const res = await signIn('credentials', {
-          phone,
+          ...(byEmail ? { email: phone.trim() } : { phone }),
           code: fullCode,
           name: isNewUser ? currentName.trim() : undefined,
           redirect: false,
@@ -143,7 +151,7 @@ export function PhoneOtpForm({
         setLoading(false)
       }
     },
-    [phone, isNewUser, nextPath, preferredPlan],
+    [phone, byEmail, isNewUser, nextPath, preferredPlan],
   )
 
   const checkRegistrationCode = useCallback(
@@ -156,7 +164,7 @@ export function PhoneOtpForm({
         const res = await fetch('/api/auth/otp/check', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone, code: fullCode }),
+          body: JSON.stringify(byEmail ? { email: phone.trim(), code: fullCode } : { phone, code: fullCode }),
         })
         const data = await res.json()
         if (!res.ok) {
@@ -186,7 +194,7 @@ export function PhoneOtpForm({
         setLoading(false)
       }
     },
-    [phone],
+    [phone, byEmail],
   )
 
   // Auto-verify the moment the last digit lands (typed, pasted or autofilled).
@@ -204,7 +212,7 @@ export function PhoneOtpForm({
   // WebOTP: on Android Chrome the browser reads the incoming SMS (its last
   // line carries "@domain #code") and offers the code with one tap.
   useEffect(() => {
-    if (step !== 'otp' || typeof window === 'undefined') return
+    if (step !== 'otp' || typeof window === 'undefined' || byEmail) return
     if (!('OTPCredential' in window)) return
     const ac = new AbortController()
     navigator.credentials
@@ -223,7 +231,7 @@ export function PhoneOtpForm({
         // Aborted or dismissed — user types manually.
       })
     return () => ac.abort()
-  }, [step])
+  }, [step, byEmail])
 
   function distributeDigits(digits: string) {
     const chars = digits.slice(0, OTP_LENGTH).split('')
@@ -289,24 +297,26 @@ export function PhoneOtpForm({
               {t('title')}
             </h1>
             <p className="mt-2 text-center text-sm text-[var(--text-muted)]">
-              {t('subtitle')}
+              {byEmail ? t('emailSubtitle') : t('subtitle')}
             </p>
 
             <div className="mt-5 sm:mt-7">
               <label className="mb-2 block text-sm text-[var(--text-secondary)]">
-                {t('phoneLabel')}
+                {byEmail ? t('emailLabel') : t('phoneLabel')}
               </label>
               <input
                 dir="ltr"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel"
+                type={byEmail ? 'email' : 'tel'}
+                inputMode={byEmail ? 'email' : 'numeric'}
+                autoComplete={byEmail ? 'email' : 'tel'}
+                autoCapitalize="none"
+                spellCheck={false}
                 autoFocus
                 value={phone}
-                onChange={(e) => setPhone(toEnglishDigits(e.target.value))}
+                onChange={(e) => setPhone(byEmail ? e.target.value : toEnglishDigits(e.target.value))}
                 onKeyDown={(e) => e.key === 'Enter' && requestOtp()}
-                placeholder={t('phonePlaceholder')}
-                className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 text-center font-mono text-lg tracking-wider text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--text-hint)] focus:border-[var(--accent)] focus:bg-white focus:shadow-[0_0_0_3px_rgba(10,132,255,0.12)]"
+                placeholder={byEmail ? t('emailPlaceholder') : t('phonePlaceholder')}
+                className={`w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 text-center font-mono text-lg ${byEmail ? 'tracking-normal' : 'tracking-wider'} text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--text-hint)] focus:border-[var(--accent)] focus:bg-white focus:shadow-[0_0_0_3px_rgba(10,132,255,0.12)]`}
               />
             </div>
 
@@ -344,14 +354,14 @@ export function PhoneOtpForm({
                           className="mb-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] sm:mb-4"
             >
               <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-              {t('changeNumber')}
+              {byEmail ? t('changeEmail') : t('changeNumber')}
             </button>
 
             <h1 className="text-center text-2xl font-bold tracking-tight text-[var(--text-primary)]">
               {t('otpTitle')}
             </h1>
             <p dir="auto" className="mt-2 text-center text-sm text-[var(--text-muted)]">
-              {t('otpSubtitle', { phone })}
+              {byEmail ? t('emailOtpSubtitle', { email: phone.trim() }) : t('otpSubtitle', { phone })}
             </p>
 
             {isNewUser && (

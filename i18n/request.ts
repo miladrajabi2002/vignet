@@ -1,6 +1,7 @@
 import { getRequestConfig } from 'next-intl/server'
 import { cookies, headers } from 'next/headers'
 import { DEFAULT_LOCALE, isLocale } from '@/lib/locale'
+import { isEnglishHost } from '@/lib/marketing/site-urls'
 
 export default getRequestConfig(async ({ requestLocale }) => {
   // The static public site pins its locale from the URL (setRequestLocale in
@@ -15,21 +16,18 @@ export default getRequestConfig(async ({ requestLocale }) => {
   }
 
   // Locale resolution order:
-  //   1. `x-vigent-locale` request header — set by middleware for /en/* URLs.
-  //      A shared English link must render English even when the visitor's
-  //      cookie (or no cookie at all, e.g. crawlers) says otherwise.
-  //   2. `locale` cookie — the dashboard language toggle.
+  //   1. `locale` cookie — the dashboard language toggle (host-only, so each
+  //      domain remembers its own choice).
+  //   2. The host: vigent.me and panel.vigent.me default to English.
   //   3. Default (fa).
   const headerStore = await headers()
-  const headerLocale = headerStore.get('x-vigent-locale')
-
   const cookieStore = await cookies()
   const cookieLocale = cookieStore.get('locale')?.value
 
-  const locale = isLocale(headerLocale)
-    ? headerLocale
-    : isLocale(cookieLocale)
-      ? cookieLocale
+  const locale = isLocale(cookieLocale)
+    ? cookieLocale
+    : isEnglishHost(headerStore.get('host'))
+      ? 'en'
       : DEFAULT_LOCALE
 
   return {

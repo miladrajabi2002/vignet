@@ -2,17 +2,18 @@ import Link from 'next/link'
 import type { CSSProperties } from 'react'
 import { ArrowLeftRight, CalendarDays, CircleCheck, MoonStar, PackageCheck, ShoppingBag, Sparkles, UserRound } from '@/components/marketing/site/sprite-icons'
 import { cn } from '@/lib/utils'
-import { CHANNELS, ChannelBadge } from '../channels'
+import { ChannelBadge, channelsFor, type ChannelId } from '../channels'
+import { HeroAskButton } from './hero-ask-button'
 import { ForwardArrow, HeroPill, SIGNUP_HREF, btnDark, btnGhost, btnLg, type IconType, type SiteLocale } from '../ui'
 
 const COPY = {
 	fa: {
 pill: 'ایجنت هوش مصنوعی برای کسب‌وکارها',
-		h1a: 'سایت و پیام‌رسان‌ها،',
-		h1b: 'یک هوش مصنوعی',
-		lead: 'فروش، پشتیبانی و CRM در یک پنل. ویجنت با اطلاعات و محصولات خودتان در اینستاگرام، تلگرام، بله، روبیکا و سایت جواب می‌دهد، می‌فروشد و نوبت ثبت می‌کند.',
+		h1a: 'جواب مشتری را',
+		h1b: 'به ویجنت بسپارید',
+		lead: 'در اینستاگرام، تلگرام، بله، روبیکا و سایت از روی محصولات و اطلاعات خودتان جواب می‌دهد، می‌فروشد و نوبت ثبت می‌کند؛ همه در یک پنل.',
 		start: 'شروع رایگان',
-		how: 'ویجنت در ۳۰ ثانیه',
+		how: 'از ویجنت بپرس',
 		stageLabel: 'نمایش زندهٔ عملکرد ویجنت',
 		inputs: 'ورودی · سایت و پیام‌رسان‌ها',
 		outputs: 'خروجی · نتیجهٔ ثبت‌شده',
@@ -39,11 +40,11 @@ pill: 'ایجنت هوش مصنوعی برای کسب‌وکارها',
 	},
 	en: {
 pill: 'An AI agent for businesses',
-		h1a: 'Every app,',
-		h1b: 'one AI',
-		lead: 'Sales, support and CRM in one panel. Vigent answers on Instagram, Telegram, Bale, Rubika and your website from your own data — and sells and books for you.',
+		h1a: 'Hand your customer replies',
+		h1b: 'to Vigent',
+		lead: 'On Instagram, Telegram and your website it answers from your own products and data — and sells and books for you, all in one panel.',
 		start: 'Start free',
-		how: 'Vigent in 30 seconds',
+		how: 'Ask Vigent',
 		stageLabel: 'Live view of Vigent at work',
 		inputs: 'Input · every channel',
 		outputs: 'Output · recorded result',
@@ -51,11 +52,11 @@ pill: 'An AI agent for businesses',
 		thinking: 'Answering from your knowledge',
 		incoming: [
 			{ who: 'Sara · Instagram DM', color: '#be185d', text: 'Hi! Is the black cardigan in size M?' },
-			{ who: 'Amir · Telegram', color: '#0369a1', text: 'When will my pizza order arrive?' },
-			{ who: 'Negar · Website widget', color: '#5b3de8', text: 'Any consultation slot Friday at 5?' },
+			{ who: 'Adam · Telegram', color: '#0369a1', text: 'When will my pizza order arrive?' },
+			{ who: 'Nina · Website widget', color: '#5b3de8', text: 'Any consultation slot Friday at 5?' },
 		],
 		replies: [
-			{ text: 'Yes Sara, M and L are in stock — 2,480,000 toman. I sent the product card.', source: 'Source: product catalog' },
+			{ text: 'Yes Sara, M and L are in stock — $79. I sent the product card.', source: 'Source: product catalog' },
 			{ text: 'Your order is on its way and arrives within 25 minutes.', source: 'Source: order status' },
 			{ text: 'Friday 17:00 is free — share your name and number to confirm.', source: 'Source: live calendar & capacity' },
 		],
@@ -75,14 +76,16 @@ pill: 'An AI agent for businesses',
  * Amir's question (Telegram) → order status → "CRM record updated";
  * Negar's request (website) → free slot → "Booking confirmed".
  * `inAt`/`outAt` are packet launch times in seconds (negative = already in
- * flight when the loop starts); `channel` indexes CHANNELS, `result` indexes
- * the results column.
+ * flight when the loop starts); `channel` names the channel the message
+ * comes from, `result` indexes the results column.
  */
-const HERO_BEATS = [
-	{ channel: 0, inAt: -0.5, result: 0, outAt: 1.4 },
-	{ channel: 1, inAt: 3.3, result: 2, outAt: 5.4 },
-	{ channel: 4, inAt: 7.3, result: 1, outAt: 9.4 },
-] as const
+const HERO_BEATS: readonly { channel: ChannelId; inAt: number; result: number; outAt: number }[] = [
+	{ channel: 'instagram', inAt: -0.5, result: 0, outAt: 1.4 },
+	{ channel: 'telegram', inAt: 3.3, result: 2, outAt: 5.4 },
+	{ channel: 'site', inAt: 7.3, result: 1, outAt: 9.4 },
+]
+/* A channel glows while its beat's message is in flight. */
+const CHANNEL_GLOW: Partial<Record<ChannelId, string>> = { instagram: 'vg-g1', telegram: 'vg-g2', site: 'vg-g3' }
 /* Result cards light when their reply lands; handoff stays at rest (none of
    these three conversations needed a human). */
 const RESULT_LIT = ['vg-l1', 'vg-l3', 'vg-l2', '']
@@ -126,20 +129,19 @@ export function Hero({ locale }: { locale: SiteLocale }) {
 			</h1>
 			<p className="relative mt-3.5 max-w-[640px] text-[15px] leading-[1.95] text-vg-sub lg:mt-6 lg:text-[18px] lg:leading-[1.9]">{copy.lead}</p>
 			<div className="relative mt-5 flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:gap-3 lg:mt-9">
-				<Link href={SIGNUP_HREF} className={cn(btnDark, btnLg, 'vg-sheen w-full sm:w-auto')}>
+				<Link href={SIGNUP_HREF} prefetch={false} className={cn(btnDark, btnLg, 'vg-sheen w-full sm:w-auto')}>
 					{copy.start}
 					<ForwardArrow locale={locale} className="size-[18px]" />
 				</Link>
-				{/* Jumps to the 30-second explainer: a visitor who needs the
-				    "what is it?" answer gets it one tap away. The ring is the
-				    same timer glyph that section's pill carries. */}
-				<a href="#what" className={cn(btnGhost, btnLg, 'w-full sm:w-auto lg:px-6')}>
-					<svg aria-hidden viewBox="0 0 36 36" className="size-[18px] shrink-0">
-						<circle cx="18" cy="18" r="15" fill="none" stroke="rgba(91,61,232,0.18)" strokeWidth="4" />
-						<circle cx="18" cy="18" r="15" fill="none" stroke="#5b3de8" strokeWidth="4" strokeDasharray="70 100" strokeLinecap="round" transform="rotate(-90 18 18)" />
-					</svg>
+				{/* Opens «از ویجنت بپرس»: the chat in place on desktop, the sheet on
+				    phones. A live dot says someone answers right now. */}
+				<HeroAskButton className={cn(btnGhost, btnLg, 'w-full sm:w-auto lg:px-6')}>
+					<span aria-hidden className="relative inline-flex size-2.5 shrink-0">
+						<span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/60 motion-reduce:animate-none" />
+						<span className="relative size-2.5 rounded-full bg-emerald-500" />
+					</span>
 					{copy.how}
-				</a>
+				</HeroAskButton>
 			</div>
 
 			<div role="img" aria-label={copy.stageLabel} className="vg-anim relative mt-6 w-full md:mt-10 lg:mt-14">
@@ -212,12 +214,15 @@ function WideStage({ locale, geo, className }: { locale: SiteLocale; geo: StageG
 	const copy = COPY[locale]
 	const m = locale === 'en'
 	const W = geo.W
-	const inPaths = CHANNELS.map((_, i) => {
-		const y = 76 + i * 68
+	const channels = channelsFor(locale)
+	// Six rows fill the column; fewer are centred on the agent (y = 240).
+	const rowTop = 50 + (6 - channels.length) * 34
+	const inPaths = channels.map((_, i) => {
+		const y = rowTop + 26 + i * 68
 		return `M${mx(geo.channel.x, m, W)} ${y} C ${mx(geo.inCurve[0], m, W)} ${y}, ${mx(geo.inCurve[1], m, W)} 240, ${mx(geo.inCurve[2], m, W)} 240`
 	})
 	const outPaths = [96, 198, 300, 402].map((y) => `M${mx(geo.outCurve[0], m, W)} 240 C ${mx(geo.outCurve[1], m, W)} 240, ${mx(geo.outCurve[2], m, W)} ${y}, ${mx(geo.outCurve[3], m, W)} ${y}`)
-	const glow = ['vg-g1', 'vg-g2', '', '', 'vg-g3', '']
+	const beatPath = (id: ChannelId) => inPaths[channels.findIndex((channel) => channel.id === id)]
 	const bubbleIn = m ? '16px 16px 16px 4px' : '16px 16px 4px 16px'
 	const bubbleOut = m ? '16px 16px 4px 16px' : '16px 16px 16px 4px'
 
@@ -232,7 +237,7 @@ function WideStage({ locale, geo, className }: { locale: SiteLocale; geo: StageG
 				    before its bubble appears, and each recorded result is sent the
 				    moment its reply lands (see HERO_BEATS). */}
 				{HERO_BEATS.map((beat) => (
-					<div key={`in-${beat.channel}`} className="vg-pkt vg-shot" style={{ background: '#5b3de8', boxShadow: '0 0 0 4px rgba(91,61,232,0.15)', offsetPath: `path('${inPaths[beat.channel]}')`, animationDelay: `${beat.inAt}s` }} />
+					<div key={`in-${beat.channel}`} className="vg-pkt vg-shot" style={{ background: '#5b3de8', boxShadow: '0 0 0 4px rgba(91,61,232,0.15)', offsetPath: `path('${beatPath(beat.channel)}')`, animationDelay: `${beat.inAt}s` }} />
 				))}
 				{HERO_BEATS.map((beat) => (
 					<div key={`out-${beat.result}`} className="vg-pkt vg-shot" style={{ background: '#15803d', boxShadow: '0 0 0 4px rgba(21,128,61,0.15)', offsetPath: `path('${outPaths[beat.result]}')`, animationDelay: `${beat.outAt}s` }} />
@@ -241,11 +246,11 @@ function WideStage({ locale, geo, className }: { locale: SiteLocale; geo: StageG
 				<div className="text-[12px] font-medium text-vg-cap" style={place({ x: geo.channel.x, y: 18, w: geo.channel.w }, m, W)}>{copy.inputs}</div>
 				<div className="text-[12px] font-medium text-vg-cap" style={place({ x: geo.result.x, y: 18, w: geo.result.w }, m, W)}>{copy.outputs}</div>
 
-				{CHANNELS.map((channel, i) => (
+				{channels.map((channel, i) => (
 					<div
 						key={channel.id}
-						className={cn('flex items-center gap-2.5 rounded-control border border-vg-line bg-white px-2 font-medium', geo.compact ? 'text-[13px]' : 'text-[14px]', glow[i])}
-						style={place({ x: geo.channel.x, y: 50 + i * 68, w: geo.channel.w, h: 52 }, m, W)}
+						className={cn('flex items-center gap-2.5 rounded-control border border-vg-line bg-white px-2 font-medium', geo.compact ? 'text-[13px]' : 'text-[14px]', CHANNEL_GLOW[channel.id])}
+						style={place({ x: geo.channel.x, y: rowTop + i * 68, w: geo.channel.w, h: 52 }, m, W)}
 					>
 						<ChannelBadge channel={channel} />
 						{channel.label[locale]}
@@ -338,9 +343,11 @@ const MW = 358
 function MobileStage({ locale }: { locale: SiteLocale }) {
 	const copy = COPY[locale]
 	const m = locale === 'en'
-	const xs = [318, 262, 207, 151, 96, 40]
+	const channels = channelsFor(locale)
+	// Six badges span the width; four sit wider apart around the centre.
+	const xs = channels.length === 6 ? [318, 262, 207, 151, 96, 40] : channels.map((_, i) => Math.round(179 + ((channels.length - 1) / 2 - i) * 80))
 	const paths = xs.map((x) => `M${mx(x, m, MW)} 108 C ${mx(x, m, MW)} 170, 179 168, 179 228`)
-	const glow = ['vg-g1', 'vg-g2', '', '', 'vg-g3', '']
+	const beatPath = (id: ChannelId) => paths[channels.findIndex((channel) => channel.id === id)]
 	const bubbleIn = m ? '16px 16px 16px 4px' : '16px 16px 4px 16px'
 	const bubbleOut = m ? '16px 16px 4px 16px' : '16px 16px 16px 4px'
 
@@ -352,12 +359,12 @@ function MobileStage({ locale }: { locale: SiteLocale }) {
 					<path className="vg-flow" d="M179 456 L 179 474" stroke="#15803d" strokeOpacity={0.4} strokeWidth={1.4} />
 				</svg>
 				{HERO_BEATS.map((beat) => (
-					<div key={beat.channel} className="vg-pkt vg-shot" style={{ background: '#5b3de8', boxShadow: '0 0 0 4px rgba(91,61,232,0.15)', offsetPath: `path('${paths[beat.channel]}')`, animationDelay: `${beat.inAt}s` }} />
+					<div key={beat.channel} className="vg-pkt vg-shot" style={{ background: '#5b3de8', boxShadow: '0 0 0 4px rgba(91,61,232,0.15)', offsetPath: `path('${beatPath(beat.channel)}')`, animationDelay: `${beat.inAt}s` }} />
 				))}
 				<div className="absolute inset-x-0 top-3.5 text-center text-[12px] font-medium text-vg-cap">{copy.inputs}</div>
-				{CHANNELS.map((channel, i) => (
+				{channels.map((channel, i) => (
 					<div key={channel.id}>
-						<div className={cn('flex items-center justify-center rounded-control border border-vg-line bg-white', glow[i])} style={place({ x: xs[i] - 24, y: 40, w: 48, h: 44 }, m, MW)}>
+						<div className={cn('flex items-center justify-center rounded-control border border-vg-line bg-white', CHANNEL_GLOW[channel.id])} style={place({ x: xs[i] - 24, y: 40, w: 48, h: 44 }, m, MW)}>
 							<ChannelBadge channel={channel} size={34} iconSize={17} />
 						</div>
 						<span className="text-center text-[12px] text-vg-sub" style={place({ x: xs[i] - 30, y: 88, w: 60 }, m, MW)}>{channel.short[locale]}</span>

@@ -18,6 +18,8 @@ import { ViewBeacon } from '@/components/blog/view-beacon'
 import { BlogImage } from '@/components/blog/blog-image'
 import { jsonLdScript } from '@/lib/seo/json-ld'
 import { enterSite } from '@/lib/marketing/enter-site'
+import { hasEnglishVersion, localizePost, publishedPostWhere } from '@/lib/blog/localized'
+import { ORGANIZATION_ID, siteAlternates, siteUrl } from '@/lib/marketing/site-urls'
 
 // ISR: posts are rendered on demand and cached; edits/publishes via the admin
 // API revalidate the affected paths immediately. Views are counted client-side
@@ -52,25 +54,31 @@ function withHeadingAnchors(html: string) {
 
 
 export async function generateMetadata(props: Props) {
-    await enterSite(props.params)
+    const { locale } = await enterSite(props.params)
     const params = await props.params;
     const wsId = await getWorkspaceId()
     if (!wsId) return {}
-    const post = await prisma.blogPost.findFirst({
-                where: { workspaceId: wsId, slug: params.slug, status: 'PUBLISHED' },
+    const row = await prisma.blogPost.findFirst({
+                where: { ...publishedPostWhere(wsId, locale), slug: params.slug },
         })
-    if (!post) return {}
+    if (!row) return {}
+    const post = localizePost(row, locale)
 
     const title = post.seoTitle ?? deriveSeoTitle(post.title)
     const description =
                 post.seoDescription ?? deriveSeoDescription(post.excerpt, post.content)
-    const url = `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/blog/${post.slug}`
+    // vigent.ir/blog/<slug> and vigent.me/blog/<slug> name each other once the
+    // post has an English version; a Persian-only post lists itself alone.
+    const path = `/blog/${post.slug}`
+    const alternates = siteAlternates(locale, { fa: path, en: hasEnglishVersion(row) ? path : null })
+    const url = alternates.canonical
     const image = post.ogImage ?? post.coverImage
 
     return {
                 title,
                 description,
-                alternates: { canonical: post.canonicalUrl || url },
+                // A manual canonical override applies to the Persian post only.
+                alternates: locale === 'fa' && post.canonicalUrl ? { ...alternates, canonical: post.canonicalUrl } : alternates,
                 openGraph: {
                         title,
                         description,
@@ -90,19 +98,20 @@ export async function generateMetadata(props: Props) {
 }
 
 export default async function PublicBlogPostPage(props: Props) {
-    await enterSite(props.params)
+    // The locale comes from the static variant (vigent.me → English), never
+    // from cookies()/headers(), which would defeat the ISR cache.
+    const { locale } = await enterSite(props.params)
     const params = await props.params;
-    // Static fa page: post content is Persian, and reading cookies()/headers()
-    // would force dynamic rendering and defeat the ISR cache.
-    const locale = 'fa' as const
     const wsId = await getWorkspaceId()
     if (!wsId) notFound()
 
-    const post = await prisma.blogPost.findFirst({
-                where: { workspaceId: wsId, slug: params.slug, status: 'PUBLISHED' },
-                include: { category: { select: { name: true, slug: true } } },
+    const row = await prisma.blogPost.findFirst({
+                where: { ...publishedPostWhere(wsId, locale), slug: params.slug },
+                include: { category: { select: { name: true, nameEn: true, slug: true } } },
         })
-    if (!post) notFound()
+    if (!row) notFound()
+    const post = localizePost(row, locale)
+    const SITE_URL = siteUrl(locale)
 
     const { html, toc } = withHeadingAnchors(renderMarkdown(post.content))
     const showToc = toc.length >= 3
@@ -116,11 +125,12 @@ export default async function PublicBlogPostPage(props: Props) {
                 description: post.seoDescription ?? plainExcerpt,
                 datePublished: post.publishedAt?.toISOString() ?? post.createdAt.toISOString(),
                 dateModified: post.updatedAt.toISOString(),
-                author: { '@id': `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir'}/#organization` },
-			publisher: { '@id': `${process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir'}/#organization` },
+                inLanguage: locale === 'fa' ? 'fa-IR' : 'en',
+                author: { '@id': ORGANIZATION_ID },
+                publisher: { '@id': ORGANIZATION_ID },
                 mainEntityOfPage: {
                         '@type': 'WebPage',
-                        '@id': `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/blog/${post.slug}`,
+                        '@id': `${SITE_URL}/blog/${post.slug}`,
                 },
                 image: post.ogImage ?? post.coverImage ?? undefined,
         }
@@ -134,19 +144,19 @@ export default async function PublicBlogPostPage(props: Props) {
                                 '@type': 'ListItem',
                                 position: 1,
                                 name: locale === 'fa' ? 'خانه' : 'Home',
-                                item: process.env.NEXT_PUBLIC_APP_URL ?? '/',
+                                item: SITE_URL,
                         },
                         {
                                 '@type': 'ListItem',
                                 position: 2,
                                 name: locale === 'fa' ? 'بلاگ' : 'Blog',
-                                item: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/blog`,
+                                item: `${SITE_URL}/blog`,
                         },
                         {
                                 '@type': 'ListItem',
                                 position: 3,
                                 name: post.title,
-                                item: `${process.env.NEXT_PUBLIC_APP_URL ?? ''}/blog/${post.slug}`,
+                                item: `${SITE_URL}/blog/${post.slug}`,
                         },
                 ],
         }
@@ -155,24 +165,16 @@ export default async function PublicBlogPostPage(props: Props) {
     const [prev, next] = await Promise.all([
                 post.publishedAt
                         ? prisma.blogPost.findFirst({
-                                        where: {
-                                                workspaceId: wsId,
-                                                status: 'PUBLISHED',
-                                                publishedAt: { lt: post.publishedAt },
-                                        },
+                                        where: { ...publishedPostWhere(wsId, locale), publishedAt: { lt: post.publishedAt } },
                                         orderBy: { publishedAt: 'desc' },
-                                        select: { slug: true, title: true },
+                                        select: { slug: true, title: true, enTitle: true },
                                 })
                         : null,
                 post.publishedAt
                         ? prisma.blogPost.findFirst({
-                                        where: {
-                                                workspaceId: wsId,
-                                                status: 'PUBLISHED',
-                                                publishedAt: { gt: post.publishedAt },
-                                        },
+                                        where: { ...publishedPostWhere(wsId, locale), publishedAt: { gt: post.publishedAt } },
                                         orderBy: { publishedAt: 'asc' },
-                                        select: { slug: true, title: true },
+                                        select: { slug: true, title: true, enTitle: true },
                                 })
                         : null,
         ])
@@ -195,7 +197,7 @@ export default async function PublicBlogPostPage(props: Props) {
                                                 {post.category.name}
                                         </MarketingHeroPill>
                                 ) : (
-                                        <MarketingHeroPill className="relative z-10">بلاگ</MarketingHeroPill>
+                                        <MarketingHeroPill className="relative z-10">{locale === 'fa' ? 'بلاگ' : 'Blog'}</MarketingHeroPill>
                                 )}
                                 <h1 className="relative z-10 mt-6 max-w-4xl text-balance text-[28px] font-bold sm:text-4xl leading-[1.18] tracking-[-0.04em] text-vg-ink lg:text-5xl rtl:leading-[1.4] rtl:tracking-normal">
                                         {post.title}
@@ -278,7 +280,7 @@ export default async function PublicBlogPostPage(props: Props) {
                                                                 <div className="text-[12px] text-[var(--text-muted)]">
                                                                         {locale === 'fa' ? 'قبلی' : 'Previous'}
                                                                 </div>
-                                                                <div className="text-sm text-[var(--text-primary)]">{prev.title}</div>
+                                                                <div className="text-sm text-[var(--text-primary)]">{locale === 'en' ? prev.enTitle ?? prev.title : prev.title}</div>
                                                         </div>
                                                 </Link>
                                         ) : (
@@ -293,7 +295,7 @@ export default async function PublicBlogPostPage(props: Props) {
                                                                 <div className="text-[12px] text-[var(--text-muted)]">
                                                                         {locale === 'fa' ? 'بعدی' : 'Next'}
                                                                 </div>
-                                                                <div className="text-sm text-[var(--text-primary)]">{next.title}</div>
+                                                                <div className="text-sm text-[var(--text-primary)]">{locale === 'en' ? next.enTitle ?? next.title : next.title}</div>
                                                         </div>
                                                         <ArrowLeft className="h-5 w-5 text-[var(--text-muted)] group-hover:text-[var(--text-primary)]" />
                                                 </Link>

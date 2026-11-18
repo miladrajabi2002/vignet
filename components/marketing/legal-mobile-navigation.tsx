@@ -4,7 +4,13 @@ import { useRef, useState } from 'react'
 import { ChevronDown, ListTree } from 'lucide-react'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 
-export function LegalMobileNavigation({ sections }: { sections: string[] }) {
+const COPY = {
+	fa: { title: 'فهرست سند', parts: (n: number) => `${n.toLocaleString('fa-IR')} بخش`, hint: 'برای رفتن مستقیم به هر بخش، عنوان آن را انتخاب کنید.', close: 'بستن' },
+	en: { title: 'Contents', parts: (n: number) => `${n} sections`, hint: 'Choose a heading to jump to that section.', close: 'Close' },
+} as const
+
+export function LegalMobileNavigation({ sections, locale = 'fa' }: { sections: string[]; locale?: 'fa' | 'en' }) {
+	const c = COPY[locale]
 	const [open, setOpen] = useState(false)
 	const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -21,20 +27,20 @@ export function LegalMobileNavigation({ sections }: { sections: string[] }) {
 				<span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-black text-white">
 					<ListTree className="h-4 w-4" aria-hidden="true" />
 				</span>
-				<span className="min-w-0 flex-1">فهرست سند</span>
-				<span className="text-xs font-normal text-black/45">{sections.length.toLocaleString('fa-IR')} بخش</span>
+				<span className="min-w-0 flex-1">{c.title}</span>
+				<span className="text-xs font-normal text-black/45">{c.parts(sections.length)}</span>
 				<ChevronDown className="h-4 w-4 shrink-0 text-black/45" aria-hidden="true" />
 			</button>
 
 			<MobileBottomSheet
 				open={open}
-				title="فهرست سند"
-				description="برای رفتن مستقیم به هر بخش، عنوان آن را انتخاب کنید."
-				closeLabel="بستن"
+				title={c.title}
+				description={c.hint}
+				closeLabel={c.close}
 				triggerRef={triggerRef}
 				onClose={() => setOpen(false)}
 			>
-				<nav aria-label="فهرست سند">
+				<nav aria-label={c.title}>
 					<ol className="grid gap-2">
 						{sections.map((section, index) => (
 							<li key={section}>

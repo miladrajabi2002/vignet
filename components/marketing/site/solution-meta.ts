@@ -12,8 +12,8 @@ export const SOLUTION_CARDS: Record<string, { icon: IconType; name: Record<SiteL
 		icon: Inbox,
 		name: { fa: 'صندوق پیام یکپارچه', en: 'Unified inbox' },
 		pitch: { fa: 'همهٔ پیام‌ها در یک صفحه', en: 'Every channel’s messages on one screen' },
-		card: { fa: 'دایرکت اینستاگرام، تلگرام، بله، روبیکا و ویجت سایت در یک صفحه؛ با ایجنت و CRM یکپارچه.', en: 'Instagram DMs, Telegram, Bale, Rubika and your website widget on one screen, with the agent and CRM built in.' },
-		tags: { fa: ['همهٔ کسب‌وکارها', '۶ اتصال'], en: ['Every business', '6 channels'] },
+		card: { fa: 'دایرکت اینستاگرام، تلگرام، بله، روبیکا و ویجت سایت در یک صفحه؛ با ایجنت و CRM یکپارچه.', en: 'Instagram DMs, Telegram and your website widget on one screen, with the agent and CRM built in.' },
+		tags: { fa: ['همهٔ کسب‌وکارها', '۶ اتصال'], en: ['Every business', '4 channels'] },
 	},
 	'persian-ai-chatbot': {
 		icon: Bot,
@@ -26,7 +26,7 @@ export const SOLUTION_CARDS: Record<string, { icon: IconType; name: Record<SiteL
 		icon: Store,
 		name: { fa: 'هوش مصنوعی فروشگاه', en: 'AI for online stores' },
 		pitch: { fa: 'برای فروش، نه فقط گفتگو', en: 'Built to sell, not just chat' },
-		card: { fa: 'کاتالوگ و سفارش‌ها را به یک دستیار فروش فارسی وصل کنید.', en: 'Connect your catalog and orders to a Persian-speaking sales assistant.' },
+		card: { fa: 'کاتالوگ و سفارش‌ها را به یک دستیار فروش فارسی وصل کنید.', en: 'Connect your catalog and orders to an AI sales assistant.' },
 		tags: { fa: ['فروشگاه آنلاین'], en: ['Online store'] },
 	},
 	'customer-support-ai': {

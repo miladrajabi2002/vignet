@@ -30,21 +30,21 @@ export const SOLUTIONS_EN: Solution[] = [
   },
   {
     slug: 'unified-inbox',
-    metaTitle: 'Unified Inbox for Instagram, Telegram, Bale, Rubika and Your Website | Vigent',
-    metaDescription: 'Instagram DMs, Telegram, Bale, Rubika and your website widget in one shared inbox — with an AI agent, an integrated CRM and WordPress/WooCommerce sync.',
+    metaTitle: 'Unified Inbox for Instagram, Telegram and Your Website | Vigent',
+    metaDescription: 'Instagram DMs, Telegram and your website widget in one shared inbox — with an AI agent, an integrated CRM and WordPress/WooCommerce sync.',
     keywords: ['unified inbox', 'omnichannel inbox', 'Instagram Telegram inbox', 'manage DMs in one place', 'integrated CRM', 'WooCommerce Instagram integration', 'website chat widget'],
     serviceType: 'Omnichannel unified inbox with an AI agent',
     title: 'Every business message, in one inbox',
-    subtitle: 'Connect Instagram DMs, Telegram, Bale, Rubika and your website widget to a single AI agent, then manage every conversation from one page: read incoming messages, reply in place, and see each contact\u2019s full record right beside the thread.',
+    subtitle: 'Connect Instagram DMs, Telegram and your website widget to a single AI agent, then manage every conversation from one page: read incoming messages, reply in place, and see each contact\u2019s full record right beside the thread.',
     benefits: [
-      { title: 'All channels side by side, nothing lost', desc: 'Instagram, Telegram, Bale, Rubika, the web widget and dedicated chat links arrive in one list — no more jumping between apps or missing unanswered messages.' },
+      { title: 'All channels side by side, nothing lost', desc: 'Instagram, Telegram, the web widget and dedicated chat links arrive in one list — no more jumping between apps or missing unanswered messages.' },
       { title: 'The agent answers, you supervise', desc: 'The AI agent replies using your products and business knowledge; whenever you want, you take over the thread and write yourself — sensitive cases are handed to an operator with a complete summary.' },
       { title: 'An integrated CRM on the same page', desc: 'Name, contact details, channels, conversation history, orders and notes for every contact appear next to the messages — a complete record per customer.' },
       { title: 'WordPress and WooCommerce connection', desc: 'The official Vigent plugin synchronizes products, prices and stock; send a product card and read order status without leaving the conversation.' },
     ],
     steps: [
       'Create an agent and add your products, services and business knowledge.',
-      'Connect your channels — Instagram, Telegram, Bale, Rubika and the website widget — and install the Vigent plugin if you run a WordPress store.',
+      'Connect your channels — Instagram, Telegram and the website widget — and install the Vigent plugin if you run a WordPress store.',
       'Handle every conversation from one page: the agent replies automatically while you review the important ones and step in when needed.',
     ],
     faq: [
@@ -94,7 +94,7 @@ export const SOLUTIONS_EN: Solution[] = [
       { title: 'Recommendations based on real needs', desc: 'The agent asks about budget and requirements, finds suitable catalog items, and explains meaningful differences.' },
       { title: 'Current price and availability', desc: 'Replies use the Vigent catalog or synchronized WooCommerce data instead of stale information or guesses.' },
       { title: 'Order tracking without a phone call', desc: 'Customers can ask about their order in the same conversation and receive the relevant status.' },
-      { title: 'One source across every sales channel', desc: 'The same product data powers conversations on your site, Instagram, Telegram, and Bale.' },
+      { title: 'One source across every sales channel', desc: 'The same product data powers conversations on your site, Instagram and Telegram.' },
     ],
     steps: [
       'Create an ecommerce agent from the recommended template.',
@@ -153,7 +153,7 @@ export const SOLUTIONS_EN: Solution[] = [
     ],
     faq: [
       { q: 'Do I need to code a Telegram bot?', a: 'No. Get a bot token from BotFather, enter it in Vigent, and the connection is configured for you.' },
-      { q: 'Does the agent understand Persian?', a: 'Yes. Vigent is optimized for natural Persian and also supports fully English agents and conversations.' },
+      { q: 'Which languages does the agent speak?', a: 'Yes. Agents reply in the customer’s language, and each agent can have its own default language.' },
       { q: 'What if the agent does not know an answer?', a: 'It says that the information needs review, offers a human path, and records the question for your knowledge review.' },
     ],
   },
@@ -169,7 +169,7 @@ export const SOLUTIONS_EN: Solution[] = [
       { title: 'Fast replies protect the sale', desc: 'The agent responds in seconds—even outside business hours—while customer intent is still high.' },
       { title: 'Accurate price and availability', desc: 'Instead of a generic “DM for price,” the agent reads the current catalog entry and shares the right item.' },
       { title: 'Turn followers into customers', desc: 'Guide the conversation toward an order or contact capture and keep qualified leads in the CRM.' },
-      { title: 'One inbox across channels', desc: 'Instagram DMs sit beside Telegram, Bale, and website chat with one customer history.' },
+      { title: 'One inbox across channels', desc: 'Instagram DMs sit beside Telegram and website chat with one customer history.' },
     ],
     steps: [
       'Create your agent and add the products it can discuss.',

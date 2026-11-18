@@ -6,6 +6,7 @@ import { getEffectivePlanDefs, isUnlimitedPlanLimit, PAID_PLANS, type PaidPlan }
 import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
 import { InstagramGlyph } from '@/components/marketing/social-links'
 import { MarketingSectionPill } from '@/components/marketing/animated-pill'
+import { planPriceLabel, replyPriceUsd } from '@/lib/marketing/prices'
 
 const PLAN_TRANSLATION_KEY: Record<PaidPlan, 'starter' | 'pro' | 'business'> = {
         STARTER: 'starter',
@@ -31,9 +32,9 @@ export async function PricingSection() {
                         plan,
                         name: t(`plans.${key}.name`),
                         audience: t(`plans.${key}.audience`),
-                        price: number.format(def.priceIRR / 10),
+                        price: planPriceLabel(def, locale),
                         features: [
-                                locale === 'fa' ? `از ${number.format(replyPriceToman)} تومان برای هر پاسخ موفق` : `From ${number.format(replyPriceToman)} toman per successful reply`,
+                                locale === 'fa' ? `از ${number.format(replyPriceToman)} تومان برای هر پاسخ موفق` : `From $${replyPriceUsd(replyPriceIRR, defs.PRO)} per successful reply`,
                                 locale === 'fa'
                                         ? 'اعتبار پاسخ جداگانه شارژ می‌شود و منقضی نمی‌شود'
                                         : 'Reply credit is topped up separately and never expires',
@@ -132,11 +133,11 @@ export async function PricingSection() {
                                                                 <p className="mt-2 min-h-[4.5rem] text-sm leading-6 text-[var(--text-secondary)] lg:min-h-12">{t(`plans.${key}.audience`)}</p>
                                                                 {/* Tablets stack the unit under the figure so "toman / month" never wraps. */}
                                                                 <div className="mt-5 flex flex-col lg:flex-row lg:items-baseline lg:gap-1.5">
-                                                                        <span className="text-2xl font-bold tabular-nums text-[var(--text-primary)] lg:text-3xl">{number.format(def.priceIRR / 10)}</span>
+                                                                        <span className="text-2xl font-bold tabular-nums text-[var(--text-primary)] lg:text-3xl">{planPriceLabel(def, locale)}</span>
                                                                         <span className="whitespace-nowrap text-xs text-[var(--text-muted)]">{t('tomanPerMonth')}</span>
                                                                 </div>
                                                                 <ul className="mt-6 flex-1 space-y-3 text-sm text-[var(--text-secondary)]">
-                                                                        <Feature>{locale === 'fa' ? `از ${number.format(replyPriceToman)} تومان برای هر پاسخ موفق` : `From ${number.format(replyPriceToman)} toman per successful reply`}</Feature>
+                                                                        <Feature>{locale === 'fa' ? `از ${number.format(replyPriceToman)} تومان برای هر پاسخ موفق` : `From $${replyPriceUsd(replyPriceIRR, defs.PRO)} per successful reply`}</Feature>
                                                                         <Feature>
                                                                                 {locale === 'fa'
                                                                                         ? 'اعتبار پاسخ جداگانه شارژ می‌شود و منقضی نمی‌شود'

@@ -313,8 +313,8 @@ function InstagramStoryReplyCard({ locale }: { locale: HomeLocale }) {
 function InstagramProductCatalog({ locale, compact = false }: { locale: HomeLocale; compact?: boolean }) {
 	const fa = locale === 'fa'
 	const products = [
-		{ name: fa ? 'مانتو کتان کرم' : 'Cream linen coat', meta: fa ? 'سایز ۳۶ تا ۴۲' : 'Sizes 36–42', price: fa ? '۱٬۲۸۰٬۰۰۰ تومان' : '1,280,000 tomans', colors: 'from-[#f6ede2] to-[#dcc6ad]', tone: 'cream' as const },
-		{ name: fa ? 'مانتو کتان مشکی' : 'Black linen coat', meta: fa ? 'سایز ۳۸ تا ۴۴' : 'Sizes 38–44', price: fa ? '۱٬۳۵۰٬۰۰۰ تومان' : '1,350,000 tomans', colors: 'from-[#d9d6d2] to-[#a8a39c]', tone: 'black' as const },
+		{ name: fa ? 'مانتو کتان کرم' : 'Cream linen coat', meta: fa ? 'سایز ۳۶ تا ۴۲' : 'Sizes 36–42', price: fa ? '۱٬۲۸۰٬۰۰۰ تومان' : '$89', colors: 'from-[#f6ede2] to-[#dcc6ad]', tone: 'cream' as const },
+		{ name: fa ? 'مانتو کتان مشکی' : 'Black linen coat', meta: fa ? 'سایز ۳۸ تا ۴۴' : 'Sizes 38–44', price: fa ? '۱٬۳۵۰٬۰۰۰ تومان' : '$95', colors: 'from-[#d9d6d2] to-[#a8a39c]', tone: 'black' as const },
 	]
 	return (
 		<m.div
@@ -476,7 +476,7 @@ function InstagramConversationScreen({ locale, mode, step }: { locale: HomeLocal
 	const directQuestion = fa ? 'سلام، اون مانتو کتان کرم سایز ۳۸ هست؟' : 'Hi, is that cream linen coat available in size 38?'
 	const directFollowUp = fa ? 'آره بفرست، مقایسه کنم 🙏' : 'Yes please, let me compare.'
 	const directOrder = fa ? 'همون کرم ۳۸ رو برمی‌دارم' : 'I’ll take the cream one in 38.'
-	const storyFollowUp = fa ? 'قدم ۱۶۵ـه، ۳۸ اندازه‌م می‌شه؟ ارسال تهران چند روزه؟' : 'I’m 165 cm — will a 38 fit? How long is delivery to Tehran?'
+	const storyFollowUp = fa ? 'قدم ۱۶۵ـه، ۳۸ اندازه‌م می‌شه؟ ارسال تهران چند روزه؟' : 'I’m 165 cm — will a 38 fit? How long is delivery to London?'
 	const commentFollowUp = fa ? 'کرمش سایز ۳۸ موجوده؟' : 'Is cream available in size 38?'
 	const customerDraft = mode === 'direct'
 		? step === 1
@@ -525,7 +525,7 @@ function InstagramConversationScreen({ locale, mode, step }: { locale: HomeLocal
 					{step >= 2 ? <InstagramMessage fa={fa} sent>{directQuestion}</InstagramMessage> : null}
 					<AnimatePresence initial={false}>{step === 3 ? <InstagramSeen key="direct-seen-one" /> : null}</AnimatePresence>
 					<InstagramIncomingReply fa={fa} typing={step === 3} visible={step >= 4}>
-						{fa ? 'سلام، وقتت بخیر 🌿 بله، کرم سایز ۳۸ موجوده. کتانش خنکه و قدش ۱۱۸ سانت؛ قیمتش ۱٬۲۸۰٬۰۰۰ تومنه. مشکی‌ش رو هم بفرستم؟' : 'Hi, good evening 🌿 Yes, cream in 38 is in stock. It’s breathable linen, 118 cm long, 1,280,000 tomans. Shall I send the black one too?'}
+						{fa ? 'سلام، وقتت بخیر 🌿 بله، کرم سایز ۳۸ موجوده. کتانش خنکه و قدش ۱۱۸ سانت؛ قیمتش ۱٬۲۸۰٬۰۰۰ تومنه. مشکی‌ش رو هم بفرستم؟' : 'Hi, good evening 🌿 Yes, cream in 38 is in stock. It’s breathable linen, 118 cm long, $89. Shall I send the black one too?'}
 					</InstagramIncomingReply>
 					{step >= 6 ? <InstagramMessage fa={fa} sent>{directFollowUp}</InstagramMessage> : null}
 					<AnimatePresence initial={false}>{step === 7 ? <InstagramSeen key="direct-seen-two" /> : null}</AnimatePresence>
@@ -537,10 +537,10 @@ function InstagramConversationScreen({ locale, mode, step }: { locale: HomeLocal
 					<AnimatePresence initial={false}>{step === 12 ? <InstagramSeen key="direct-seen-three" /> : null}</AnimatePresence>
 					<InstagramIncomingReply fa={fa} typing={step === 12} visible={step >= 13}>
 						<>
-							{fa ? 'عالیه! یکی از کرم ۳۸ برات کنار گذاشتم. این لینک پرداخته؛ ارسال تهران فردا انجام می‌شه 👇' : 'Great choice! I’ve set one cream 38 aside for you. Here’s the payment link — Tehran delivery is tomorrow 👇'}
+							{fa ? 'عالیه! یکی از کرم ۳۸ برات کنار گذاشتم. این لینک پرداخته؛ ارسال تهران فردا انجام می‌شه 👇' : 'Great choice! I’ve set one cream 38 aside for you. Here’s the payment link — London delivery is tomorrow 👇'}
 							<InstagramInlineProduct
 								title={fa ? 'مانتو کتان کرم · سایز ۳۸' : 'Cream linen coat · Size 38'}
-								meta={fa ? '۱٬۲۸۰٬۰۰۰ تومان · پرداخت آنلاین' : '1,280,000 tomans · Checkout'}
+								meta={fa ? '۱٬۲۸۰٬۰۰۰ تومان · پرداخت آنلاین' : '$89 · Checkout'}
 							/>
 						</>
 					</InstagramIncomingReply>
@@ -556,7 +556,7 @@ function InstagramConversationScreen({ locale, mode, step }: { locale: HomeLocal
 					<AnimatePresence initial={false}>{step === 5 ? <InstagramSeen key="story-seen-two" /> : null}</AnimatePresence>
 					<InstagramIncomingReply fa={fa} typing={step === 5} visible={step >= 6}>
 						<>
-							{fa ? 'برای قد ۱۶۵ همون ۳۸ اندازه‌ست و قدش تا پایین زانو می‌رسه. ارسال تهران یک‌روزه‌ست؛ کارت محصول رو برات گذاشتم.' : 'At 165 cm a 38 is right — it falls just below the knee. Tehran delivery takes one day; here’s the product card.'}
+							{fa ? 'برای قد ۱۶۵ همون ۳۸ اندازه‌ست و قدش تا پایین زانو می‌رسه. ارسال تهران یک‌روزه‌ست؛ کارت محصول رو برات گذاشتم.' : 'At 165 cm a 38 is right — it falls just below the knee. London delivery takes one day; here’s the product card.'}
 							<InstagramInlineProduct
 								title={fa ? 'مانتو کتان کرم' : 'Cream linen coat'}
 								meta={fa ? 'سایز ۳۸ · موجود' : 'Size 38 · In stock'}

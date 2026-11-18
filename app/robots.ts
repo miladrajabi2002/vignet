@@ -1,7 +1,12 @@
 import type { MetadataRoute } from 'next'
+import { headers } from 'next/headers'
+import { isEnglishHost, siteUrl } from '@/lib/marketing/site-urls'
 
-export default function robots(): MetadataRoute.Robots {
-	const base = process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir'
+// Each domain names its own sitemap and host (vigent.ir / vigent.me).
+export const dynamic = 'force-dynamic'
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+	const base = siteUrl(isEnglishHost((await headers()).get('host')) ? 'en' : 'fa')
 	return {
 		rules: [
 			{

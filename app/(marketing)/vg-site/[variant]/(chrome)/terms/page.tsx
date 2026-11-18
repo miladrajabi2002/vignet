@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
 import { LegalPage, type LegalSection } from '@/components/marketing/legal-page'
+import { siteAlternates } from '@/lib/marketing/site-urls'
+import { COMPANY_ADDRESS, COMPANY_NAME, COMPANY_NUMBER, CONTACT_EMAIL } from '@/lib/marketing/contact'
 import { enterSite, type SiteParams } from '@/lib/marketing/enter-site'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir'
 
 type LegalCopy = {
 	title: string
@@ -95,7 +96,8 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 			{
 				title: 'تماس و حل مسئله',
 				paragraphs: [
-					'برای پرسش درباره این شرایط، صورتحساب یا عملکرد سرویس، از بخش پشتیبانی داخل داشبورد ویجنت درخواست ثبت کنید تا موضوع همراه با سوابق لازم بررسی شود.',
+					`برای پرسش درباره این شرایط، صورتحساب یا عملکرد سرویس، از بخش پشتیبانی داخل داشبورد ویجنت درخواست ثبت کنید یا به ${CONTACT_EMAIL.fa} ایمیل بزنید تا موضوع همراه با سوابق لازم بررسی شود.`,
+					`ارائه‌دهندهٔ سرویس شرکت ${COMPANY_NAME} است؛ ثبت‌شده در انگلیس با شماره ثبت ${COMPANY_NUMBER}، به نشانی ${COMPANY_ADDRESS}.`,
 				],
 			},
 		],
@@ -108,11 +110,12 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 		eyebrow: 'Vigent Terms',
 		h1: 'Terms of Service',
 		heroDescription: 'Clear rules for using Vigent responsibly, protecting your account and managing AI services and connected channels.',
-		updatedAt: 'Last updated: July 22, 2026',
+		updatedAt: 'Last updated: 9 November 2026',
 		sections: [
 			{
 				title: 'Accepting the terms',
 				paragraphs: [
+					`These terms are an agreement between you and ${COMPANY_NAME}, a company registered in England and Wales (company number ${COMPANY_NUMBER}) whose registered office is at ${COMPANY_ADDRESS} ("Vigent", "we").`,
 					'By creating an account or using the Vigent website and services, you accept these terms and the privacy policy. If you act on behalf of a business, you confirm that you are authorized to accept these terms.',
 				],
 			},
@@ -125,7 +128,7 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 			{
 				title: 'Account and user responsibility',
 				items: [
-					'Provide accurate information and keep your phone number, sessions and workspace member access secure.',
+					'Provide accurate information and keep your email address, sessions and workspace member access secure.',
 					'Before uploading or processing customer data, secure the required permissions and legal notices.',
 					'Configure agent replies, automations and access to fit your business, and review them regularly.',
 					'Report unauthorized access or security incidents without delay through the support channel.',
@@ -149,7 +152,7 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 			{
 				title: 'Plans, payment and credit',
 				paragraphs: [
-					'The price, period, credit and limits of each plan are shown at purchase time. The amount paid applies to that period and the advertised features. AI credit usage and free or billable capabilities are calculated per the pricing page and dashboard.',
+					'The price, period, credit and limits of each plan are shown at purchase time; on vigent.me prices are in US dollars. The amount paid applies to that period and the advertised features. AI credit usage and free or billable capabilities are calculated per the pricing page and dashboard.',
 					'If the period ends, credit runs out or a payment fails, some operational capabilities may be limited until renewal or a top-up; existing data is retained under the retention policy.',
 				],
 			},
@@ -177,7 +180,13 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 			{
 				title: 'Contact and issue resolution',
 				paragraphs: [
-					'For questions about these terms, billing or how the service works, open a request via the support section inside the Vigent dashboard so the matter can be reviewed with the necessary history.',
+					`For questions about these terms, billing or how the service works, email ${CONTACT_EMAIL.en} or open a request via the support section inside the Vigent dashboard so the matter can be reviewed with the necessary history.`,
+				],
+			},
+			{
+				title: 'Governing law',
+				paragraphs: [
+					'These terms are governed by the laws of England and Wales, and the courts of England and Wales have jurisdiction over any dispute, without affecting any mandatory consumer rights you have where you live.',
 				],
 			},
 		],
@@ -188,18 +197,12 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
 	await enterSite(params)
 	const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
 	const copy = COPY[locale]
-	const url = locale === 'en' ? `${SITE_URL}/en/terms` : `${SITE_URL}/terms`
+	const alternates = siteAlternates(locale, '/terms')
+	const url = alternates.canonical
 	return {
 		title: copy.title,
 		description: copy.description,
-		alternates: {
-			canonical: url,
-			languages: {
-				fa: `${SITE_URL}/terms`,
-				en: `${SITE_URL}/en/terms`,
-				'x-default': `${SITE_URL}/terms`,
-			},
-		},
+		alternates,
 		openGraph: {
 			type: 'website',
 			url,

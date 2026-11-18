@@ -5,7 +5,7 @@ import { useSitePathname } from '@/components/marketing/site/use-site-pathname'
 import { useLocale } from 'next-intl'
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'
 import { List, ChevronDown, Search, X } from 'lucide-react'
-import { DOCS_NAV } from '@/lib/docs/nav'
+import { docsNavFor } from '@/lib/docs/nav'
 import { cn } from '@/lib/utils'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 
@@ -73,6 +73,7 @@ export function DocsSidebar() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const DOCS_NAV = docsNavFor(locale)
   const activeItem = DOCS_NAV.find(({ href }) => pathname === href) ?? DOCS_NAV[0]
   const normalizedQuery = normalizeSearch(query)
   const filteredItems = normalizedQuery

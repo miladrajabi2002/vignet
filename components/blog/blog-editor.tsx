@@ -46,7 +46,32 @@ export interface BlogPostData {
 	ogImage: string | null
 	featured: boolean
 	publishedAt: string | null
+	// English version (vigent.me, same slug). Empty = vigent.ir only.
+	enTitle: string | null
+	enExcerpt: string | null
+	enContent: string | null
+	enSeoTitle: string | null
+	enSeoDescription: string | null
+	enSeoKeywords: string[]
 }
+
+/** The text fields that exist once per language. */
+type LangFields = {
+	title: string
+	content: string
+	excerpt: string | null
+	seoTitle: string | null
+	seoDescription: string | null
+	seoKeywords: string[]
+}
+const EN_FIELD = {
+	title: 'enTitle',
+	content: 'enContent',
+	excerpt: 'enExcerpt',
+	seoTitle: 'enSeoTitle',
+	seoDescription: 'enSeoDescription',
+	seoKeywords: 'enSeoKeywords',
+} as const satisfies Record<keyof LangFields, keyof BlogPostData>
 
 export interface BlogCategory {
 	id: string
@@ -94,24 +119,51 @@ export function BlogEditor({
 		setSaved(false)
 	}
 
-	const seo: SeoAnalysis = useMemo(
-		() =>
-			analyzeSeo({
+	// Which language's text the editor shows. Slug, cover, category and status
+	// are shared: the English version lives at vigent.me/blog/<same slug>.
+	const [lang, setLang] = useState<'fa' | 'en'>('fa')
+	const en = lang === 'en'
+	const cur: LangFields = en
+		? {
+				title: post.enTitle ?? '',
+				content: post.enContent ?? '',
+				excerpt: post.enExcerpt,
+				seoTitle: post.enSeoTitle,
+				seoDescription: post.enSeoDescription,
+				seoKeywords: post.enSeoKeywords,
+			}
+		: {
 				title: post.title,
-				slug: post.slug,
-				excerpt: post.excerpt,
 				content: post.content,
+				excerpt: post.excerpt,
 				seoTitle: post.seoTitle,
 				seoDescription: post.seoDescription,
 				seoKeywords: post.seoKeywords,
+			}
+	function patchCur(p: Partial<LangFields>) {
+		if (!en) return patch(p)
+		patch(Object.fromEntries(Object.entries(p).map(([key, value]) => [EN_FIELD[key as keyof LangFields], value])) as Partial<BlogPostData>)
+	}
+	const hasEnglish = Boolean(post.enTitle?.trim() && post.enContent?.trim())
+
+	const seo: SeoAnalysis = useMemo(
+		() =>
+			analyzeSeo({
+				title: cur.title,
+				slug: post.slug,
+				excerpt: cur.excerpt,
+				content: cur.content,
+				seoTitle: cur.seoTitle,
+				seoDescription: cur.seoDescription,
+				seoKeywords: cur.seoKeywords,
 				coverImage: post.coverImage,
 			}),
-		[post],
+		[cur.title, cur.content, cur.excerpt, cur.seoTitle, cur.seoDescription, cur.seoKeywords, post.slug, post.coverImage],
 	)
 
 	const suggestedKeywords = useMemo(
-		() => extractKeywords(post.content, 10),
-		[post.content],
+		() => extractKeywords(cur.content, 10),
+		[cur.content],
 	)
 
 	// ─── Upload helper ───
@@ -143,13 +195,13 @@ export function BlogEditor({
 		const ta = textareaRef.current
 		const md = `![${alt}](${url})`
 		if (!ta) {
-			patch({ content: post.content + '\n' + md + '\n' })
+			patchCur({ content: cur.content + '\n' + md + '\n' })
 			return
 		}
-		const start = ta.selectionStart ?? post.content.length
-		const end = ta.selectionEnd ?? post.content.length
-		const next = post.content.slice(0, start) + md + post.content.slice(end)
-		patch({ content: next })
+		const start = ta.selectionStart ?? cur.content.length
+		const end = ta.selectionEnd ?? cur.content.length
+		const next = cur.content.slice(0, start) + md + cur.content.slice(end)
+		patchCur({ content: next })
 		requestAnimationFrame(() => {
 			ta.focus()
 			const pos = start + md.length
@@ -188,6 +240,9 @@ export function BlogEditor({
 			coverImage: post.coverImage || null,
 			canonicalUrl: post.canonicalUrl || null,
 			ogImage: post.ogImage || null,
+			enExcerpt: post.enExcerpt || (post.enContent?.trim() ? deriveExcerpt(post.enContent) : null),
+			enSeoTitle: post.enSeoTitle || null,
+			enSeoDescription: post.enSeoDescription || null,
 		}
 		try {
 			const base = '/api/admin/blog/posts'
@@ -220,13 +275,13 @@ export function BlogEditor({
 	function addKeyword(kw: string) {
 		const k = kw.trim()
 		if (!k) return
-		if (post.seoKeywords.includes(k)) return
-		if (post.seoKeywords.length >= 20) return
-		patch({ seoKeywords: [...post.seoKeywords, k] })
+		if (cur.seoKeywords.includes(k)) return
+		if (cur.seoKeywords.length >= 20) return
+		patchCur({ seoKeywords: [...cur.seoKeywords, k] })
 		setKeywordInput('')
 	}
 	function removeKeyword(kw: string) {
-		patch({ seoKeywords: post.seoKeywords.filter((k) => k !== kw) })
+		patchCur({ seoKeywords: cur.seoKeywords.filter((k) => k !== kw) })
 	}
 
 	// Shared input class — light theme.
@@ -292,16 +347,47 @@ export function BlogEditor({
 			<div className="grid gap-5 lg:grid-cols-3">
 				{/* Main editor (2 cols) */}
 				<div className="space-y-4 lg:col-span-2">
+					<div className="flex flex-wrap items-center gap-2">
+						<div role="tablist" aria-label="زبان مقاله" className="inline-flex rounded-xl border border-zinc-200 bg-zinc-50 p-1">
+							{([
+								['fa', 'فارسی', 'vigent.ir'],
+								['en', 'English', 'vigent.me'],
+							] as const).map(([value, label, host]) => (
+								<button
+									key={value}
+									type="button"
+									role="tab"
+									aria-selected={lang === value}
+									onClick={() => setLang(value)}
+									className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors ${lang === value ? 'bg-white font-medium text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800'}`}
+								>
+									{label}
+									<span dir="ltr" className="text-[12px] text-zinc-400">{host}</span>
+									{value === 'en' ? (
+										<span aria-hidden className={`size-1.5 rounded-full ${hasEnglish ? 'bg-emerald-500' : 'bg-zinc-300'}`} />
+									) : null}
+								</button>
+							))}
+						</div>
+						<span className="text-xs text-zinc-500">
+							{en
+								? hasEnglish
+									? 'نسخهٔ انگلیسی با انتشار مقاله روی vigent.me نمایش داده می‌شود.'
+									: 'خالی بماند، مقاله فقط روی vigent.ir است. با پر کردن عنوان و متن، روی vigent.me هم منتشر می‌شود.'
+								: 'نسخهٔ اصلی روی vigent.ir'}
+						</span>
+					</div>
 					<input
 						type="text"
-						value={post.title}
-						onChange={(e) => patch({ title: e.target.value })}
-						placeholder={t('titlePh')}
+						value={cur.title}
+						onChange={(e) => patchCur({ title: e.target.value })}
+						placeholder={en ? 'English title' : t('titlePh')}
+						dir={en ? 'ltr' : 'auto'}
 						className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 text-lg font-medium text-zinc-900 outline-none transition-colors focus:border-zinc-400 focus:ring-2 focus:ring-zinc-100"
 					/>
 
 					<div className="flex items-center gap-2">
-						<span className="text-xs text-zinc-400">/blog/</span>
+						<span dir="ltr" className="text-xs text-zinc-400">{en ? 'vigent.me/blog/' : '/blog/'}</span>
 						<input
 							type="text"
 							value={post.slug}
@@ -389,10 +475,10 @@ export function BlogEditor({
 						{view === 'write' ? (
 							<textarea
 								ref={textareaRef}
-								value={post.content}
-								onChange={(e) => patch({ content: e.target.value })}
-								placeholder={t('contentPh')}
-								dir="auto"
+								value={cur.content}
+								onChange={(e) => patchCur({ content: e.target.value })}
+								placeholder={en ? 'English article in Markdown' : t('contentPh')}
+								dir={en ? 'ltr' : 'auto'}
 								className="h-[460px] w-full resize-none bg-white p-4 font-mono text-sm leading-relaxed text-zinc-900 outline-none"
 							/>
 						) : (
@@ -401,7 +487,7 @@ export function BlogEditor({
 								className="prose prose-sm max-w-none whitespace-pre-wrap p-4 text-zinc-900"
 								style={{ minHeight: 460 }}
 							>
-								{post.content || (
+								{cur.content || (
 									<span className="text-zinc-400">{t('previewEmpty')}</span>
 								)}
 							</div>
@@ -414,15 +500,15 @@ export function BlogEditor({
 							{t('excerpt')}{' '}
 							<button
 								type="button"
-								onClick={() => patch({ excerpt: deriveExcerpt(post.content) })}
+								onClick={() => patchCur({ excerpt: deriveExcerpt(cur.content) })}
 								className="ms-1 text-[12px] text-zinc-400 underline hover:text-zinc-600"
 							>
 								{t('autoFill')}
 							</button>
 						</label>
 						<textarea
-							value={post.excerpt ?? ''}
-							onChange={(e) => patch({ excerpt: e.target.value })}
+							value={cur.excerpt ?? ''}
+							onChange={(e) => patchCur({ excerpt: e.target.value })}
 							rows={2}
 							placeholder={t('excerptPh')}
 							dir="auto"
@@ -481,7 +567,7 @@ export function BlogEditor({
 								<span className="text-xs text-zinc-600">{t('seoTitle')}</span>
 								<button
 									type="button"
-									onClick={() => patch({ seoTitle: deriveSeoTitle(post.title) })}
+									onClick={() => patchCur({ seoTitle: deriveSeoTitle(cur.title) })}
 									className="text-[12px] text-zinc-400 underline hover:text-zinc-600"
 								>
 									{t('autoFill')}
@@ -489,14 +575,14 @@ export function BlogEditor({
 							</div>
 							<input
 								type="text"
-								value={post.seoTitle ?? ''}
-								onChange={(e) => patch({ seoTitle: e.target.value || null })}
-								placeholder={deriveSeoTitle(post.title)}
+								value={cur.seoTitle ?? ''}
+								onChange={(e) => patchCur({ seoTitle: e.target.value || null })}
+								placeholder={deriveSeoTitle(cur.title)}
 								dir="auto"
 								className={inputCls}
 							/>
 							<div className="mt-0.5 text-end text-[12px] text-zinc-400">
-								{(post.seoTitle ?? deriveSeoTitle(post.title)).length} / 60
+								{(cur.seoTitle ?? deriveSeoTitle(cur.title)).length} / 60
 							</div>
 						</label>
 						<label className="block">
@@ -506,7 +592,7 @@ export function BlogEditor({
 									type="button"
 									onClick={() =>
 										patch({
-											seoDescription: deriveSeoDescription(post.excerpt, post.content),
+											seoDescription: deriveSeoDescription(cur.excerpt, cur.content),
 										})
 									}
 									className="text-[12px] text-zinc-400 underline hover:text-zinc-600"
@@ -515,18 +601,18 @@ export function BlogEditor({
 								</button>
 							</div>
 							<textarea
-								value={post.seoDescription ?? ''}
-								onChange={(e) => patch({ seoDescription: e.target.value || null })}
+								value={cur.seoDescription ?? ''}
+								onChange={(e) => patchCur({ seoDescription: e.target.value || null })}
 								rows={3}
-								placeholder={deriveSeoDescription(post.excerpt, post.content)}
+								placeholder={deriveSeoDescription(cur.excerpt, cur.content)}
 								dir="auto"
 								className={`w-full resize-none rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-900 outline-none transition-colors focus:border-zinc-400 focus:ring-2 focus:ring-zinc-100`}
 							/>
 							<div className="mt-0.5 text-end text-[12px] text-zinc-400">
 								{
 									(
-										post.seoDescription ??
-										deriveSeoDescription(post.excerpt, post.content)
+										cur.seoDescription ??
+										deriveSeoDescription(cur.excerpt, cur.content)
 									).length
 								}{' '}
 								/ 160
@@ -541,9 +627,9 @@ export function BlogEditor({
 										type="button"
 										onClick={() => {
 											const merged = [
-												...new Set([...post.seoKeywords, ...suggestedKeywords]),
+												...new Set([...cur.seoKeywords, ...suggestedKeywords]),
 											].slice(0, 20)
-											patch({ seoKeywords: merged })
+											patchCur({ seoKeywords: merged })
 										}}
 										className="text-[12px] text-zinc-400 underline hover:text-zinc-600"
 									>
@@ -552,7 +638,7 @@ export function BlogEditor({
 								)}
 							</div>
 							<div className="flex flex-wrap gap-1.5">
-								{post.seoKeywords.map((kw) => (
+								{cur.seoKeywords.map((kw) => (
 									<span
 										key={kw}
 										className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs text-zinc-700"
@@ -586,7 +672,7 @@ export function BlogEditor({
 									<div className="mb-1 text-[12px] text-zinc-400">{t('suggested')}:</div>
 									<div className="flex flex-wrap gap-1">
 										{suggestedKeywords
-											.filter((k) => !post.seoKeywords.includes(k))
+											.filter((k) => !cur.seoKeywords.includes(k))
 											.slice(0, 6)
 											.map((k) => (
 												<button

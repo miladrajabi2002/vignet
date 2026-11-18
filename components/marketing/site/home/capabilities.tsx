@@ -1,7 +1,7 @@
-import { ArrowLeftRight, BookOpen, Inbox, ShoppingCart, TelegramIcon } from '@/components/marketing/site/sprite-icons'
+import { ArrowLeftRight, BookOpen, Inbox, ShoppingCart } from '@/components/marketing/site/sprite-icons'
 import {
-	ArrowLeftRight as ArrowLeftRightLine, BookOpen as BookOpenLine, Brain, CalendarCheck, Bell, ChartColumn, ClipboardCheck, Hourglass, Inbox as InboxLine, Languages, Layers, Megaphone,
-	MessagesSquare, Mic, PenLine, ScanSearch, Send, Shirt, ShieldAlert, ShieldCheck, ShoppingCart as ShoppingCartLine, SlidersHorizontal, Sparkles, Target, TimerReset, Truck, UserPlus, Users,
+	ArrowLeftRight as ArrowLeftRightLine, BellRing, BookOpen as BookOpenLine, Brain, CalendarCheck, Bell, ChartColumn, ClipboardCheck, Hourglass, Inbox as InboxLine, Languages, Layers, Megaphone,
+	MessagesSquare, Mic, PenLine, ScanSearch, Shirt, ShieldAlert, ShieldCheck, ShoppingCart as ShoppingCartLine, SlidersHorizontal, Sparkles, Target, TimerReset, Truck, UserPlus, Users,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Container, SectionHead, type IconType, type SiteLocale } from '../ui'
@@ -22,7 +22,7 @@ const COPY = {
 			sell: { t: 'خرید کامل، داخل همان گفتگو', badge: 'تازه', b: 'محصول را معرفی می‌کند، سبد می‌چیند و لینک پرداخت می‌دهد؛ پرداخت روی درگاه سایت خودتان است و سفارش در ووکامرس ثبت می‌شود. سایت ندارید؟ کارت‌به‌کارت را از پیامک بانک تأیید می‌کند، بدون اینماد.', s: 'سبد، پرداخت روی درگاه سایت خودتان و سفارش در ووکامرس.' },
 			pay: { t: 'درگاه کارت‌به‌کارت خودکار', b: '', s: 'سایت ندارید؟ واریز از پیامک بانک با سفارش تطبیق داده می‌شود؛ بدون اینماد.' },
 			book: { t: 'نوبت می‌دهد، بدون تداخل', b: 'وقت‌های خالی تقویم شما را پیشنهاد می‌دهد و نوبت را همان‌جا در گفتگو ثبت می‌کند؛ هر رزرو و لغو به تیمتان خبر داده می‌شود.', s: 'وقت خالی را پیشنهاد می‌دهد، ثبت می‌کند و به تیم خبر می‌دهد.' },
-			bot: { t: 'ربات مدیریت در تلگرام شما', b: 'گفتگوی حساس، سفارش و رزرو در تلگرام خودتان خبر داده می‌شود؛ از همان‌جا جواب می‌دهید یا گفتگو را می‌بندید و هر صبح گزارش می‌گیرید.', s: 'هشدار، جواب به مشتری و گزارش صبحگاهی در تلگرام خودتان.' },
+			app: { t: 'پنل روی گوشی، با اعلان', b: 'پنل ویجنت مثل یک برنامه روی آیفون، اندروید یا کامپیوتر نصب می‌شود؛ گفتگوی سپرده‌شده، سفارش و رزرو همان لحظه اعلان می‌شود و با یک لمس همان‌جا باز می‌شود.', s: 'پنل را نصب کنید؛ گفتگوی سپرده‌شده، سفارش و رزرو را اعلان می‌گیرید.' },
 			lang: { t: 'به زبان خود مشتری جواب می‌دهد', b: 'فارسی، انگلیسی، عربی یا هر زبان دیگر؛ هر پیام به همان زبانی جواب می‌گیرد که نوشته شده.', s: '' },
 			inbox: { t: 'همهٔ پیام‌ها، یک صندوق', b: 'دایرکت و کامنت اینستاگرام، تلگرام، بله، روبیکا و ویجت سایت؛ یک ایجنت همه را جواب می‌دهد و شما همه را یکجا می‌بینید.', s: 'اینستاگرام، تلگرام، بله، روبیکا و سایت؛ یک صندوق.' },
 			voice: { t: 'پیام صوتی فارسی را می‌فهمد', b: 'مشتری هرجا راحت‌تر است حرف می‌زند؛ ایجنت صدا را می‌فهمد و در پیام‌رسان‌هایی که پشتیبانی می‌کنند، صوتی جواب می‌دهد.', s: 'صدا را می‌فهمد و هرجا بشود صوتی جواب می‌دهد.' },
@@ -34,7 +34,7 @@ const COPY = {
 		/** Phone categories. Each holds at most three chips so the row never wraps or scrolls. */
 		categories: ['پاسخ', 'فروش', 'تیم', 'کنترل'],
 		meta: (n: number) => `${n.toLocaleString('fa-IR')} قابلیت`,
-		chips: { inbox: 'صندوق یکپارچه', voice: 'پیام صوتی', sell: 'خرید در گفتگو', pre: 'پیش‌سفارش', book: 'رزرو نوبت', crm: 'CRM و اپراتور', bot: 'ربات تلگرام', learn: 'یادگیری', ctrl: 'لحن و قواعد', rep: 'گزارش' },
+		chips: { inbox: 'صندوق یکپارچه', voice: 'پیام صوتی', sell: 'خرید در گفتگو', pre: 'پیش‌سفارش', book: 'رزرو نوبت', crm: 'CRM و اپراتور', app: 'اپ و اعلان', learn: 'یادگیری', ctrl: 'لحن و قواعد', rep: 'گزارش' },
 	},
 	en: {
 		pill: 'One system, not scattered tools',
@@ -43,13 +43,13 @@ const COPY = {
 		leadShort: 'Everything Vigent does for your business, at a glance.',
 		features: {
 			learn: { t: 'Learns from your own data', b: 'PDFs, your website, the catalog and FAQs are its sources. A question it can’t answer goes to the Learning Center with a suggested reply; one approval and it’s learned for good.', s: 'PDFs, site and catalog are its sources; a new question is learned with one approval.' },
-			sell: { t: 'Checkout, right in the chat', badge: 'New', b: 'It recommends products, builds the cart and sends a payment link; the customer pays on your own site’s gateway and the order lands in WooCommerce. No website? It confirms card-to-card transfers from your bank SMS — no Enamad.', s: 'Cart, payment on your own site’s gateway and a WooCommerce order.' },
+			sell: { t: 'Checkout, right in the chat', badge: 'New', b: 'It recommends products, builds the cart and sends a payment link; the customer pays on your own site’s gateway and the order lands in WooCommerce.', s: 'Cart, payment on your own site’s gateway and a WooCommerce order.' },
 			pay: { t: 'Automatic card-to-card gateway', b: '', s: 'No website? The bank SMS deposit is matched to the order — no Enamad.' },
 			book: { t: 'Books slots, never double', b: 'It offers the free slots in your calendar and books right in the chat; every booking and cancellation reaches your team.', s: 'Offers a free slot, books it and tells your team.' },
-			bot: { t: 'A manager bot in your Telegram', b: 'Sensitive chats, orders and bookings reach you in your own Telegram; reply or resolve from there and get a report every morning.', s: 'Alerts, replies to customers and a morning report in your Telegram.' },
-			lang: { t: 'Replies in the customer’s language', b: 'Persian, English, Arabic or any other language: every message is answered in the language it was written in.', s: '' },
-			inbox: { t: 'Every message, one inbox', b: 'Instagram DMs and comments, Telegram, Bale, Rubika and the website widget; one agent answers them all and you see them in one place.', s: 'Instagram, Telegram, Bale, Rubika and website; one inbox.' },
-			voice: { t: 'Understands Persian voice notes', b: 'Customers talk however they like; the agent understands and, on channels that support it, replies by voice.', s: 'Understands voice and replies by voice where it can.' },
+			app: { t: 'Your panel on your phone, with alerts', b: 'Install the Vigent panel like an app on iPhone, Android or your computer; handed-over chats, orders and bookings arrive as notifications and open right there with one tap.', s: 'Install the panel; get alerts for handed-over chats, orders and bookings.' },
+			lang: { t: 'Replies in the customer’s language', b: 'English, Spanish, Arabic or any other language: every message is answered in the language it was written in.', s: '' },
+			inbox: { t: 'Every message, one inbox', b: 'Instagram DMs and comments, Telegram and the website widget; one agent answers them all and you see them in one place.', s: 'Instagram, Telegram and website; one inbox.' },
+			voice: { t: 'Understands voice notes', b: 'Customers talk however they like; the agent understands and, on channels that support it, replies by voice.', s: 'Understands voice and replies by voice where it can.' },
 			pre: { t: 'Sell even when it’s out of stock', badge: 'New', b: 'It takes the pre-order right in the chat and, when the item is back, messages the customer with a buy link.', s: 'Takes pre-orders and sends a buy link when the item is back.' },
 			crm: { t: 'One record per customer', b: 'Every customer’s chats from every channel land in one record; purchase intent is scored and sensitive cases reach a teammate with a summary.', s: 'Each customer’s chats in one record; sensitive cases go to a teammate.' },
 			ctrl: { t: 'Tone and rules are yours', b: 'You set the tone, the answer scope and the handoff rules; every change shows in replies right away.', s: 'Change the tone or a rule; replies follow right away.' },
@@ -57,7 +57,7 @@ const COPY = {
 		} satisfies Record<FeatureId, Feature>,
 		categories: ['Reply', 'Sell', 'Team', 'Control'],
 		meta: (n: number) => `${n} features`,
-		chips: { inbox: 'Inbox', voice: 'Voice', sell: 'Checkout', pre: 'Pre-orders', book: 'Booking', crm: 'CRM', bot: 'Telegram bot', learn: 'Learning', ctrl: 'Tone & rules', rep: 'Reports' },
+		chips: { inbox: 'Inbox', voice: 'Voice', sell: 'Checkout', pre: 'Pre-orders', book: 'Booking', crm: 'CRM', app: 'App & alerts', learn: 'Learning', ctrl: 'Tone & rules', rep: 'Reports' },
 	},
 }
 
@@ -66,7 +66,7 @@ const COPY = {
 const STAGE: { icon: IconType; chips: { id: keyof (typeof COPY)['fa']['chips']; icon: IconType }[]; steps: { id: FeatureId; chip: number }[] }[] = [
 	{ icon: MessagesSquare, chips: [{ id: 'inbox', icon: InboxLine }, { id: 'voice', icon: Mic }], steps: [{ id: 'inbox', chip: 0 }, { id: 'voice', chip: 1 }] },
 	{ icon: ShoppingCartLine, chips: [{ id: 'sell', icon: ShoppingCartLine }, { id: 'pre', icon: Bell }, { id: 'book', icon: CalendarCheck }], steps: [{ id: 'sell', chip: 0 }, { id: 'pay', chip: 0 }, { id: 'pre', chip: 1 }, { id: 'book', chip: 2 }] },
-	{ icon: Users, chips: [{ id: 'crm', icon: ArrowLeftRightLine }, { id: 'bot', icon: Send }], steps: [{ id: 'crm', chip: 0 }, { id: 'bot', chip: 1 }] },
+	{ icon: Users, chips: [{ id: 'crm', icon: ArrowLeftRightLine }, { id: 'app', icon: BellRing }], steps: [{ id: 'crm', chip: 0 }, { id: 'app', chip: 1 }] },
 	{ icon: SlidersHorizontal, chips: [{ id: 'learn', icon: BookOpenLine }, { id: 'ctrl', icon: SlidersHorizontal }, { id: 'rep', icon: ChartColumn }], steps: [{ id: 'learn', chip: 0 }, { id: 'ctrl', chip: 1 }, { id: 'rep', chip: 2 }] },
 ]
 
@@ -77,7 +77,8 @@ function stageCategories(locale: SiteLocale): StageCategory[] {
 		meta: c.meta(category.chips.length),
 		icon: <category.icon className="size-[18px]" strokeWidth={1.9} />,
 		chips: category.chips.map((chip) => ({ label: c.chips[chip.id], icon: <chip.icon className="size-3.5" strokeWidth={2} /> })),
-		entries: category.steps.map(({ id, chip }) => {
+		// The card-to-card step is vigent.ir only (an Iranian payment rail).
+		entries: category.steps.filter(({ id }) => locale === 'fa' || id !== 'pay').map(({ id, chip }) => {
 			const f: Feature = c.features[id]
 			const scene = id === 'pay' ? <KeyScene id="sell" locale={locale} compact mode={1} /> : <KeyScene id={id} locale={locale} compact mode={0} />
 			return { chip, title: f.t, text: f.s, badge: f.badge, scene }
@@ -90,7 +91,7 @@ const BENTO: { id: KeySceneId; icon: IconType; span: string; tone?: 'lead' | 'da
 	{ id: 'learn', icon: BookOpen, span: 'col-span-7 min-h-[470px] flex-row gap-[26px]', tone: 'lead' },
 	{ id: 'sell', icon: ShoppingCart, span: 'col-span-5 min-h-[470px]', tone: 'lead' },
 	{ id: 'book', icon: CalendarCheck, span: 'col-span-4 min-h-[440px]' },
-	{ id: 'bot', icon: TelegramIcon as IconType, span: 'col-span-4 min-h-[440px]' },
+	{ id: 'app', icon: BellRing, span: 'col-span-4 min-h-[440px]' },
 	{ id: 'lang', icon: Languages, span: 'col-span-4 min-h-[440px]' },
 	{ id: 'inbox', icon: Inbox, span: 'col-span-4 min-h-[440px]' },
 	{ id: 'voice', icon: Mic, span: 'col-span-4 min-h-[440px] border-vg-ink bg-vg-ink text-white', tone: 'dark' },

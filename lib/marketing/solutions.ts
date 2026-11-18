@@ -201,8 +201,8 @@ export const SOLUTIONS: Solution[] = [
         a: 'بله. افزونه رسمی ویجنت محصولات، قیمت و موجودی فروشگاه وردپرسی شما را به‌طور خودکار همگام می‌کند. اطلاعات هر تغییر در لحظه به‌روز می‌شود.',
       },
       {
-        q: 'آیا می‌توانم چند ایجنت برای کسب‌وکارم داشته باشم؟',
-        a: 'بله. می‌توانید یک ایجنت برای فروش، یکی برای پشتیبانی و یکی برای رزرو نوبت داشته باشید. هر ایجنت پایگاه دانش و لحن جداگانه خودش را دارد.',
+        q: 'برای فروش، پشتیبانی و رزرو ایجنت جدا لازم است؟',
+        a: 'نه. هر کسب‌وکار یک ایجنت دارد که فروش، پشتیبانی و رزرو را با هم انجام می‌دهد و در همهٔ کانال‌ها از یک دانش و یک لحن جواب می‌دهد.',
       },
     ],
     relatedArticles: [
@@ -280,7 +280,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         q: 'آیا می‌توانم چند فروشگاه را به یک ایجنت وصل کنم؟',
-        a: 'هر ایجنت به یک کاتالوگ محصول متصل است. اگر چند فروشگاه دارید، می‌توانید چند ایجنت داشته باشید یا همه محصولات را در یک کاتالوگ واحد وارد کنید.',
+        a: 'هر ایجنت به یک کاتالوگ محصول متصل است. اگر چند فروشگاه دارید، همهٔ محصولات را در یک کاتالوگ واحد وارد کنید تا همان ایجنت از همه جواب بدهد.',
       },
     ],
     relatedArticles: [
@@ -432,7 +432,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         q: 'آیا می‌توانم چند ربات تلگرام برای کسب‌وکارم داشته باشم؟',
-        a: 'بله. هر ربات تلگرام یک توکن جداگانه می‌خواهد و می‌توانید چند ایجنت تلگرامی در یک داشبورد داشته باشید.',
+        a: 'بله. هر ربات تلگرام یک توکن جداگانه می‌خواهد و هر کدام یک اتصال حساب می‌شود؛ همان ایجنت کسب‌وکار در همهٔ آن‌ها جواب می‌دهد.',
       },
       {
         q: 'آیا گفتگوهای تلگرام با اینستاگرام در یک پنل دیده می‌شوند؟',
@@ -698,10 +698,21 @@ export const SOLUTIONS: Solution[] = [
   },
 ]
 
+/**
+ * Solutions that exist only on the Persian site (vigent.ir): they describe
+ * Iran-only payment rails and Persian-language features. vigent.me 404s them
+ * and their Persian pages carry no English hreflang.
+ */
+export const FA_ONLY_SOLUTIONS: ReadonlySet<string> = new Set(['card-to-card', 'persian-ai-chatbot'])
+
+export function hasEnglishSolution(slug: string): boolean {
+  return !FA_ONLY_SOLUTIONS.has(slug)
+}
+
 export async function getLocalizedSolutions(locale: string): Promise<Solution[]> {
   if (locale !== 'en') return SOLUTIONS
   const { SOLUTIONS_EN } = await import('@/lib/marketing/solutions-en')
-  return SOLUTIONS_EN
+  return SOLUTIONS_EN.filter((solution) => hasEnglishSolution(solution.slug))
 }
 
 export async function getLocalizedSolution(slug: string, locale: string): Promise<Solution | undefined> {

@@ -5,6 +5,7 @@ import { allowOtpVerificationAttempt } from '@/lib/security/otp-attempts'
 import { persistLog } from '@/lib/errors/capture'
 import { getClientIp } from '@/lib/security/request-ip'
 import { getRequestId, requestIdHeaders } from '@/lib/observability/request-context'
+import { isEmailOTPValid, normalizeEmail } from '@/lib/auth/email-otp'
 
 export async function POST(req: Request) {
   const startedAt = Date.now()
@@ -22,8 +23,23 @@ export async function POST(req: Request) {
   }
 
   const input = body && typeof body === 'object'
-    ? (body as { phone?: unknown; code?: unknown })
+    ? (body as { phone?: unknown; email?: unknown; code?: unknown })
     : {}
+
+  if (input.email !== undefined) {
+    const email = normalizeEmail(input.email)
+    const emailCode = typeof input.code === 'string' ? input.code : ''
+    if (!email || !/^\d{6}$/.test(emailCode)) {
+      return NextResponse.json({ error: 'INVALID_CODE' }, { status: 400, headers })
+    }
+    if (!(await allowOtpVerificationAttempt(`email:${email}`, req.headers))) {
+      return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429, headers })
+    }
+    if (!(await isEmailOTPValid(email, emailCode))) {
+      return NextResponse.json({ error: 'INVALID_CODE' }, { status: 401, headers })
+    }
+    return NextResponse.json({ ok: true, requestId }, { headers })
+  }
   const phone = phoneSchema.safeParse(input.phone)
   const code = typeof input.code === 'string' ? input.code : ''
   if (!phone.success || !/^\d{6}$/.test(code)) {

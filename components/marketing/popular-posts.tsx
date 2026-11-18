@@ -5,6 +5,7 @@ import { getLocale } from 'next-intl/server'
 import { BookOpen, Eye } from '@/components/marketing/site/sprite-icons'
 import { Flame, TrendingUp } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
+import { publishedPostWhere } from '@/lib/blog/localized'
 import { toPersianDigits, deriveExcerpt } from '@/lib/blog/helpers'
 import { relativeTime } from '@/lib/format'
 import { TrendSpark } from '@/components/blog/trend-spark'
@@ -19,11 +20,12 @@ import { cn } from '@/lib/utils'
  * Desktop cards show the (lazy, device-sized WebP) cover; phones get a lighter swipe row
  * without images.
  */
-const loadPopularPosts = unstable_cache(async () => {
+const loadPopularPosts = unstable_cache(async (locale: SiteLocale) => {
 	const workspace = await prisma.workspace.findFirst({ orderBy: { createdAt: 'asc' }, select: { id: true } })
 	if (!workspace) return []
-	return prisma.blogPost.findMany({
-		where: { workspaceId: workspace.id, status: 'PUBLISHED' },
+	const rows = await prisma.blogPost.findMany({
+		// vigent.me shows only posts with an English version.
+		where: publishedPostWhere(workspace.id, locale),
 		orderBy: [{ views: 'desc' }, { publishedAt: 'desc' }],
 		take: 3,
 		select: {
@@ -37,13 +39,32 @@ const loadPopularPosts = unstable_cache(async () => {
 			publishedAt: true,
 			createdAt: true,
 			readingMinutes: true,
+			enTitle: true,
+			enExcerpt: true,
+			enContent: true,
+			enReadingMinutes: true,
 		},
 	})
-}, ['marketing-popular-posts-v2'], { revalidate: 300, tags: ['marketing-popular-posts'] })
+	return rows.map((row) => {
+		const english = locale === 'en' && row.enTitle && row.enContent
+		return {
+			id: row.id,
+			slug: row.slug,
+			title: english ? row.enTitle! : row.title,
+			excerpt: english ? row.enExcerpt : row.excerpt,
+			content: english ? row.enContent! : row.content,
+			coverImage: row.coverImage,
+			views: row.views,
+			publishedAt: row.publishedAt,
+			createdAt: row.createdAt,
+			readingMinutes: english ? row.enReadingMinutes || row.readingMinutes : row.readingMinutes,
+		}
+	})
+}, ['marketing-popular-posts-v3'], { revalidate: 300, tags: ['marketing-popular-posts'] })
 
-async function getPopularPosts() {
+async function getPopularPosts(locale: SiteLocale) {
 	try {
-		return await loadPopularPosts()
+		return await loadPopularPosts(locale)
 	} catch (err) {
 		console.error('[PopularPosts] failed to load posts:', err)
 		return []
@@ -77,7 +98,7 @@ const optimizable = (src: string) => src.startsWith('/') || /^https:\/\/[^/]+\.s
 
 export async function PopularPosts() {
 	const locale = toSiteLocale(await getLocale())
-	const posts = await getPopularPosts()
+	const posts = await getPopularPosts(locale)
 	if (posts.length === 0) return null
 	const c = COPY[locale]
 

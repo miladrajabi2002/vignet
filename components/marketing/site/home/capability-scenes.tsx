@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Check, Globe, MessageSquare, PackageCheck, ShoppingCart, Sparkles } from '@/components/marketing/site/sprite-icons'
-import { Bell, BellRing, Brain, CalendarCheck, CheckCheck, CircleHelp, CreditCard, FileText, Lock, MapPin, Mic, Package, Play, ScanSearch, Send, Shirt, ShieldAlert, ShieldCheck, Target, Truck, UserPlus, Users } from 'lucide-react'
+import { Bell, BellRing, Brain, CalendarCheck, CheckCheck, CircleHelp, CreditCard, FileText, Lock, MapPin, Mic, Package, Play, ScanSearch, Shirt, ShieldAlert, ShieldCheck, Target, Truck, UserPlus, Users } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import type { SiteLocale } from '../ui'
@@ -34,10 +34,14 @@ const KEY_FA = {
 		slots: ['۱۶:۰۰', '۱۷:۰۰', '۱۸:۳۰'],
 		done: 'نوبت جمعه ساعت ۱۷:۰۰ ثبت شد', team: 'به تیم خبر داده شد',
 	},
-	bot: {
-		name: 'ربات مدیریت ویجنت', online: 'آنلاین',
-		alert: '🙋 سارا به اپراتور سپرده شد: «سفارشم دیر شده»', reply: '✍️ پاسخ', close: '✅ بستن',
-		closed: 'گفتگو بسته شد', report: '🌅 گزارش امروز: ۴۲ گفتگو · ۳ سفارش · ۵ نوبت',
+	app: {
+		app: 'ویجنت', now: 'اکنون', ago: '۲ دقیقه پیش',
+		notes: [
+			['گفتگو به شما سپرده شد', 'سارا: «سفارشم دیر شده»'],
+			['سفارش تازه', '۲٬۴۵۰٬۰۰۰ تومان · پرداخت تأیید شد'],
+			['نوبت تازه', 'جمعه ساعت ۱۷:۰۰ · نگار'],
+		] as [string, string][],
+		opened: 'همان گفتگو در پنل باز شد',
 	},
 	inbox: {
 		channels: ['اینستاگرام', 'تلگرام', 'بله', 'روبیکا', 'سایت'],
@@ -64,17 +68,17 @@ const KEY_EN: typeof KEY_FA = {
 	learn: {
 		top: 'Answer sources', topMeta: '4 sources · 420 pages',
 		sources: ['PDF · 42 pages', 'Website', 'Catalog · 380 items', 'FAQs'],
-		asked: 'A customer asked:', q: 'How many days does shipping to Shiraz take?',
+		asked: 'A customer asked:', q: 'How many days does shipping to Manchester take?',
 		suggest: 'Agent suggestion:', a: '3 to 4 business days by express post.', src: 'site shipping policy',
 		approve: 'Approve & learn', edit: 'Edit',
 		done: 'Learned · agent knowledge', from: '241', to: '242', unit: 'answers',
 	},
 	sell: {
 		tabs: ['Your site’s gateway', 'Vigent card-to-card'],
-		cart: 'Your cart', host: 'yourshop.ir', item: 'Arta TV stand · walnut', itemPrice: '6,900,000', ship: 'Delivery', shipPrice: '80,000',
-		pay: 'Pay 6,980,000 toman', paid: 'Paid with ZarinPal', order: 'WooCommerce · order #1048',
+		cart: 'Your cart', host: 'yourshop.com', item: 'Arta TV stand · walnut', itemPrice: '$349', ship: 'Delivery', shipPrice: '$12',
+		pay: 'Pay $361', paid: 'Paid on your checkout', order: 'WooCommerce · order #1048',
 		card: 'Destination card', cardNo: '6104 •••• 4210', cardNote: 'The customer transfers the order total card-to-card',
-		sms: 'Bank SMS', smsTime: '14:02', smsPre: 'Deposit of', smsAmount: '2,480,000 toman', smsPost: 'to card 4210',
+		sms: 'Bank SMS', smsTime: '14:02', smsPre: 'Deposit of', smsAmount: '$89.00', smsPost: 'to card 4210',
 		match: 'Matched to order #1049', ok: 'Payment confirmed · no Enamad',
 	},
 	book: {
@@ -83,14 +87,18 @@ const KEY_EN: typeof KEY_FA = {
 		slots: ['16:00', '17:00', '18:30'],
 		done: 'Booked for Friday at 17:00', team: 'Team notified',
 	},
-	bot: {
-		name: 'Vigent manager bot', online: 'online',
-		alert: '🙋 Sara was handed to you: “my order is late”', reply: '✍️ Reply', close: '✅ Resolve',
-		closed: 'Conversation resolved', report: '🌅 Today: 42 chats · 3 orders · 5 bookings',
+	app: {
+		app: 'Vigent', now: 'now', ago: '2m ago',
+		notes: [
+			['A chat was handed to you', 'Sara: “my order is late”'],
+			['New order', '$129 · payment confirmed'],
+			['New booking', 'Friday at 17:00 · Nina'],
+		] as [string, string][],
+		opened: 'The chat opened in the panel',
 	},
 	inbox: {
-		channels: ['Instagram', 'Telegram', 'Bale', 'Rubika', 'Website'],
-		rows: [['Mina', 'any discount code?', 4], ['Ali', 'do you ship to Tabriz?', 3], ['Reza', 'comment: how much?', 0], ['Negar', 'Friday slot?', 1], ['Mehdi', 'enterprise contract', 2], ['Amir', 'when does my order arrive?', 1], ['Sara', 'black cardigan in stock?', 0]],
+		channels: ['Instagram', 'Telegram', 'Chat link', 'Comments', 'Website'],
+		rows: [['Mia', 'any discount code?', 4], ['Alex', 'do you ship to Leeds?', 3], ['Ryan', 'comment: how much?', 0], ['Nina', 'Friday slot?', 1], ['Mike', 'enterprise contract', 2], ['Adam', 'when does my order arrive?', 1], ['Sara', 'black cardigan in stock?', 0]],
 		foot: 'New messages', digits: ['0', '1', '2', '3'],
 	},
 	voice: { time: '0:06', caption: 'Transcript, as it plays', words: 'Hi, any free slot tomorrow at five?', reply: 'Agent voice reply · 0:04' },
@@ -98,14 +106,14 @@ const KEY_EN: typeof KEY_FA = {
 	crm: {
 		initial: 'S', name: 'Sara', channels: ['Instagram', 'Website', 'Telegram'],
 		intent: 'Purchase intent', intentValue: 'High', summaryLabel: 'Summary:', summary: 'black cardigan size M, height 170, payment link sent.',
-		hand: 'Handed to Negar, with this summary',
+		hand: 'Handed to Nina, with this summary',
 	},
 	ctrl: {
 		tones: ['Casual', 'Formal'], preview: 'Agent reply preview',
 		casual: 'Hey! Yep, it’s in stock — what size? 🙂', formal: 'Hello, yes, it is in stock. Which size would you like?',
 		rules: ['Hand off to a human on complaints', 'Answer only from approved knowledge'],
 	},
-	rep: { kpis: ['Auto-resolved', 'Rating of 5', 'Instagram share'], percent: "'%'", days: ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'], cost: 'AI cost this month', costValue: '480,000 toman' },
+	rep: { kpis: ['Auto-resolved', 'Rating of 5', 'Instagram share'], percent: "'%'", days: ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'], cost: 'AI cost this month', costValue: '$24' },
 }
 
 const KEY_SCENES = { fa: KEY_FA, en: KEY_EN } satisfies Record<SiteLocale, typeof KEY_FA>
@@ -138,7 +146,7 @@ function Stage({ compact, tone, className, children }: { compact?: boolean; tone
 
 const ic = 'size-3.5 shrink-0'
 
-export type KeySceneId = 'learn' | 'sell' | 'book' | 'bot' | 'lang' | 'inbox' | 'voice' | 'pre' | 'crm' | 'ctrl' | 'rep'
+export type KeySceneId = 'learn' | 'sell' | 'book' | 'app' | 'lang' | 'inbox' | 'voice' | 'pre' | 'crm' | 'ctrl' | 'rep'
 
 type SceneProps = { locale: SiteLocale; compact?: boolean }
 
@@ -170,6 +178,9 @@ function LearnScene({ locale, compact }: SceneProps) {
 /** `mode` 'both' is the desktop card: its replay wrapper flips `data-alt` between the two paths. */
 function SellScene({ locale, compact, mode = 0 }: SceneProps & { mode?: 0 | 1 | 'both' }) {
 	const s = KEY_SCENES[locale].sell
+	// Vigent's card-to-card gateway is an Iranian payment rail: vigent.me
+	// shows the store's own checkout only.
+	if (locale === 'en') mode = 0
 	const both = mode === 'both'
 	const gateway = (
 		<div className={cn('cap-col', both && 'cap-m0')}>
@@ -203,7 +214,7 @@ function SellScene({ locale, compact, mode = 0 }: SceneProps & { mode?: 0 | 1 | 
 		<Stage compact={compact}>
 			<Q className="cap-tabs">
 				<span className={cn('cap-tab cap-tab-a', mode !== 1 && 'cap-tab-on')}>{s.tabs[0]}</span>
-				<span className={cn('cap-tab cap-tab-b', mode === 1 && 'cap-tab-on')}>{s.tabs[1]}</span>
+				{locale === 'en' ? null : <span className={cn('cap-tab cap-tab-b', mode === 1 && 'cap-tab-on')}>{s.tabs[1]}</span>}
 			</Q>
 			{mode === 1 ? null : gateway}
 			{mode === 0 ? null : card}
@@ -240,22 +251,29 @@ function BookScene({ locale, compact }: SceneProps) {
 	)
 }
 
-function BotScene({ locale, compact }: SceneProps) {
-	const s = KEY_SCENES[locale].bot
+/* The installed panel on a phone: alerts land on the lock screen; a tap opens the chat. */
+function AppScene({ locale, compact }: SceneProps) {
+	const s = KEY_SCENES[locale].app
+	const notes = compact ? s.notes.slice(0, 2) : s.notes
 	return (
 		<Stage compact={compact} tone="tg">
-			<Q className="flex items-center gap-2 text-[11.5px]">
-				<span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#0369a1] text-white"><Send className="size-3" strokeWidth={2} /></span>
-				<b>{s.name}</b>
-				<em className="ms-auto text-[10.5px] not-italic text-[#16a34a]">{s.online}</em>
-			</Q>
-			<Q d={0.4} className="cap-tgm">{s.alert}</Q>
-			<Q d={1} className="grid grid-cols-2 gap-[5px]">
-				<span className="cap-tgb">{s.reply}</span>
-				<span className="cap-tgb cap-press" style={{ '--pd': '2.4s' } as CSSProperties}>{s.close}<Cursor d={1.7} /></span>
-			</Q>
-			<Q d={2.7} className="cap-sys"><Check className="size-3" strokeWidth={2.4} />{s.closed}</Q>
-			<Q d={3.3} className="cap-tgm">{s.report}</Q>
+			{notes.map(([title, body], index) => (
+				<Q
+					key={title}
+					d={0.3 + index * 0.7}
+					className={cn('cap-card relative flex items-start gap-2.5', index === 0 && 'cap-press')}
+					style={index === 0 ? ({ '--pd': `${0.3 + notes.length * 0.7 + 0.9}s` } as CSSProperties) : undefined}
+				>
+					<span className="grid size-7 shrink-0 place-items-center rounded-[8px] bg-[#111] text-[12px] font-black text-white">V</span>
+					<span className="min-w-0 flex-1 text-[11.5px] leading-[1.45]">
+						<span className="flex items-center gap-1.5 text-[10.5px] text-[#6f6a64]"><b className="font-semibold">{s.app}</b><span className="ms-auto">{index === 0 ? s.now : s.ago}</span></span>
+						<b className="block">{title}</b>
+						<span className="block truncate text-[#6f6a64]">{body}</span>
+					</span>
+					{index === 0 && <Cursor d={0.3 + notes.length * 0.7 + 0.2} />}
+				</Q>
+			))}
+			<Q d={0.3 + notes.length * 0.7 + 1.4} className="cap-sys"><Check className="size-3" strokeWidth={2.4} />{s.opened}</Q>
 		</Stage>
 	)
 }
@@ -422,7 +440,7 @@ export function KeyScene({ id, locale, compact, mode }: { id: KeySceneId; locale
 		case 'learn': return <LearnScene locale={locale} compact={compact} />
 		case 'sell': return <SellScene locale={locale} compact={compact} mode={mode} />
 		case 'book': return <BookScene locale={locale} compact={compact} />
-		case 'bot': return <BotScene locale={locale} compact={compact} />
+		case 'app': return <AppScene locale={locale} compact={compact} />
 		case 'lang': return <LangScene locale={locale} compact={compact} />
 		case 'inbox': return <InboxScene locale={locale} compact={compact} />
 		case 'voice': return <VoiceScene locale={locale} compact={compact} />
@@ -455,18 +473,18 @@ const QUIET_FA = {
 }
 
 const QUIET_EN: typeof QUIET_FA = {
-	photo: { found: 'Match found', name: 'Black wool coat', price: '2,400,000 toman · in stock' },
+	photo: { found: 'Match found', name: 'Black wool coat', price: '$129 · in stock' },
 	size: { ask: 'I want it in black', reply: 'Black comes in S and M only — which one?' },
 	cart: { time: '59:42', held: 'Cart · 2 items reserved', remind: 'Reminder at the half-hour mark', gone: 'Sold-out item left the cart' },
-	paylink: { link: 'Payment link · 2,400,000 toman', sent: 'Sent 2 hours ago · not opened', nudge: 'Your payment link is still open — need any help?', once: 'Just once, politely' },
+	paylink: { link: 'Payment link · $129', sent: 'Sent 2 hours ago · not opened', nudge: 'Your payment link is still open — need any help?', once: 'Just once, politely' },
 	order: { steps: ['Placed', 'Shipped', 'Delivered'], msg: 'Your parcel has shipped · tracking 248913' },
 	memory: { initial: 'S', name: 'Sara', last: 'Last chat: 2 months ago', facts: ['Shiraz', 'Size M', 'Dark colours'], msg: 'Hi Sara! The new dark model just arrived in M.' },
 	intent: { label: 'Purchase signals', value: '85%', signs: ['Asked about shipping', 'Gave her size'], flag: 'Ready to buy · flagged' },
-	lead: { ask: 'Before we go on, may I have your name and number?', answer: 'Sara · 0912 345 6789', saved: 'Saved to the CRM' },
+	lead: { ask: 'Before we go on, may I have your name and number?', answer: 'Sara · +44 7700 900123', saved: 'Saved to the CRM' },
 	alert: { msg: 'Three days waiting! I’m never ordering again', flag: 'Sensitive conversation', hand: 'Handed to a teammate with a summary' },
 	campaign: { name: 'Weekend sale', audience: '320 opted-in customers', delivered: 'Delivered to 298', rest: 'Nobody else got a message' },
 	human: { stiff: 'Dear valued customer, thank you for contacting us.', natural: 'Hey! Yep, it’s in stock — what size? 🙂' },
-	truth: { ask: 'How much is it? In stock?', answer: '2,400,000 toman · 3 in stock', source: 'From WooCommerce · 2 min ago' },
+	truth: { ask: 'How much is it? In stock?', answer: '$129 · 3 in stock', source: 'From WooCommerce · 2 min ago' },
 	improve: { title: 'Reviewing today’s chats', count: '42 chats', ideas: '3 suggestions to sharpen replies' },
 	vigento: { name: 'Vigento', role: 'panel assistant', ask: 'How were sales this week?', answer: '18 orders, 22% up on last week.' },
 }

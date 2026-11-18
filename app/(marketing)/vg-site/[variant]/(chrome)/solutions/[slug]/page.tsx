@@ -4,17 +4,17 @@ import { notFound } from 'next/navigation'
 import { ArrowLeftRight, Bot, FileText, Inbox, Phone, Plug, Rocket, Sparkles, Store, UserRound } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY } from '@/lib/marketing/contact'
 import { getLocale } from 'next-intl/server'
-import { SOLUTIONS, getLocalizedSolution, getLocalizedSolutions } from '@/lib/marketing/solutions'
+import { SOLUTIONS, getLocalizedSolution, getLocalizedSolutions, hasEnglishSolution } from '@/lib/marketing/solutions'
 import { prisma } from '@/lib/prisma'
 import { getMainWorkspaceId } from '@/lib/blog/workspace'
-import { Container, CtaPair, ForwardArrow, SUPPORT_TEL, SectionPill, type IconType } from '@/components/marketing/site/ui'
+import { Container, CtaPair, ForwardArrow, supportTel, supportPhoneDisplay, SectionPill, type IconType } from '@/components/marketing/site/ui'
 import { SolutionScene } from '@/components/marketing/site/solutions/scenes'
 import { Faq } from '@/components/marketing/site/faq'
 import { SOLUTION_ANSWERS, SOLUTION_CARDS, SOLUTION_FACTS } from '@/components/marketing/site/solution-meta'
 import { cn } from '@/lib/utils'
+import { ORGANIZATION_ID, siteAlternates, siteUrl } from '@/lib/marketing/site-urls'
 import { enterSite } from '@/lib/marketing/enter-site'
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir').replace(/\/$/, '')
 
 const PAGE_COPY = {
 	fa: {
@@ -48,7 +48,7 @@ const PAGE_COPY = {
 		shortAnswer: 'Short answer',
 		start: 'Start free',
 		call: 'Call support',
-		callAria: `Call Vigent support at ${SUPPORT_PHONE_DISPLAY}`,
+		callAria: `Call Vigent at ${supportPhoneDisplay('en')}`,
 		stats: [
 			{ value: '6', label: 'channels in one inbox' },
 			{ value: '<10', label: 'minutes to set up' },
@@ -88,23 +88,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         const locale = await getLocale()
         const solution = await getLocalizedSolution(slug, locale)
         if (!solution) return {}
-        const canonical = `${SITE_URL}/solutions/${solution.slug}`
-        // /solutions/<slug> (fa) and /en/solutions/<slug> (en) share this route
-        // via the middleware rewrite; each locale advertises the other so
-        // crawlers can index both language versions.
-        const localizedCanonical = locale === 'en' ? `${SITE_URL}/en/solutions/${solution.slug}` : canonical
+        // vigent.ir/solutions/<slug> and vigent.me/solutions/<slug> name each
+        // other; a Persian-only solution has no English counterpart.
+        const path = `/solutions/${solution.slug}`
+        const alternates = siteAlternates(locale === 'en' ? 'en' : 'fa', { fa: path, en: hasEnglishSolution(solution.slug) ? path : null })
+        const canonical = alternates.canonical
         return {
                 title: { absolute: solution.metaTitle },
                 description: solution.metaDescription,
                 category: 'technology',
-                alternates: {
-                        canonical: localizedCanonical,
-                        languages: {
-                                fa: canonical,
-                                en: `${SITE_URL}/en/solutions/${solution.slug}`,
-                                'x-default': canonical,
-                        },
-                },
+                alternates,
                 robots: {
                         index: true,
                         follow: true,
@@ -136,6 +129,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 	const facts = SOLUTION_FACTS[solution.slug]
 	const stats = facts?.stats[locale] ?? copy.stats
 	const stepTitles: readonly string[] = facts?.steps[locale] ?? copy.stepTitles
+	const SITE_URL = siteUrl(locale)
 	const canonical = `${SITE_URL}/solutions/${solution.slug}`
 
 	// Related blog posts for cluster internal linking (fa catalog only; the
@@ -178,9 +172,9 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 				serviceType: solution.serviceType,
 				description: SOLUTION_ANSWERS[solution.slug]?.[locale] ?? solution.metaDescription,
 				url: canonical,
-				areaServed: { '@type': 'Country', name: isFa ? 'ایران' : 'Iran' },
-				audience: { '@type': 'BusinessAudience', audienceType: isFa ? 'کسب‌وکارهای فارسی‌زبان' : 'Businesses serving Persian and English-speaking customers' },
-				provider: { '@id': `${SITE_URL}/#organization` },
+				...(isFa ? { areaServed: { '@type': 'Country', name: 'ایران' } } : {}),
+				audience: { '@type': 'BusinessAudience', audienceType: isFa ? 'کسب‌وکارهای فارسی‌زبان' : 'Online businesses that sell and support customers in chat' },
+				provider: { '@id': ORGANIZATION_ID },
 			},
 			{
 				'@type': 'BreadcrumbList',
@@ -225,7 +219,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 								<p className="mt-1.5 text-[15px] leading-[1.9]">{SOLUTION_ANSWERS[solution.slug][locale]}</p>
 							</div>
 						) : null}
-<CtaPair locale={locale} className="mt-6 lg:justify-start" primary={copy.start} secondary={copy.call} secondaryHref={SUPPORT_TEL} secondaryIcon={Phone} secondaryAria={copy.callAria} />
+<CtaPair locale={locale} className="mt-6 lg:justify-start" primary={copy.start} secondary={copy.call} secondaryHref={supportTel(locale)} secondaryIcon={Phone} secondaryAria={copy.callAria} />
 					</div>
 
 					<SolutionScene slug={solution.slug} locale={locale} />

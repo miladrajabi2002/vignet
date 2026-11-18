@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
 import { LegalPage, type LegalSection } from '@/components/marketing/legal-page'
+import { siteAlternates } from '@/lib/marketing/site-urls'
+import { COMPANY_ADDRESS, COMPANY_NAME, COMPANY_NUMBER, CONTACT_EMAIL, UK_PHONE_DISPLAY } from '@/lib/marketing/contact'
 import { enterSite, type SiteParams } from '@/lib/marketing/enter-site'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir'
 
 type LegalCopy = {
 	title: string
@@ -86,80 +87,97 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 			{
 				title: 'تماس با ما',
 				paragraphs: [
-					'برای پرسش‌های حریم خصوصی یا درخواست مرتبط با داده‌های خود، از بخش پشتیبانی داخل داشبورد ویجنت پیام بفرستید تا درخواست به شکل قابل پیگیری بررسی شود.',
+					`برای پرسش‌های حریم خصوصی یا درخواست مرتبط با داده‌های خود، از بخش پشتیبانی داخل داشبورد ویجنت پیام بفرستید یا به ${CONTACT_EMAIL.fa} ایمیل بزنید تا درخواست به شکل قابل پیگیری بررسی شود. راه حذف داده‌ها در صفحهٔ «حذف داده‌ها» آمده است.`,
+					`ویجنت محصول شرکت ${COMPANY_NAME} است؛ ثبت‌شده در انگلیس با شماره ثبت ${COMPANY_NUMBER}، به نشانی ${COMPANY_ADDRESS}.`,
 				],
 			},
 		],
 	},
 	en: {
 		title: 'Privacy Policy',
-		description: 'Vigent privacy policy: what data we collect, why we process it, how long we keep it, and how it is protected.',
+		description: `How ${COMPANY_NAME} (Vigent) collects, uses, shares, keeps and protects personal data, and the rights you have under UK GDPR.`,
 		ogTitle: 'Vigent Privacy Policy',
 		ogDescription: 'How data is collected, used, retained and protected in Vigent.',
 		eyebrow: 'Vigent Privacy',
 		h1: 'Privacy Policy',
-		heroDescription: 'We state plainly which data the service needs, why it is processed, and the choices you have.',
-		updatedAt: 'Last updated: July 22, 2026',
+		heroDescription: 'We state plainly which data the service needs, why it is processed, who receives it and the rights you have.',
+		updatedAt: 'Last updated: 9 November 2026',
 		sections: [
 			{
-				title: 'Scope of this policy',
+				title: 'Who we are',
 				paragraphs: [
-					'This policy explains what data Vigent receives when you use the website, dashboard, AI agents and connected channels, and how that data is used.',
+					`Vigent is operated by ${COMPANY_NAME}, a private limited company registered in England and Wales (company number ${COMPANY_NUMBER}), registered office ${COMPANY_ADDRESS}. For the personal data of our own customers and website visitors, ${COMPANY_NAME} is the data controller.`,
+					`When a business uses Vigent to talk to its own customers, that business is the controller of its customers' data and ${COMPANY_NAME} processes it on the business's behalf, as its processor.`,
+					`Contact: ${CONTACT_EMAIL.en} · ${UK_PHONE_DISPLAY} · ${COMPANY_NAME}, ${COMPANY_ADDRESS}.`,
 				],
 			},
 			{
 				title: 'Data we receive',
 				items: [
-					'Account and workspace information, such as your name, phone number and business settings.',
-					'Content you enter yourself, including knowledge documents, products, reply policies and agent settings.',
-					'Messages and contact information processed from connected channels in order to deliver the service.',
-					'Technical and usage information such as security events, error reports, browser type, usage times and service consumption.',
-					'Payment and subscription information; sensitive card data is processed directly by the payment gateway.',
+					'Account and workspace information: your name, email address or phone number, business name and settings.',
+					'Content you add: knowledge documents, products, reply policies and agent settings.',
+					'Conversation data from the channels you connect (Instagram, Telegram, the website widget and chat links): messages, the sender’s public profile name and identifier, and attachments the customer sends.',
+					'Technical and usage information: security events, error reports, browser type, IP address, usage times and service consumption.',
+					'Billing information: plan, invoices and payment status. Card and wallet details are handled by the payment provider and never stored by Vigent.',
 				],
 			},
 			{
-				title: 'Why we use the data',
+				title: 'Why we use it, and our lawful basis',
 				items: [
-					'Providing, maintaining and improving Vigent capabilities and responding to your requests.',
-					'Running automations, processing conversations and rendering your workspace reports.',
-					'Protecting accounts, preventing abuse and investigating security events.',
-					'Managing subscriptions, calculating usage and meeting financial and legal obligations.',
-					'Sending essential messages about the service, security or important changes to the terms.',
+					'To provide the service you signed up for: running your agents, processing conversations, showing your inbox and reports (performance of a contract).',
+					'To keep accounts and the platform secure, prevent abuse and fix faults (legitimate interests).',
+					'To manage subscriptions, invoices and accounting records (legal obligation and contract).',
+					'To send essential service, security and policy notices (contract and legitimate interests).',
+					'Marketing emails only with your consent, which you can withdraw at any time.',
 				],
 			},
 			{
-				title: 'Service providers and data transfer',
+				title: 'Data from Meta platforms',
 				paragraphs: [
-					'To deliver the service we may rely on providers of infrastructure, databases, AI models, messaging platforms, email and payments. They only receive the data required for that specific service, and each connection is also governed by the relevant provider\u2019s policies.',
-					'Vigent does not sell your personal information to third parties for advertising. Disclosure only happens within the framework of service delivery, a valid legal request, or the protection of users\u2019 rights and safety.',
+					'When you connect an Instagram professional account, Vigent receives, through Meta’s official APIs, the messages, comments and basic profile information needed to answer your customers. This data is used only to provide the features you turned on for your own account. It is not sold, not used for advertising and not shared with anyone outside the service providers listed below.',
+					'You can disconnect Instagram at any time in the dashboard, or remove Vigent from your Instagram or Facebook settings; Vigent then stops receiving data and deletes the stored access tokens. How to request deletion of the data itself is described on our Data Deletion page.',
 				],
 			},
 			{
-				title: 'Retention and security',
+				title: 'Who receives data',
 				paragraphs: [
-					'Data is retained as long as necessary to deliver the service, meet contractual obligations, resolve disputes or comply with legal requirements. Retention periods can vary by data type and account status.',
-					'We use access controls, event logging, encrypted communications and proportionate technical measures to reduce the risk of unauthorized access; however, no internet-connected system can guarantee absolute security.',
+					'We use service providers for hosting and databases, AI model inference, messaging platforms (Meta, Telegram), transactional email and payments. Each receives only the data needed for its part of the service and processes it under contract and its own policies.',
+					`${COMPANY_NAME} does not sell personal data. We disclose it otherwise only when required by law, or to protect the rights and safety of our users.`,
 				],
 			},
 			{
-				title: 'Your choices and rights',
+				title: 'International transfers',
+				paragraphs: [
+					'Some providers process data outside the UK. Where they do, we rely on UK adequacy regulations or the UK International Data Transfer Agreement / Addendum to the EU Standard Contractual Clauses, so the data keeps an equivalent level of protection.',
+				],
+			},
+			{
+				title: 'How long we keep it',
+				paragraphs: [
+					'Account data is kept while your account is active. Conversation data is kept while it is needed to provide the service and is deleted when you delete it, disconnect the channel and ask us to, or close your workspace. Unused trial workspaces are purged automatically after a warning. Billing records are kept for as long as UK accounting law requires (usually six years).',
+				],
+			},
+			{
+				title: 'Security',
+				paragraphs: [
+					'We use access controls, encryption in transit, encrypted storage of channel tokens, event logging and proportionate technical measures to reduce the risk of unauthorised access. No internet-connected system can guarantee absolute security; if a breach affects your data we will tell you and the regulator where the law requires it.',
+				],
+			},
+			{
+				title: 'Your rights',
 				items: [
-					'You can view or correct account and workspace settings directly inside the dashboard.',
-					'To request a copy of your data, correct inaccurate information or delete your account, open a request through the in-product support channel.',
-					'Some information may be retained after a deletion request to meet legal, security or financial obligations.',
+					'Access a copy of your personal data, and have inaccurate data corrected.',
+					'Have your data erased, or its processing restricted.',
+					'Receive your data in a portable format, and object to processing based on legitimate interests.',
+					'Withdraw consent at any time where processing is based on consent.',
+					`To use any of these rights, email ${CONTACT_EMAIL.en}. We reply within one month. You can also complain to the Information Commissioner’s Office (ico.org.uk).`,
 				],
 			},
 			{
-				title: 'Cookies, minors and changes',
+				title: 'Cookies, children and changes',
 				paragraphs: [
-					'Vigent uses cookies and similar technologies for secure sign-in, session continuity and core product functionality. The service is not designed for independent use by people under the legal age.',
-					'This policy may be revised as the product or legal requirements evolve. The new version will be published at this address with its update date noted.',
-				],
-			},
-			{
-				title: 'Contact us',
-				paragraphs: [
-					'For privacy questions or requests about your data, send a message via the support section inside the Vigent dashboard so the request can be tracked end to end.',
+					'Vigent uses essential cookies for secure sign-in, session continuity and core product functions; it does not use advertising cookies. The service is not intended for children under 16.',
+					'We may update this policy as the product or the law changes. The new version is published at this address with its date.',
 				],
 			},
 		],
@@ -170,18 +188,12 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
 	await enterSite(params)
 	const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
 	const copy = COPY[locale]
-	const url = locale === 'en' ? `${SITE_URL}/en/privacy` : `${SITE_URL}/privacy`
+	const alternates = siteAlternates(locale, '/privacy')
+	const url = alternates.canonical
 	return {
 		title: copy.title,
 		description: copy.description,
-		alternates: {
-			canonical: url,
-			languages: {
-				fa: `${SITE_URL}/privacy`,
-				en: `${SITE_URL}/en/privacy`,
-				'x-default': `${SITE_URL}/privacy`,
-			},
-		},
+		alternates,
 		openGraph: {
 			type: 'website',
 			url,

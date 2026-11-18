@@ -15,3 +15,30 @@ export const SUPPORT_PHONE_E164 = '+989128352271'
 export const SUPPORT_PHONE_DISPLAY = '09128352271'
 export const SUPPORT_TELEGRAM_USERNAME = 'vigent_ir'
 export const SUPPORT_TELEGRAM_URL = `https://t.me/${SUPPORT_TELEGRAM_USERNAME}`
+
+/** The company's UK number: the contact number of vigent.me. */
+export const UK_PHONE_E164 = '+447747336160'
+export const UK_PHONE_DISPLAY = '+44 7747 336160'
+
+/**
+ * Company registration, written exactly as the public Companies House record
+ * has it. Business-verification forms compare these character by character,
+ * so every page prints them from here.
+ */
+export const COMPANY_NAME = 'VIGENT LTD'
+export const COMPANY_NUMBER = '17562902'
+export const COMPANY_ADDRESS_LINES = ['915 High Road', 'London', 'England', 'N12 8QJ'] as const
+export const COMPANY_ADDRESS = COMPANY_ADDRESS_LINES.join(', ')
+export const COMPANY_POSTAL_ADDRESS = {
+	streetAddress: '915 High Road',
+	addressLocality: 'London',
+	addressRegion: 'England',
+	postalCode: 'N12 8QJ',
+	addressCountry: 'GB',
+} as const
+export const COMPANY_URL = `https://find-and-update.company-information.service.gov.uk/company/${COMPANY_NUMBER}`
+
+/** Public contact mailbox of each site (both land in the admin Mail page). */
+export const CONTACT_EMAIL = { fa: 'info@vigent.ir', en: 'info@vigent.me' } as const
+/** @deprecated use CONTACT_EMAIL[locale] */
+export const COMPANY_EMAIL = CONTACT_EMAIL.fa

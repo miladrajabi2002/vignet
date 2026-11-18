@@ -4,6 +4,8 @@ import { getLocale } from 'next-intl/server'
 import { DocContent } from '@/components/docs/doc-content'
 import { DOCS, getDoc, type Locale } from '@/lib/docs/content'
 import { jsonLdScript } from '@/lib/seo/json-ld'
+import { ORGANIZATION_ID, siteAlternates, siteUrl } from '@/lib/marketing/site-urls'
+import { FA_ONLY_DOCS } from '@/lib/docs/nav'
 import { enterSite } from '@/lib/marketing/enter-site'
 
 export function generateStaticParams() {
@@ -29,7 +31,10 @@ export async function generateMetadata(
     // producing '… — Vigent Docs — Vigent' on all 17 doc pages.
     title: { absolute: `${title} — Vigent Docs` },
     description,
-    alternates: { canonical: `/docs/${page.slug}` },
+    alternates: siteAlternates(locale === 'en' ? 'en' : 'fa', {
+      fa: `/docs/${page.slug}`,
+      en: FA_ONLY_DOCS.has(page.slug) ? null : `/docs/${page.slug}`,
+    }),
     openGraph: { title, description, type: 'article', url: `/docs/${page.slug}` },
   }
 }
@@ -45,7 +50,8 @@ export default async function DocPageRoute(
   if (!page || page.slug === 'introduction') notFound()
 
   const locale = (await getLocale()) as Locale
-  const base = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir').replace(/\/$/, '')
+  if (locale === 'en' && FA_ONLY_DOCS.has(page.slug)) notFound()
+  const base = siteUrl(locale === 'en' ? 'en' : 'fa')
   const title = locale === 'fa' ? page.title.fa : page.title.en
   const description = locale === 'fa' ? page.description.fa : page.description.en
   const jsonLd = {
@@ -57,7 +63,7 @@ export default async function DocPageRoute(
         description,
         inLanguage: locale === 'fa' ? 'fa-IR' : 'en',
         url: `${base}/docs/${page.slug}`,
-        publisher: { '@type': 'Organization', name: 'Vigent', url: base },
+        publisher: { '@id': ORGANIZATION_ID },
       },
       {
         '@type': 'BreadcrumbList',

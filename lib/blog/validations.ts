@@ -22,6 +22,8 @@ const imageRefine = z.string().refine(
 	{ message: 'invalid image' },
 )
 
+const optionalText = (max: number) => z.string().max(max).nullish()
+
 export const blogPostSchema = z.object({
 	title: z.string().min(3).max(200),
 	slug: z
@@ -41,4 +43,20 @@ export const blogPostSchema = z.object({
 	ogImage: imageRefine.nullish().or(z.literal('')),
 	featured: z.boolean().default(false),
 	publishedAt: z.string().datetime().nullish(),
+	// English version for vigent.me (same slug). Optional: a post without it
+	// stays on vigent.ir only.
+	enTitle: optionalText(200),
+	enExcerpt: optionalText(500),
+	enContent: optionalText(200_000),
+	enSeoTitle: optionalText(80),
+	enSeoDescription: optionalText(200),
+	enSeoKeywords: z.array(z.string().max(60)).max(20).default([]),
+}).superRefine((post, ctx) => {
+	const title = post.enTitle?.trim() ?? ''
+	const content = post.enContent?.trim() ?? ''
+	if (!title && !content) return
+	if (title.length < 3) ctx.addIssue({ code: 'custom', path: ['enTitle'], message: 'english title required' })
+	if (!content) ctx.addIssue({ code: 'custom', path: ['enContent'], message: 'english content required' })
 })
+
+export type BlogPostInput = z.infer<typeof blogPostSchema>

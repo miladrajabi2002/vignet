@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react'
-import { SUPPORT_PHONE_E164 } from '@/lib/marketing/contact'
+import { SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_E164, UK_PHONE_DISPLAY, UK_PHONE_E164 } from '@/lib/marketing/contact'
 import { cn } from '@/lib/utils'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
 
@@ -17,8 +17,16 @@ export function ForwardArrow({ locale, className }: { locale: SiteLocale; classN
 }
 
 export const SIGNUP_HREF = '/login?next=/onboarding'
-/** "Call support" dials the support line directly (lib/marketing/contact). */
-export const SUPPORT_TEL = `tel:${SUPPORT_PHONE_E164}`
+/**
+ * "Call support" dials the site's own line (lib/marketing/contact): the
+ * Iranian support number on vigent.ir, the UK number on vigent.me.
+ */
+export function supportTel(locale: SiteLocale): string {
+	return `tel:${locale === 'en' ? UK_PHONE_E164 : SUPPORT_PHONE_E164}`
+}
+export function supportPhoneDisplay(locale: SiteLocale): string {
+	return locale === 'en' ? UK_PHONE_DISPLAY : SUPPORT_PHONE_DISPLAY
+}
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
 	return <div className={cn('mx-auto w-full max-w-[1200px] px-4 sm:px-6 xl:px-0', className)}>{children}</div>

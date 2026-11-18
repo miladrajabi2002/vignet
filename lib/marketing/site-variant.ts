@@ -20,7 +20,7 @@ export function parseSiteVariant(value: string): { locale: Locale; signedIn: boo
 }
 
 /** Top-level public pages served from the static site (everything else is per-request). */
-const MARKETING_ROOTS = ['/pricing', '/privacy', '/terms', '/status', '/solutions', '/docs', '/blog'] as const
+const MARKETING_ROOTS = ['/pricing', '/privacy', '/terms', '/about', '/data-deletion', '/status', '/solutions', '/docs', '/blog'] as const
 
 export function isMarketingPath(pathname: string): boolean {
 	if (pathname === '/') return true

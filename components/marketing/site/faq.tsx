@@ -3,7 +3,7 @@ import { BookOpen, MessagesSquare, Plus } from '@/components/marketing/site/spri
 import { CircleHelp, Phone } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY } from '@/lib/marketing/contact'
 import { cn } from '@/lib/utils'
-import { Container, SUPPORT_TEL, SectionHead, btnDark, btnGhost, type SiteLocale } from './ui'
+import { Container, supportTel, supportPhoneDisplay, SectionHead, btnDark, btnGhost, type SiteLocale } from './ui'
 
 export type FaqItem = { q: string; a: string }
 
@@ -26,7 +26,7 @@ const COPY = {
 		moreBody: 'Browse the documentation or call support directly.',
 		docs: 'Read the docs',
 		support: 'Call support',
-		supportAria: `Call Vigent support at ${SUPPORT_PHONE_DISPLAY}`,
+		supportAria: `Call Vigent at ${supportPhoneDisplay('en')}`,
 	},
 } as const
 
@@ -94,7 +94,7 @@ export function Faq({
 						</div>
 					</div>
 					<div className="mt-1 flex w-full flex-col gap-2 lg:mt-0 lg:w-auto lg:shrink-0 lg:flex-row-reverse">
-						<a href={SUPPORT_TEL} aria-label={c.supportAria} className={cn(btnDark, 'h-12 w-full rounded-control px-5 text-[15px] lg:w-auto')}>
+						<a href={supportTel(locale)} aria-label={c.supportAria} className={cn(btnDark, 'h-12 w-full rounded-control px-5 text-[15px] lg:w-auto')}>
 							<Phone aria-hidden className="size-4" strokeWidth={1.8} />
 							{c.support}
 						</a>

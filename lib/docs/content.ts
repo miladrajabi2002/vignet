@@ -17,7 +17,6 @@ import {
         Wrench,
         Settings,
         Truck,
-        UtensilsCrossed,
         WalletCards,
         type LucideIcon,
 } from 'lucide-react'
@@ -211,8 +210,8 @@ const ALL_DOCS: DocPage[] = [
                         { type: 'h2', fa: 'ساخت ایجنت', en: 'Create an agent' },
                         {
                                 type: 'p',
-                                fa: 'به بخش ایجنت‌ها بروید و روی «ایجنت جدید» کلیک کنید. یک راهنمای سه‌مرحله‌ای شما را در ساخت ایجنت همراهی می‌کند.',
-                                en: 'Go to Agents and click “New agent”. A 3-step wizard walks you through creation.',
+                                fa: 'ایجنت کسب‌وکار در راه‌اندازی اولیه ساخته می‌شود و هر کسب‌وکار یک ایجنت دارد. اگر هنوز ایجنتی ندارید، بخش «ایجنت» یک راهنمای سه‌مرحله‌ای برای ساختش نشان می‌دهد.',
+                                en: 'Your business agent is created during setup, and each business has one agent. If you do not have one yet, the Agent section shows a 3-step wizard to create it.',
                         },
                         {
                                 type: 'steps',
@@ -386,7 +385,7 @@ const ALL_DOCS: DocPage[] = [
                         {
                                 type: 'p',
                                 fa: 'کانال‌ها مشخص می‌کنند که ایجنت کجا با مشتریان گفتگو می‌کند. ویجت سایت و کانال‌های پیام‌رسان (تلگرام، اینستاگرام، روبیکا و بله) در دسترس هستند.',
-                                en: 'Channels define where your agent talks to customers. The web widget and messaging channels (Telegram, Instagram, Rubika, and Bale) are available.',
+                                en: 'Channels define where your agent talks to customers. The web widget, chat links and messaging channels (Telegram and Instagram) are available.',
                         },
                         { type: 'h2', fa: 'فعال‌سازی ویجت سایت', en: 'Enable the web widget' },
                         {
@@ -426,7 +425,7 @@ const ALL_DOCS: DocPage[] = [
                                 items: [
                                         {
                                                 fa: 'تلگرام و بله: پاسخ متنی، دکمه‌های سؤال پیشنهادی، نمایش «در حال نوشتن»، دریافت و پاسخ صوتی',
-                                                en: 'Telegram & Bale: text replies, suggested-question buttons, typing indicator, inbound & outbound voice',
+                                                en: 'Telegram: text replies, suggested-question buttons, typing indicator, inbound & outbound voice',
                                         },
                                         {
                                                 fa: 'اینستاگرام: پاسخ خودکار به دایرکت‌ها با چیپ‌های سؤال پیشنهادی، و پاسخ عمومی خودکار به کامنت پست‌ها و ریلزها',
@@ -434,7 +433,7 @@ const ALL_DOCS: DocPage[] = [
                                         },
                                         {
                                                 fa: 'روبیکا: پاسخ متنی و دریافت پیام صوتی',
-                                                en: 'Rubika: text replies and inbound voice messages',
+                                                en: '',
                                         },
                                 ],
                         },
@@ -1222,19 +1221,19 @@ POST https://graph.instagram.com/v21.0/me/messages`,
                                         },
                                 ],
                         },
-                        { type: 'h2', fa: 'تنظیم بات اپراتور تلگرام', en: 'Configure the operator Telegram bot' },
+                        { type: 'h2', fa: 'گرفتن اعلان سپردن گفتگو روی گوشی', en: 'Getting handoff alerts on your phone' },
                         {
                                 type: 'p',
-                                fa: 'برای دریافت هشدارهای انتقال در تلگرام، یک بات با @BotFather بسازید، شماره chat_id خود را از @userinfobot بگیرید و در «تنظیمات ← بات اپراتور تلگرام» وارد کنید. ویجنت به‌صورت خودکار webhook را ثبت می‌کند.',
-                                en: 'To receive handoff alerts in Telegram, create a bot via @BotFather, get your chat_id from @userinfobot, and enter them under “Settings → Operator Telegram bot”. Vigent registers the webhook automatically.',
+                                fa: 'هر سپردن گفتگو در زنگولهٔ اعلان‌های پنل می‌آید. برای اینکه روی گوشی یا کامپیوتر هم خبردار شوید، پنل ویجنت را مثل یک برنامه نصب کنید و اعلان‌ها را روشن کنید. پنل خودش دستگاه و مرورگرتان را تشخیص می‌دهد و قدم‌های همان دستگاه را نشان می‌دهد؛ راهنما همیشه در «تنظیمات ← اعلان‌ها» هست.',
+                                en: 'Every handoff lands in the panel’s notification bell. To hear about it on your phone or computer too, install the Vigent panel like an app and turn on notifications. The panel detects your device and browser and shows the steps for it; the guide is always under “Settings → Notifications”.',
                         },
                         {
                                 type: 'steps',
                                 items: [
-                                        { fa: 'در تلگرام به @BotFather پیام دهید و /newbot را بزنید.', en: 'Message @BotFather in Telegram and run /newbot.' },
-                                        { fa: 'توکن بات را کپی کنید و در پنل ویجنت وارد کنید.', en: 'Copy the bot token and paste it into the Vigent panel.' },
-                                        { fa: 'به @userinfobot پیام دهید تا chat_id خود را بگیرید.', en: 'Message @userinfobot to get your chat_id.' },
-                                        { fa: 'chat_id را ذخیره و روی «تست اتصال» بزنید.', en: 'Save the chat_id and click “Test connection”.' },
+                                        { fa: 'آیفون: پنل را در Safari باز کنید، Share ← Add to Home Screen را بزنید، ویجنت را از صفحهٔ اصلی باز کنید و اعلان را روشن کنید (iOS 16.4 به بعد).', en: 'iPhone: open the panel in Safari, tap Share → Add to Home Screen, open Vigent from the Home Screen and turn on notifications (iOS 16.4 or later).' },
+                                        { fa: 'اندروید: در Chrome یا Samsung Internet از منوی مرورگر «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را بزنید و بعد اعلان را مجاز کنید.', en: 'Android: in Chrome or Samsung Internet choose “Install app” or “Add to Home screen” from the browser menu, then allow notifications.' },
+                                        { fa: 'کامپیوتر: در Chrome یا Edge روی آیکون نصب در نوار آدرس کلیک کنید، Install را بزنید و اعلان را Allow کنید.', en: 'Computer: in Chrome or Edge click the install icon in the address bar, choose Install and Allow notifications.' },
+                                        { fa: 'بعد از روشن شدن، یک اعلان آزمایشی برای همان دستگاه فرستاده می‌شود.', en: 'Once on, a test notification is sent to that device.' },
                                 ],
                         },
                         { type: 'h2', fa: 'در پنل گفتگو چه می‌بینید؟', en: 'What you see in the conversation panel' },
@@ -1313,7 +1312,7 @@ POST https://graph.instagram.com/v21.0/me/messages`,
                                         },
                                         {
                                                 fa: 'پیام‌رسان‌ها (تلگرام، بله، روبیکا و اینستاگرام): به‌طور پیش‌فرض خیر، چون پلتفرم هویت کاربر را می‌دهد. در صورت نیاز می‌توانید فعال کنید.',
-                                                en: 'Messengers (Telegram, Bale, Rubika, and Instagram): off by default because the platform already provides the user identity. Enable if you need an explicit phone number.',
+                                                en: 'Messengers (Telegram and Instagram): off by default because the platform already provides the user identity. Enable if you need an explicit phone number.',
                                         },
                                 ],
                         },
@@ -1509,7 +1508,7 @@ POST https://graph.instagram.com/v21.0/me/messages`,
                         {
                                 type: 'callout',
                                 fa: 'محدودیت پیام‌رسان‌ها: در تلگرام، بله و روبیکا پیام هر زمان می‌رسد. اینستاگرام و واتس‌اپ فقط تا ۲۴ ساعت بعد از آخرین پیام مشتری اجازهٔ پیام می‌دهند؛ خبرهای بعد از آن فرستاده نمی‌شوند. در ویجت سایت و چت لینک، خبر در همان گفتگو ثبت می‌شود و مشتری با برگشتن به چت آن را می‌بیند. سفارشی که در ووکامرس لغو شود با نسخهٔ فعلی افزونه از ویجنت حذف می‌شود، بنابراین پیام لغو فرستاده نمی‌شود.',
-                                en: 'Channel limits: Telegram, Bale and Rubika deliver at any time. Instagram and WhatsApp only allow messages within 24 hours of the customer’s last message; later updates are not sent. On the website widget and chat link, the update is saved in the conversation and the customer sees it when they come back. With the current plugin a cancelled WooCommerce order is removed from Vigent, so no cancellation message is sent.',
+                                en: 'Channel limits: Telegram delivers at any time. Instagram and WhatsApp only allow messages within 24 hours of the customer’s last message; later updates are not sent. On the website widget and chat link, the update is saved in the conversation and the customer sees it when they come back. With the current plugin a cancelled WooCommerce order is removed from Vigent, so no cancellation message is sent.',
                         },
                         { type: 'h2', fa: 'نگه‌داری سبد برای یک ساعت', en: 'One-hour cart hold' },
                         {
@@ -1581,71 +1580,11 @@ POST https://graph.instagram.com/v21.0/me/messages`,
                         ] },
                         { type: 'h2', fa: 'بیعانهٔ نوبت و ثبت‌نام دوره', en: 'Booking deposits and course seats' },
                         { type: 'p', fa: 'در ویرایش هر خدمت قابل رزرو یا هر دوره، «پیش‌پرداخت با درگاه پرداخت» را روی مبلغ ثابت، درصدی از قیمت یا کل مبلغ بگذارید. ایجنت بعد از ثبت نوبت یا ثبت‌نام، کارت و مبلغ دقیق را در همان گفتگو می‌فرستد و نوبت یا جا تا پایان مهلت نگه داشته می‌شود. با رسیدن پیامک واریز خودکار قطعی می‌شود و اگر در مهلت پرداخت نشود، آزاد می‌شود. تا وقتی درگاه آماده نباشد، مثل قبل بدون پیش‌پرداخت ثبت می‌شود.', en: 'In each bookable service or course, set “Advance payment via the gateway” to a fixed amount, a share of the price or the full price. After booking or sign-up the agent sends the card and exact amount in the chat and the time or seat is held until the deadline. The deposit SMS confirms it automatically; unpaid, it is released. While the gateway is not ready, bookings work as before without payment.' },
-                        { type: 'h2', fa: 'درگاه در ربات مدیر تلگرام', en: 'The gateway in the Telegram manager bot' },
-                        { type: 'list', items: [
-                                { fa: 'دکمهٔ «💰 درگاه پرداخت» در خانهٔ ربات: دریافتی امروز، پرداخت‌های منتظر، وضعیت کارت‌ها و گوشی.', en: 'The “💰 Payment gateway” button on the bot’s home: today’s money, waiting payments, cards and phone status.' },
-                                { fa: '«تراکنش‌ها» با فیلتر و صفحه‌بندی؛ روی هر پرداخت بزنید تا جزئیاتش را ببینید و تأیید، رد یا لغو کنید.', en: '“Transactions” with filters and pages; tap a payment to see it and confirm, reject or cancel.' },
-                                { fa: '«واریز بی‌سفارش»: نزدیک‌ترین پرداخت‌های باز پیشنهاد می‌شود و با یک لمس وصل و تأیید می‌شود.', en: '“Deposit with no order”: the closest open payments are suggested and one tap attaches and confirms it.' },
-                                { fa: '«لینک پرداخت»: مبلغ را تایپ کنید تا کارت، مبلغ دقیق و لینک برای فوروارد به مشتری آماده شود.', en: '“Payment link”: type an amount to get the card, the exact amount and a link to forward to the customer.' },
-                                { fa: 'هشدار «پرداخت کردم» با دکمه‌های تأیید و رد می‌رسد؛ در «هشدارها» می‌توانید دستهٔ «واریزها و درگاه پرداخت» را خاموش کنید.', en: '“I have paid” alerts arrive with confirm and reject buttons; turn the “Deposits and payment gateway” category off under Alerts.' },
-                        ] },
                         { type: 'h2', fa: 'API برای سایت', en: 'API for websites' },
                         { type: 'p', fa: 'در «سایت و API» برای هر سایت یک کلید بسازید. دو درخواست سازگار با زرین‌پی است و مبلغ به ریال:', en: 'Create one key per site in Sites & API. The two requests are ZarinPay-compatible and amounts are in rials:' },
                         { type: 'code', code: 'POST https://vigent.ir/api/pay/v1/create\nAuthorization: Bearer YOUR_KEY\n{ "amount": 12500000, "order_id": "ORD123", "callback_url": "https://your-site.ir/pay/callback", "return_url": "https://your-site.ir/thanks" }\n\nPOST https://vigent.ir/api/pay/v1/verify\n{ "authority": "P…" }   →   100 paid · 101 already verified · -55 waiting · -1 failed' },
                         { type: 'p', fa: 'اگر پرداخت ساخته نشود، پاسخ success: false است با code (مثلاً AMOUNT_TOO_LOW یا AMOUNT_TOO_HIGH)، message به انگلیسی و message_fa آمادهٔ نمایش به مشتری؛ برای مبلغ کم یا زیاد، min_amount یا max_amount هم به ریال می‌آید. حداقل مبلغ ۱۰٬۰۰۰ ریال (۱٬۰۰۰ تومان) است.', en: 'When a payment cannot be made the answer is success: false with a code (e.g. AMOUNT_TOO_LOW or AMOUNT_TOO_HIGH), an English message and a message_fa ready for a Persian customer; an amount out of range also carries min_amount or max_amount in rials. The minimum is 10,000 rials (1,000 toman).' },
                         { type: 'p', fa: 'بعد از واریز، ویجنت به callback_url یک POST امضاشده می‌فرستد (هدر X-Vigent-Signature = sha256=HMAC(راز، «timestamp.body»)) و تا ۵ بار تکرار می‌کند. سایت باید وضعیت را با verify دوباره بپرسد.', en: 'After the transfer Vigent sends a signed POST to callback_url (header X-Vigent-Signature = sha256=HMAC(secret, “timestamp.body”)) and retries up to 5 times. Your site should ask again with verify.' },
-                ],
-        },
-        {
-                slug: 'digital-menu',
-                icon: UtensilsCrossed,
-                title: { fa: 'منوی دیجیتال رستوران و کافه', en: 'Digital menu for restaurants and cafés' },
-                description: {
-                        fa: 'منوی QR با تم و رنگ برند، کاور و لوگو، ساعت کاری، برچسب غذاها، QR هر میز و دکمهٔ «از منو بپرس».',
-                        en: 'A QR menu in your brand’s theme and colour, with cover and logo, opening hours, dish badges, a QR per table and an “Ask the menu” button.',
-                },
-                blocks: [
-                        {
-                                type: 'p',
-                                fa: 'منو از همان محصولات و دسته‌بندی‌های شما ساخته می‌شود؛ هر تغییر قیمت، موجودی یا «تمام شد» همان لحظه در منوی مشتری دیده می‌شود. از داشبورد ← «منوی دیجیتال» دو تب دارید: «آیتم‌ها» برای کارهای روزانه و «طراحی و اطلاعات» برای ظاهر منو.',
-                                en: 'The menu is built from your own products and categories; any price, stock or “sold out” change shows on the customer menu instantly. Dashboard → “Digital menu” has two tabs: “Items” for daily work and “Design & info” for the look.',
-                        },
-                        { type: 'h2', fa: 'طراحی', en: 'Design' },
-                        {
-                                type: 'list',
-                                items: [
-                                        { fa: 'چهار تم: روشن مینیمال، شب، باغ و کافه؛ به‌علاوهٔ رنگ اصلی دلخواه (رنگ متن روی دکمه‌ها خودکار خوانا انتخاب می‌شود).', en: 'Four themes — Minimal, Night, Garden and Café — plus any accent colour (button text colour is picked automatically for legibility).' },
-                                        { fa: 'سه چیدمان: فهرست با عکس، کارت‌های بزرگ، و کلاسیک بدون عکس برای کافه‌هایی که عکس ندارند.', en: 'Three layouts: list with photos, large cards, and a classic photo-free layout for cafés without photos.' },
-                                        { fa: 'کاور و لوگو، جملهٔ معرفی و یک اطلاعیهٔ کوتاه بالای منو.', en: 'Cover and logo, a tagline and a short notice at the top.' },
-                                        { fa: 'پیش‌نمایش زنده در قاب گوشی با آیتم‌های واقعی، قبل از ذخیره.', en: 'A live preview in a phone frame with your real items, before saving.' },
-                                ],
-                        },
-                        { type: 'h2', fa: 'برای مشتری', en: 'For your guests' },
-                        {
-                                type: 'list',
-                                items: [
-                                        { fa: 'وضعیت «باز است تا …» یا «بسته» از روی ساعت کاری (به وقت تهران).', en: '“Open until …” or “Closed” from your opening hours (Tehran time).' },
-                                        { fa: 'نوار دسته‌بندی چسبان که با اسکرول، دستهٔ فعلی را نشان می‌دهد، و جستجوی فارسی.', en: 'A sticky category bar that follows the scroll, and Persian-aware search.' },
-                                        { fa: 'صفحهٔ هر غذا با عکس بزرگ، توضیح کامل، سایز یا مدل‌ها با قیمت جدا.', en: 'A page per dish with a large photo, full description, and sizes or options with their own prices.' },
-                                        { fa: '«انتخاب‌های من»: مشتری غذاها را کنار هم می‌گذارد، جمع را می‌بیند و به گارسون نشان می‌دهد یا در گفتگو می‌فرستد.', en: '“My picks”: guests collect dishes, see the total, and show it to the waiter or send it in chat.' },
-                                        { fa: '«از منو بپرس» و «درباره این غذا بپرسید» گفتگوی ایجنت شما را با سؤال آماده باز می‌کند؛ همان ایجنتی که دایرکت و تلگرام را جواب می‌دهد.', en: '“Ask the menu” and “Ask about this dish” open your agent’s chat with the question typed in — the same agent that answers DMs and Telegram.' },
-                                ],
-                        },
-                        { type: 'h2', fa: 'برچسب غذاها', en: 'Dish badges' },
-                        {
-                                type: 'p',
-                                fa: 'در تب «آیتم‌ها»، زیر هر غذا «برچسب منو» را باز کنید و «پیشنهاد سرآشپز»، «پرطرفدار»، «جدید»، «تند» یا «گیاهی» را بزنید. غذاهای سرآشپز و پرطرفدار بالای منو در ردیف «پیشنهاد ما» هم می‌آیند. برچسب‌ها همان برچسب‌های محصول‌اند و در فرم محصول هم دیده می‌شوند.',
-                                en: 'In the “Items” tab, open “Menu badges” under a dish and pick “Chef’s pick”, “Popular”, “New”, “Spicy” or “Vegetarian”. Chef’s picks and popular dishes also appear in the “Our picks” row at the top. Badges are ordinary product tags, visible in the product form too.',
-                        },
-                        { type: 'h2', fa: 'QR هر میز', en: 'A QR per table' },
-                        {
-                                type: 'steps',
-                                items: [
-                                        { fa: 'در پنل اشتراک منو، شمارهٔ میز را بنویسید.', en: 'In the share panel, type the table number.' },
-                                        { fa: '«کارت رومیزی» را بگیرید؛ روی کارت «منوی دیجیتال · میز ۷» چاپ می‌شود.', en: 'Download the “Table card”; it prints “Digital menu · Table 7”.' },
-                                        { fa: 'مشتری با اسکن، «میز ۷» را بالای منو می‌بیند و همین شماره در پیام گفتگو و فهرست سفارشش می‌آید.', en: 'Guests see “Table 7” at the top of the menu, and the number is included in their chat message and order list.' },
-                                ],
-                        },
                 ],
         },
         {
@@ -1841,7 +1780,7 @@ POST https://graph.instagram.com/v21.0/me/messages`,
                                 items: [
                                         {
                                                 fa: 'رنگ اصلی، آیکون، فونت فارسی، گردی گوشه‌ها و محل قرارگیری',
-                                                en: 'Accent color, icon, Persian fonts, corner radius and position',
+                                                en: 'Accent color, icon, fonts, corner radius and position',
                                         },
                                         {
                                                 fa: 'عنوان و زیرعنوان هدر، پیام خوش‌آمد و سؤالات پیشنهادی (چیپ‌ها)',

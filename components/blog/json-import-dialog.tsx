@@ -14,6 +14,7 @@ import {
 import type { BlogPostData } from '@/components/blog/blog-editor'
 import { slugify } from '@/lib/blog/helpers'
 import { POSTER_COLORS, buildPosterPrompt, posterSummaryFrom, type PosterColor } from '@/lib/blog/poster-prompt'
+import { buildArticlePrompt } from '@/lib/blog/article-prompt'
 
 /**
  * JSON Import Dialog (LIGHT theme — admin panel)
@@ -116,6 +117,29 @@ const EMPTY_POST: Partial<BlogPostData> = {
   featured: false,
 }
 
+/** The English block of the JSON: `en: {...}` or flat `enTitle`, `enContent`, … */
+function readEnglish(obj: Record<string, unknown>): Partial<BlogPostData> {
+  const block = obj.en && typeof obj.en === 'object' ? (obj.en as Record<string, unknown>) : {}
+  const pick = (key: string) => {
+    const nested = block[key]
+    const flat = obj[`en${key[0].toUpperCase()}${key.slice(1)}`]
+    return nested !== undefined ? nested : flat
+  }
+  const text = (key: string) => {
+    const value = pick(key)
+    return typeof value === 'string' && value.trim() ? fixNewlines(value) : null
+  }
+  const keywords = pick('seoKeywords')
+  return {
+    enTitle: text('title'),
+    enExcerpt: text('excerpt'),
+    enContent: text('content'),
+    enSeoTitle: text('seoTitle'),
+    enSeoDescription: text('seoDescription'),
+    enSeoKeywords: Array.isArray(keywords) ? keywords.filter((k): k is string => typeof k === 'string') : [],
+  }
+}
+
 export interface JsonImportDialogProps {
   open: boolean
   onClose: () => void
@@ -137,6 +161,15 @@ export function JsonImportDialog({ open, onClose, onImport }: JsonImportDialogPr
   const [imagePrompt, setImagePrompt] = useState<string | null>(null)
   const [posterVariants, setPosterVariants] = useState<PosterVariant[] | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [promptTopic, setPromptTopic] = useState('')
+  const [promptCopied, setPromptCopied] = useState(false)
+
+  function copyArticlePrompt() {
+    navigator.clipboard.writeText(buildArticlePrompt(promptTopic)).then(() => {
+      setPromptCopied(true)
+      setTimeout(() => setPromptCopied(false), 2000)
+    })
+  }
 
   const checks = useMemo(() => (parsed ? validateSeo(parsed) : []), [parsed])
   const score = useMemo(() => {
@@ -172,6 +205,7 @@ export function JsonImportDialog({ open, onClose, onImport }: JsonImportDialogPr
       if (typeof obj.coverImage === 'string') out.coverImage = obj.coverImage
       if (typeof obj.canonicalUrl === 'string') out.canonicalUrl = obj.canonicalUrl
       if (typeof obj.ogImage === 'string') out.ogImage = obj.ogImage
+      Object.assign(out, readEnglish(obj))
       setParsed(out)
       setImagePrompt(typeof obj.imagePrompt === 'string' ? obj.imagePrompt : null)
     } catch (e) {
@@ -249,9 +283,20 @@ export function JsonImportDialog({ open, onClose, onImport }: JsonImportDialogPr
         'اتوماسیون تلگرام',
         'پشتیبانی مشتری تلگرام',
       ],
+      en: {
+        title: 'Set Up a Telegram Chatbot for Your Business in 10 Minutes',
+        excerpt:
+          'Still answering every Telegram message by hand? An AI chatbot gives your customers round-the-clock answers, lifts sales and cuts support time.',
+        content:
+          '# Set up a Telegram chatbot in 10 minutes\n\nImagine a customer asking a question at midnight and getting a helpful answer straight away.\n\n## What is a Telegram chatbot?\n\nA Telegram chatbot is an assistant that answers in your chats.\n\n- Support around the clock\n- Lower support costs\n\n## How to set it up\n\n1. Sign up to Vigent\n2. Create an agent\n\n## Wrap-up\n\nStart free today.',
+        seoTitle: 'Build a Telegram Chatbot for Your Business in 10 Minutes',
+        seoDescription:
+          'A step-by-step guide to building an AI Telegram chatbot with Vigent: 24/7 answers, more sales and less support work, with no code.',
+        seoKeywords: ['telegram chatbot', 'telegram bot for business', 'ai customer support', 'telegram automation'],
+      },
       featured: false,
       imagePrompt:
-        'A modern Iranian business owner using holographic AI chatbot interface on phone, cinematic lighting, editorial tech illustration, centered composition, monochrome with teal accents, professional optimistic mood, ultra detailed, --ar 16:9 --q 2 --v 6',
+        'A modern business owner using holographic AI chatbot interface on phone, cinematic lighting, editorial tech illustration, centered composition, monochrome with teal accents, professional optimistic mood, ultra detailed, --ar 16:9 --q 2 --v 6',
     }
     setRaw(JSON.stringify(example, null, 2))
     setParsed(null)
@@ -297,6 +342,30 @@ export function JsonImportDialog({ open, onClose, onImport }: JsonImportDialogPr
             استخراج می‌کند و <strong className="text-zinc-700">slug</strong> را
             به انگلیسی امن تبدیل می‌کند. سپس با یک کلیک همه فیلدهای ادیتور پر می‌شوند.
           </p>
+
+          {/* Article prompt: one JSON with the Persian and English versions */}
+          <div className="space-y-2 rounded-lg border border-violet-200 bg-violet-50/60 p-3">
+            <div className="text-xs font-medium text-zinc-800">پرامپت تولید مقاله (فارسی + انگلیسی)</div>
+            <p className="text-[12px] leading-relaxed text-zinc-500">
+              موضوع را بنویسید و پرامپت را کپی کنید. خروجی Grok یک JSON است با نسخهٔ فارسی برای vigent.ir و بلوک <code className="rounded bg-white px-1">en</code> برای vigent.me؛ همین‌جا بچسبانید.
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                value={promptTopic}
+                onChange={(e) => setPromptTopic(e.target.value)}
+                placeholder="موضوع مقاله، مثلاً: پاسخ خودکار به کامنت اینستاگرام"
+                className="min-h-9 flex-1 rounded-md border border-zinc-200 bg-white px-2.5 text-xs text-zinc-800 outline-none focus:border-zinc-400"
+              />
+              <button
+                type="button"
+                onClick={copyArticlePrompt}
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-zinc-900 px-3 text-[12px] font-medium text-white transition-colors hover:bg-zinc-800"
+              >
+                {promptCopied ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Wand2 className="h-3.5 w-3.5" />}
+                {promptCopied ? 'کپی شد' : 'کپی پرامپت'}
+              </button>
+            </div>
+          </div>
 
           {/* Input */}
           <div>
@@ -423,6 +492,17 @@ export function JsonImportDialog({ open, onClose, onImport }: JsonImportDialogPr
                   value={(parsed.content || '').slice(0, 200) + ((parsed.content || '').length > 200 ? '…' : '')}
                   mono
                 />
+                {parsed.enTitle && parsed.enContent ? (
+                  <div dir="ltr" className="space-y-1 rounded-lg border border-violet-200 bg-violet-50/60 p-2.5 text-left">
+                    <div className="text-[12px] font-medium text-violet-700">English · vigent.me/blog/{parsed.slug}</div>
+                    <div className="text-xs font-medium text-zinc-800">{parsed.enTitle}</div>
+                    <div className="text-[12px] text-zinc-500">{parsed.enContent.slice(0, 160)}{parsed.enContent.length > 160 ? '…' : ''}</div>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed border-zinc-300 p-2.5 text-[12px] text-zinc-500">
+                    نسخهٔ انگلیسی در JSON نیست؛ مقاله فقط روی vigent.ir منتشر می‌شود (بعداً از تب English ادیتور اضافه کنید).
+                  </div>
+                )}
               </div>
 
               {/* ── Poster prompt builder (one prompt per colour) ──────────── */}

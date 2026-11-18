@@ -2,14 +2,17 @@
 
 import Link from 'next/link'
 import { useSitePathname } from '@/components/marketing/site/use-site-pathname'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useLocale } from 'next-intl'
 import { Check, Globe, House } from 'lucide-react'
-import { LanguageSwitcher } from '@/components/ui/language-switcher'
+import { SisterSiteLink } from '@/components/marketing/sister-site-link'
+import { FA_SITE_URL } from '@/lib/marketing/site-urls'
 import { Logo } from '@/components/ui/logo'
 import { MarketingMobileBottomNav } from '@/components/marketing/mobile-bottom-nav'
 import { ForwardArrow, SIGNUP_HREF, toSiteLocale } from '@/components/marketing/site/ui'
 import { cn } from '@/lib/utils'
+import { AskLink } from '@/components/marketing/ask-link'
+import { MarketingMobileMenu } from '@/components/marketing/mobile-menu'
 
 const SECTION_IDS = ['capabilities', 'instagram', 'pricing', 'blog'] as const
 
@@ -17,6 +20,12 @@ const COPY = {
 	fa: {
 		home: 'خانه',
 		homeAria: 'صفحه اصلی ویجنت',
+		ask: 'از من بپرس',
+		askAria: 'گفتگو با ویجنت',
+		askVoice: 'پرسیدن با صدا',
+		menu: 'منو',
+		openMenu: 'باز کردن منو',
+		closeMenu: 'بستن منو',
 		capabilities: 'قابلیت‌ها',
 		instagram: 'اینستاگرام',
 		solutions: 'راهکارها',
@@ -34,6 +43,12 @@ const COPY = {
 	en: {
 		home: 'Home',
 		homeAria: 'Vigent home',
+		ask: 'Ask me',
+		askAria: 'Chat with Vigent',
+		askVoice: 'Ask by voice',
+		menu: 'Menu',
+		openMenu: 'Open menu',
+		closeMenu: 'Close menu',
 		capabilities: 'Features',
 		instagram: 'Instagram',
 		solutions: 'Solutions',
@@ -45,15 +60,17 @@ const COPY = {
 		dashboardAria: 'Go to dashboard',
 		login: 'Log in',
 		primaryNav: 'Primary navigation',
-		lang: 'فا',
+		lang: 'فارسی',
 		langAria: 'فارسی',
 	},
 } as const
 
 /**
  * Public-site header: a floating glass bar (blur only on desktop — phones get
- * an opaque surface) with the wordmark centred. On phones the page links move
- * to the bottom tab bar; tablets (md and up) already get the full link row.
+ * an opaque surface) with the wordmark centred. On phones the bar is just a
+ * menu button and the wordmark (the page links drop down from the menu) and
+ * the bottom dock carries «بپرس» and Start; tablets (md and up) get the full
+ * link row.
  */
 export function Navbar({ authenticated }: { authenticated: boolean }) {
 	const locale = toSiteLocale(useLocale())
@@ -64,11 +81,13 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 	// is under it: sections marked data-nav="dark" switch it to dark glass.
 	const [tone, setTone] = useState<'light' | 'dark'>('light')
 	const [activeSection, setActiveSection] = useState('')
-	// /en/* is the English URL of the same page, so /en is a homepage too.
-	const english = pathname === '/en' || pathname.startsWith('/en/')
-	const basePath = english ? pathname.slice(3) || '/' : pathname
+	const [menuOpen, setMenuOpen] = useState(false)
+	const menuButtonRef = useRef<HTMLButtonElement>(null)
+	const closeMenu = useCallback(() => setMenuOpen(false), [])
+	// Each language has its own domain, so paths carry no language prefix.
+	const basePath = pathname
 	const isLandingPath = basePath === '/'
-	const home = english ? '/en' : '/'
+	const home = '/'
 
 	useEffect(() => {
 		// The bar's own centre line: whatever sits under it decides the tone.
@@ -112,9 +131,28 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 		return () => observer.disconnect()
 	}, [isLandingPath, pathname])
 
+	useEffect(() => setMenuOpen(false), [pathname])
+	// The phone dock steps aside while the menu is open.
+	useEffect(() => {
+		if (!menuOpen) return
+		document.documentElement.dataset.vgMenuOpen = ''
+		return () => {
+			delete document.documentElement.dataset.vgMenuOpen
+		}
+	}, [menuOpen])
+
+	// The wordmark doubles as "back to top" on the homepage.
+	const scrollHomeToTop = (event: MouseEvent<HTMLAnchorElement>) => {
+		if (!isLandingPath || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+		event.preventDefault()
+		setMenuOpen(false)
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+		if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search)
+	}
+
 	const links = [
 		{ id: 'capabilities', href: `${home}#capabilities`, label: copy.capabilities },
-		{ id: 'instagram', href: `${home}#instagram`, label: copy.instagram },
 		{ id: 'solutions', href: '/solutions', label: copy.solutions },
 		{ id: 'pricing', href: `${home}#pricing`, label: copy.pricing },
 		{ id: 'blog', href: '/blog', label: copy.blog },
@@ -132,15 +170,34 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				)}
 			>
 				<div className="col-start-1 flex items-center justify-start md:hidden">
-					<LanguageSwitcher bare className="vg-press inline-flex size-11 items-center justify-center rounded-xl text-vg-sub">
-						<Globe aria-hidden className="size-[18px]" strokeWidth={1.8} />
-						<span className="sr-only">{copy.langAria}</span>
-					</LanguageSwitcher>
+					{/* Two hairlines that fold into an X; the language link lives in the menu. */}
+					<button
+						ref={menuButtonRef}
+						type="button"
+						onClick={() => setMenuOpen((value) => !value)}
+						aria-expanded={menuOpen}
+						aria-controls="vg-mobile-menu"
+						aria-label={menuOpen ? copy.closeMenu : copy.openMenu}
+						className="vg-burger vg-press inline-flex size-11 flex-col items-start justify-center gap-[5px] rounded-xl ps-3 text-vg-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal"
+					>
+						<span aria-hidden className="block h-[2px] w-[18px] rounded-full bg-current" />
+						<span aria-hidden className="block h-[2px] w-[11px] rounded-full bg-current" />
+					</button>
 				</div>
 
 				{/* Off the homepage, a home chip leads the desktop links (the wordmark
 				    is the home link on tablets, where the row is tighter). */}
 				<div className="hidden items-center gap-0.5 md:flex">
+				{/* «از من بپرس»: the first item on the start side. On the homepage it
+				    scrolls to the chat and puts the cursor in it; elsewhere it opens /#ask. */}
+				<AskLink
+					href={`${home}#ask`}
+					onHome={isLandingPath}
+					label={copy.ask}
+					ariaLabel={copy.askAria}
+					locale={locale}
+					className="me-1.5"
+				/>
 				{!isLandingPath ? (
 					<>
 						<Link
@@ -156,10 +213,10 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				<ul className="flex items-center gap-0.5">
 					{links.map((link) => {
 						const active = link.id === 'solutions' || link.id === 'blog'
-							? pathname.startsWith(`/${link.id}`) || pathname.startsWith(`/en/${link.id}`)
+							? pathname.startsWith(`/${link.id}`)
 							: isLandingPath && activeSection === link.id
 						return (
-							<li key={link.id} className={link.id === 'instagram' || link.id === 'blog' ? 'hidden xl:block' : undefined}>
+							<li key={link.id} className={link.id === 'blog' ? 'hidden xl:block' : undefined}>
 								<Link
 									href={link.href}
 									aria-current={active ? (link.id === 'solutions' || link.id === 'blog' ? 'page' : 'location') : undefined}
@@ -182,6 +239,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 					<Link
 						href={home}
 						aria-label={copy.homeAria}
+						onClick={scrollHomeToTop}
 					className="col-start-2 inline-flex min-h-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal md:absolute md:left-1/2 md:-translate-x-1/2"
 				>
 					<span className="relative block">
@@ -191,19 +249,21 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				</Link>
 
 				<div className="col-start-3 hidden items-center justify-end gap-1.5 md:flex lg:gap-2">
-					<LanguageSwitcher bare className="vg-navlink vg-press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[13px] text-vg-sub lg:px-3">
-						<Globe aria-hidden className="size-4" strokeWidth={1.8} />
-						<span lang={locale === 'fa' ? 'en' : 'fa'}>{copy.lang}</span>
-					</LanguageSwitcher>
+					{locale === 'en' ? (
+						<SisterSiteLink origin={FA_SITE_URL} lang="fa" className="vg-navlink vg-press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[13px] text-vg-sub lg:px-3">
+							<Globe aria-hidden className="size-4" strokeWidth={1.8} />
+							<span lang="fa">{copy.lang}</span>
+						</SisterSiteLink>
+					) : null}
 					{authenticated ? (
-						<Link href="/overview" aria-label={copy.dashboardAria} className="vg-press vg-btn-dark inline-flex h-11 items-center gap-2 rounded-control bg-vg-ink px-4 text-[15px] font-medium text-white">
+						<Link href="/overview" prefetch={false} aria-label={copy.dashboardAria} className="vg-press vg-btn-dark inline-flex h-11 items-center gap-2 rounded-control bg-vg-ink px-4 text-[15px] font-medium text-white">
 							<span aria-hidden className="flex size-4 items-center justify-center rounded-full bg-emerald-500"><Check className="size-2.5" strokeWidth={3} /></span>
 							{copy.dashboard}
 						</Link>
 					) : (
 						<>
-							<Link href="/login" className="vg-press vg-btn-ghost inline-flex h-11 items-center rounded-control border border-black/10 bg-white px-3 text-[15px] font-medium text-vg-ink lg:px-4">{copy.login}</Link>
-							<Link href={SIGNUP_HREF} className="vg-press vg-btn-dark inline-flex h-11 items-center gap-2 rounded-control bg-vg-ink px-3.5 text-[15px] font-medium text-white lg:px-[18px]">
+							<Link href="/login" prefetch={false} className="vg-press vg-btn-ghost inline-flex h-11 items-center rounded-control border border-black/10 bg-white px-3 text-[15px] font-medium text-vg-ink lg:px-4">{copy.login}</Link>
+							<Link href={SIGNUP_HREF} prefetch={false} className="vg-press vg-btn-dark inline-flex h-11 items-center gap-2 rounded-control bg-vg-ink px-3.5 text-[15px] font-medium text-white lg:px-[18px]">
 								{copy.start}
 								<ForwardArrow locale={locale} />
 							</Link>
@@ -211,34 +271,41 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 					)}
 				</div>
 
-				{isLandingPath ? (
-					<span aria-hidden className="col-start-3 size-11 justify-self-end md:hidden" />
-				) : (
-					<Link
-						href={home}
-						aria-label={copy.home}
-						className="vg-press col-start-3 inline-flex size-11 items-center justify-center justify-self-end rounded-xl text-vg-sub focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal md:hidden"
-					>
-						<House aria-hidden className="size-[18px]" strokeWidth={1.8} />
-					</Link>
-				)}
+				{/* Phones keep the end slot empty so the wordmark sits truly centred;
+				    Home is in the menu and on the wordmark itself. */}
+				<span aria-hidden className="col-start-3 size-11 justify-self-end md:hidden" />
 			</nav>
+
+			<MarketingMobileMenu
+				open={menuOpen}
+				onClose={closeMenu}
+				triggerRef={menuButtonRef}
+				authenticated={authenticated}
+				locale={locale}
+				copy={{ menu: copy.menu, login: copy.login, lang: copy.lang }}
+				links={[
+					{ id: 'home', href: home, label: copy.home, active: isLandingPath && activeSection === '' },
+					...links.map((link) => ({
+						...link,
+						active: link.id === 'solutions' || link.id === 'blog'
+							? pathname.startsWith(`/${link.id}`)
+							: isLandingPath && activeSection === link.id,
+					})),
+				]}
+			/>
 
 			<MarketingMobileBottomNav
 				authenticated={authenticated}
 				homeHref={home}
 				isLandingPath={isLandingPath}
-				activeSection={activeSection}
+				locale={locale}
 				copy={{
-					home: copy.home,
-					capabilities: copy.capabilities,
+					askAria: copy.askAria,
+					askVoice: copy.askVoice,
 					startFree: copy.startShort,
-					pricing: copy.pricing,
-					login: copy.login,
 					dashboard: copy.dashboard,
 					primaryNav: copy.primaryNav,
 					dashboardAria: copy.dashboardAria,
-					blog: copy.blog,
 				}}
 			/>
 		</header>

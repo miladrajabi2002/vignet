@@ -6,7 +6,8 @@ export interface SessionUser {
   id: string
   workspaceId: string
   platformRole: string
-  phone: string
+  phone: string | null
+  email?: string | null
   name?: string | null
   impersonatedByAdmin?: boolean
   impersonationExpiresAt?: number
@@ -37,6 +38,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       workspaceId: true,
       platformRole: true,
       phone: true,
+      email: true,
       name: true,
     },
   })

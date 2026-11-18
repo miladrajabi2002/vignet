@@ -7,9 +7,10 @@ import { PricingSection } from '@/components/marketing/pricing-section'
 import { MarketingHeroPill, MarketingSectionPill } from '@/components/marketing/animated-pill'
 import { getEffectivePlanDefs, isUnlimitedPlanLimit, PAID_PLANS, type PaidPlan } from '@/lib/billing/plans'
 import { jsonLdScript } from '@/lib/seo/json-ld'
+import { siteAlternates, siteUrl } from '@/lib/marketing/site-urls'
+import { planPriceLabel } from '@/lib/marketing/prices'
 import { enterSite, type SiteParams } from '@/lib/marketing/enter-site'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir'
 
 // Bilingual shell copy. The pricing cards themselves (PricingSection) were
 // already locale-aware; this makes the surrounding page — hero, assurances,
@@ -76,12 +77,12 @@ const COPY = {
                 faqH2: 'Know exactly what you get before choosing',
                 faqIntro: 'Short answers to the questions buyers ask before starting. For details, see the plans and billing documentation.',
                 planNames: { STARTER: 'Starter', PRO: 'Pro', BUSINESS: 'Business' } as Record<PaidPlan, string>,
-                appDescription: 'Persian AI sales and support agent for Instagram, Telegram, Bale, Rubika and the web — free to start.',
+                appDescription: 'AI sales and support agent for Instagram, Telegram and your website — free to start.',
                 offerName: (plan: string) => `${plan} plan`,
                 // channelsPhrase arrives pre-built: "up to 10 active channel connections"
                 // or "unlimited active channel connections".
                 offerDescription: (plan: string, priceToman: string, channelsPhrase: string) =>
-                        `Vigent ${plan} monthly subscription (${priceToman} toman/month) with ${channelsPhrase}; reply credit is topped up separately.`,
+                        `Vigent ${plan} monthly subscription (${priceToman}/month) with ${channelsPhrase}; reply credit is topped up separately.`,
                 breadcrumbHome: 'Vigent',
                 breadcrumbCurrent: 'Pricing',
         },
@@ -130,7 +131,7 @@ const PRICING_FAQ = {
                 },
                 {
                         q: 'Which channels does Vigent support?',
-                        a: 'Instagram (DMs, comments and stories), Telegram, Bale, Rubika, a website chat widget and a dedicated chat link. WooCommerce stores can connect their product catalog directly to the agent, and every conversation is managed in one unified inbox.',
+                        a: 'Instagram (DMs, comments and stories), Telegram, a website chat widget and a dedicated chat link. WooCommerce stores can connect their product catalog directly to the agent, and every conversation is managed in one unified inbox.',
                 },
                 {
                         q: 'Does in-chat checkout cost extra or take a commission?',
@@ -166,21 +167,14 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
         await enterSite(params)
         const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
         const copy = COPY[locale]
-        const url = locale === 'en' ? `${SITE_URL}/en/pricing` : `${SITE_URL}/pricing`
+        const SITE_URL = siteUrl(locale)
+        const alternates = siteAlternates(locale, '/pricing')
+        const url = alternates.canonical
 
         return {
                 title: copy.title,
                 description: copy.description,
-                alternates: {
-                        canonical: url,
-                        // /en/pricing is now fully English (this page + the pricing
-                        // cards), so both locales advertise each other again.
-                        languages: {
-                                fa: `${SITE_URL}/pricing`,
-                                en: `${SITE_URL}/en/pricing`,
-                                'x-default': `${SITE_URL}/pricing`,
-                        },
-                },
+                alternates,
                 openGraph: {
                         type: 'website',
                         url,
@@ -213,7 +207,9 @@ export default async function PricingPage({ params }: { params: SiteParams }) {
         // Same catalog the checkout and PricingSection use — the schema below never
         // drifts from the rendered prices.
         const defs = await getEffectivePlanDefs()
-        const canonical = locale === 'en' ? `${SITE_URL}/en/pricing` : `${SITE_URL}/pricing`
+        const SITE_URL = siteUrl(locale)
+        const alternates = siteAlternates(locale, '/pricing')
+        const canonical = alternates.canonical
         const jsonLd = {
                 '@context': 'https://schema.org',
                 '@graph': [
@@ -232,14 +228,14 @@ export default async function PricingPage({ params }: { params: SiteParams }) {
                                         return {
                                                 '@type': 'Offer',
                                                 name: copy.offerName(planName),
-                                                // priceIRR is in rials; the UI shows priceIRR / 10 tomans.
-                                                price: String(def.priceIRR),
-                                                priceCurrency: 'IRR',
+                                                // vigent.ir sells in rials (shown as tomans), vigent.me in dollars.
+                                                price: String(locale === 'en' ? def.priceUSD : def.priceIRR),
+                                                priceCurrency: locale === 'en' ? 'USD' : 'IRR',
                                                 url: canonical,
                                                 availability: 'https://schema.org/InStock',
                                                 description: copy.offerDescription(
                                                         planName,
-                                                        number.format(def.priceIRR / 10),
+                                                        locale === 'en' ? planPriceLabel(def, 'en') : number.format(def.priceIRR / 10),
                                                         isUnlimitedPlanLimit(def.maxChannels)
                                                                 ? (locale === 'en' ? 'unlimited active channel connections' : 'اتصال فعال نامحدود')
                                                                 : (locale === 'en' ? `up to ${number.format(def.maxChannels)} active channel connections` : `تا ${number.format(def.maxChannels)} اتصال فعال`),

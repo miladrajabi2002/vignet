@@ -6,7 +6,7 @@ declare module 'next-auth' {
       id: string
       workspaceId: string
       platformRole: string
-      phone: string
+      phone: string | null
       impersonatedByAdmin?: boolean
       impersonationExpiresAt?: number
     impersonatorId?: string
@@ -17,7 +17,7 @@ declare module 'next-auth' {
   interface User {
     workspaceId: string
     platformRole: string
-    phone: string
+    phone: string | null
     impersonatedByAdmin?: boolean
     impersonationExpiresAt?: number
     impersonatorId?: string
@@ -29,7 +29,7 @@ declare module 'next-auth/jwt' {
     id: string
     workspaceId: string
     platformRole: string
-    phone: string
+    phone: string | null
     impersonatedByAdmin?: boolean
     impersonationExpiresAt?: number
     impersonatorId?: string

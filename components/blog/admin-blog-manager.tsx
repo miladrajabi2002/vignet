@@ -34,6 +34,21 @@ interface AdminPostRow {
         seoKeywords: string[]
         canonicalUrl: string | null
         ogImage: string | null
+        enTitle: string | null
+        enExcerpt: string | null
+        enContent: string | null
+        enSeoTitle: string | null
+        enSeoDescription: string | null
+        enSeoKeywords: string[]
+}
+
+const EMPTY_ENGLISH = {
+        enTitle: null,
+        enExcerpt: null,
+        enContent: null,
+        enSeoTitle: null,
+        enSeoDescription: null,
+        enSeoKeywords: [] as string[],
 }
 
 const STATUS_LABELS_FA: Record<string, string> = {
@@ -154,6 +169,12 @@ export function AdminBlogManager({
                                 ogImage: editing.ogImage,
                                 featured: editing.featured,
                                 publishedAt: editing.publishedAt,
+                                enTitle: editing.enTitle,
+                                enExcerpt: editing.enExcerpt,
+                                enContent: editing.enContent,
+                                enSeoTitle: editing.enSeoTitle,
+                                enSeoDescription: editing.enSeoDescription,
+                                enSeoKeywords: editing.enSeoKeywords,
                         }
                 : null
 
@@ -172,6 +193,7 @@ export function AdminBlogManager({
                 ogImage: null,
                 featured: false,
                 publishedAt: null,
+                ...EMPTY_ENGLISH,
         }
 
         function handleJsonImport(data: Partial<BlogPostData>) {
@@ -190,6 +212,7 @@ export function AdminBlogManager({
                         ogImage: null,
                         featured: false,
                         publishedAt: null,
+                        ...EMPTY_ENGLISH,
                         ...data,
                 } as BlogPostData)
                 setJsonImportOpen(false)
@@ -342,7 +365,7 @@ export function AdminBlogManager({
                                                                 )}
                                                                 <div className="min-w-0 flex-1">
                                                                         <div className="flex items-start justify-between gap-2">
-                                                                                <h3 className="line-clamp-2 text-sm font-bold text-[var(--text-primary)]">{post.title || (isFa ? 'بدون عنوان' : 'Untitled')}</h3>
+                                                                                <h3 className="line-clamp-2 text-sm font-bold text-[var(--text-primary)]">{post.title || (isFa ? 'بدون عنوان' : 'Untitled')}{post.enTitle && post.enContent ? <span title="نسخهٔ انگلیسی روی vigent.me" className="ms-1.5 inline-flex rounded-md bg-violet-50 px-1.5 py-0.5 align-middle text-[12px] font-semibold text-violet-700">EN</span> : null}</h3>
                                                                                 <span className={cn('shrink-0 rounded-md px-2 py-0.5 text-[12px] font-medium', STATUS_BADGE_CLS[post.status])}>{statusLabels[post.status]}</span>
                                                                         </div>
                                                                         <p dir="ltr" className="mt-1 truncate text-start text-[12px] text-[var(--text-muted)]">/blog/{post.slug}</p>
@@ -409,7 +432,7 @@ export function AdminBlogManager({
                                                                         <td className="px-4 py-3">
                                                                                 <div className="flex items-center gap-2">
                                                                                         <span className="max-w-[280px] truncate font-medium text-[var(--text-primary)]">
-                                                                                                {p.title || (isFa ? 'بدون عنوان' : 'Untitled')}
+                                                                                                {p.title || (isFa ? 'بدون عنوان' : 'Untitled')}{p.enTitle && p.enContent ? <span title="نسخهٔ انگلیسی روی vigent.me" className="ms-1.5 inline-flex rounded-md bg-violet-50 px-1.5 py-0.5 align-middle text-[12px] font-semibold text-violet-700">EN</span> : null}
                                                                                         </span>
                                                                                         {p.featured && (
                                                                                                 <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[12px] font-medium text-amber-700 ring-1 ring-amber-200">

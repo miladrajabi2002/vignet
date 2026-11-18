@@ -57,7 +57,19 @@ export async function openAdminPanel(): Promise<void> {
   redirect('/admin')
 }
 
-export async function startUserImpersonation(formData: FormData): Promise<void> {
+/**
+ * Where the browser goes after a session switch. Returned instead of a
+ * server-side redirect: Next streams a same-host action redirect by fetching
+ * the page from 127.0.0.1, middleware bounces that to the public panel, the
+ * cross-origin hop drops the new session cookie, and the page then renders
+ * signed out and sends the browser to force-logout. A full page load also
+ * drops every client-side trace of the previous account.
+ */
+async function switchSession(grant: string, redirectTo: string): Promise<string> {
+  return signIn('admin-impersonation', { grant, redirectTo, redirect: false })
+}
+
+export async function startUserImpersonation(formData: FormData): Promise<string> {
   const current = await getCurrentUser()
   if (!current || !canSwitchUsers(current)) redirect('/overview')
 
@@ -97,14 +109,11 @@ export async function startUserImpersonation(formData: FormData): Promise<void> 
     },
   })
 
-  await signIn('admin-impersonation', {
-    grant: grant.token,
-    redirectTo: user.workspace.onboardingCompleted ? '/overview' : '/onboarding',
-  })
+  return switchSession(grant.token, user.workspace.onboardingCompleted ? '/overview' : '/onboarding')
 }
 
 /** Leave the support session and land back in the owner's own dashboard. */
-export async function stopUserImpersonation(): Promise<void> {
+export async function stopUserImpersonation(): Promise<string> {
   const user = await getCurrentUser()
   if (!user?.impersonatedByAdmin) redirect('/overview')
 
@@ -136,12 +145,9 @@ export async function stopUserImpersonation(): Promise<void> {
       })
     : null
   if (!owner) {
-    await signOut({ redirectTo: '/login' })
-    return
+    const res = await signOut({ redirectTo: '/login', redirect: false }) as { redirect?: string }
+    return res.redirect ?? '/login'
   }
 
-  await signIn('admin-impersonation', {
-    grant: createAdminImpersonationGrant(owner.id, owner.workspaceId).token,
-    redirectTo: '/overview',
-  })
+  return switchSession(createAdminImpersonationGrant(owner.id, owner.workspaceId).token, '/overview')
 }
