@@ -19,6 +19,36 @@ function safeText(value: string | null | undefined, maxLength = 1200): string | 
     .slice(0, maxLength) || null
 }
 
+export interface VigentoConversationSummary {
+  id: string
+  title: string | null
+  updatedAt: string
+  preview: string | null
+}
+
+export interface VigentoStoredMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  createdAt: string
+}
+
+/** Voice messages are stored with this mark so the chat can show «پیام صوتی». */
+export const VIGENTO_VOICE_MARK = '[voice] '
+
+export function stripVoiceMark(content: string): string {
+  return content.startsWith(VIGENTO_VOICE_MARK) ? content.slice(VIGENTO_VOICE_MARK.length) : content
+}
+
+function titleOf(content: string): string {
+  const text = stripVoiceMark(content).replace(/\s+/g, ' ').trim()
+  return text.length > 80 ? `${text.slice(0, 79)}…` : text
+}
+
+function previewOf(content: string): string {
+  return content.replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 140)
+}
+
 export class WorkspaceVigentoRepository {
   constructor(private readonly context: WorkspaceVigentoContext) {}
 
@@ -412,57 +442,141 @@ export class WorkspaceVigentoRepository {
     }
   }
 
-  async loadHistory(limit = 18): Promise<ChatMessage[]> {
+  /** The owner's conversations, newest first («گفتگوهای قبلی»). */
+  async listConversations(limit = 40): Promise<VigentoConversationSummary[]> {
     if (this.context.impersonated) return []
-    const thread = await prisma.workspaceVigentoThread.findUnique({
-      where: {
-        workspaceId_actorId: {
-          workspaceId: this.context.workspaceId,
-          actorId: this.context.actorId,
-        },
-      },
+    const rows = await prisma.workspaceVigentoThread.findMany({
+      where: { workspaceId: this.context.workspaceId, actorId: this.context.actorId },
+      orderBy: { updatedAt: 'desc' },
+      take: Math.min(Math.max(limit, 1), 100),
       select: {
+        id: true,
+        title: true,
+        updatedAt: true,
         messages: {
+          where: { role: 'ASSISTANT' },
           orderBy: { createdAt: 'desc' },
-          take: Math.min(Math.max(limit, 1), 40),
-          select: { role: true, content: true },
+          take: 1,
+          select: { content: true },
         },
       },
     })
-    if (!thread) return []
-    return thread.messages.reverse().map((message) => ({
-      role: message.role === 'USER' ? 'user' : 'assistant',
-      content: message.content.slice(-6000),
+    return rows.map((row) => ({
+      id: row.id,
+      title: row.title?.trim() || null,
+      updatedAt: row.updatedAt.toISOString(),
+      preview: row.messages[0] ? previewOf(row.messages[0].content) : null,
     }))
   }
 
-  async saveMessage(role: 'USER' | 'ASSISTANT', content: string): Promise<void> {
-    if (this.context.impersonated || !content.trim()) return
-    const thread = await prisma.workspaceVigentoThread.upsert({
-      where: {
-        workspaceId_actorId: {
-          workspaceId: this.context.workspaceId,
-          actorId: this.context.actorId,
-        },
-      },
-      create: { workspaceId: this.context.workspaceId, actorId: this.context.actorId },
-      update: {},
+  /** The newest conversation, which a plain visit to /vigento continues. */
+  async latestConversationId(): Promise<string | null> {
+    if (this.context.impersonated) return null
+    const row = await prisma.workspaceVigentoThread.findFirst({
+      where: { workspaceId: this.context.workspaceId, actorId: this.context.actorId },
+      orderBy: { updatedAt: 'desc' },
       select: { id: true },
     })
-    await prisma.workspaceVigentoMessage.create({
-      data: { threadId: thread.id, role, content: content.trim().slice(0, 20_000) },
+    return row?.id ?? null
+  }
+
+  /** A conversation id only if it belongs to this owner in this workspace. */
+  private async ownedThreadId(threadId: string | null | undefined): Promise<string | null> {
+    if (!threadId || this.context.impersonated) return null
+    const row = await prisma.workspaceVigentoThread.findFirst({
+      where: { id: threadId, workspaceId: this.context.workspaceId, actorId: this.context.actorId },
+      select: { id: true },
     })
+    return row?.id ?? null
+  }
+
+  async loadMessages(threadId: string, limit = 80): Promise<VigentoStoredMessage[]> {
+    const owned = await this.ownedThreadId(threadId)
+    if (!owned) return []
+    const rows = await prisma.workspaceVigentoMessage.findMany({
+      where: { threadId: owned },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(limit, 1), 80),
+      select: { id: true, role: true, content: true, createdAt: true },
+    })
+    return rows.reverse().map((row) => ({
+      id: row.id,
+      role: row.role === 'USER' ? 'user' : 'assistant',
+      content: row.content,
+      createdAt: row.createdAt.toISOString(),
+    }))
+  }
+
+  /** Model context for one conversation (no thread = a fresh conversation). */
+  async loadHistory(limit = 18, threadId?: string | null): Promise<ChatMessage[]> {
+    if (this.context.impersonated) return []
+    const owned = threadId === undefined ? await this.latestConversationId() : await this.ownedThreadId(threadId)
+    if (!owned) return []
+    const rows = await prisma.workspaceVigentoMessage.findMany({
+      where: { threadId: owned },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(Math.max(limit, 1), 40),
+      select: { role: true, content: true },
+    })
+    return rows.reverse().map((message) => ({
+      role: message.role === 'USER' ? 'user' : 'assistant',
+      content: stripVoiceMark(message.content).slice(-6000),
+    }))
+  }
+
+  /**
+   * Stores one message. Without a known thread a new conversation starts,
+   * titled from its first question. Returns the conversation id, or null
+   * while an admin is viewing the workspace (nothing is stored then).
+   */
+  async saveMessage(role: 'USER' | 'ASSISTANT', content: string, threadId?: string | null): Promise<string | null> {
+    if (this.context.impersonated || !content.trim()) return null
+    let owned = threadId === undefined ? await this.latestConversationId() : await this.ownedThreadId(threadId)
+    if (!owned) {
+      const created = await prisma.workspaceVigentoThread.create({
+        data: {
+          workspaceId: this.context.workspaceId,
+          actorId: this.context.actorId,
+          title: role === 'USER' ? titleOf(content) : null,
+        },
+        select: { id: true },
+      })
+      owned = created.id
+    }
+    await prisma.workspaceVigentoMessage.create({
+      data: { threadId: owned, role, content: content.trim().slice(0, 20_000) },
+    })
+    // Bump the conversation to the top of «گفتگوهای قبلی».
+    await prisma.workspaceVigentoThread.update({ where: { id: owned }, data: { updatedAt: new Date() } })
     const stale = await prisma.workspaceVigentoMessage.findMany({
-      where: { threadId: thread.id },
+      where: { threadId: owned },
       orderBy: { createdAt: 'desc' },
       skip: 80,
       select: { id: true },
     })
     if (stale.length) {
       await prisma.workspaceVigentoMessage.deleteMany({
-        where: { threadId: thread.id, id: { in: stale.map((message) => message.id) } },
+        where: { threadId: owned, id: { in: stale.map((message) => message.id) } },
       })
     }
+    // Keep the 60 newest conversations per owner.
+    const oldThreads = await prisma.workspaceVigentoThread.findMany({
+      where: { workspaceId: this.context.workspaceId, actorId: this.context.actorId },
+      orderBy: { updatedAt: 'desc' },
+      skip: 60,
+      select: { id: true },
+    })
+    if (oldThreads.length) {
+      await prisma.workspaceVigentoThread.deleteMany({ where: { id: { in: oldThreads.map((thread) => thread.id) } } })
+    }
+    return owned
+  }
+
+  async deleteConversation(threadId: string): Promise<boolean> {
+    const owned = await this.ownedThreadId(threadId)
+    if (!owned) return false
+    await prisma.workspaceVigentoThread.delete({ where: { id: owned } })
+    return true
   }
 
   async clearHistory(): Promise<void> {

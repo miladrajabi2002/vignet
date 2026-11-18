@@ -1,9 +1,10 @@
 import path from 'path'
+import { searchVigentHelp } from '@/lib/vigento/knowledge-pack-runtime'
 import { readFile } from 'fs/promises'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
-import { ADMIN_OWNER_NAME, ADMIN_OWNER_PHONE, isAdminAuthed } from '@/lib/admin/auth'
+import { ADMIN_OWNER_NAME, isAdminAuthed } from '@/lib/admin/auth'
 import { rateLimit } from '@/lib/ratelimit'
 import { chatCompletion, getPlatformOpenRouterKey, type ChatMessage, type ChatTool } from '@/lib/ai/openrouter'
 import { getPlatformAiConfig, hasPlatformAiBudget } from '@/lib/ai/platform-config'
@@ -11,9 +12,18 @@ import { resolveModelId } from '@/lib/ai/models'
 import { createAdminActionToken } from '@/lib/admin/vigento-actions'
 import { displayPhone, normalizePhone } from '@/lib/phone'
 import { ADMIN_VISIBLE_RELATED_WHERE, ADMIN_VISIBLE_USER_WHERE, ADMIN_VISIBLE_WORKSPACE_WHERE, getAdminHiddenWorkspaceIds } from '@/lib/admin/reporting-scope'
-import { ADMIN_VIGENTO_TOOL_NAMES, VIGENTO_ADMIN_SKILL_VERSION } from '@/lib/vigento/profiles'
+import { ADMIN_VIGENTO_TOOL_NAMES, VIGENTO_ADMIN_SKILL_VERSION, vigentoToolLabels } from '@/lib/vigento/profiles'
+import { deleteAdminConversation, listAdminConversations, loadAdminHistory, loadAdminMessages, saveAdminMessage } from '@/lib/vigento/admin-history'
+import { VIGENTO_VOICE_MARK } from '@/lib/vigento/workspace-repository'
+import { transcribePlatformAudio } from '@/lib/voice/stt'
 
-const inputSchema = z.object({ message: z.string().trim().min(2).max(1800) })
+const inputSchema = z.object({
+  message: z.string().trim().min(2).max(1800),
+  conversationId: z.string().trim().min(8).max(80).nullish(),
+  language: z.enum(['fa', 'en']).optional(),
+})
+const idSchema = z.string().trim().min(8).max(80)
+const MAX_AUDIO_BYTES = 12 * 1024 * 1024
 const querySchema = z.object({ query: z.string().trim().min(1).max(140) })
 const summarySchema = z.object({ days: z.number().int().min(1).max(365).default(7) })
 const fileSchema = z.object({ path: z.string().trim().min(1).max(260) })
@@ -33,7 +43,6 @@ const workspaceUpdateSchema = z.object({
 const agentStateSchema = z.object({ agentQuery: z.string().trim().min(1).max(140), active: z.boolean(), reason: z.string().trim().min(2).max(180) })
 const userDeleteSchema = z.object({ userQuery: z.string().trim().min(1).max(140), reason: z.string().trim().min(2).max(180) })
 
-const WELCOME_MESSAGE = `سلام ${ADMIN_OWNER_NAME}؛ من ویجنتوی ادمین هستم. وضعیت پلتفرم را با داده زنده بررسی می‌کنم و عملیات حساس را فقط بعد از نمایش جزئیات و تأیید شما انجام می‌دهم.`
 
 const TOOLS: ChatTool[] = [
   { type: 'function', function: { name: 'get_platform_summary', description: 'Read live platform revenue, users, conversations, AI cost, handoffs and top workspaces for a date range.', parameters: { type: 'object', properties: { days: { type: 'integer', minimum: 1, maximum: 365 } }, required: ['days'] } } },
@@ -42,6 +51,7 @@ const TOOLS: ChatTool[] = [
   { type: 'function', function: { name: 'find_user', description: 'Find platform account owners by id, exact/partial name, phone, or workspace name. Returns platform role and workspace context without secrets.', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
   { type: 'function', function: { name: 'find_agent', description: 'Find agents by id, name, or workspace name and inspect active state.', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
   { type: 'function', function: { name: 'read_project_file', description: 'Read one safe non-secret source/config/documentation file from the deployed project. Never use for .env, secrets, credentials or node_modules.', parameters: { type: 'object', properties: { path: { type: 'string', description: 'Project-relative file path' } }, required: ['path'] } } },
+  { type: 'function', function: { name: 'search_vigent_docs', description: 'Search the Vigent product guide (channels, plans and live prices, limits, features, FAQ) — the same knowledge the public site agent answers from.', parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] } } },
   { type: 'function', function: { name: 'propose_credit_adjustment', description: 'Create a confirmation preview to increase or decrease a workspace AI wallet. This never executes until the platform owner confirms in the UI.', parameters: { type: 'object', properties: { workspaceQuery: { type: 'string' }, amountToman: { type: 'integer', minimum: 1 }, direction: { type: 'string', enum: ['increase', 'decrease'] }, reason: { type: 'string' } }, required: ['workspaceQuery', 'amountToman', 'direction', 'reason'] } } },
   { type: 'function', function: { name: 'propose_resolve_conversation', description: 'Create a confirmation preview to mark a conversation resolved and clear operator handoff state.', parameters: { type: 'object', properties: { conversationId: { type: 'string' }, reason: { type: 'string' } }, required: ['conversationId', 'reason'] } } },
   { type: 'function', function: { name: 'propose_update_workspace', description: 'Preview changing a workspace display name and/or plan. Requires owner confirmation and creates an audit receipt.', parameters: { type: 'object', properties: { workspaceQuery: { type: 'string' }, name: { type: 'string' }, plan: { type: 'string', enum: ['TRIAL', 'STARTER', 'PRO', 'BUSINESS'] }, reason: { type: 'string' } }, required: ['workspaceQuery', 'reason'] } } },
@@ -135,7 +145,7 @@ async function findUsers(query: string) {
     },
     take: 12,
     orderBy: { createdAt: 'desc' },
-    select: { id: true, name: true, phone: true, platformRole: true, createdAt: true, workspace: { select: { id: true, name: true, plan: true } } },
+    select: { id: true, name: true, phone: true, email: true, platformRole: true, createdAt: true, workspace: { select: { id: true, name: true, plan: true } } },
   })
   const normalizedLower = normalized.toLocaleLowerCase('fa')
   return rows
@@ -153,64 +163,6 @@ async function findUsers(query: string) {
             : 3,
     }))
     .sort((a, b) => a.matchRank - b.matchRank || b.createdAt.getTime() - a.createdAt.getTime())
-}
-
-async function loadAdminHistory(): Promise<ChatMessage[]> {
-  if (!ADMIN_OWNER_PHONE) return []
-  try {
-    const rows = await prisma.adminVigentoMessage.findMany({
-      where: { adminPhone: ADMIN_OWNER_PHONE },
-      orderBy: { createdAt: 'desc' },
-      take: 18,
-      select: { role: true, content: true },
-    })
-    return rows.reverse().flatMap((row) =>
-      row.role === 'user' || row.role === 'assistant'
-        ? [{ role: row.role, content: row.content.slice(-6_000) } satisfies ChatMessage]
-        : [],
-    )
-  } catch {
-    return []
-  }
-}
-
-async function saveAdminMessage(role: 'user' | 'assistant', content: string): Promise<void> {
-  if (!ADMIN_OWNER_PHONE || !content.trim()) return
-  try {
-    await prisma.adminVigentoMessage.create({
-      data: { adminPhone: ADMIN_OWNER_PHONE, role, content: content.slice(0, 20_000) },
-    })
-  } catch {
-    // Keep the copilot available during the short migration window.
-  }
-}
-
-export async function GET() {
-  if (!(await isAdminAuthed())) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
-  if (!ADMIN_OWNER_PHONE) return NextResponse.json({ messages: [{ id: 'welcome', role: 'assistant', text: WELCOME_MESSAGE }] })
-  try {
-    const rows = await prisma.adminVigentoMessage.findMany({
-      where: { adminPhone: ADMIN_OWNER_PHONE },
-      orderBy: { createdAt: 'desc' },
-      take: 160,
-      select: { id: true, role: true, content: true },
-    })
-    return NextResponse.json({
-      messages: rows.length
-        ? rows.reverse().map((row) => ({ id: row.id, role: row.role, text: row.content }))
-        : [{ id: 'welcome', role: 'assistant', text: WELCOME_MESSAGE }],
-    })
-  } catch {
-    return NextResponse.json({ messages: [{ id: 'welcome', role: 'assistant', text: WELCOME_MESSAGE }] })
-  }
-}
-
-export async function DELETE() {
-  if (!(await isAdminAuthed())) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
-  if (ADMIN_OWNER_PHONE) {
-    await prisma.adminVigentoMessage.deleteMany({ where: { adminPhone: ADMIN_OWNER_PHONE } })
-  }
-  return NextResponse.json({ ok: true, message: { id: 'welcome', role: 'assistant', text: WELCOME_MESSAGE } })
 }
 
 async function findAgents(query: string) {
@@ -244,6 +196,7 @@ async function executeTool(name: string, rawArgs: string): Promise<{ result: unk
   if (name === 'find_user') return { result: await findUsers(querySchema.parse(args).query) }
   if (name === 'find_agent') return { result: await findAgents(querySchema.parse(args).query) }
   if (name === 'read_project_file') return { result: await safeReadProjectFile(fileSchema.parse(args).path) }
+  if (name === 'search_vigent_docs') return { result: await searchVigentHelp(querySchema.parse(args).query) }
   if (name === 'propose_credit_adjustment') {
     const input = creditSchema.parse(args)
     const matches = await findWorkspaces(input.workspaceQuery)
@@ -284,29 +237,99 @@ async function executeTool(name: string, rawArgs: string): Promise<{ result: unk
     if (matches.length !== 1) return { result: { error: 'AMBIGUOUS_USER', matches } }
     const user = matches[0]
     if (user.platformRole === 'ADMIN') return { result: { error: 'PROTECTED_USER' } }
-    const userLabel = user.name || displayPhone(user.phone) || user.phone
+    const userLabel = user.name || (user.phone ? displayPhone(user.phone) || user.phone : user.email) || user.id
     const token = createAdminActionToken({ kind: 'DELETE_USER_ACCOUNT', userId: user.id, workspaceId: user.workspace.id, label: userLabel, reason: input.reason })
     return { result: { readyForConfirmation: true }, proposal: { token, title: 'حذف کامل حساب کاربر', description: `${userLabel} و همه داده‌های «${user.workspace.name}» شامل ایجنت‌ها، گفتگوها، پیام‌ها و اتصال‌ها برای همیشه حذف می‌شوند. این عملیات در تاریخچه ادمین ثبت خواهد شد.`, tone: 'danger' } }
   }
   return { result: { error: 'UNKNOWN_TOOL' } }
 }
 
+/**
+ * GET                     → the owner's conversations
+ * GET ?conversationId=…   → that conversation's messages
+ */
+export async function GET(request: Request) {
+  if (!(await isAdminAuthed())) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+  const conversationId = new URL(request.url).searchParams.get('conversationId')
+  try {
+    if (conversationId) {
+      const id = idSchema.safeParse(conversationId)
+      if (!id.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
+      const messages = await loadAdminMessages(id.data)
+      if (!messages.length) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+      return NextResponse.json({ conversationId: id.data, messages })
+    }
+    return NextResponse.json({ conversations: await listAdminConversations() })
+  } catch {
+    return NextResponse.json(conversationId ? { error: 'NOT_FOUND' } : { conversations: [] }, { status: conversationId ? 404 : 200 })
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!(await isAdminAuthed())) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+  const id = idSchema.safeParse(new URL(request.url).searchParams.get('conversationId'))
+  if (!id.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
+  const deleted = await deleteAdminConversation(id.data)
+  return NextResponse.json({ ok: deleted }, { status: deleted ? 200 : 404 })
+}
+
+type AdminInput =
+  | { ok: true; message: string; conversationId: string | null; voice: boolean }
+  | { ok: false; response: NextResponse }
+
+/** A typed request (JSON) or a spoken one (multipart audio, transcribed on the platform account). */
+async function readAdminInput(request: Request): Promise<AdminInput> {
+  if (!(request.headers.get('content-type') ?? '').includes('multipart/form-data')) {
+    const parsed = inputSchema.safeParse(await request.json().catch(() => null))
+    if (!parsed.success) return { ok: false, response: NextResponse.json({ error: 'INVALID' }, { status: 400 }) }
+    return { ok: true, message: parsed.data.message, conversationId: parsed.data.conversationId ?? null, voice: false }
+  }
+  const form = await request.formData().catch(() => null)
+  const audio = form?.get('audio')
+  const rawId = form?.get('conversationId')
+  const id = typeof rawId === 'string' && rawId ? idSchema.safeParse(rawId) : null
+  if (!(audio instanceof Blob) || audio.size === 0) return { ok: false, response: NextResponse.json({ error: 'NO_AUDIO' }, { status: 400 }) }
+  if (audio.size > MAX_AUDIO_BYTES) return { ok: false, response: NextResponse.json({ error: 'TOO_LARGE' }, { status: 413 }) }
+  if (id && !id.success) return { ok: false, response: NextResponse.json({ error: 'INVALID' }, { status: 400 }) }
+  try {
+    const text = (await transcribePlatformAudio(Buffer.from(await audio.arrayBuffer()), 'fa')).replace(/\s+/g, ' ').trim().slice(0, 1800)
+    if (text.length < 2) return { ok: false, response: NextResponse.json({ error: 'EMPTY_TRANSCRIPT' }, { status: 422 }) }
+    return { ok: true, message: text, conversationId: id?.success ? id.data : null, voice: true }
+  } catch (error) {
+    if (error instanceof Error && error.message === 'PLATFORM_AI_NOT_CONFIGURED') {
+      return { ok: false, response: NextResponse.json({ error: 'AI_UNAVAILABLE' }, { status: 503 }) }
+    }
+    console.error('[admin/vigento] transcription failed:', error)
+    return { ok: false, response: NextResponse.json({ error: 'STT_FAILED' }, { status: 500 }) }
+  }
+}
+
 export async function POST(request: Request) {
   if (!(await isAdminAuthed())) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
   if (!(await rateLimit('admin-vigento:owner', 18, 60))) return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429 })
-  const parsed = inputSchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
+  const input = await readAdminInput(request)
+  if (!input.ok) return input.response
 
-  const history = await loadAdminHistory()
-  await saveAdminMessage('user', parsed.data.message)
+  const history = await loadAdminHistory(input.conversationId).catch(() => [])
+  const conversationId = await saveAdminMessage('user', input.voice ? `${VIGENTO_VOICE_MARK}${input.message}` : input.message, input.conversationId).catch(() => null)
+  const usedTools = new Set<string>()
 
   async function answer(text: string, extra: Record<string, unknown> = {}) {
-    await saveAdminMessage('assistant', text)
-    return NextResponse.json({ answer: text, ...extra })
+    await saveAdminMessage('assistant', text, conversationId).catch(() => null)
+    return NextResponse.json({
+      conversationId,
+      question: { content: input.ok ? input.message : '', voice: input.ok && input.voice },
+      answer: text,
+      tools: vigentoToolLabels([...usedTools]),
+      ...extra,
+    })
   }
 
   const fallback = await platformSummary(7)
-  if (!getPlatformOpenRouterKey()) return answer(`در ۷ روز اخیر ${fallback.conversations.toLocaleString('fa-IR')} گفتگو، ${fallback.successfulPayments.toLocaleString('fa-IR')} پرداخت موفق و ${fallback.activeHandoffs.toLocaleString('fa-IR')} انتقال فعال ثبت شده است.`, { source: 'facts' })
+  if (!getPlatformOpenRouterKey()) {
+    usedTools.add('get_platform_summary')
+    return answer(`در ۷ روز اخیر ${fallback.conversations.toLocaleString('fa-IR')} گفتگو، ${fallback.successfulPayments.toLocaleString('fa-IR')} پرداخت موفق و ${fallback.activeHandoffs.toLocaleString('fa-IR')} انتقال فعال ثبت شده است.`, { source: 'facts' })
+  }
 
   try {
     const config = await getPlatformAiConfig()
@@ -318,7 +341,7 @@ export async function POST(request: Request) {
     const messages: ChatMessage[] = [
       { role: 'system', content: `You are Vigento Admin, the owner-only operations copilot for ${ADMIN_OWNER_NAME}. Reply in concise, clear Persian and use the conversation history for follow-ups. Use tools for every factual platform/database/file claim; never invent values. Each workspace has one owner account and there are no team roles or members. For person lookups, always use find_user and trust that exact user's platformRole. If multiple people match, show the candidates and ask for a phone or id. You may read aggregates, find users/workspaces/agents, inspect a conversation and read one safe project file. Mutations are strictly allow-listed and proposal-only: credit adjustment, resolve conversation, update workspace, toggle agent, and delete a non-platform-admin user account. Every mutation MUST return a confirmation card and is executed only after owner confirmation; never claim it already executed. Platform admins are protected. Secrets, raw SQL, .env and unrestricted deletion are inaccessible. Prefer toman in user-facing money. Ask for clarification when a target is ambiguous. Runtime skill version: ${VIGENTO_ADMIN_SKILL_VERSION}.` },
       ...history,
-      { role: 'user', content: parsed.data.message },
+      { role: 'user', content: input.message },
     ]
     const first = await chatCompletion({ model, messages, tools: TOOLS, temperature: 0.1, maxTokens: 700 })
     if (!first.toolCalls.length) return answer(first.content || 'برای پاسخ دقیق‌تر، نام کسب‌وکار یا شناسه مورد را بفرستید.', { source: 'ai', modelAlias: alias })
@@ -327,6 +350,7 @@ export async function POST(request: Request) {
     messages.push({ role: 'assistant', content: first.content, tool_calls: calls })
     let proposal: Proposal | undefined
     for (const call of calls) {
+      usedTools.add(call.function.name)
       const output = await executeTool(call.function.name, call.function.arguments)
       proposal = proposal || output.proposal
       messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(output.result) })

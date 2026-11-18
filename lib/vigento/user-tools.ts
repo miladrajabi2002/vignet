@@ -1,10 +1,12 @@
 import { z } from 'zod'
 import type { WorkspaceVigentoRepository } from '@/lib/vigento/workspace-repository'
 import type { UserVigentoToolName } from '@/lib/vigento/profiles'
+import { searchVigentHelp } from '@/lib/vigento/knowledge-pack-runtime'
 
 const daysSchema = z.object({ days: z.number().int().min(1).max(90) }).strict()
 const bookingSchema = z.object({ daysAhead: z.number().int().min(1).max(90) }).strict()
 const emptySchema = z.object({}).strict()
+const helpSchema = z.object({ query: z.string().trim().min(2).max(160) }).strict()
 const productSchema = z.object({
   query: z.string().trim().max(120),
   inventory: z.enum(['ANY', 'AVAILABLE', 'OUT_OF_STOCK']),
@@ -60,5 +62,8 @@ export async function executeWorkspaceVigentoTool(
       return repository.inspectKnowledge(knowledgeSchema.parse(args).knowledgeBaseId)
     case 'inspect_own_conversation':
       return repository.inspectConversation(conversationSchema.parse(args).conversationId)
+    case 'search_vigent_help':
+      // G-3: the same Vigent guide the site agent answers from.
+      return searchVigentHelp(helpSchema.parse(args).query)
   }
 }

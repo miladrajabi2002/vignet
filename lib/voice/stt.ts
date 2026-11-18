@@ -18,15 +18,20 @@ export interface TranscribeInput {
   language?: string
 }
 
-export async function transcribeAudio(
-  input: TranscribeInput,
-): Promise<string> {
-  const runtime = await getPlatformCommercialConfig()
-  const idempotencyKey = input.idempotencyKey ?? `stt:${randomUUID()}`
-  await ensureSttCreditAvailable(input.workspaceId, idempotencyKey)
+type ProviderTranscript = {
+  text: string
+  audioSeconds: number
+  costUSD: number | null
+  generationId: string | null
+  inputTokens: number
+  outputTokens: number
+}
+
+/** One transcription request to the platform OpenRouter account; billing is the caller's job. */
+async function requestTranscription(audio: Buffer, language?: string): Promise<ProviderTranscript> {
   const key = getPlatformOpenRouterKey()
   if (!key) throw new Error('PLATFORM_AI_NOT_CONFIGURED')
-  const normalized = await normalizeAudioForTranscription(input.audio)
+  const normalized = await normalizeAudioForTranscription(audio)
 
   const res = await fetch(`${OPENROUTER_BASE}/audio/transcriptions`, {
     method: 'POST',
@@ -42,7 +47,7 @@ export async function transcribeAudio(
         data: normalized.audio.toString('base64'),
         format: normalized.format,
       },
-      ...(input.language ? { language: input.language } : {}),
+      ...(language ? { language } : {}),
       // No `zdr` here on purpose: the pinned STT model has no zero-data-
       // retention endpoint, so the platform-wide ZDR switch would 404 every
       // transcription. Training on the audio stays denied.
@@ -68,25 +73,48 @@ export async function transcribeAudio(
       seconds?: number
     }
   }
-
   const rawCost = Number(json.usage?.cost)
-  const audioSeconds = Number(json.usage?.seconds)
-  const generationId = res.headers.get('x-generation-id') || json.id || null
+  return {
+    text: (json.text ?? '').trim(),
+    audioSeconds: Number(json.usage?.seconds),
+    costUSD: Number.isFinite(rawCost) ? rawCost : null,
+    generationId: res.headers.get('x-generation-id') || json.id || null,
+    inputTokens: Number(json.usage?.input_tokens) || 0,
+    outputTokens: Number(json.usage?.output_tokens) || 0,
+  }
+}
+
+export async function transcribeAudio(
+  input: TranscribeInput,
+): Promise<string> {
+  const runtime = await getPlatformCommercialConfig()
+  const idempotencyKey = input.idempotencyKey ?? `stt:${randomUUID()}`
+  await ensureSttCreditAvailable(input.workspaceId, idempotencyKey)
+  const result = await requestTranscription(input.audio, input.language)
   await captureSttCredit({
     workspaceId: input.workspaceId,
     agentId: input.agentId,
     conversationId: input.conversationId,
     model: PLATFORM_STT_MODEL,
-    audioSeconds,
+    audioSeconds: result.audioSeconds,
     pricePerMinuteIRR: runtime.sttPricePerMinuteIRR,
-    providerRequestId: generationId,
-    providerCostUSD: Number.isFinite(rawCost) ? rawCost : null,
-    promptTokens: Number(json.usage?.input_tokens) || 0,
-    completionTokens: Number(json.usage?.output_tokens) || 0,
+    providerRequestId: result.generationId,
+    providerCostUSD: result.costUSD,
+    promptTokens: result.inputTokens,
+    completionTokens: result.outputTokens,
     idempotencyKey,
   })
 
-  return (json.text ?? '').trim()
+  return result.text
+}
+
+/**
+ * Speech-to-text the platform pays for, with no workspace wallet involved:
+ * the owner's admin console and the public homepage chat. Callers must rate
+ * limit and size-cap the audio themselves.
+ */
+export async function transcribePlatformAudio(audio: Buffer, language?: string): Promise<string> {
+  return (await requestTranscription(audio, language)).text
 }
 
 /** Download a remote audio file (e.g. a Telegram voice note) into a Buffer. */

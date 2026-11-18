@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ADMIN_NAV_ITEMS, isAdminNavActive } from './nav-items'
+import { ADMIN_NAV_ITEMS, ADMIN_SECTIONS, isAdminNavActive } from './nav-items'
 
 /**
  * The assistant's shortcut. It is a header control like its neighbours — same
@@ -39,7 +39,10 @@ export function AdminPageTitle() {
   const pathname = usePathname()
   const current = pathname.startsWith('/admin/vigento')
     ? 'Vigento AI'
-    : ADMIN_NAV_ITEMS.find((item) => isAdminNavActive(pathname, item))?.label ?? 'پنل مدیریت'
+    // A merged section names the open tab, not the whole section.
+    : Object.values(ADMIN_SECTIONS).flatMap((section) => section.tabs).find((tab) => pathname === tab.href || pathname.startsWith(`${tab.href}/`))?.label
+      ?? ADMIN_NAV_ITEMS.find((item) => isAdminNavActive(pathname, item))?.label
+      ?? 'پنل مدیریت'
   return (
     <p className="min-w-0 px-1">
       <span className="block truncate text-[15px] font-bold leading-6 text-[var(--text-primary)]">{current}</span>

@@ -6,14 +6,24 @@ import { rateLimit } from '@/lib/ratelimit'
 import { getPlatformOpenRouterKey } from '@/lib/ai/openrouter'
 import { getPlatformAiConfig, hasPlatformAiBudget } from '@/lib/ai/platform-config'
 import { createWorkspaceVigentoContext } from '@/lib/vigento/access'
-import { VIGENTO_USER_SKILL_VERSION } from '@/lib/vigento/profiles'
-import { WorkspaceVigentoRepository } from '@/lib/vigento/workspace-repository'
+import { VIGENTO_USER_SKILL_VERSION, vigentoToolLabels } from '@/lib/vigento/profiles'
+import { VIGENTO_VOICE_MARK, WorkspaceVigentoRepository } from '@/lib/vigento/workspace-repository'
 import { runWorkspaceVigento } from '@/lib/vigento/workspace-agent'
+import { randomUUID } from 'node:crypto'
+import { transcribeAudio } from '@/lib/voice/stt'
+import { VIGENTO_STT_PREFIX } from '@/lib/voice/stt-sources'
 
-const inputSchema = z.object({
+export const dynamic = 'force-dynamic'
+
+const MAX_AUDIO_BYTES = 12 * 1024 * 1024
+
+const textSchema = z.object({
   message: z.string().trim().min(2).max(1000),
   language: z.enum(['fa', 'en']).default('fa'),
+  conversationId: z.string().trim().min(8).max(80).nullish(),
 }).strict()
+
+const idSchema = z.string().trim().min(8).max(80)
 
 type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
 
@@ -39,19 +49,84 @@ function failureCode(error: unknown): string {
   return /^[A-Z0-9_]+$/.test(value) ? value.slice(0, 80) : 'VIGENTO_FAILED'
 }
 
-export async function GET() {
+/**
+ * GET                     → the owner's conversations («گفتگوهای قبلی»)
+ * GET ?conversationId=…   → that conversation's messages
+ */
+export async function GET(request: Request) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
   const { repository } = createRuntime(user)
-  return NextResponse.json({ messages: await repository.loadHistory(40) })
+  const conversationId = new URL(request.url).searchParams.get('conversationId')
+  if (conversationId) {
+    const id = idSchema.safeParse(conversationId)
+    if (!id.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
+    const messages = await repository.loadMessages(id.data)
+    if (!messages.length) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+    return NextResponse.json({ conversationId: id.data, messages })
+  }
+  return NextResponse.json({ conversations: await repository.listConversations() })
 }
 
-export async function DELETE() {
+/** DELETE ?conversationId=… removes one conversation; without it, all of them. */
+export async function DELETE(request: Request) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
   const { repository } = createRuntime(user)
+  const conversationId = new URL(request.url).searchParams.get('conversationId')
+  if (conversationId) {
+    const id = idSchema.safeParse(conversationId)
+    if (!id.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
+    const deleted = await repository.deleteConversation(id.data)
+    return NextResponse.json({ ok: deleted }, { status: deleted ? 200 : 404 })
+  }
   await repository.clearHistory()
   return NextResponse.json({ ok: true })
+}
+
+type ParsedInput =
+  | { ok: true; message: string; language: 'fa' | 'en'; conversationId: string | null; voice: boolean }
+  | { ok: false; response: NextResponse }
+
+/** A typed question (JSON) or a voice question (multipart, transcribed here). */
+async function readInput(request: Request, user: CurrentUser): Promise<ParsedInput> {
+  const type = request.headers.get('content-type') ?? ''
+  if (!type.includes('multipart/form-data')) {
+    const parsed = textSchema.safeParse(await request.json().catch(() => null))
+    if (!parsed.success) return { ok: false, response: NextResponse.json({ error: 'INVALID' }, { status: 400 }) }
+    return { ok: true, message: parsed.data.message, language: parsed.data.language, conversationId: parsed.data.conversationId ?? null, voice: false }
+  }
+
+  const form = await request.formData().catch(() => null)
+  const audio = form?.get('audio')
+  const language = form?.get('language') === 'en' ? 'en' : 'fa'
+  const rawConversation = form?.get('conversationId')
+  const conversation = typeof rawConversation === 'string' && rawConversation ? idSchema.safeParse(rawConversation) : null
+  if (!(audio instanceof Blob) || audio.size === 0) return { ok: false, response: NextResponse.json({ error: 'NO_AUDIO' }, { status: 400 }) }
+  if (audio.size > MAX_AUDIO_BYTES) return { ok: false, response: NextResponse.json({ error: 'TOO_LARGE' }, { status: 413 }) }
+  if (conversation && !conversation.success) return { ok: false, response: NextResponse.json({ error: 'INVALID' }, { status: 400 }) }
+  if (!(await rateLimit(`stt:${user.workspaceId}`, 30, 60))) {
+    return { ok: false, response: NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429 }) }
+  }
+  try {
+    const text = await transcribeAudio({
+      audio: Buffer.from(await audio.arrayBuffer()),
+      mime: audio.type || 'audio/webm',
+      filename: 'vigento.webm',
+      workspaceId: user.workspaceId,
+      language,
+      idempotencyKey: `${VIGENTO_STT_PREFIX}${randomUUID()}`,
+    })
+    const message = text.replace(/\s+/g, ' ').trim().slice(0, 1000)
+    if (message.length < 2) return { ok: false, response: NextResponse.json({ error: 'EMPTY_TRANSCRIPT' }, { status: 422 }) }
+    return { ok: true, message, language, conversationId: conversation?.success ? conversation.data : null, voice: true }
+  } catch (error) {
+    const code = error instanceof Error ? error.message : 'STT_FAILED'
+    if (code === 'NO_CREDIT') return { ok: false, response: NextResponse.json({ error: 'NO_CREDIT' }, { status: 402 }) }
+    if (code === 'PLATFORM_AI_NOT_CONFIGURED') return { ok: false, response: NextResponse.json({ error: 'AI_UNAVAILABLE' }, { status: 503 }) }
+    console.error('[vigento/assistant] transcription failed:', error)
+    return { ok: false, response: NextResponse.json({ error: 'STT_FAILED' }, { status: 500 }) }
+  }
 }
 
 export async function POST(request: Request) {
@@ -60,17 +135,32 @@ export async function POST(request: Request) {
   if (!(await rateLimit(`vigento-assistant:${user.workspaceId}:${user.id}`, 8, 60))) {
     return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429 })
   }
-  const parsed = inputSchema.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
+  const input = await readInput(request, user)
+  if (!input.ok) return input.response
 
   const startedAt = Date.now()
   const { context, repository } = createRuntime(user)
-  const { message, language } = parsed.data
-  await repository.saveMessage('USER', message)
+  const { message, language, voice } = input
+  // An unknown or foreign id starts a fresh conversation rather than leaking one.
+  const history = await repository.loadHistory(18, input.conversationId)
+  const conversationId = await repository.saveMessage('USER', voice ? `${VIGENTO_VOICE_MARK}${message}` : message, input.conversationId)
+
+  const reply = async (answer: string, extra: { tools?: string[]; source: string; modelAlias?: string }) => {
+    await repository.saveMessage('ASSISTANT', answer, conversationId)
+    return NextResponse.json({
+      conversationId,
+      // The transcript of a voice question, so the chat shows what was heard.
+      question: { content: message, voice },
+      answer,
+      tools: extra.tools ?? [],
+      source: extra.source,
+      modelAlias: extra.modelAlias,
+      skillVersion: VIGENTO_USER_SKILL_VERSION,
+    })
+  }
 
   const answerWithFallback = async (code: string) => {
     const answer = await fallbackAnswer(repository, language)
-    await repository.saveMessage('ASSISTANT', answer)
     await prisma.vigentoRun.create({
       data: {
         workspaceId: user.workspaceId,
@@ -82,7 +172,7 @@ export async function POST(request: Request) {
         failureCode: code,
       },
     }).catch(() => null)
-    return NextResponse.json({ answer, source: 'facts', skillVersion: VIGENTO_USER_SKILL_VERSION })
+    return reply(answer, { source: 'facts', tools: vigentoToolLabels(['get_workspace_overview'], language) })
   }
 
   if (!getPlatformOpenRouterKey()) return answerWithFallback('PLATFORM_AI_NOT_CONFIGURED')
@@ -91,14 +181,7 @@ export async function POST(request: Request) {
     const config = await getPlatformAiConfig()
     if (!(await hasPlatformAiBudget(config))) return answerWithFallback('PLATFORM_AI_BUDGET_REACHED')
 
-    const history = await repository.loadHistory(18)
-    const result = await runWorkspaceVigento({
-      repository,
-      language,
-      history: history.slice(0, -1),
-      message,
-    })
-    await repository.saveMessage('ASSISTANT', result.answer)
+    const result = await runWorkspaceVigento({ repository, language, history, message })
     await Promise.all([
       prisma.usageLog.create({
         data: {
@@ -125,12 +208,7 @@ export async function POST(request: Request) {
         },
       }).catch(() => null),
     ])
-    return NextResponse.json({
-      answer: result.answer,
-      source: 'ai',
-      modelAlias: result.modelAlias,
-      skillVersion: VIGENTO_USER_SKILL_VERSION,
-    })
+    return reply(result.answer, { source: 'ai', modelAlias: result.modelAlias, tools: vigentoToolLabels(result.toolNames, language) })
   } catch (error) {
     return answerWithFallback(failureCode(error))
   }
