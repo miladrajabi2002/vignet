@@ -23,7 +23,7 @@ export async function processLowCreditAlert(params: {
       const [workspace, state] = await Promise.all([
         tx.workspace.findUnique({
           where: { id: params.workspaceId },
-          select: { aiCreditBalanceIRR: true },
+          select: { aiCreditBalanceIRR: true, billingNotifications: true },
         }),
         tx.creditAlertState.findUnique({
           where: {
@@ -81,6 +81,8 @@ export async function processLowCreditAlert(params: {
         })
       }
 
+      if (workspace.billingNotifications === false) return null
+
       const remainingReplies = estimateRemainingReplies(
         workspace.aiCreditBalanceIRR,
         params.replyPriceIRR,
@@ -104,7 +106,15 @@ export async function processLowCreditAlert(params: {
     })
     // Outside the transaction: the lock-screen alert on the owner's devices.
     if (alert && webPushConfigured()) {
-      await dispatchNotification({ kind: 'push', workspaceId: params.workspaceId, type: 'SYSTEM', title: alert.title, body: alert.body, link: '/billing' })
+      await dispatchNotification({
+        kind: 'push',
+        workspaceId: params.workspaceId,
+        type: 'SYSTEM',
+        preference: 'billingNotifications',
+        title: alert.title,
+        body: alert.body,
+        link: '/billing',
+      })
         .catch((error) => captureError('billing:low-credit-push', error, { workspaceId: params.workspaceId }))
     }
   } catch (error) {

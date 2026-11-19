@@ -82,6 +82,7 @@ export async function sweepLowStockAlerts(): Promise<number> {
     await notifyWorkspace({
       workspaceId,
       type: 'SYSTEM',
+      preference: 'lowStockNotifications',
       title,
       body,
       link: list.length === 1 ? `/products/${list[0].id}` : '/products?stock=low_stock',

@@ -1,0 +1,66 @@
+.showcase {
+	min-block-size: 15rem;
+	min-block-size: clamp(15rem, 36svh, 21rem);
+	background-image: url('/assets/vigent-login-dawn.webp');
+	background-position: center 32%;
+}
+
+.showcase::before {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: linear-gradient(180deg, rgb(5 8 14 / 0.32), transparent 35%, rgb(5 8 14 / 0.78));
+	content: '';
+}
+
+@media (min-width: 1024px) {
+	.showcase {
+		min-block-size: 0;
+		background-position: center;
+	}
+
+	.showcase::before {
+		background: linear-gradient(180deg, rgb(5 8 14 / 0.45), transparent 25%, transparent 54%, rgb(5 8 14 / 0.84));
+	}
+}
+
+.message {
+	grid-area: 1 / 1;
+	line-height: 1.5 !important;
+	opacity: 0;
+	transform: translateY(6px);
+	transition: opacity var(--motion-press) var(--ease-enter), transform var(--motion-press) var(--ease-enter);
+}
+
+.message[data-active='true'] {
+	opacity: 1;
+	transform: translateY(0);
+	transition-duration: calc(var(--motion-enter) - 40ms);
+	transition-delay: 40ms;
+}
+
+.dot {
+	width: 28px;
+	height: 8px;
+	clip-path: inset(0 10px round 4px);
+	background: white;
+	opacity: 0.4;
+	transition: clip-path var(--motion-enter) var(--ease-enter), opacity var(--motion-press) ease;
+}
+
+button[aria-current='true'] > .dot {
+	clip-path: inset(0 round 4px);
+	opacity: 0.94;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.message,
+	.message[data-active='true'] {
+		transform: none;
+		transition: opacity var(--motion-press) var(--ease-enter);
+	}
+
+	.dot {
+		transition-property: opacity;
+	}
+}

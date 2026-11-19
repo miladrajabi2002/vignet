@@ -8,6 +8,7 @@ import {
   CalendarCheck,
   CreditCard,
   Loader2,
+  MessageSquareText,
   Monitor,
   Package,
   ShoppingBag,
@@ -18,6 +19,10 @@ import {
   WifiOff,
   type LucideIcon,
 } from 'lucide-react'
+import { AutoSaveStatus } from '@/components/ui/auto-save-status'
+import { SwitchTrack } from '@/components/ui/switch'
+import { useAutoSave } from '@/lib/hooks/use-auto-save'
+import { notificationPreferences, type NotificationPreference, type NotificationPreferences } from '@/lib/notifications/preferences'
 import { cn } from '@/lib/utils'
 import {
   OPEN_INSTALL_GUIDE_EVENT,
@@ -46,15 +51,61 @@ export interface PushDeviceRow {
   lastSentAt: string | null
 }
 
-const TOPICS: Array<{ icon: LucideIcon; fa: string; en: string }> = [
-  { icon: UserRoundCheck, fa: 'گفتگویی که به شما سپرده شد', en: 'Chats handed over to you' },
-  { icon: ShoppingBag, fa: 'سفارش و پیش‌سفارش', en: 'Orders and pre-orders' },
-  { icon: Wallet, fa: 'پرداخت و واریز', en: 'Payments and deposits' },
-  { icon: CalendarCheck, fa: 'رزرو و ثبت‌نام', en: 'Bookings and sign-ups' },
-  { icon: Package, fa: 'موجودی کم محصول', en: 'Low stock' },
-  { icon: CreditCard, fa: 'اعتبار و پلن', en: 'Credit and plan' },
-  { icon: WifiOff, fa: 'قطع شدن یک اتصال', en: 'A connection going down' },
-]
+const TOPICS = {
+  handoffNotifications: { icon: UserRoundCheck, fa: 'انتقال گفتگو به اپراتور', en: 'Chats handed over to you' },
+  operatorMessageNotifications: { icon: MessageSquareText, fa: 'پیام جدید پس از انتقال', en: 'New messages after handoff' },
+  orderNotifications: { icon: ShoppingBag, fa: 'سفارش و پیش‌سفارش', en: 'Orders and pre-orders' },
+  paymentNotifications: { icon: Wallet, fa: 'پرداخت و واریز', en: 'Payments and deposits' },
+  bookingNotifications: { icon: CalendarCheck, fa: 'رزرو و ثبت‌نام', en: 'Bookings and sign-ups' },
+  lowStockNotifications: { icon: Package, fa: 'موجودی کم محصول', en: 'Low stock' },
+  billingNotifications: { icon: CreditCard, fa: 'اعتبار و پلن', en: 'Credit and plan' },
+  connectionNotifications: { icon: WifiOff, fa: 'قطع شدن اتصال', en: 'Connection issues' },
+} satisfies Record<NotificationPreference, { icon: LucideIcon; fa: string; en: string }>
+
+function NotificationTopicSetting({
+  preference,
+  enabled: initialEnabled,
+  fa,
+}: {
+  preference: NotificationPreference
+  enabled: boolean
+  fa: boolean
+}) {
+  const [enabled, setEnabled] = useState(initialEnabled)
+  const topic = TOPICS[preference]
+  const Icon = topic.icon
+  const auto = useAutoSave({
+    value: enabled,
+    delay: 0,
+    save: async (next) => {
+      const response = await fetch('/api/workspace/notification-settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preference, enabled: next }),
+        keepalive: true,
+      })
+      if (!response.ok) throw new Error('SAVE_FAILED')
+    },
+  })
+
+  return (
+    <li>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-busy={auto.busy || undefined}
+        onClick={() => setEnabled((current) => !current)}
+        className="flex min-h-12 w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start hover:bg-[var(--bg-hover)] focus-visible:z-10 focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+      >
+        <Icon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-[13px] font-semibold leading-5 text-[var(--text-primary)]">{fa ? topic.fa : topic.en}</span>
+        <SwitchTrack checked={enabled} pending={auto.busy} />
+      </button>
+      <AutoSaveStatus status={auto.status} onRetry={auto.flush} idleLabel={null} className="mb-2 ms-2.5" />
+    </li>
+  )
+}
 
 function statusChip(kind: GuideKind, fa: boolean): { label: string; tone: string } {
   if (kind === 'done') return { label: fa ? 'روشن' : 'On', tone: 'ui-chip-ok' }
@@ -83,7 +134,17 @@ function formatDate(value: string, fa: boolean): string {
   return new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-US', { dateStyle: 'medium' }).format(new Date(value))
 }
 
-export function NotificationSettings({ fa, devices: initialDevices, pushConfigured }: { fa: boolean; devices: PushDeviceRow[]; pushConfigured: boolean }) {
+export function NotificationSettings({
+  fa,
+  devices: initialDevices,
+  pushConfigured,
+  preferences,
+}: {
+  fa: boolean
+  devices: PushDeviceRow[]
+  pushConfigured: boolean
+  preferences: NotificationPreferences
+}) {
   const router = useRouter()
   const [status, setStatus] = useState<GuideStatus | null>(null)
   const [thisTail, setThisTail] = useState<string | null>(null)
@@ -188,22 +249,26 @@ export function NotificationSettings({ fa, devices: initialDevices, pushConfigur
   return (
     <section id="notifications" className="spatial-surface scroll-mt-28 overflow-hidden rounded-sheet">
       <div className="border-b border-[var(--border-subtle)] px-5 py-5 sm:px-6">
-        <div className="flex items-start gap-4">
+        <div className="flex items-center gap-4">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-black text-white shadow-[var(--shadow-control)]">
             <BellRing className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-bold text-[var(--text-primary)]">{fa ? 'اعلان‌ها روی گوشی و کامپیوتر' : 'Notifications on your phone and computer'}</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-6 text-[var(--text-secondary)]">
-              {fa
-                ? 'پنل ویجنت را مثل یک برنامه نصب کنید و اعلان‌ها را روشن کنید؛ هر چیزی که به شما نیاز دارد همان لحظه روی همان دستگاه خبر داده می‌شود.'
-                : 'Install the Vigent panel like an app and turn on notifications; anything that needs you is announced on that device right away.'}
-            </p>
-          </div>
+          <h2 className="font-bold text-[var(--text-primary)]">{fa ? 'تنظیمات اعلان' : 'Notification settings'}</h2>
         </div>
       </div>
 
-      <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <section aria-labelledby="notification-types" className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/60 p-5 sm:p-6 lg:border-b-0 lg:border-e">
+          <h3 id="notification-types" className="text-sm font-bold text-[var(--text-primary)]">{fa ? 'اعلان‌های دریافتی' : 'Notification preferences'}</h3>
+          <p className="mt-1 text-[12px] leading-5 text-[var(--text-muted)]">
+            {fa ? 'انتخاب کنید کدام اعلان‌ها در پنل و دستگاه‌های فعال به شما برسند.' : 'Choose which alerts you get in the panel and on your subscribed devices.'}
+          </p>
+          <ul className="mt-3 divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-white">
+            {notificationPreferences.map((preference) => (
+              <NotificationTopicSetting key={preference} preference={preference} enabled={preferences[preference]} fa={fa} />
+            ))}
+          </ul>
+        </section>
         <div className="space-y-5 p-5 sm:p-6">
           {/* This device */}
           <div className="rounded-2xl border border-[var(--border-subtle)] p-4">
@@ -282,21 +347,6 @@ export function NotificationSettings({ fa, devices: initialDevices, pushConfigur
           </div>
         </div>
 
-        {/* What is announced */}
-        <aside className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/60 p-5 sm:p-6 lg:border-s lg:border-t-0">
-          <h3 className="text-sm font-bold text-[var(--text-primary)]">{fa ? 'چه چیزهایی خبر داده می‌شود' : 'What you’re told about'}</h3>
-          <ul className="mt-3 space-y-2.5">
-            {TOPICS.map(({ icon: Icon, fa: label, en }) => (
-              <li key={en} className="flex items-center gap-2.5 text-[13px] text-[var(--text-secondary)]">
-                <Icon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                {fa ? label : en}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-[12px] leading-5 text-[var(--text-muted)]">
-            {fa ? 'همین موارد در زنگولهٔ اعلان‌های پنل هم می‌ماند.' : 'Everything also stays in the panel’s notification bell.'}
-          </p>
-        </aside>
       </div>
     </section>
   )

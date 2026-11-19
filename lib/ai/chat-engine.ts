@@ -256,17 +256,18 @@ async function prepareTurn(params: StartChatParams): Promise<
         // ownership state even when the workspace plan is currently blocked.
         const conversation = await resolveConversation(params)
         const conversationId = conversation.id
+        const humanOwned = isHumanOwnedConversation(conversation)
 
         // Human ownership is a hard, channel-agnostic gate. Persist the inbound
         // message for the inbox, but never reserve credit or call a model until
         // the operator explicitly returns the conversation to the agent. The one
         // exception is the waiting room: a transfer nobody has answered or
         // claimed yet, where the assistant keeps answering factual questions.
-        const waitingRoom = isHumanOwnedConversation(conversation)
+        const waitingRoom = humanOwned
                 ? await waitingRoomStatus(conversationId).catch(() => ({ waiting: false, since: null }))
                 : { waiting: false, since: null }
-        if (isHumanOwnedConversation(conversation) && !(waitingRoom.waiting && waitingRoom.since)) {
-                await persistInboundTurnMessage(params, conversationId, true)
+        if (humanOwned && !(waitingRoom.waiting && waitingRoom.since)) {
+                await persistInboundTurnMessage(params, conversationId, true, humanOwned)
                 await prisma.conversation.update({
                         where: { id: conversationId },
                         data: { status: 'HANDED_OFF', handedOff: true },
@@ -286,7 +287,7 @@ async function prepareTurn(params: StartChatParams): Promise<
         // webhook has already ACKed, so the platform will not redeliver it.
         const persistGatedInbound = async () => {
                 try {
-                        await persistInboundTurnMessage(params, conversationId, true)
+                        await persistInboundTurnMessage(params, conversationId, true, humanOwned)
                         bumpContactActivity(conversationId)
                 } catch (error) {
                         console.error('[chat-engine] gated inbound persist failed:', error)
@@ -520,7 +521,7 @@ async function prepareTurn(params: StartChatParams): Promise<
         try {
         // Persist the incoming user message (or reuse the event-anchored row
         // that the durable channel handler committed before automation).
-                const inbound = await persistInboundTurnMessage(params, conversationId, false)
+                const inbound = await persistInboundTurnMessage(params, conversationId, false, humanOwned)
         // Every inbound turn (widget, chat-link, and messengers) keeps the
         // contact's denormalized last-activity fresh. Messenger inbound is also
         // bumped in upsertContact; the duplicate is harmless.

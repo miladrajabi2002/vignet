@@ -175,6 +175,7 @@ async function settleBooking(payment: CardPayment, status: 'PAID' | 'EXPIRED' | 
       await notifyWorkspace({
         workspaceId: payment.workspaceId,
         type: 'HANDOFF',
+        preference: 'paymentNotifications',
         title: `بیعانهٔ دیررس برای نوبت آزادشده`,
         body: `${payToman(payment.baseAmount, 'fa')} برای «${payment.description ?? payment.reference}» بعد از پایان مهلت رسید. نوبت قبلاً آزاد شده بود؛ با مشتری هماهنگ کنید یا دوباره ثبتش کنید.`,
         link: '/appointments',
@@ -203,6 +204,7 @@ async function settleSeat(payment: CardPayment, status: 'PAID' | 'EXPIRED' | 'FA
         await notifyWorkspace({
           workspaceId: payment.workspaceId,
           type: 'HANDOFF',
+          preference: 'paymentNotifications',
           title: 'پرداخت دیررس برای دورهٔ پرشده',
           body: `${payToman(payment.baseAmount, 'fa')} برای «${payment.description ?? payment.reference}» بعد از پایان مهلت رسید و دوره دیگر جا ندارد. با مشتری هماهنگ کنید.`,
           link: '/courses',

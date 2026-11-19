@@ -42,9 +42,9 @@ export function OnboardingShell({
   const setupReady = completed.every(Boolean)
 
   return (
-    <div className="min-h-dvh bg-[var(--bg-base)]">
+    <div className="onboarding-shell min-h-dvh bg-[var(--bg-base)]">
       <header className="sticky top-0 z-50 px-3 pt-3 sm:px-5">
-        <div className="spatial-control mx-auto flex max-w-6xl items-center gap-3 rounded-card px-3 py-2.5 sm:px-4">
+        <div className="onboarding-progress spatial-control mx-auto flex max-w-6xl items-center gap-3 rounded-card px-3 py-2.5 sm:px-4">
           <Link href="/onboarding" aria-label={fa ? 'مسیر راه‌اندازی' : 'Setup'} className="hidden shrink-0 sm:block">
             <Logo priority className="h-6 w-24" />
           </Link>

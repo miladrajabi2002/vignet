@@ -24,8 +24,16 @@ model Workspace {
   // Prepaid successful-reply credit. Values are integer Iranian rials.
   aiCreditBalanceIRR            Int          @default(100000)
   aiCreditReservedIRR           Int          @default(0)
-  // Email for the (upcoming) weekly business report — collected in settings.
+  // Legacy weekly report address, also used for trial purge warnings.
   reportEmail                   String?
+  handoffNotifications          Boolean      @default(true)
+  operatorMessageNotifications  Boolean      @default(true)
+  orderNotifications            Boolean      @default(true)
+  paymentNotifications          Boolean      @default(true)
+  bookingNotifications          Boolean      @default(true)
+  lowStockNotifications         Boolean      @default(true)
+  billingNotifications          Boolean      @default(true)
+  connectionNotifications       Boolean      @default(true)
   // Last chat order number handed out (OrderDraft.number): the next confirmed
   // order is orderSeq + 1, so a new business starts at #1001.
   orderSeq                      Int          @default(1000)

@@ -6,6 +6,7 @@ import { resolveAuthRedirect } from '@/lib/auth/panel-host'
 import { prisma } from '@/lib/prisma'
 import { sendWelcomeSms, verifyOTP } from '@/lib/sms/ippanel'
 import { normalizeEmail, verifyEmailOTP } from '@/lib/auth/email-otp'
+import { endPendingSignup, getPendingSignup } from '@/lib/auth/pending-signup'
 import { normalizePhone } from '@/lib/phone'
 import { generateSlug } from '@/lib/utils'
 import { TRIAL_SIGNUP_CREDIT_IRR } from '@/lib/billing/plans'
@@ -118,13 +119,24 @@ function withHost(host: string | null): NextAuthConfig {
         const startedAt = Date.now()
         const requestId = getRequestId(request.headers)
         const ip = getClientIp(request.headers)
-        const email = credentials?.email ? normalizeEmail(credentials.email) : null
-        const phone = email ? null : normalizePhone(String(credentials?.phone ?? ''))
-        // The identity this sign-in proves: a phone number or an email address.
-        const identity = phone ?? email
         const code = String(credentials?.code ?? '')
         const name = credentials?.name ? String(credentials.name).trim() : null
-        if (!identity || !/^\d{6}$/.test(code)) {
+        const emailInput = normalizeEmail(credentials?.email)
+        const phoneInput = emailInput ? null : normalizePhone(String(credentials?.phone ?? ''))
+        const pendingSignup = name ? await getPendingSignup() : null
+        // Tabs opened before this flow changed may still submit the original code.
+        const signup = pendingSignup && (!code || pendingSignup.contact === (phoneInput ?? emailInput))
+          ? pendingSignup
+          : null
+        const email = signup
+          ? (signup.channel === 'email' ? signup.contact : null)
+          : emailInput
+        const phone = signup
+          ? (signup.channel === 'phone' ? signup.contact : null)
+          : phoneInput
+        // The identity this sign-in proves: a phone number or an email address.
+        const identity = phone ?? email
+        if (!identity || (!signup && !/^\d{6}$/.test(code))) {
           await persistLog('warn', 'auth:otp:authorize-invalid-input', 'Malformed login credentials', {
             metadata: { requestId, ip, phoneValid: Boolean(phone), emailValid: Boolean(email), codeLength: code.length },
           })
@@ -132,22 +144,22 @@ function withHost(host: string | null): NextAuthConfig {
         }
         const isOwner = phone ? isPlatformOwnerPhone(phone) : false
 
-        // Sending a code is rate-limited separately. The verification endpoint
-        // also needs its own cap or an attacker can brute-force the 6-digit code.
-        if (!(await allowOtpVerificationAttempt(phone ?? `email:${email}`, request.headers))) {
-          await persistLog('warn', 'auth:otp:authorize-rate-limit', 'OTP sign-in rate limit exceeded', {
-            metadata: { identity, requestId, ip, durationMs: Date.now() - startedAt },
-          })
-          return null
-        }
+        if (!signup) {
+          // Rate-limit attempts independently from OTP delivery.
+          if (!(await allowOtpVerificationAttempt(phone ?? `email:${email}`, request.headers))) {
+            await persistLog('warn', 'auth:otp:authorize-rate-limit', 'OTP sign-in rate limit exceeded', {
+              metadata: { identity, requestId, ip, durationMs: Date.now() - startedAt },
+            })
+            return null
+          }
 
-        // Verify (and consume) the OTP from Redis.
-        const valid = phone ? await verifyOTP(phone, code) : await verifyEmailOTP(email!, code)
-        if (!valid) {
-          await persistLog('warn', 'auth:otp:authorize-invalid-code', 'Incorrect or expired OTP supplied for sign-in', {
-            metadata: { identity, requestId, ip, durationMs: Date.now() - startedAt },
-          })
-          return null
+          const valid = phone ? await verifyOTP(phone, code) : await verifyEmailOTP(email!, code)
+          if (!valid) {
+            await persistLog('warn', 'auth:otp:authorize-invalid-code', 'Incorrect or expired OTP supplied for sign-in', {
+              metadata: { identity, requestId, ip, durationMs: Date.now() - startedAt },
+            })
+            return null
+          }
         }
 
         // Upsert user — first-time login creates a workspace + owner.
@@ -219,6 +231,8 @@ function withHost(host: string | null): NextAuthConfig {
             }),
           ])
         }
+
+        if (signup && !(await endPendingSignup())) return null
 
         // Login report (گزارش ورود به پنل): one row per successful sign-in plus
         // a denormalized lastLoginAt for the admin user list/profile. Best-effort —

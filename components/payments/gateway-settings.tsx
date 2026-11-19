@@ -6,6 +6,7 @@ import { useLocale } from 'next-intl'
 import Link from 'next/link'
 import { ArrowLeft, Check, Clock, MousePointerClick, Power, UserRound } from 'lucide-react'
 import { Switch, SwitchCard } from '@/components/ui/switch'
+import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
 import { PAY_TTL_MINUTES, type PayGatewaySettings } from '@/lib/payments/card/settings'
 import type { GatewaySetupStep } from '@/lib/payments/card/setup'
 import { cn } from '@/lib/utils'
@@ -36,6 +37,7 @@ export function GatewaySettings({
 }) {
 	const fa = useLocale() !== 'en'
 	const router = useRouter()
+	const fragmentRoot = useSettingsFragment()
 	const [values, setValues] = useState({ enabled, manualClaim: settings.manualClaim, showHolderName: settings.showHolderName })
 	const [saving, setSaving] = useState<Key | null>(null)
 	const [error, setError] = useState<string | null>(null)
@@ -69,7 +71,7 @@ export function GatewaySettings({
 	const gatewayReady = values.enabled && hasCard && platformEnabled
 
 	return (
-		<div className="space-y-5">
+		<div ref={fragmentRoot} className="space-y-5">
 			<MasterSwitch
 				fa={fa}
 				on={values.enabled && platformEnabled}
@@ -127,7 +129,7 @@ export function GatewaySettings({
 				) : (
 					<ul className="mt-3 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
 						{agents.map((agent) => (
-							<li key={agent.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5">
+							<li key={agent.id} id={`chat-payment-${agent.id}`} tabIndex={-1} className="flex scroll-mt-4 flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5">
 								<span className="min-w-0 flex-1 text-[13px] font-bold text-[var(--text-primary)]">{agent.name}</span>
 								<span className={cn('text-[13px]', agent.cardPayEnabled && !gatewayReady ? 'text-[var(--warn-ink)]' : 'text-[var(--text-secondary)]')}>
 									{paymentMethodLabel(agent, fa)}

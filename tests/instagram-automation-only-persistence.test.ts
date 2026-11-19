@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   conversationUpdate: vi.fn(),
   conversationUpdateMany: vi.fn(),
   messageFindFirst: vi.fn(),
+  workspaceFindUnique: vi.fn(),
   transaction: vi.fn(),
   parseUpdate: vi.fn(),
   sendText: vi.fn(),
@@ -49,7 +50,7 @@ vi.mock('@/lib/prisma', () => ({
     },
     message: { findFirst: mocks.messageFindFirst, findUnique: vi.fn().mockResolvedValue(null) },
     contact: { findUnique: vi.fn().mockResolvedValue({ name: 'Contact' }), update: vi.fn().mockResolvedValue({}) },
-    workspace: { findUnique: vi.fn().mockResolvedValue(null) },
+    workspace: { findUnique: mocks.workspaceFindUnique },
     instagramAutomationSettings: { findUnique: vi.fn().mockResolvedValue(null) },
     inboundEvent: { update: vi.fn().mockResolvedValue({}) },
     $transaction: mocks.transaction,
@@ -236,6 +237,7 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
     mocks.conversationUpdateMany.mockResolvedValue({ count: 1 })
     mocks.conversationFindUnique.mockResolvedValue(null)
     mocks.messageFindFirst.mockResolvedValue(null)
+    mocks.workspaceFindUnique.mockResolvedValue(null)
     mocks.notifyHandoff.mockResolvedValue(undefined)
     mocks.notifyWorkspace.mockResolvedValue(undefined)
     mocks.sendText.mockResolvedValue(undefined)
@@ -519,6 +521,41 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
       )
     },
   )
+
+  it.each([
+    { enabled: true, created: true, alerts: 1 },
+    { enabled: false, created: true, alerts: 0 },
+    { enabled: true, created: false, alerts: 0 },
+  ])('sends $alerts message alert(s) after handoff (enabled=$enabled, new=$created)', async ({ enabled, created, alerts }) => {
+    mocks.loadAutomationPolicy.mockResolvedValue({ ...automationOnlyPolicy, dmReplyPolicy: 'AGENT_EXCEPT_SCENARIOS' })
+    mocks.workspaceFindUnique.mockResolvedValue({ operatorMessageNotifications: enabled, language: 'fa' })
+    const transaction = mocks.transaction.getMockImplementation()!
+    mocks.transaction.mockImplementation(async (fn: (tx: any) => Promise<unknown>) =>
+      transaction(async (tx: any) => fn({
+        ...tx,
+        conversation: {
+          ...tx.conversation,
+          findFirst: vi.fn().mockResolvedValue({ id: 'conversation-1', status: 'HANDED_OFF', handedOff: true }),
+        },
+        message: {
+          ...tx.message,
+          createMany: vi.fn().mockResolvedValue({ count: Number(created) }),
+        },
+      })),
+    )
+    mocks.messageFindFirst.mockResolvedValue({ id: 'operator-reply' })
+
+    await handleInbound('INSTAGRAM', 'webhook-token', {})
+
+    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(alerts)
+    if (alerts) {
+      expect(mocks.notifyWorkspace).toHaveBeenCalledWith(expect.objectContaining({
+        workspaceId: 'workspace-1',
+        type: 'NEW_MESSAGE',
+        link: '/conversations/conversation-1',
+      }))
+    }
+  })
 
   it('keeps answering text normally while voice notes are routed to the operator', async () => {
     const channel = await mocks.agentChannelFindFirst()

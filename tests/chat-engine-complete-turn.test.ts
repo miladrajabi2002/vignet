@@ -14,11 +14,21 @@ const mocks = vi.hoisted(() => {
     release: vi.fn(async () => {}),
     stream: vi.fn(),
     completion: vi.fn(),
+    notifyWorkspace: vi.fn(),
   }
 })
 
 vi.mock('@/lib/prisma', () => ({
-  prisma: { $transaction: vi.fn(async (operation: (tx: unknown) => unknown) => operation(mocks.tx)) },
+  prisma: {
+    $transaction: vi.fn(async (operation: (tx: unknown) => unknown) => operation(mocks.tx)),
+    conversation: {
+      findFirst: vi.fn(async () => ({ id: 'conv-1', status: 'HANDED_OFF', handedOff: true })),
+      update: vi.fn(async () => ({})),
+    },
+    handoffAlert: { findFirst: vi.fn(async () => null) },
+    message: { findFirst: vi.fn(async () => null) },
+    workspace: { findUnique: vi.fn(async () => ({ operatorMessageNotifications: true, language: 'en' })) },
+  },
 }))
 vi.mock('@/lib/ai/handoff', () => ({
   shouldHandoff: mocks.shouldHandoff,
@@ -50,10 +60,10 @@ vi.mock('@/lib/billing/trial-quota-alert', () => ({ processTrialQuotaAlert: vi.f
 vi.mock('@/lib/redis', () => ({
   getRedis: () => ({ del: async () => 1, incr: async () => 1, expire: async () => 1 }),
 }))
-vi.mock('@/lib/notifications/create', () => ({ notifyWorkspace: vi.fn(async () => {}) }))
+vi.mock('@/lib/notifications/create', () => ({ notifyWorkspace: mocks.notifyWorkspace }))
 vi.mock('@/lib/errors/capture', () => ({ captureError: vi.fn() }))
 
-import { completeTurn, TurnPreparationError, type PreparedTurn } from '@/lib/ai/chat-engine'
+import { completeTurn, startChat, TurnPreparationError, type PreparedTurn } from '@/lib/ai/chat-engine'
 import { compileAgentSkillPlan } from '@/lib/agent-kernel/registry'
 import { buildConversationStateTrace, createEmptyConversationWorkingState } from '@/lib/ai/conversation-state'
 import type { StartChatParams } from '@/lib/ai/chat-types'
@@ -117,6 +127,37 @@ function streamOf(deltas: string[], failAfter = false) {
     if (failAfter) throw new Error('OPENROUTER_STREAM_ERROR')
   }
 }
+
+describe('messages in operator-owned web chats', () => {
+  it.each([
+    { channel: 'WEB_WIDGET', playground: false, alerts: 1 },
+    { channel: 'CHAT_LINK', playground: false, alerts: 1 },
+    { channel: 'API', playground: true, alerts: 0 },
+  ] as const)('sends $alerts message alert(s) for $channel', async ({ channel, playground, alerts }) => {
+    vi.clearAllMocks()
+    const result = await startChat({
+      workspaceId: 'ws-1',
+      agent,
+      channel,
+      conversationId: 'conv-1',
+      message: 'Hello again',
+      playground,
+      capabilityGates: { products: false, bookings: false, courses: false },
+    })
+
+    expect(result).toEqual({ error: 'OPERATOR_ACTIVE', conversationId: 'conv-1' })
+    expect(mocks.tx.message.create).toHaveBeenCalledOnce()
+    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(alerts)
+    if (alerts) {
+      expect(mocks.notifyWorkspace).toHaveBeenCalledWith({
+        workspaceId: 'ws-1',
+        type: 'NEW_MESSAGE',
+        title: 'New message in a handed-off chat',
+        link: '/conversations/conv-1',
+      })
+    }
+  })
+})
 
 describe('completeTurn', () => {
   beforeEach(() => {

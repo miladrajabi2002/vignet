@@ -22,6 +22,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { SIGNUP_ONBOARDING_ENTRY_ID } from '@/lib/auth/signup-onboarding'
+import { SalesChannelEntry, type SalesChannel } from '@/components/onboarding/sales-channel-entry'
 import { WooConnectWizard } from '@/components/onboarding/woo-connect-wizard'
 import { StoreAccessPrompt } from '@/components/agents/store-access-prompt'
 import { TestPlayground } from '@/components/agent-builder/test-playground'
@@ -60,9 +62,9 @@ const ICONS: Record<BusinessTypeValue, LucideIcon> = {
 const EASE = [0.16, 1, 0.3, 1] as const
 
 const stepVariants: Variants = {
-  enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? 32 : -32, scale: 0.98 }),
+  enter: (dir: number) => ({ opacity: 0, x: dir * 32, scale: dir === 0 ? 1 : 0.98 }),
   center: { opacity: 1, x: 0, scale: 1 },
-  exit: (dir: number) => ({ opacity: 0, x: dir > 0 ? -32 : 32, scale: 0.98 }),
+  exit: (dir: number) => ({ opacity: 0, x: -dir * 32, scale: dir === 0 ? 1 : 0.98 }),
 }
 
 const staggerParent: Variants = {
@@ -79,6 +81,7 @@ type Phase = 'source' | 'test' | 'channel'
 const TEST_SEEN_KEY = 'vigent:setup-test-seen'
 
 interface Props {
+  fromSignup?: boolean
   hasProfile: boolean
   hasAgent: boolean
   hasKnowledge: boolean
@@ -95,6 +98,7 @@ interface Props {
 }
 
 export function OnboardingFlow({
+  fromSignup = false,
   hasProfile,
   hasAgent,
   hasKnowledge,
@@ -107,6 +111,7 @@ export function OnboardingFlow({
   formality = 'casual',
 }: Props) {
   const fa = useLocale() !== 'en'
+  const reduceMotion = useReducedMotion()
   const router = useRouter()
   const phaseContentRef = useRef<HTMLDivElement>(null)
   const [direction, setDirection] = useState(1)
@@ -116,6 +121,7 @@ export function OnboardingFlow({
   // Picked once from the server state; after that only the owner moves it,
   // so knowledge read in step 1 does not skip the test chat.
   const [phase, setPhase] = useState<Phase>(() => (!hasProfile || !hasAgent ? 'source' : hasChannel ? 'channel' : 'test'))
+  const motionDirection = reduceMotion ? 0 : direction
 
   useEffect(() => {
     if (phase !== 'test' || !hasAgent) return
@@ -177,14 +183,18 @@ export function OnboardingFlow({
         <div className="absolute left-1/4 top-0 h-[40rem] w-[40rem] -translate-x-1/2 rounded-full bg-[var(--bg-surface)] opacity-60 blur-3xl" />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-5rem)] max-w-6xl flex-col px-4 py-5 sm:justify-center sm:px-8 lg:overflow-hidden">
-        <AnimatePresence mode="wait" custom={direction}>
+      <div
+        data-onboarding-enter={fromSignup ? undefined : ''}
+        className="relative z-10 mx-auto flex min-h-[calc(100dvh-5rem)] max-w-6xl flex-col px-4 py-5 has-[[data-sales-channel-entry]]:justify-center sm:justify-center sm:px-8 lg:overflow-hidden"
+      >
+        <AnimatePresence mode="wait" custom={motionDirection} initial={false}>
           <motion.div
             ref={phaseContentRef}
             key={phase}
+            id={fromSignup ? SIGNUP_ONBOARDING_ENTRY_ID : undefined}
             tabIndex={-1}
             className="outline-none"
-            custom={direction}
+            custom={motionDirection}
             variants={stepVariants}
             initial="enter"
             animate="center"
@@ -193,6 +203,7 @@ export function OnboardingFlow({
           >
             {phase === 'source' && (
               <SourceStep
+                fromSignup={fromSignup}
                 initialType={(businessType as BusinessTypeValue | null) ?? null}
                 initialProfile={businessProfile}
                 instagramConnected={instagramConnected}
@@ -257,6 +268,7 @@ const ROW_LABEL: Record<ReadRow['key'], { fa: string; en: string }> = {
 }
 
 function SourceStep({
+  fromSignup,
   initialType,
   initialProfile,
   instagramConnected,
@@ -264,6 +276,7 @@ function SourceStep({
   onWooConnected,
   onContinue,
 }: {
+  fromSignup: boolean
   initialType: BusinessTypeValue | null
   initialProfile: BusinessProfile | null
   instagramConnected: boolean
@@ -277,6 +290,8 @@ function SourceStep({
   const [type, setType] = useState<BusinessTypeValue>(initialType ?? 'COMMERCE')
   const [source, setSource] = useState<SourceKind>(initialProfile?.website ? 'site' : instagramConnected ? 'instagram' : 'site')
   const [website, setWebsite] = useState(initialProfile?.website ?? '')
+  const [showSalesChannels, setShowSalesChannels] = useState(!initialProfile && !initialType)
+  const [salesChannel, setSalesChannel] = useState<SalesChannel | null>(null)
   const [nameInvalid, setNameInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -284,6 +299,10 @@ function SourceStep({
   const [state, setState] = useState<ReadState>(null)
   const [wordpress, setWordpress] = useState<null | 'offer' | 'wizard' | 'access'>(null)
   const businessNameRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (salesChannel && !showSalesChannels) businessNameRef.current?.focus({ preventScroll: true })
+  }, [salesChannel, showSalesChannels])
 
   // O-9: poll the reading rows until they are all settled.
   useEffect(() => {
@@ -438,6 +457,14 @@ function SourceStep({
     )
   }
 
+  if (showSalesChannels) {
+    return <SalesChannelEntry fa={fa} fromSignup={fromSignup} onChoose={(channel) => {
+      setSalesChannel(channel)
+      setSource(channel === 'both' ? 'site' : channel)
+      setShowSalesChannels(false)
+    }} />
+  }
+
   const sourceOption = (kind: SourceKind, label: string, Icon: LucideIcon) => (
     <button
       type="button"
@@ -454,13 +481,16 @@ function SourceStep({
   )
 
   return (
-    <motion.div variants={staggerParent} initial="hidden" animate="show" className="mx-auto max-w-xl">
+    <motion.div variants={staggerParent} initial={false} animate="show" className="mx-auto max-w-xl">
       <StepHeading
         title={fa ? 'از کجا یاد بگیرد؟' : 'Where should it learn from?'}
         subtitle={fa ? 'نام کسب‌وکار و سایت یا اینستاگرامتان را بدهید؛ بقیه را خودش می‌خواند.' : 'Give your business name and your site or Instagram; it reads the rest.'}
       />
 
-      <motion.div variants={staggerChild} className="spatial-surface mt-6 space-y-5 rounded-card p-4 sm:p-5">
+      <motion.div
+        variants={staggerChild}
+        className="spatial-surface mt-6 space-y-5 rounded-card p-4 sm:p-5"
+      >
         <div>
           <label htmlFor="setup-business-name" className="ui-field-label">{fa ? 'نام کسب‌وکار' : 'Business name'}</label>
           <input
@@ -524,6 +554,11 @@ function SourceStep({
               aria-label={fa ? 'نشانی سایت' : 'Website address'}
               className="input mt-2 text-[16px] md:text-sm"
             />
+          )}
+          {source === 'site' && salesChannel === 'both' && (
+            <p className="mt-2 text-[13px] leading-6 text-[var(--text-muted)]">
+              {fa ? 'اول سایت را می‌خوانیم. در قدم سوم می‌توانید اینستاگرام را هم وصل کنید.' : 'We’ll read your website first. You can connect Instagram in step three.'}
+            </p>
           )}
           {source === 'instagram' && (
             <p className="mt-2 text-[13px] leading-6 text-[var(--text-muted)]">

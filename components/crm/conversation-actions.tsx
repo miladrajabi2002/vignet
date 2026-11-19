@@ -128,11 +128,13 @@ export function ConversationDeleteAction({
   conversationId,
   variant = 'icon',
   onDeleted,
+  disabled,
 }: {
   conversationId: string
-  variant?: 'icon' | 'sheet'
+  variant?: 'icon' | 'sheet' | 'inbox'
   /** Replaces the default «back to /conversations» navigation. */
   onDeleted?: () => void
+  disabled?: boolean
 }) {
   const t = useTranslations('conversations')
   const locale = useLocale()
@@ -157,7 +159,7 @@ export function ConversationDeleteAction({
         queueUndo('conversation', [conversationId], fa ? 'گفتگو' : 'conversation')
         if (onDeleted) {
           onDeleted()
-        } else {
+        } else if (variant !== 'inbox') {
           router.replace('/conversations')
         }
         router.refresh()
@@ -181,6 +183,7 @@ export function ConversationDeleteAction({
       {variant === 'sheet' ? (
         <button
           type="button"
+          disabled={disabled}
           onClick={openDialog}
           aria-label={t('delete')}
           title={t('delete')}
@@ -192,10 +195,14 @@ export function ConversationDeleteAction({
       ) : (
         <button
           type="button"
+          disabled={disabled}
           onClick={openDialog}
           aria-label={t('delete')}
           title={t('delete')}
-          className="grid h-10 w-10 place-items-center rounded-control border border-[var(--border-default)] bg-white text-[var(--text-secondary)] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          className={cn(
+            'grid size-10 place-items-center rounded-control text-[var(--text-secondary)] transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50',
+            variant === 'icon' && 'border border-[var(--border-default)] bg-white hover:border-red-200',
+          )}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>

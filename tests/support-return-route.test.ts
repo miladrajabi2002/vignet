@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
+  getCurrentUser: vi.fn(),
   signIn: vi.fn(),
   findFirst: vi.fn(),
   auditCreate: vi.fn(),
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }))
 vi.mock('@/auth', () => ({ auth: mocks.auth, signIn: mocks.signIn }))
+vi.mock('@/lib/session', () => ({ getCurrentUser: mocks.getCurrentUser }))
 vi.mock('@/lib/prisma', () => ({
   prisma: {
     user: { findFirst: mocks.findFirst },
@@ -45,6 +47,7 @@ function request(headers: Record<string, string> = {}) {
 beforeEach(() => {
   mocks.auth.mockReset().mockResolvedValue({ user: endedSupportSession })
   mocks.signIn.mockReset()
+  mocks.getCurrentUser.mockReset().mockResolvedValue(null)
   mocks.findFirst.mockReset().mockResolvedValue(owner)
   mocks.auditCreate.mockReset().mockResolvedValue({})
   mocks.redirect.mockClear()
@@ -52,16 +55,18 @@ beforeEach(() => {
 
 describe('support session return', () => {
   it('restores the owner session when the support window has ended', async () => {
-    await GET(request())
+    await expect(GET(request())).rejects.toThrow('REDIRECT:/overview')
 
     expect(mocks.signIn).toHaveBeenCalledWith('admin-impersonation', {
       grant: 'owner-grant',
       redirectTo: '/overview',
+      redirect: false,
     })
   })
 
   it('keeps an already restored owner signed in on a repeated hit', async () => {
     mocks.auth.mockResolvedValue({ user: { id: owner.id, workspaceId: owner.workspaceId } })
+    mocks.getCurrentUser.mockResolvedValue(owner)
 
     await expect(GET(request())).rejects.toThrow('REDIRECT:/overview')
     expect(mocks.signIn).not.toHaveBeenCalled()
@@ -73,6 +78,24 @@ describe('support session return', () => {
     expect(response?.status).toBe(204)
     expect(response?.headers.get('content-type')).toBeNull()
     expect(mocks.auth).not.toHaveBeenCalled()
+    expect(mocks.signIn).not.toHaveBeenCalled()
+  })
+
+  it('keeps a valid support session when a stale client requests recovery', async () => {
+    const liveSupport = { ...endedSupportSession, impersonationExpiresAt: Date.now() + 60_000 }
+    mocks.auth.mockResolvedValue({ user: liveSupport })
+    mocks.getCurrentUser.mockResolvedValue(liveSupport)
+
+    await expect(GET(request())).rejects.toThrow('REDIRECT:/overview')
+    expect(mocks.signIn).not.toHaveBeenCalled()
+  })
+
+  it('preserves the requested return path when the ordinary account no longer exists', async () => {
+    mocks.auth.mockResolvedValue({ user: { id: 'deleted-user' } })
+    mocks.getCurrentUser.mockResolvedValue(null)
+
+    const requestWithNext = new Request('https://vigent.ir/api/auth/support-return?next=%2Fagents%2Fone')
+    await expect(GET(requestWithNext)).rejects.toThrow('REDIRECT:/api/auth/force-logout?next=%2Fagents%2Fone')
     expect(mocks.signIn).not.toHaveBeenCalled()
   })
 

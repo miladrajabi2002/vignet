@@ -82,6 +82,33 @@
         // ---- Persisted conversation id — survives page refresh so visitors don't
         //      get a brand-new empty thread on every navigation/refresh. ----
         var CONV_STORAGE_KEY = 'vgt:c:' + agentId
+        var RECENT_STORAGE_KEY = 'vgt:recent:' + agentId
+        var CONVERSATION_MAX_AGE = 7 * 24 * 60 * 60 * 1000
+        function loadRecentChats() {
+                try {
+                        var saved = JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY) || '[]')
+                        return Array.isArray(saved) ? saved.filter(function (chat) {
+                                return chat && typeof chat.id === 'string' && typeof chat.token === 'string' &&
+                                        typeof chat.title === 'string' && Number.isFinite(chat.ts) &&
+                                        chat.ts <= Date.now() && Date.now() - chat.ts < CONVERSATION_MAX_AGE
+                        }).slice(0, 10) : []
+                } catch (e) {
+                        return []
+                }
+        }
+        var recentChats = loadRecentChats()
+        function saveRecentChats(chats) {
+                recentChats = chats.slice(0, 10)
+                try { localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentChats)) } catch (e) {}
+        }
+        function rememberConversation(id, token, title, timestamp) {
+                if (!token) return
+                var previous = recentChats.find(function (chat) { return chat.id === id })
+                var chat = { id: id, token: token, title: (previous && previous.title) || title.slice(0, 120), ts: timestamp }
+                saveRecentChats([chat].concat(recentChats.filter(function (entry) {
+                        return entry.id !== id
+                })).sort(function (a, b) { return b.ts - a.ts }))
+        }
         function loadStoredConv() {
                 try {
                         var raw = localStorage.getItem(CONV_STORAGE_KEY)
@@ -90,18 +117,18 @@
                         var parsed = JSON.parse(raw)
                         if (!parsed || typeof parsed.id !== 'string') return null
                         var ageMs = Date.now() - (parsed.ts || 0)
-                        if (ageMs > 7 * 24 * 60 * 60 * 1000) {
+                        if (ageMs > CONVERSATION_MAX_AGE) {
                                 localStorage.removeItem(CONV_STORAGE_KEY)
                                 return null
                         }
-                        return { id: parsed.id, token: typeof parsed.token === 'string' ? parsed.token : null }
+                        return { id: parsed.id, token: typeof parsed.token === 'string' ? parsed.token : null, ts: parsed.ts }
                 } catch (e) {
                         return null
                 }
         }
-        function saveStoredConv(id, token) {
+        function saveStoredConv(id, token, timestamp) {
                 try {
-                        localStorage.setItem(CONV_STORAGE_KEY, JSON.stringify({ id: id, token: token, ts: Date.now() }))
+                        localStorage.setItem(CONV_STORAGE_KEY, JSON.stringify({ id: id, token: token, ts: timestamp }))
                 } catch (e) {
                         /* localStorage may be unavailable (private mode); fail silently */
                 }
@@ -110,6 +137,13 @@
         var storedConversation = loadStoredConv()
         var conversationId = storedConversation && storedConversation.id
         var conversationToken = storedConversation && storedConversation.token
+        if (conversationId && conversationToken && !recentChats.some(function (chat) { return chat.id === conversationId })) {
+                rememberConversation(conversationId, conversationToken, '', storedConversation.ts)
+        }
+        var recentView = false
+        var openingRecent = null
+        var recentError = ''
+        var conversationView = 0
         var isOpen = false
         // Operator-message polling timer. Started when the panel opens,
         // cleared when it closes. Polls GET history for new messages from
@@ -268,6 +302,7 @@
 
         // ---- Icons ----
         var ICONS = {
+                clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
                 tick: '<path d="M20 6 9 17l-5-5"/>',
                 ticks: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
                 chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
@@ -480,6 +515,22 @@
                         '.vgt-head.vgt-head-grad .vgt-ava-dot{border-color:var(--vgt-accent);}' +
                         '.vgt-head.vgt-head-grad .vgt-close{color:var(--vgt-on-accent);opacity:.75;z-index:1;}' +
                         '.vgt-head.vgt-head-grad .vgt-close:hover{background:rgba(255,255,255,.15);opacity:1;}' +
+                        '.vgt-chat-nav{display:grid;grid-template-columns:1fr 1fr;flex:none;background:var(--vgt-head-bg);border-bottom:1px solid var(--vgt-border);}' +
+                        '.vgt-chat-tab,.vgt-recent-action{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;}' +
+                        '.vgt-chat-tab{padding:0 8px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--vgt-muted);}' +
+                        '.vgt-chat-tab[aria-pressed="true"]{color:var(--vgt-text);border-bottom-color:var(--vgt-accent-ink);}' +
+                        '.vgt-chat-tab svg,.vgt-recent-action svg{width:16px;height:16px;flex:none;}' +
+                        '.vgt-chat-tab:focus-visible,.vgt-recent-action:focus-visible{outline:2px solid var(--vgt-focus);outline-offset:-2px;}' +
+                        '.vgt-chat-tab:disabled,.vgt-recent-action:disabled{opacity:.55;cursor:default;}' +
+                        '.vgt-recent{display:none;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px;}' +
+                        '.vgt-panel.vgt-recent-active>.vgt-recent{display:block;}' +
+                        '.vgt-panel.vgt-recent-active>.vgt-body,.vgt-panel.vgt-recent-active>.vgt-foot{display:none!important;}' +
+                        '.vgt-recent-action{width:100%;padding:8px 12px;border:1px solid var(--vgt-border);border-radius:var(--vgt-r-input);background:var(--vgt-surface);color:var(--vgt-text);}' +
+                        '.vgt-recent-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;}' +
+                        '.vgt-recent-row{justify-content:flex-start;min-height:54px;text-align:start;}' +
+                        '.vgt-recent-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+                        '.vgt-recent-date,.vgt-recent-empty{color:var(--vgt-muted);font-size:12px;font-weight:400;}' +
+                        '.vgt-recent-empty,.vgt-recent-error{margin:12px 0;text-align:center;}' +
                         // body
                         '.vgt-body{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;background:var(--vgt-bg);' +
                         // Contain scroll so reaching the top/bottom of the thread never
@@ -677,8 +728,10 @@
                         '.vgt-qr .vgt-action:nth-child(3){animation-delay:.12s;}' +
                         '.vgt-qr .vgt-action:nth-child(4){animation-delay:.18s;}' +
                         // lead capture
-                        '.vgt-lead{display:flex;flex:none;flex-direction:column;align-items:center;text-align:center;gap:16px;margin:auto;' +
+                        '.vgt-lead{display:flex;flex:none;flex-direction:column;align-items:center;text-align:center;gap:28px;margin:auto;' +
                         'width:100%;max-width:360px;padding:8px 0;}' +
+                        '.vgt-root.vgt-rtl .vgt-lead{direction:rtl;}' +
+                        '.vgt-lead-content{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;}' +
                         '.vgt-lead-ava{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;' +
                         'background:var(--vgt-accent-soft);color:var(--vgt-accent);}' +
                         '.vgt-lead-ava svg{width:26px;height:26px;}' +
@@ -686,8 +739,7 @@
                         '.vgt-lead-text{font-size:14px;line-height:1.65;color:var(--vgt-text);unicode-bidi:plaintext;overflow-wrap:anywhere;}' +
                         '.vgt-lead-copy-compact{display:none;}' +
                         '.vgt-lead-required{font-size:12px;line-height:1.4;color:var(--vgt-muted);font-weight:600;}' +
-                        '.vgt-lead-form{width:100%;display:flex;flex-direction:column;gap:12px;text-align:start;}' +
-                        '.vgt-root.vgt-rtl .vgt-lead-form{direction:rtl;}' +
+                        '.vgt-lead-fields{width:100%;display:flex;flex-direction:column;gap:12px;text-align:start;}' +
                         // A visible label per field: a placeholder disappears with the first keystroke.
                         '.vgt-lead-field{display:grid;align-content:start;min-width:0;gap:5px;}' +
                         '.vgt-lead-label{display:block;font-size:12.5px;line-height:1.4;font-weight:600;color:var(--vgt-text);}' +
@@ -696,7 +748,7 @@
                         'border-radius:var(--vgt-r-input);padding:0 12px;font-family:inherit;font-size:16px;outline:none;transition:border-color .18s,box-shadow .18s;' +
                         'text-align:start;}' +
                         '.vgt-lead-input:focus{border-color:var(--vgt-focus-line);box-shadow:0 0 0 3px var(--vgt-accent-soft);}' +
-                        '.vgt-lead-actions{display:grid;gap:4px;margin-top:6px;}' +
+                        '.vgt-lead-actions{display:grid;gap:4px;width:100%;}' +
                         '.vgt-lead-btn{min-height:48px;border:none;cursor:pointer;border-radius:var(--vgt-r-input);padding:0 11px;' +
                         'background:var(--vgt-accent);' +
                         'color:var(--vgt-on-accent);font-family:inherit;font-size:15px;font-weight:600;transition:background .15s,transform .15s,opacity .15s;}' +
@@ -708,10 +760,11 @@
                         // Measure the form's available space, including in docked panels and above the keyboard.
                         '.vgt-lead-body{container-type:size;padding-block:8px;scroll-behavior:auto;}' +
                         '@container (max-height:455px){' +
-                        '.vgt-lead{gap:10px;padding:4px 0;}' +
+                        '.vgt-lead{gap:16px;padding:4px 0;}' +
+                        '.vgt-lead-content{gap:10px;}' +
                         '.vgt-lead-ava{width:40px;height:40px;border-radius:13px;}' +
                         '.vgt-lead-ava svg{width:22px;height:22px;}' +
-                        '.vgt-lead-form{gap:8px;}' +
+                        '.vgt-lead-fields{gap:8px;}' +
                         '.vgt-lead-input,.vgt-lead-btn{height:44px;min-height:44px;}' +
                         '}' +
                         '@container (max-height:425px){' +
@@ -727,12 +780,12 @@
                         '@container (max-height:310px){' +
                         '.vgt-lead-copy.vgt-lead-default{display:none;}' +
                         '.vgt-lead-copy-compact{display:block;}' +
-                        '.vgt-lead{gap:8px;padding-top:0;}' +
+                        '.vgt-lead{gap:14px;padding-top:0;}' +
+                        '.vgt-lead-content{gap:8px;}' +
                         '.vgt-lead-copy{gap:2px;}' +
                         '.vgt-lead-text{line-height:1.4;}' +
-                        '.vgt-lead-form{gap:6px;}' +
+                        '.vgt-lead-fields{gap:6px;}' +
                         '.vgt-lead-field{gap:3px;}' +
-                        '.vgt-lead-actions{margin-top:8px;}' +
                         '}' +
                         // markdown rendering inside bot bubbles
                         '.vgt-msg strong,.vgt-msg b{font-weight:700;}' +
@@ -929,7 +982,9 @@
                         '.vgt-body{flex:1!important;min-height:0!important;' +
                         'padding-left:max(16px,env(safe-area-inset-left))!important;' +
                         'padding-right:max(16px,env(safe-area-inset-right))!important;}' +
-                        '.vgt-lead{padding-bottom:max(4px,calc(env(safe-area-inset-bottom,0px) - 4px));}' +
+                        // Keep the form scrollable in short viewports, with its actions at the bottom when there is room.
+                        '.vgt-lead{flex:1 0 auto;gap:20px;padding-bottom:max(8px,env(safe-area-inset-bottom,0px));}' +
+                        '.vgt-lead-content{margin-block:auto;}' +
                         // Footer clears the home indicator and side safe-areas.
                         '.vgt-foot{padding-bottom:max(10px,env(safe-area-inset-bottom))!important;' +
                         'padding-left:max(14px,env(safe-area-inset-left))!important;' +
@@ -1013,6 +1068,18 @@
         head.appendChild(headMeta)
         head.appendChild(closeBtn)
 
+        var chatNav = el('nav', 'vgt-chat-nav')
+        var chatTab = el('button', 'vgt-chat-tab', svg('chat'))
+        var recentTab = el('button', 'vgt-chat-tab', svg('clock'))
+        chatTab.type = recentTab.type = 'button'
+        var chatTabLabel = el('span')
+        var recentTabLabel = el('span')
+        chatTab.appendChild(chatTabLabel)
+        recentTab.appendChild(recentTabLabel)
+        chatNav.appendChild(chatTab)
+        chatNav.appendChild(recentTab)
+        var recentPanel = el('section', 'vgt-recent')
+
         var body = el('div', 'vgt-body')
 
         var foot = el('div', 'vgt-foot')
@@ -1054,6 +1121,8 @@
         )
 
         panel.appendChild(head)
+        panel.appendChild(chatNav)
+        panel.appendChild(recentPanel)
         panel.appendChild(body)
         panel.appendChild(foot)
 
@@ -1192,6 +1261,12 @@
                         'aria-label',
                         t('گفتگو با ' + (config.name || 'Vigent'), 'Chat with ' + (config.name || 'Vigent')),
                 )
+                chatNav.setAttribute('aria-label', t('نمای گفتگو', 'Chat view'))
+                chatTabLabel.textContent = t('گفتگو', 'Chat')
+                recentTabLabel.textContent = t('گفت‌وگوهای اخیر', 'Recent chats')
+                recentPanel.setAttribute('aria-label', recentTabLabel.textContent)
+                updateChatTabs()
+                if (recentView) renderRecentChats()
                 injectFont()
         }
 
@@ -1267,8 +1342,9 @@
                 if (foot) foot.style.display = 'none'
                 body.innerHTML = ''
                 body.classList.add('vgt-lead-body')
-                var lead = el('div', 'vgt-lead')
-                lead.appendChild(el('div', 'vgt-lead-ava', svg('bot')))
+                var form = el('form', 'vgt-lead')
+                var content = el('div', 'vgt-lead-content')
+                content.appendChild(el('div', 'vgt-lead-ava', svg('bot')))
                 var msg =
                         config.leadCaptureMessage ||
                         t(
@@ -1286,15 +1362,15 @@
                         required.textContent = t('برای شروع چت الزامی است', 'Required to start chat')
                         copy.appendChild(required)
                 }
-                lead.appendChild(copy)
+                content.appendChild(copy)
                 if (!config.leadCaptureMessage) {
                         copy.classList.add('vgt-lead-default')
                         var compactCopy = config.leadCaptureRequired
                                 ? t('برای شروع، وارد کردن نام و شماره موبایل الزامی است.', 'Your name and mobile number are required to start.')
                                 : t('برای شروع، نام و شماره موبایل‌تان را وارد کنید.', 'To start, enter your name and mobile number.')
-                        lead.appendChild(el('div', 'vgt-lead-text vgt-lead-copy-compact', compactCopy))
+                        content.appendChild(el('div', 'vgt-lead-text vgt-lead-copy-compact', compactCopy))
                 }
-                var form = el('form', 'vgt-lead-form')
+                var fields = el('div', 'vgt-lead-fields')
                 var nameField = el('div', 'vgt-lead-field')
                 var nameLabel = el('label', 'vgt-lead-label')
                 nameLabel.htmlFor = 'vgt-lead-name'
@@ -1312,9 +1388,7 @@
                 var phoneInput = el('input', 'vgt-lead-input')
                 phoneInput.id = 'vgt-lead-phone'
                 phoneInput.type = 'tel'
-                // The isolate marks keep the sample number left-to-right inside the
-                // right-to-left field (otherwise its three groups read backwards).
-                phoneInput.placeholder = t('\u2066۰۹۱۲ ۳۴۵ ۶۷۸۹\u2069', '0912 345 6789')
+                phoneInput.placeholder = '0912 345 6789'
                 phoneInput.inputMode = 'tel'
                 phoneInput.autocomplete = 'tel'
                 phoneInput.dir = 'ltr'
@@ -1330,12 +1404,13 @@
                 nameField.appendChild(nameInput)
                 phoneField.appendChild(phoneLabel)
                 phoneField.appendChild(phoneInput)
-                form.appendChild(nameField)
-                form.appendChild(phoneField)
+                fields.appendChild(nameField)
+                fields.appendChild(phoneField)
+                content.appendChild(fields)
+                form.appendChild(content)
                 var actions = el('div', 'vgt-lead-actions')
                 actions.appendChild(submit)
                 form.appendChild(actions)
-                lead.appendChild(form)
                 // Optional "skip" button — only when the agent hasn't forced the form.
                 // Skipping lets the visitor chat right away; the AI then tries to pull
                 // name/phone out of the conversation (smart identification).
@@ -1357,7 +1432,7 @@
                         })
                         actions.appendChild(skipBtn)
                 }
-                body.appendChild(lead)
+                body.appendChild(form)
                 // Auto-focus only on desktop; on mobile it would pop the keyboard
                 // over the just-opened sheet before the visitor has seen the form.
                 if (!isMobile() && !isSheet()) {
@@ -1629,6 +1704,7 @@
         // still streaming, and carries the spinner only in the streaming case.
         function updateSendState() {
                 var micMode = !streaming && !input.value.trim() && voiceAvailable()
+                updateChatTabs()
                 sendBtn.disabled = !recorder && !micMode && (streaming || !input.value.trim())
                 sendBtn.classList.toggle('vgt-busy', streaming)
                 sendBtn.classList.toggle('vgt-mic', micMode || !!recorder)
@@ -1652,7 +1728,7 @@
 
         function voiceAvailable() {
                 return !!(config.voiceInput && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) &&
-                        !(config.leadCapture && !leadCaptured)
+                        !(config.leadCapture && !leadCaptured && !conversationToken)
         }
         function pickMime() {
                 var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
@@ -2787,9 +2863,9 @@
 
         function send(preset, retrying, audio) {
                 var text = audio ? '' : (preset != null ? preset : input.value).trim()
-                if ((!text && !audio) || streaming) return
+                if ((!text && !audio) || streaming || recentView) return
                 // Block sending until the lead-capture form is filled (when required).
-                if (config.leadCapture && !leadCaptured) return
+                if (config.leadCapture && !leadCaptured && !conversationToken) return
                 if (preset == null) {
                         input.value = ''
                         autoGrow()
@@ -2896,7 +2972,6 @@
                                                 })
                                 }
                                 var issuedToken = res.headers.get('x-vigent-conversation-token')
-                                if (issuedToken) conversationToken = issuedToken
                                 var reader = res.body.getReader()
                                 var decoder = new TextDecoder()
                                 var buf = ''
@@ -2925,9 +3000,20 @@
                                                                         // +22px leaves room for the mic icon before the text.
                                                                         fitBubble(userBubble, evt.text, 22)
                                                                 } else if (evt.type === 'meta') {
-                                                                        if (evt.conversationId && evt.conversationId !== conversationId) {
+                                                                        if (evt.conversationId) {
+                                                                                if (evt.conversationId !== conversationId) {
+                                                                                        closeLive()
+                                                                                        pendingLive = []
+                                                                                        conversationView++
+                                                                                        conversationToken = null
+                                                                                }
                                                                                 conversationId = evt.conversationId
-                                                                                saveStoredConv(conversationId, conversationToken)
+                                                                                conversationToken = issuedToken || conversationToken
+                                                                                if (conversationToken) {
+                                                                                        var now = Date.now()
+                                                                                        rememberConversation(conversationId, conversationToken, audio ? t('پیام صوتی', 'Voice message') : text, now)
+                                                                                        saveStoredConv(conversationId, conversationToken, now)
+                                                                                }
                                                                         }
                                                                 } else if (evt.type === 'delta') {
                                                                         raw += evt.text
@@ -2995,93 +3081,193 @@
                 root.appendChild(tz)
         }
 
-        /**
-         * Fetch the persisted message history from the server and replay it into
-         * the chat body so the visitor doesn't lose their conversation on refresh.
-         * Only runs once per page load (guarded by `historyLoaded`).
-         */
-        function loadHistory() {
-                if (historyLoaded || !conversationId || !conversationToken) return
-                historyLoaded = true
-                fetch(
-                        base +
-                                '/api/widget/' +
-                                agentId +
-                                '/chat?conversationId=' +
-                                encodeURIComponent(conversationId),
-                        {
-                                method: 'GET',
-                                headers: {
-                                        Accept: 'application/json',
-                                        'X-Vigent-Conversation-Token': conversationToken,
-                                },
-                        },
-                )
-                        .then(function (r) {
-                                return r.ok ? r.json() : null
+        function updateChatTabs() {
+                chatTab.setAttribute('aria-pressed', recentView ? 'false' : 'true')
+                recentTab.setAttribute('aria-pressed', recentView ? 'true' : 'false')
+                chatTab.disabled = !!openingRecent
+                recentTab.disabled = !!openingRecent || streaming || !!recorder
+        }
+
+        function showRecentChats(show) {
+                recentView = show
+                panel.classList.toggle('vgt-recent-active', show)
+                updateChatTabs()
+                if (show) {
+                        closeLive()
+                        recentError = ''
+                        renderRecentChats()
+                } else {
+                        autoGrow()
+                        scrollDown(true)
+                        openLive()
+                }
+        }
+
+        function renderRecentChats() {
+                recentPanel.replaceChildren()
+                var start = el('button', 'vgt-recent-action')
+                start.type = 'button'
+                start.textContent = t('گفتگوی جدید', 'New chat')
+                start.disabled = !!openingRecent
+                start.addEventListener('click', startNewChat)
+                recentPanel.appendChild(start)
+                if (recentError) {
+                        var error = el('p', 'vgt-recent-error')
+                        error.textContent = recentError
+                        error.setAttribute('role', 'alert')
+                        recentPanel.appendChild(error)
+                }
+                var chats = recentChats.filter(function (chat) { return Date.now() - chat.ts < CONVERSATION_MAX_AGE })
+                if (!chats.length) {
+                        var empty = el('p', 'vgt-recent-empty')
+                        empty.textContent = t('هنوز گفتگویی در این مرورگر ذخیره نشده است.', 'No chats saved in this browser yet.')
+                        recentPanel.appendChild(empty)
+                        return
+                }
+                var list = el('ul', 'vgt-recent-list')
+                chats.forEach(function (chat) {
+                        var row = el('li')
+                        var button = el('button', 'vgt-recent-action vgt-recent-row', svg('chat'))
+                        button.type = 'button'
+                        button.disabled = !!openingRecent
+                        var copy = el('span')
+                        copy.style.minWidth = '0'
+                        var title = el('bdi', 'vgt-recent-title')
+                        title.textContent = chat.title || t('گفتگو', 'Chat')
+                        var date = el('time', 'vgt-recent-date')
+                        date.dateTime = new Date(chat.ts).toISOString()
+                        date.textContent = openingRecent === chat.id
+                                ? t('در حال باز کردن…', 'Opening…')
+                                : new Date(chat.ts).toLocaleDateString(t('fa-IR', 'en-US'))
+                        copy.appendChild(title)
+                        copy.appendChild(date)
+                        button.appendChild(copy)
+                        button.addEventListener('click', function () { reopenChat(chat) })
+                        row.appendChild(button)
+                        list.appendChild(row)
+                })
+                recentPanel.appendChild(list)
+        }
+
+        function clearChat() {
+                closeLive()
+                conversationView++
+                pendingLive = []
+                historyLoaded = false
+                unseenCount = null
+                introVisible = false
+                body.replaceChildren()
+                body.classList.remove('vgt-lead-body')
+                foot.style.display = ''
+                input.value = ''
+                autoGrow()
+                updateSendState()
+        }
+
+        function startNewChat() {
+                if (streaming || recorder || openingRecent) return
+                conversationId = null
+                conversationToken = null
+                try { localStorage.removeItem(CONV_STORAGE_KEY) } catch (e) {}
+                clearChat()
+                showRecentChats(false)
+                welcomeShown = true
+                if (config.leadCaptureRequired && !visitorName && !visitorPhone) leadCaptured = false
+                if (!renderLeadCapture()) renderIntro()
+                chatTab.focus()
+        }
+
+        function reopenChat(chat) {
+                if (streaming || recorder || openingRecent) return
+                openingRecent = chat.id
+                recentError = ''
+                updateChatTabs()
+                renderRecentChats()
+                fetchHistory(chat.id, chat.token)
+                        .then(function (res) {
+                                if (res.status === 403 || res.status === 404) {
+                                        saveRecentChats(recentChats.filter(function (entry) { return entry.id !== chat.id }))
+                                        recentError = t('این گفتگو دیگر در دسترس نیست.', 'This chat is no longer available.')
+                                        return null
+                                }
+                                if (!res.ok) throw new Error('HISTORY_UNAVAILABLE')
+                                return res.json()
                         })
                         .then(function (data) {
-                                if (!data || !Array.isArray(data.messages) || data.messages.length === 0) return
-                                // Don't replay if the body already has bubbles (e.g. lead form still showing).
-                                if (body.querySelector('.vgt-msg') || body.querySelector('.vgt-lead')) return
-                                clearIntro()
-                                introVisible = false
-                                welcomeShown = true
-                                data.messages.forEach(function (m) {
-                                        if (m.role === 'user') {
-                                                bubble('user', m.content, {
-                                                        id: m.id,
-                                                })
-                                        } else {
-                                                var g = el('div', 'vgt-group')
-                                                body.appendChild(g)
-                                                renderAssistantGroup(g, m.content, true)
-                                                // Bind the message id so operator-message polling
-                                                // can dedup this assistant message.
-                                                if (m.id) g.setAttribute('data-message-id', m.id)
-                                        }
-                                })
-                                setUnseen(data.unseen)
-                                scrollDown(true)
+                                if (!data) return
+                                conversationId = chat.id
+                                conversationToken = chat.token
+                                saveStoredConv(chat.id, chat.token, chat.ts)
+                                clearChat()
+                                historyLoaded = true
+                                renderHistory(data)
+                                showRecentChats(false)
                         })
                         .catch(function () {
-                                /* network error — continue with empty transcript */
+                                recentError = t('گفتگو باز نشد. دوباره تلاش کنید.', 'Could not open the chat. Try again.')
+                        })
+                        .finally(function () {
+                                openingRecent = null
+                                updateChatTabs()
+                                if (recentView) {
+                                        renderRecentChats()
+                                        if (isOpen) recentTab.focus()
+                                } else if (isOpen) chatTab.focus()
                         })
         }
 
-        // ── Operator-message polling ─────────────────────────────────────────
-        // The web widget is a request/response channel: when an operator
-        // replies from the dashboard CRM, there's no WebSocket/SSE push to
-        // the visitor's browser. We poll the GET history endpoint every 8
-        // seconds while the panel is open and append any server-side
-        // messages we haven't rendered yet (keyed by data-message-id).
-        // Skip polling while the AI is streaming (it has its own SSE).
+        function fetchHistory(id, token) {
+                return fetch(base + '/api/widget/' + agentId + '/chat?conversationId=' + encodeURIComponent(id), {
+                        cache: 'no-store',
+                        headers: { Accept: 'application/json', 'X-Vigent-Conversation-Token': token },
+                })
+        }
+
+        function renderHistory(data) {
+                if (!data || !Array.isArray(data.messages) || !data.messages.length) return
+                clearIntro()
+                welcomeShown = true
+                data.messages.forEach(function (m) {
+                        if (m.role === 'user') {
+                                bubble('user', m.content, { id: m.id })
+                        } else {
+                                var group = el('div', 'vgt-group')
+                                body.appendChild(group)
+                                renderAssistantGroup(group, m.content, true)
+                                if (m.id) group.setAttribute('data-message-id', m.id)
+                        }
+                })
+                setUnseen(data.unseen)
+                scrollDown(true)
+        }
+
+        // Restore the last active thread when the visitor reopens the widget.
+        function loadHistory() {
+                if (historyLoaded || !conversationId || !conversationToken) return
+                historyLoaded = true
+                var view = conversationView
+                fetchHistory(conversationId, conversationToken)
+                        .then(function (res) { return res.ok ? res.json() : null })
+                        .then(function (data) {
+                                if (view !== conversationView || !data || body.querySelector('.vgt-msg,.vgt-lead')) return
+                                var chat = recentChats.find(function (entry) { return entry.id === conversationId })
+                                var first = Array.isArray(data.messages) && data.messages.find(function (message) { return message.role === 'user' })
+                                if (chat && first && !chat.title) rememberConversation(chat.id, chat.token, first.content, chat.ts)
+                                renderHistory(data)
+                        })
+                        .catch(function () {})
+        }
+
+        // Poll fallback for operator replies when the live connection is unavailable.
         function pollForNewMessages() {
-                // Skip while the tab is hidden — saves battery/mobile data; the
-                // visibilitychange listener below runs a catch-up poll on return.
-                if (document.hidden) return
-                if (!conversationId || !conversationToken || streaming) return
-                fetch(
-                        base +
-                                '/api/widget/' +
-                                agentId +
-                                '/chat?conversationId=' +
-                                encodeURIComponent(conversationId),
-                        {
-                                method: 'GET',
-                                headers: {
-                                        Accept: 'application/json',
-                                        'X-Vigent-Conversation-Token': conversationToken,
-                                },
-                        },
-                )
-                        .then(function (r) {
-                                return r.ok ? r.json() : null
+                if (document.hidden || recentView || !conversationId || !conversationToken || streaming) return
+                var view = conversationView
+                fetchHistory(conversationId, conversationToken)
+                        .then(function (res) { return res.ok ? res.json() : null })
+                        .then(function (data) {
+                                if (view === conversationView && !recentView) applyServerMessages(data)
                         })
-                        .then(applyServerMessages)
-                        .catch(function () {
-                                /* network error — skip this cycle */
-                        })
+                        .catch(function () {})
         }
 
         // Append server messages the visitor does not see yet (operator replies,
@@ -3153,7 +3339,7 @@
         // drops) the 8 s poll keeps running.
         var liveOpened = false
         function openLive() {
-                if (liveSource || !window.EventSource || !isOpen || document.hidden) return
+                if (liveSource || !window.EventSource || !isOpen || document.hidden || recentView) return
                 if (Date.now() < liveRetryAt) return
                 if (!conversationId || !conversationToken) return
                 try {
@@ -3166,15 +3352,19 @@
                         return
                 }
                 liveOpened = false
+                var source = liveSource
                 liveSource.onopen = function () {
+                        if (source !== liveSource) return
                         liveOpened = true
                 }
                 liveSource.onmessage = function (event) {
+                        if (source !== liveSource) return
                         try {
                                 applyServerMessages(JSON.parse(event.data))
                         } catch (e) {}
                 }
                 liveSource.onerror = function () {
+                        if (source !== liveSource) return
                         // A stream that never opened (an older server answering 404,
                         // a proxy that blocks streams) is dropped and tried again in a
                         // minute; an open one that blipped reconnects by itself while
@@ -3308,7 +3498,7 @@
                         var tz = root.querySelector('.vgt-teaser')
                         if (tz) tz.remove()
                         // Show lead-capture form first if enabled and not yet captured.
-                        var showedLead = renderLeadCapture()
+                        var showedLead = !conversationToken && renderLeadCapture()
                         if (!showedLead && !welcomeShown) {
                                 welcomeShown = true
                                 renderIntro()
@@ -3332,7 +3522,7 @@
                         // layout jump before the visitor has even seen the conversation).
                         if (!showedLead && !isMobile() && !isSheet()) {
                                 setTimeout(function () {
-                                        if (isOpen) input.focus({ preventScroll: true })
+                                        if (isOpen && !recentView) input.focus({ preventScroll: true })
                                 }, 80)
                         }
                 } else {
@@ -3383,6 +3573,8 @@
         launcher.addEventListener('click', function () {
                 toggle()
         })
+        chatTab.addEventListener('click', function () { if (recentView) showRecentChats(false) })
+        recentTab.addEventListener('click', function () { if (!recentView) showRecentChats(true) })
         closeBtn.addEventListener('click', function () {
                 toggle(false)
         })

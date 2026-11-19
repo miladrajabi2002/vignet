@@ -4,7 +4,7 @@ import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { NotificationSettings, type PushDeviceRow } from '@/components/settings/notification-settings'
 import { webPushConfigured } from '@/lib/notifications/web-push'
-import { WeeklyReportCard } from '@/components/settings/weekly-report-card'
+import { notificationPreferences, notificationPreferenceSelect, type NotificationPreferences } from '@/lib/notifications/preferences'
 import { AccountSettings } from '@/components/settings/account-settings'
 import { getDashboardModules } from '@/lib/verticals/registry'
 import { BusinessSettings } from '@/components/settings/business-settings'
@@ -27,7 +27,7 @@ export default async function SettingsPage() {
       where: { id: user.workspaceId },
       select: {
         name: true,
-        reportEmail: true,
+        ...notificationPreferenceSelect,
         businessType: true,
         businessProfile: true,
         payGatewayEnabled: true,
@@ -49,6 +49,9 @@ export default async function SettingsPage() {
     createdAt: row.createdAt.toISOString(),
     lastSentAt: row.lastSentAt?.toISOString() ?? null,
   }))
+  const preferences = Object.fromEntries(
+    notificationPreferences.map((field) => [field, workspace?.[field] ?? true]),
+  ) as NotificationPreferences
 
   const businessProfile = workspace ? readBusinessProfile(workspace.businessProfile, workspace.businessType) : null
   const readiness = await getCapabilityReadiness(user.workspaceId, workspaceCapabilities(workspace))
@@ -59,7 +62,7 @@ export default async function SettingsPage() {
       <PageHeader
         icon={SlidersHorizontal}
         title={t('settings.title')}
-        subtitle={locale === 'fa' ? 'کسب‌وکار، اعلان‌ها، گزارش‌ها و حساب شما.' : 'Your business, notifications, reports and your account.'}
+        subtitle={locale === 'fa' ? 'کسب‌وکار، اعلان‌ها و حساب شما.' : 'Your business, notifications and your account.'}
       />
       <SettingsMobileTabs
         navigationLabel={locale === 'fa' ? 'بخش‌های تنظیمات' : 'Settings sections'}
@@ -67,7 +70,6 @@ export default async function SettingsPage() {
           business: locale === 'fa' ? 'کسب‌وکار' : 'Business',
           capabilities: locale === 'fa' ? 'قابلیت‌ها' : 'Capabilities',
           notifications: locale === 'fa' ? 'اعلان‌ها' : 'Notifications',
-          reports: locale === 'fa' ? 'گزارش‌ها' : 'Reports',
           account: locale === 'fa' ? 'حساب' : 'Account',
         }}
         business={workspace ? (
@@ -78,8 +80,14 @@ export default async function SettingsPage() {
             readiness={readiness}
           />
         ) : null}
-        notifications={<NotificationSettings fa={locale === 'fa'} devices={pushDevices} pushConfigured={webPushConfigured()} />}
-        reports={<WeeklyReportCard initialEmail={workspace?.reportEmail ?? ''} />}
+        notifications={(
+          <NotificationSettings
+            fa={locale === 'fa'}
+            devices={pushDevices}
+            pushConfigured={webPushConfigured()}
+            preferences={preferences}
+          />
+        )}
         account={<AccountSettings name={user.name ?? null} phone={user.phone ?? null} email={user.email ?? null} payments={Boolean(workspace?.payGatewayEnabled) || modules.includes('payments')} store={(workspace?._count.storeIntegrations ?? 0) > 0} />}
       />
     </div>

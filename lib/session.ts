@@ -75,18 +75,12 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 export async function requireUser(): Promise<SessionUser> {
   const user = await getCurrentUser()
   if (!user) {
-    // An owner support session that ran out returns to the owner's own
-    // account (the route re-verifies the owner) instead of the login form.
-    redirect(await hasEndedSupportSession() ? '/api/auth/support-return' : '/api/auth/force-logout')
+    // An expired or removed customer account can still carry a signed
+    // reference to the owner who opened it.
+    const tokenUser = (await auth())?.user
+    redirect(tokenUser?.impersonatedByAdmin && tokenUser.impersonatorId
+      ? '/api/auth/support-return'
+      : '/api/auth/force-logout')
   }
   return user
-}
-
-async function hasEndedSupportSession(): Promise<boolean> {
-  const tokenUser = (await auth())?.user as SessionUser | undefined
-  return Boolean(
-    tokenUser?.impersonatedByAdmin
-    && tokenUser.impersonatorId
-    && (!tokenUser.impersonationExpiresAt || tokenUser.impersonationExpiresAt <= Date.now()),
-  )
 }

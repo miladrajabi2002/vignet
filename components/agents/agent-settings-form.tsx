@@ -1,22 +1,17 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import {
         ArrowLeft,
         BellRing,
-        Eye,
-        History,
         ImageIcon,
-        Loader2,
         Mic,
         Pencil,
         Plus,
         Power,
-        RotateCcw,
         Trash2,
         X,
 } from 'lucide-react'
@@ -25,10 +20,8 @@ import { NaturalConversationControls } from '@/components/agent-builder/natural-
 import { Switch, SwitchCard } from '@/components/ui/switch'
 import { AutoSaveStatus } from '@/components/ui/auto-save-status'
 import { AutoTextarea } from '@/components/ui/auto-textarea'
-import { SideSheet } from '@/components/ui/side-sheet'
 import { resolveModelAlias, type ModelAlias } from '@/lib/ai/models'
 import {
-        buildLayeredPrompt,
         hasUnfilledPlaceholder,
         normalizePromptConfig,
         type NormalizedPromptConfig,
@@ -39,6 +32,7 @@ import {
 import { PROMPT_SCOPE_RULE_LIMIT } from '@/lib/agents/prompt-config-limits'
 import { cn } from '@/lib/utils'
 import { useAgentSettings, type AgentEditable } from '@/components/agents/use-agent-settings'
+import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
 
 const EMPTY_CONFIG: PromptConfig = {
         personality: '',
@@ -139,16 +133,11 @@ export function AgentSettingsForm({
 }) {
         const fa = useLocale() !== 'en'
         const tf = useTranslations('agents.settingsForm')
+        const fragmentRoot = useSettingsFragment()
         const saveFailed = fa ? 'ذخیره نشد. دوباره تلاش کنید.' : 'Not saved. Please try again.'
         const s = useAgentSettings(agent.id, editableFrom(agent), { saveFailed })
         const config = s.values.promptConfig
         const setConfig = (next: NormalizedPromptConfig) => s.set('promptConfig', next)
-        const [showPreview, setShowPreview] = useState(false)
-        const [showVersions, setShowVersions] = useState(false)
-        const previewPrompt = useMemo(
-                () => buildLayeredPrompt(config, agent.systemPrompt, fa),
-                [config, agent.systemPrompt, fa],
-        )
 
         const sections: Array<{ key: SectionKey; label: string; filled?: boolean }> = [
                 { key: 'basics', label: fa ? 'پایه' : 'Basics' },
@@ -163,19 +152,34 @@ export function AgentSettingsForm({
         ]
         const current = useActiveSection(sections.map((section) => section.key))
 
+        const sectionList = useRef<HTMLOListElement>(null)
+
+        useEffect(() => {
+                const list = sectionList.current
+                const active = list?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
+                if (!list || !active || list.scrollWidth <= list.clientWidth) return
+
+                const row = list.getBoundingClientRect()
+                const link = active.getBoundingClientRect()
+                const padding = 6
+                if (link.left < row.left + padding || link.right > row.right - padding) {
+                        list.scrollBy({ left: (link.left + link.right - row.left - row.right) / 2 })
+                }
+        }, [current])
+
         return (
-                <div className="space-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0" onBlur={s.flush}>
+                <div ref={fragmentRoot} className="space-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0" onBlur={s.flush}>
                         {/* Phones: one row of section chips. Desktop: a side list. */}
                         <nav
                                 aria-label={fa ? 'بخش‌های رفتار و پاسخ' : 'Behavior sections'}
                                 className="sticky top-[calc(max(0.75rem,env(safe-area-inset-top))+4.75rem)] z-20 -mx-1 lg:top-24 lg:mx-0"
                         >
-                                <ol className="scrollbar-none flex gap-1.5 overflow-x-auto rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-1.5 backdrop-blur-xl lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2">
+                                <ol ref={sectionList} className="scrollbar-none flex gap-1.5 overflow-x-auto rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-1.5 backdrop-blur-xl lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2">
                                         {sections.map((section) => (
                                                 <li key={section.key} className="shrink-0">
                                                         <a
                                                                 href={`#${section.key}`}
-                                                                aria-current={current === section.key ? 'true' : undefined}
+                                                                aria-current={current === section.key ? 'location' : undefined}
                                                                 className={cn(
                                                                         'flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
                                                                         current === section.key
@@ -199,16 +203,6 @@ export function AgentSettingsForm({
                         <div className="min-w-0 space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                                         <AutoSaveStatus status={s.status} onRetry={s.flush} className="-ms-2.5" />
-                                        <div className="flex flex-wrap gap-2">
-                                                <button type="button" onClick={() => setShowVersions(true)} className={SECONDARY_BUTTON}>
-                                                        <History className="h-4 w-4" aria-hidden="true" />
-                                                        {fa ? 'نسخه‌های قبلی' : 'Earlier versions'}
-                                                </button>
-                                                <button type="button" onClick={() => setShowPreview(true)} className={SECONDARY_BUTTON}>
-                                                        <Eye className="h-4 w-4" aria-hidden="true" />
-                                                        {tf('previewPrompt')}
-                                                </button>
-                                        </div>
                                 </div>
                                 {s.error && <p role="alert" className="px-1 text-sm text-danger">{s.error}</p>}
 
@@ -338,52 +332,48 @@ export function AgentSettingsForm({
                                 </Section>
                         </div>
 
-                        <AnimatePresence>
-                                {showPreview && (
-                                        <SideSheet
-                                                title={tf('previewPrompt')}
-                                                subtitle={tf('assembledPrompt')}
-                                                closeLabel={tf('close')}
-                                                onClose={() => setShowPreview(false)}
-                                                className="md:w-[min(48rem,calc(100vw-1.5rem))]"
-                                        >
-                                                <pre dir={fa ? 'rtl' : 'ltr'} className="whitespace-pre-wrap text-start font-mono text-xs leading-7 text-neutral-700">
-                                                        {previewPrompt || tf('emptyPrompt')}
-                                                </pre>
-                                        </SideSheet>
-                                )}
-                                {showVersions && <VersionsSheet agentId={agent.id} onClose={() => setShowVersions(false)} />}
-                        </AnimatePresence>
                 </div>
         )
 }
 
-/** Which section is in view, for the section list. */
-function useActiveSection(keys: string[]) {
-        const [current, setCurrent] = useState(keys[0])
+/** Follow the last section whose heading has reached the upper viewport. */
+function useActiveSection(keys: SectionKey[]) {
+        const [current, setCurrent] = useState<string>(keys[0])
         const joined = keys.join(',')
         useEffect(() => {
-                const ids = joined.split(',')
-                const seen = new Map<string, boolean>()
-                const observer = new IntersectionObserver((entries) => {
-                        for (const entry of entries) seen.set(entry.target.id, entry.isIntersecting)
-                        const first = ids.find((id) => seen.get(id))
-                        if (first) setCurrent(first)
-                }, { rootMargin: '-30% 0px -60% 0px' })
-                for (const id of ids) {
-                        const el = document.getElementById(id)
-                        if (el) observer.observe(el)
+                const sections = joined.split(',').flatMap((id) => {
+                        const section = document.getElementById(id)
+                        return section ? [section] : []
+                })
+                const reversed = [...sections].reverse()
+                let frame = 0
+                function update() {
+                        frame = 0
+                        const atBottom = window.scrollY > 0 &&
+                                window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+                        const active = atBottom
+                                ? reversed[0]
+                                : reversed.find((section) => section.getBoundingClientRect().top <= window.innerHeight * 0.3)
+                        if (active || sections[0]) setCurrent((active ?? sections[0]).id)
                 }
-                return () => observer.disconnect()
+                function scheduleUpdate() {
+                        if (!frame) frame = requestAnimationFrame(update)
+                }
+                update()
+                window.addEventListener('scroll', scheduleUpdate, { passive: true })
+                window.addEventListener('resize', scheduleUpdate)
+                return () => {
+                        cancelAnimationFrame(frame)
+                        window.removeEventListener('scroll', scheduleUpdate)
+                        window.removeEventListener('resize', scheduleUpdate)
+                }
         }, [joined])
         return current
 }
 
-const SECONDARY_BUTTON = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
-
 function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) {
         return (
-                <section id={id} aria-labelledby={`${id}-title`} className="spatial-surface scroll-mt-28 space-y-4 rounded-card p-4 sm:p-6">
+                <section id={id} aria-labelledby={`${id}-title`} className="spatial-surface scroll-mt-[calc(max(0.75rem,env(safe-area-inset-top))+8.5rem)] space-y-4 rounded-card p-4 sm:p-6 lg:scroll-mt-28">
                         <div>
                                 <h2 id={`${id}-title`} className="ui-h3">{title}</h2>
                                 {hint && <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{hint}</p>}
@@ -501,6 +491,7 @@ export function InputSwitches({
         return (
                 <div className="ui-switch-list divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
                         <SwitchCard
+                                id="input-voice"
                                 icon={Mic}
                                 title={tf('voiceInputEnabled')}
                                 description={values.voiceInputEnabled
@@ -518,6 +509,7 @@ export function InputSwitches({
                                 )}
                         </SwitchCard>
                         <SwitchCard
+                                id="input-image"
                                 icon={ImageIcon}
                                 title={tf('imageInputEnabled')}
                                 description={values.imageInputEnabled
@@ -604,7 +596,7 @@ function CustomerFormField({ agentId, initial }: { agentId: string; initial: Cus
                 : null
 
         return (
-                <div className="space-y-3">
+                <div id="customer-form" tabIndex={-1} className="scroll-mt-[calc(max(0.75rem,env(safe-area-inset-top))+4rem)] space-y-3 lg:scroll-mt-4">
                         <div>
                                 <span id="customer-form-label" className="ui-field-label">{fa ? 'فرم نام و شمارهٔ مشتری پیش از گفتگو' : 'Name and number form before the chat'}</span>
                                 <div role="radiogroup" aria-labelledby="customer-form-label" className="ui-seg grid-cols-3">
@@ -660,60 +652,6 @@ function CustomerFormField({ agentId, initial }: { agentId: string; initial: Cus
                                 {state === 'failed' && <span role="alert" className="text-danger">{fa ? 'ذخیره نشد. دوباره تلاش کنید.' : 'Not saved. Please try again.'}</span>}
                         </p>
                 </div>
-        )
-}
-
-function VersionsSheet({ agentId, onClose }: { agentId: string; onClose: () => void }) {
-        const fa = useLocale() !== 'en'
-        const [items, setItems] = useState<Array<{ id: string; label: string; note: string | null; createdAt: string }> | null>(null)
-        const [error, setError] = useState(false)
-        const [busy, setBusy] = useState<string | null>(null)
-        useEffect(() => {
-                let cancelled = false
-                fetch(`/api/agents/${agentId}/versions`)
-                        .then((r) => (r.ok ? r.json() : Promise.reject()))
-                        .then((d: { items: typeof items }) => { if (!cancelled) setItems(d.items ?? []) })
-                        .catch(() => { if (!cancelled) setError(true) })
-                return () => { cancelled = true }
-        }, [agentId])
-        async function restore(id: string) {
-                setBusy(id)
-                try {
-                        const res = await fetch(`/api/agents/${agentId}/versions/${id}`, { method: 'POST' })
-                        if (!res.ok) throw new Error('RESTORE_FAILED')
-                        // The whole form starts again from the restored values.
-                        window.location.reload()
-                } catch {
-                        setError(true)
-                        setBusy(null)
-                }
-        }
-        const date = (value: string) => new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
-        return (
-                <SideSheet
-                        title={fa ? 'نسخه‌های قبلی' : 'Earlier versions'}
-                        subtitle={fa ? 'پیش از اولین تغییر رفتار در هر بار ویرایش، نسخهٔ قبلی خودکار نگه داشته می‌شود.' : 'Before the first behavior change in each editing visit, the previous version is kept.'}
-                        closeLabel={fa ? 'بستن' : 'Close'}
-                        onClose={onClose}
-                >
-                        {error && <p role="alert" className="text-sm text-danger">{fa ? 'نسخه‌ها خوانده نشد.' : 'Could not load versions.'}</p>}
-                        {!items && !error && <p className="text-sm text-[var(--text-muted)]">{fa ? 'در حال بارگذاری…' : 'Loading…'}</p>}
-                        {items?.length === 0 && <p className="text-sm text-[var(--text-muted)]">{fa ? 'هنوز نسخه‌ای نگه داشته نشده است.' : 'No versions kept yet.'}</p>}
-                        <ul className="divide-y divide-[var(--border-subtle)]">
-                                {items?.map((item) => (
-                                        <li key={item.id} className="flex items-center gap-3 py-3">
-                                                <div className="min-w-0 flex-1">
-                                                        <p className="text-sm font-bold text-[var(--text-primary)]">{item.label}</p>
-                                                        <p className="text-xs text-[var(--text-muted)]">{date(item.createdAt)}{item.note ? ` · ${item.note}` : ''}</p>
-                                                </div>
-                                                <button type="button" onClick={() => restore(item.id)} disabled={busy !== null} className={SECONDARY_BUTTON}>
-                                                        {busy === item.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />}
-                                                        {fa ? 'بازگردانی' : 'Restore'}
-                                                </button>
-                                        </li>
-                                ))}
-                        </ul>
-                </SideSheet>
         )
 }
 

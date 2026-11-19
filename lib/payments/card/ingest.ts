@@ -134,6 +134,7 @@ export async function ingestBankSms(device: PayDevice, via: 'SMS' | 'URL', rawTe
   await notifyWorkspace({
     workspaceId: device.workspaceId,
     type: 'SYSTEM',
+    preference: 'paymentNotifications',
     title: 'واریز بدون سفارش',
     body: amount != null
       ? `${payToman(amount, 'fa')} واریز شد که با هیچ پرداختی دقیقاً برابر نیست؛ شاید برای ${options.join(' یا ')} باشد.`

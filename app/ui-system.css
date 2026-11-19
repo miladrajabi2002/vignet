@@ -68,6 +68,76 @@
 	12%, 86% { opacity: 1; }
 	100% { transform: translateX(calc(var(--lf-dir, 1) * 100%)); opacity: 0; }
 }
+
+.onboarding-shell:has([data-sales-channel-entry]) .onboarding-progress {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+}
+
+/* Both documents keep their own fade when a shared view transition isn't available. */
+@media (prefers-reduced-motion: no-preference) {
+	[data-onboarding-enter] {
+		animation: onboarding-enter 240ms var(--vg-ease-out);
+	}
+
+	[data-signup-departure] > div {
+		animation: signup-fields-out var(--motion-press) ease both;
+	}
+
+	[data-signup-surface] > * {
+		animation: onboarding-enter var(--motion-enter) var(--vg-ease-out) both;
+	}
+
+	.signup-sheet:has([data-signup-departure]),
+	[data-signup-surface] {
+		view-transition-name: signup-form;
+	}
+
+	:root:has([data-signup-surface])::view-transition-group(root),
+	::view-transition-group(signup-form) {
+		animation-duration: var(--motion-sheet);
+		animation-timing-function: var(--ease-sheet);
+	}
+
+	::view-transition-group(signup-form) {
+		z-index: 1;
+	}
+
+	:root:has([data-signup-surface])::view-transition {
+		pointer-events: none;
+	}
+
+	:root:has([data-signup-surface])::view-transition-old(root),
+	:root:has([data-signup-surface])::view-transition-new(root) {
+		animation-duration: var(--motion-press);
+	}
+
+	::view-transition-image-pair(signup-form) {
+		overflow: clip;
+		border-radius: var(--radius-sheet);
+		background: white;
+	}
+
+	::view-transition-old(signup-form) {
+		animation: signup-form-out var(--motion-press) ease both;
+		object-fit: cover;
+	}
+
+	::view-transition-new(signup-form) {
+		animation: signup-form-in var(--motion-enter) var(--vg-ease-out) 100ms both;
+		object-fit: contain;
+	}
+}
+
+@keyframes onboarding-enter {
+	from { opacity: 0; transform: translate3d(0, 8px, 0); }
+	to { opacity: 1; transform: none; }
+}
+
+@keyframes signup-form-out { to { opacity: 0; } }
+@keyframes signup-form-in { from { opacity: 0; } }
+@keyframes signup-fields-out { to { opacity: 0.65; } }
 @keyframes lf-vrun {
 	0% { transform: translateY(0); opacity: 0; }
 	12%, 86% { opacity: 1; }
@@ -348,3 +418,28 @@ html[data-vg-holding] * {
 @keyframes vg-read-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes vg-read-fade { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .vg-read-tick, .vg-read-result { animation: none; } }
+
+/*
+ * Toast — components/ui/toast.tsx, shown only through notify.* (lib/notify.tsx).
+ * One warm-black pill for every transient message. --toast-bottom lifts the
+ * phone stack above the bottom navigation whenever one is mounted.
+ */
+:root {
+	--toast-bg: #1f1b18;
+	--toast-ink: #faf7f4;
+	--toast-muted: #a9a19a;
+	--toast-track: #47413c;
+	--toast-ring: #f4eee8;
+	--toast-btn: #f6f1ec;
+	--toast-btn-ink: #1f1b18;
+	--toast-ok: #6fd492;
+	--toast-ok-soft: rgba(111, 212, 146, 0.14);
+	--toast-err: #ff8f7a;
+	--toast-err-soft: rgba(255, 143, 122, 0.14);
+	--toast-edge: rgba(255, 255, 255, 0.04);
+	--toast-shadow: 0 22px 44px -20px rgba(28, 20, 14, 0.55), 0 6px 14px -8px rgba(28, 20, 14, 0.35);
+	--toast-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+:root:has([data-mobile-nav]) {
+	--toast-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}

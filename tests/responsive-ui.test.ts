@@ -77,17 +77,21 @@ describe('shared adaptive mobile UI contract', () => {
 
   it('keeps fixed feedback and actions above the mobile bottom navigation', () => {
     const productGrid = source('components/products/product-grid.tsx')
-    const undoSnackbar = source('components/ui/undo-snackbar.tsx')
+    const toaster = source('components/ui/toast.tsx')
+    const uiSystem = source('app/ui-system.css')
+    const mobileNav = source('components/dashboard/mobile-nav.tsx')
     const automationForm = source('components/instagram/automation-form.tsx')
-    const automationManager = source('components/instagram/automation-manager.tsx')
 
-    // Product deletes queue the GLOBAL undo snackbar (dashboard layout) —
-    // it must float above the mobile bottom nav with safe-area padding.
+    // Product deletes queue the GLOBAL undo toast (dashboard layout). Every
+    // toast shares one stack that floats above the mobile bottom nav with
+    // safe-area padding, and sits at the top on desktop.
     expect(productGrid).toContain("queueUndo('product'")
-    expect(undoSnackbar).toContain('env(safe-area-inset-bottom)')
+    expect(toaster).toContain("bottom: 'var(--toast-bottom)'")
+    expect(toaster).toContain("'top-center' : 'bottom-center'")
+    expect(mobileNav).toContain('data-mobile-nav')
+    expect(uiSystem).toContain('--toast-bottom: calc(5.75rem + env(safe-area-inset-bottom))')
     // The scenario form hides the bottom nav, so its action bar sits at the bottom edge.
     expect(automationForm).toContain('[bottom:max(0.75rem,env(safe-area-inset-bottom))]')
-    expect(automationManager).toContain('[bottom:calc(6rem+env(safe-area-inset-bottom))]')
   })
 
   it('pairs every data-dense desktop table with a dedicated mobile card view', () => {

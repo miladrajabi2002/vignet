@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useDragControls, useReducedMotion, type PanInfo } from 'framer-motion'
 import {
@@ -19,6 +20,7 @@ import {
 	X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { notify } from '@/lib/notify'
 import { formatDateTime, smartTime } from '@/lib/format'
 import { claimNotificationArrivals } from '@/lib/notifications/browser-delivery'
 import { SwipeRow } from '@/components/ui/swipe-row'
@@ -37,9 +39,10 @@ interface NotificationItem {
 
 const POLL_MS = 10_000
 // How long the in-app toast stays on screen. Short by design: the bell badge
-// keeps unread state, and the countdown bar makes the dismissal predictable.
+// keeps unread state, and the toast's countdown ring makes the dismissal predictable.
 // (Browser-tab notifications use their own, longer close timer below.)
 const TOAST_MS = 4_000
+const BELL_TOAST_ID = 'vigent-notification'
 // Mobile sheet: a downward drag past this distance, or a flick, dismisses it.
 const DISMISS_DISTANCE = 110
 const DISMISS_VELOCITY = 550
@@ -124,6 +127,7 @@ function useIsMobile() {
 
 export function NotificationBell() {
 	const t = useTranslations('notifications')
+	const router = useRouter()
 	const fa = useLocale() !== 'en'
 	const numberLocale = fa ? 'fa-IR' : 'en-US'
 	const reduceMotion = useReducedMotion()
@@ -251,15 +255,26 @@ export function NotificationBell() {
 		}
 	}, [load])
 
-	// Auto-dismiss the toast after TOAST_MS — always. There is deliberately
-	// no hover/focus pause: touch devices fire mouseenter without a matching
-	// mouseleave, which used to freeze the toast on screen until the ✕ was
-	// tapped. The countdown bar communicates the remaining time instead.
+	// Show the newest arrival as the shared toast (lib/notify). It pauses only
+	// for a mouse hover or keyboard focus, never for touch, so a tap can't
+	// freeze it on screen.
+	const openFromToastRef = useRef<(alert: NotificationToast) => void>(() => {})
 	useEffect(() => {
-		if (!toast) return
-		const id = window.setTimeout(() => setToast(null), TOAST_MS)
-		return () => window.clearTimeout(id)
-	}, [toast])
+		if (!toast) {
+			notify.dismiss(BELL_TOAST_ID)
+			return
+		}
+		const Icon = typeMeta(toast.type).icon
+		notify.message(toast.title, {
+			id: BELL_TOAST_ID,
+			description: toast.body ?? undefined,
+			icon: <Icon className="h-[17px] w-[17px]" />,
+			duration: TOAST_MS,
+			action: { label: t('open'), onClick: () => openFromToastRef.current(toast) },
+			onDismiss: () => setToast(null),
+		})
+	}, [toast, t])
+	useEffect(() => () => notify.dismiss(BELL_TOAST_ID), [])
 
 	// Closing the panel means the alerts in it were seen: mark the unread ones
 	// that were on screen read, without a separate tap on «mark all read». Only
@@ -399,6 +414,14 @@ export function NotificationBell() {
 		setToast(null)
 	}
 
+	useEffect(() => {
+		openFromToastRef.current = (alert) => {
+			void markRead(alert.ids)
+			if (alert.link) router.push(alert.link)
+			else openPanel()
+		}
+	})
+
 	function onSheetDragEnd(_: unknown, info: PanInfo) {
 		if (info.offset.y > DISMISS_DISTANCE || info.velocity.y > DISMISS_VELOCITY) closePanel()
 	}
@@ -474,89 +497,6 @@ export function NotificationBell() {
 
 			{mounted && createPortal(
 				<>
-					<AnimatePresence>
-						{toast && (
-							<motion.aside
-								dir={fa ? 'rtl' : 'ltr'}
-								role="status"
-								aria-live="polite"
-								aria-atomic="true"
-								initial={reduceMotion
-									? { opacity: 0 }
-									: { opacity: 0, transform: 'translate3d(0,-10px,0) scale(0.98)' }}
-								animate={{ opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }}
-								exit={reduceMotion
-									? { opacity: 0 }
-									: { opacity: 0, transform: 'translate3d(0,-6px,0) scale(0.985)' }}
-								transition={reduceMotion
-									? { duration: 0.16 }
-									: { type: 'spring', bounce: 0, duration: 0.34 }}
-								className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[101] mx-auto max-w-md overflow-hidden rounded-card border border-black/[0.08] bg-white/95 shadow-[0_18px_48px_-20px_rgba(17,17,17,0.45)] backdrop-blur-xl sm:inset-x-auto sm:end-5 sm:top-[5.75rem] sm:mx-0 sm:w-[24rem] sm:bg-white xl:top-[6.75rem]"
-							>
-								<div className="flex items-start gap-1 p-1.5">
-									{toast.link ? (
-										<Link
-											href={toast.link}
-											onClick={() => {
-												void markRead(toast.ids)
-												setToast(null)
-											}}
-											className="flex min-w-0 flex-1 items-start gap-3 rounded-[14px] p-2 transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-										>
-											<ToastContent item={toast} label={t('newNotification')} />
-										</Link>
-									) : (
-										<button
-											type="button"
-											onClick={openPanel}
-											className="flex min-w-0 flex-1 items-start gap-3 rounded-[14px] p-2 text-start transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-										>
-											<ToastContent item={toast} label={t('newNotification')} />
-										</button>
-									)}
-									<button
-										type="button"
-										onClick={() => setToast(null)}
-										aria-label={t('close')}
-										className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-hint)] transition-colors hover:bg-black/[0.05] hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-									>
-										<X className="h-4 w-4" />
-									</button>
-								</div>
-								<div className="flex items-center gap-2 px-3.5 pb-3.5 ps-[4.1rem]">
-									<button
-										type="button"
-										disabled={reading}
-										onClick={() => void markRead(toast.ids)}
-										className="spatial-press inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-black px-3.5 text-[12px] font-bold text-white hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:opacity-50"
-									>
-										<CheckCheck className="h-3.5 w-3.5" />
-										{t(toast.ids.length > 1 ? 'markBatchRead' : 'markReadShort')}
-									</button>
-									<button
-										type="button"
-										onClick={openPanel}
-										className="inline-flex min-h-9 items-center justify-center rounded-full border border-black/[0.1] px-3.5 text-[12px] font-semibold text-black transition-colors hover:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-									>
-										{t('viewAll')}
-									</button>
-								</div>
-								{readError && <p role="alert" className="px-4 pb-3 text-xs text-red-700">{t('readError')}</p>}
-								{/* Countdown — makes the 4s auto-dismiss visible so nobody
-								    waits for a ✕ they never need. */}
-								<span className="absolute inset-x-0 bottom-0 h-[3px] bg-black/[0.05]" aria-hidden="true">
-									<span
-										className="block h-full bg-black/70 motion-reduce:!animate-none"
-										style={{
-											animation: `undo-countdown ${TOAST_MS}ms linear forwards`,
-											transformOrigin: fa ? 'right' : 'left',
-										}}
-									/>
-								</span>
-							</motion.aside>
-						)}
-					</AnimatePresence>
-
 					<AnimatePresence>
 						{open && (
 							<>
@@ -856,27 +796,5 @@ function EmptyState({ title, body }: { title: string; body: string }) {
 			<p className="mt-4 text-[15px] font-bold text-[var(--text-primary)]">{title}</p>
 			<p className="mt-1 max-w-[18rem] text-[13px] leading-6 text-[var(--text-muted)]">{body}</p>
 		</div>
-	)
-}
-
-function ToastContent({ item, label }: { item: NotificationItem; label: string }) {
-	const meta = typeMeta(item.type)
-	const Icon = meta.icon
-	return (
-		<>
-			<span className={cn('relative mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ring-1 ring-inset', meta.tone)}>
-				<Icon className="h-[1.05rem] w-[1.05rem]" />
-				<span aria-hidden="true" className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-[var(--notif)] ring-2 ring-white" />
-			</span>
-			<span className="min-w-0 flex-1">
-				<span className="block text-[12px] font-semibold text-[var(--notif-strong)]">{label}</span>
-				<span className="mt-0.5 line-clamp-2 block text-[15px] font-bold leading-6 text-black">{item.title}</span>
-				{item.body && (
-					<span className="mt-0.5 line-clamp-2 block text-[13px] leading-5 text-[var(--text-secondary)]">
-						{item.body}
-					</span>
-				)}
-			</span>
-		</>
 	)
 }

@@ -1,557 +1,525 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { signIn } from 'next-auth/react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, CheckCircle2, Loader2, Sparkles } from 'lucide-react'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'framer-motion'
+import { ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react'
+import { notify } from '@/lib/notify'
+import { announceSignIn } from '@/components/auth/auth-feedback'
+import { SIGNUP_ONBOARDING_PATH, SIGNUP_VIEW_TRANSITION } from '@/lib/auth/signup-onboarding'
 import { toEnglishDigits } from '@/lib/phone'
 
-type Step = 'phone' | 'otp'
+type Step = 'contact' | 'otp' | 'profile'
+const STEP_ORDER: Record<Step, number> = { contact: 0, otp: 1, profile: 2 }
 const OTP_LENGTH = 6
+const EMPTY_CODE = Array<string>(OTP_LENGTH).fill('')
 const RESEND_SECONDS = 240
+const EASE = [0.23, 1, 0.32, 1] as const
+const DEPARTURE_DURATION = 0.16
+const panelTransform = (angle: number, offset: number, scale = 1) =>
+  `perspective(900px) rotateY(${angle}deg) translateY(${offset}px) scale(${scale})`
 
-const EASE = [0.16, 1, 0.3, 1] as const
+const stepVariants: Variants = {
+  enter: (turn: number) => ({
+    opacity: 0,
+    transform: turn ? panelTransform(-turn, 6, 0.98) : 'none',
+  }),
+  active: (turn: number) => ({
+    opacity: 1,
+    transform: turn ? panelTransform(0, 0) : 'none',
+    transition: {
+      duration: turn ? 0.28 : 0.16,
+      ease: EASE,
+      opacity: { duration: 0.16, delay: turn ? 0.04 : 0, ease: 'linear' },
+    },
+  }),
+  exit: (turn: number) => ({
+    opacity: 0,
+    transform: turn ? panelTransform(turn, -6, 0.98) : 'none',
+    transition: { duration: 0.16, ease: EASE, opacity: { duration: 0.16, ease: 'linear' } },
+  }),
+  complete: (turn: number) => ({
+    opacity: 0.75,
+    transform: turn ? panelTransform(0, -4, 0.99) : 'none',
+    transition: { duration: DEPARTURE_DURATION, ease: EASE },
+  }),
+}
 
-// Minimal typing for the WebOTP API (not yet in lib.dom for our TS target).
-type OTPCredentialLike = { code?: string }
+const AuthPanel = forwardRef<HTMLDivElement, { turn: number; complete: boolean; children: ReactNode }>(
+  function AuthPanel({ turn, complete, children }, ref) {
+    const isPresent = useIsPresent()
+    return (
+      <motion.div
+        ref={ref}
+        inert={!isPresent}
+        aria-hidden={isPresent ? undefined : true}
+        custom={turn}
+        variants={stepVariants}
+        initial="enter"
+        animate={complete ? 'complete' : 'active'}
+        exit="exit"
+        className={isPresent ? 'w-full' : 'pointer-events-none w-full'}
+      >
+        {children}
+      </motion.div>
+    )
+  },
+)
+
+const fieldClass = 'w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--text-hint)] focus:border-black/25 focus:bg-white focus:ring-[3px] focus:ring-black/[0.06]'
+const buttonClass = 'marketing-pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-medium text-white hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-busy:disabled:opacity-100'
+const headingClass = 'text-start text-[1.625rem] font-bold leading-tight tracking-tight text-[var(--text-primary)] lg:text-2xl'
+const labelClass = 'mb-2 block text-sm font-medium text-[var(--text-secondary)]'
 
 export function PhoneOtpForm({
   preferredPlan,
   nextPath,
   channel = 'phone',
+  verifiedContact = null,
 }: {
   preferredPlan?: string
   nextPath?: string
   /** vigent.me sends the code by email (no SMS outside Iran). */
   channel?: 'phone' | 'email'
+  verifiedContact?: string | null
 }) {
-  const byEmail = channel === 'email'
   const t = useTranslations('auth')
   const locale = useLocale()
   const reduce = useReducedMotion()
+  const byEmail = channel === 'email'
+  const fieldId = useId()
 
-  const [step, setStep] = useState<Step>('phone')
-  const [phone, setPhone] = useState('')
-  const [code, setCode] = useState<string[]>(Array(OTP_LENGTH).fill(''))
-  const [name, setName] = useState('')
+  const [{ step, direction }, setStage] = useState<{ step: Step; direction: 1 | -1 }>({
+    step: verifiedContact ? 'profile' : 'contact',
+    direction: 1,
+  })
+  const [contact, setContact] = useState(verifiedContact ?? '')
+  const [code, setCode] = useState(EMPTY_CODE)
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [isNewUser, setIsNewUser] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [success, setSuccess] = useState(false)
-  const [codeVerified, setCodeVerified] = useState(false)
+  const [changingContact, setChangingContact] = useState(false)
+  const [destination, setDestination] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // Bumped on every failed verify so the shake animation replays.
-  const [shakeKey, setShakeKey] = useState(0)
   const [resendIn, setResendIn] = useState(0)
-
+  const pending = useRef(false)
+  const contactRef = useRef<HTMLInputElement>(null)
   const otpRefs = useRef<(HTMLInputElement | null)[]>([])
-  const nameInputRef = useRef<HTMLInputElement | null>(null)
-  // Guards the auto-verify effect from double-submitting the same code.
-  const submittingRef = useRef(false)
+  const otpRowRef = useRef<HTMLDivElement>(null)
+  const profileHeading = useRef<HTMLHeadingElement>(null)
 
-  // Resend countdown
+  const busy = loading || changingContact || destination !== null
+  const fullCode = code.join('')
+  const nameComplete = Boolean(firstName.trim() && lastName.trim())
+  const fromProfile = step === 'profile'
+  const morphToSetup = fromProfile && destination === SIGNUP_ONBOARDING_PATH
+  const payload = useCallback(() => byEmail ? { email: contact.trim() } : { phone: contact }, [byEmail, contact])
+
+  const goToStep = useCallback((next: Step) => {
+    setStage((current) => current.step === next ? current : {
+      step: next,
+      direction: STEP_ORDER[next] > STEP_ORDER[current.step] ? 1 : -1,
+    })
+  }, [])
+
   useEffect(() => {
     if (resendIn <= 0) return
-    const id = setInterval(() => setResendIn((s) => Math.max(0, s - 1)), 1000)
-    return () => clearInterval(id)
+    const id = window.setTimeout(() => setResendIn((seconds) => seconds - 1), 1000)
+    return () => window.clearTimeout(id)
   }, [resendIn])
 
-  const errorText = (key: string | null) =>
-    key ? t(`errors.${key}` as 'errors.GENERIC') : null
+  useEffect(() => {
+    if (step === 'contact' && (direction < 0 || window.matchMedia('(min-width: 1024px) and (pointer: fine)').matches)) {
+      contactRef.current?.focus({ preventScroll: true })
+    }
+    if (step === 'otp') otpRefs.current[0]?.focus({ preventScroll: true })
+    if (step === 'profile') profileHeading.current?.focus({ preventScroll: true })
+  }, [direction, step])
+
+  useEffect(() => {
+    if (error !== 'INVALID_CODE' || reduce) return
+    const shake = otpRowRef.current?.animate(
+      [0, -5, 4, -2, 0].map((x) => ({ transform: `translate3d(${x}px, 0, 0)` })),
+      { duration: 200 },
+    )
+    return () => shake?.cancel()
+  }, [error, reduce])
+
+  useEffect(() => {
+    if (!destination) return
+    // A document request lets middleware and server layouts read the new session cookie.
+    const navigate = () => {
+      if (fromProfile) window.location.replace(destination)
+      else window.location.assign(destination)
+    }
+    if (reduce) return navigate()
+    const id = window.setTimeout(navigate, DEPARTURE_DURATION * 1000)
+    return () => window.clearTimeout(id)
+  }, [destination, fromProfile, reduce])
 
   async function requestOtp() {
+    if (pending.current || busy) return
     setError(null)
-    if (byEmail) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(phone.trim())) {
-        setError('INVALID_EMAIL')
-        return
-      }
-    } else if (toEnglishDigits(phone).replace(/\D/g, '').length < 10) {
-      setError('INVALID_PHONE')
+    if (byEmail ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.trim()) : contact.replace(/\D/g, '').length < 10) {
+      setError(byEmail ? 'INVALID_EMAIL' : 'INVALID_PHONE')
       return
     }
+    pending.current = true
     setLoading(true)
     try {
       const res = await fetch('/api/auth/otp/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(byEmail ? { email: phone.trim() } : { phone }),
+        body: JSON.stringify(payload()),
       })
       const data = await res.json()
       if (!res.ok) {
         setError(data.error ?? 'GENERIC')
         return
       }
-      setIsNewUser(!!data.isNewUser)
-      setStep('otp')
+      setIsNewUser(Boolean(data.isNewUser))
+      setCode(EMPTY_CODE)
       setResendIn(RESEND_SECONDS)
-      setCode(Array(OTP_LENGTH).fill(''))
-      setCodeVerified(false)
-      submittingRef.current = false
-      setTimeout(() => otpRefs.current[0]?.focus(), 350)
+      goToStep('otp')
+      if (step === 'otp') otpRefs.current[0]?.focus({ preventScroll: true })
     } catch {
       setError('GENERIC')
     } finally {
+      pending.current = false
       setLoading(false)
     }
   }
 
-  // Keep a ref to the latest name so `verify` doesn't need `name` in its deps.
-  // This prevents the auto-verify effect from re-firing (and submitting a
-  // partial name) every time the user types a character into the name field.
-  const nameRef = useRef(name)
-  useEffect(() => {
-    nameRef.current = name
-  }, [name])
-
-  const verify = useCallback(
-    async (fullCode: string) => {
-      if (submittingRef.current) return
-      const currentName = nameRef.current
-      // Name is required for new users — block the verify call before it
-      // reaches the backend so the user gets an inline error instead of a
-      // generic "INVALID_CODE" from a null authorize(). Require at least 3
-      // characters so a half-typed name is never saved.
-      if (isNewUser && currentName.trim().length < 3) {
-        setError('NAME_REQUIRED')
-        return
-      }
-      submittingRef.current = true
-      setError(null)
-      setLoading(true)
-      try {
-        const res = await signIn('credentials', {
-          ...(byEmail ? { email: phone.trim() } : { phone }),
-          code: fullCode,
-          name: isNewUser ? currentName.trim() : undefined,
-          redirect: false,
-        })
-        if (res?.error) {
-          setError('INVALID_CODE')
-          setShakeKey((k) => k + 1)
-          setCode(Array(OTP_LENGTH).fill(''))
-          setCodeVerified(false)
-          submittingRef.current = false
-          otpRefs.current[0]?.focus()
-          return
-        }
-        setSuccess(true)
-        // Full-page navigation (not router.push) so middleware + server layouts
-        // see the freshly-set session cookie and can run the onboarding redirect.
-        // A soft navigation here lands on a blank page until manual refresh.
-        const destination = preferredPlan
-          ? `/billing?plan=${encodeURIComponent(preferredPlan)}`
-          : nextPath ?? (isNewUser ? '/onboarding' : '/overview')
-        setTimeout(() => window.location.assign(destination), 700)
-      } catch {
-        setError('GENERIC')
-        submittingRef.current = false
-      } finally {
-        setLoading(false)
-      }
-    },
-    [phone, byEmail, isNewUser, nextPath, preferredPlan],
-  )
-
-  const checkRegistrationCode = useCallback(
-    async (fullCode: string) => {
-      if (submittingRef.current) return
-      submittingRef.current = true
-      setError(null)
-      setLoading(true)
-      try {
+  const verify = useCallback(async (input: { code: string } | { name: string }) => {
+    if (pending.current || ('code' in input && input.code.length !== OTP_LENGTH)) return
+    const finishingProfile = 'name' in input
+    pending.current = true
+    setError(null)
+    setLoading(true)
+    try {
+      if (isNewUser && !finishingProfile) {
         const res = await fetch('/api/auth/otp/check', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(byEmail ? { email: phone.trim(), code: fullCode } : { phone, code: fullCode }),
+          body: JSON.stringify({ ...payload(), code: input.code }),
         })
         const data = await res.json()
         if (!res.ok) {
-          setError(data.error ?? 'INVALID_CODE')
-          setShakeKey((k) => k + 1)
-          // Only wipe the typed digits when the code itself is wrong. On
-          // generic/network failures keep what the user typed so a retry
-          // never forces them to re-enter the same code (never start over).
-          if ((data.error ?? 'INVALID_CODE') === 'INVALID_CODE') {
-            setCode(Array(OTP_LENGTH).fill(''))
-            setCodeVerified(false)
-            setTimeout(() => otpRefs.current[0]?.focus(), 0)
+          setError(data.error ?? 'GENERIC')
+          if (data.error === 'INVALID_CODE') {
+            setCode(EMPTY_CODE)
+            otpRefs.current[0]?.focus({ preventScroll: true })
           }
           return
         }
-
-        setCodeVerified(true)
-        const needsName = nameRef.current.trim().length < 3
-        setError(needsName ? 'NAME_REQUIRED' : null)
-        if (needsName) {
-          setTimeout(() => nameInputRef.current?.focus(), 0)
+        if (data.isNewUser) {
+          setCode(EMPTY_CODE)
+          notify.success(t(byEmail ? 'emailVerified' : 'phoneVerified'), { id: 'contact-verified' })
+          goToStep('profile')
+          return
         }
-      } catch {
-        setError('GENERIC')
-      } finally {
-        submittingRef.current = false
-        setLoading(false)
       }
-    },
-    [phone, byEmail],
-  )
 
-  // Auto-verify the moment the last digit lands (typed, pasted or autofilled).
-  // Only fires when code reaches 6 digits — does NOT re-fire on name changes
-  // (verify is stable across name edits because it reads from nameRef).
-  useEffect(() => {
-    const fullCode = code.join('')
-    if (step === 'otp' && fullCode.length === OTP_LENGTH && !success) {
-      if (isNewUser) void checkRegistrationCode(fullCode)
-      else void verify(fullCode)
+      const res = await signIn('credentials', {
+        ...(finishingProfile ? input : { ...payload(), ...input }),
+        redirect: false,
+      })
+      if (res?.error === 'CredentialsSignin') {
+        setCode(EMPTY_CODE)
+        setError(finishingProfile ? 'CODE_EXPIRED' : 'INVALID_CODE')
+        if (finishingProfile) {
+          setResendIn(0)
+          goToStep('otp')
+        } else {
+          otpRefs.current[0]?.focus({ preventScroll: true })
+        }
+        return
+      }
+      if (!res?.ok || res.error) {
+        setError('GENERIC')
+        return
+      }
+
+      if (!finishingProfile) announceSignIn(t('signedIn'))
+      const next = preferredPlan
+        ? `/billing?plan=${encodeURIComponent(preferredPlan)}`
+        : nextPath ?? (finishingProfile ? '/onboarding' : '/overview')
+      setDestination(finishingProfile && next === '/onboarding' ? SIGNUP_ONBOARDING_PATH : next)
+    } catch {
+      setError('GENERIC')
+    } finally {
+      pending.current = false
+      setLoading(false)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, step, success, isNewUser, checkRegistrationCode, verify])
+  }, [byEmail, goToStep, isNewUser, nextPath, payload, preferredPlan, t])
 
-  // WebOTP: on Android Chrome the browser reads the incoming SMS (its last
-  // line carries "@domain #code") and offers the code with one tap.
+  // Typing, pasting, and system autofill share the same verification path.
   useEffect(() => {
-    if (step !== 'otp' || typeof window === 'undefined' || byEmail) return
-    if (!('OTPCredential' in window)) return
-    const ac = new AbortController()
-    navigator.credentials
-      .get({
-        // @ts-expect-error — `otp` is a WebOTP extension not in lib.dom yet
-        otp: { transport: ['sms'] },
-        signal: ac.signal,
-      })
-      .then((cred) => {
-        const otp = (cred as OTPCredentialLike | null)?.code
-        if (!otp) return
-        const digits = toEnglishDigits(otp).replace(/\D/g, '').slice(0, OTP_LENGTH)
-        if (digits.length === OTP_LENGTH) setCode(digits.split(''))
-      })
-      .catch(() => {
-        // Aborted or dismissed — user types manually.
-      })
-    return () => ac.abort()
+    if (step === 'otp' && !destination && fullCode.length === OTP_LENGTH) void verify({ code: fullCode })
+  }, [destination, fullCode, step, verify])
+
+  useEffect(() => {
+    if (step !== 'otp' || byEmail || !('OTPCredential' in window)) return
+    const controller = new AbortController()
+    navigator.credentials.get({
+      // @ts-expect-error — the WebOTP option is not in lib.dom yet.
+      otp: { transport: ['sms'] },
+      signal: controller.signal,
+    }).then((credential) => {
+      const raw = (credential as { code?: string } | null)?.code
+      if (!raw || controller.signal.aborted || pending.current) return
+      const digits = toEnglishDigits(raw).replace(/\D/g, '')
+      if (digits.length === OTP_LENGTH) setCode(digits.split(''))
+    }).catch(() => {
+      // If autofill is unavailable or dismissed, the code can be entered manually.
+    })
+    return () => controller.abort()
   }, [step, byEmail])
 
   function distributeDigits(digits: string) {
-    const chars = digits.slice(0, OTP_LENGTH).split('')
-    const next = Array(OTP_LENGTH).fill('')
-    chars.forEach((c, i) => (next[i] = c))
+    const next = EMPTY_CODE.map((_, index) => digits[index] ?? '')
     setCode(next)
-    const last = Math.min(chars.length, OTP_LENGTH) - 1
-    otpRefs.current[last]?.focus()
+    otpRefs.current[Math.min(digits.length, OTP_LENGTH) - 1]?.focus()
   }
 
   function handleOtpChange(index: number, raw: string) {
-    setCodeVerified(false)
-    if (error) setError(null)
+    if (pending.current || busy) return
+    setError(null)
     const digits = toEnglishDigits(raw).replace(/\D/g, '')
-    if (!digits) {
-      setCode((prev) => {
-        const next = [...prev]
-        next[index] = ''
-        return next
-      })
-      return
-    }
-    // Full-code paste or keyboard OTP suggestion (iOS one-time-code)
     if (digits.length > 1) {
       distributeDigits(digits)
       return
     }
-    setCode((prev) => {
-      const next = [...prev]
-      next[index] = digits
-      return next
-    })
-    if (index < OTP_LENGTH - 1) otpRefs.current[index + 1]?.focus()
+    setCode((previous) => previous.map((digit, position) => position === index ? digits : digit))
+    if (digits) otpRefs.current[index + 1]?.focus()
   }
 
-  function handleOtpKeyDown(index: number, e: React.KeyboardEvent) {
-    if (e.key === 'Backspace' && !code[index] && index > 0) {
-      otpRefs.current[index - 1]?.focus()
+  async function changeContact() {
+    if (pending.current || busy) return
+    if (fromProfile) {
+      pending.current = true
+      setChangingContact(true)
+      setError(null)
+      try {
+        const res = await fetch('/api/auth/otp/check', { method: 'DELETE' })
+        if (!res.ok) throw new Error('SIGNUP_CANCEL_FAILED')
+      } catch {
+        setError('GENERIC')
+        return
+      } finally {
+        pending.current = false
+        setChangingContact(false)
+      }
     }
+    notify.dismiss('contact-verified')
+    goToStep('contact')
+    setCode(EMPTY_CODE)
+    setFirstName('')
+    setLastName('')
+    setError(null)
   }
 
-  const stepMotion = {
-    initial: reduce ? { opacity: 0 } : { opacity: 0, x: 24 },
-    animate: { opacity: 1, x: 0 },
-    exit: reduce ? { opacity: 0 } : { opacity: 0, x: -24 },
-    transition: { duration: 0.3, ease: EASE },
+  function submitProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!nameComplete || busy) return
+    const focused = document.activeElement
+    if (focused instanceof HTMLInputElement && event.currentTarget.contains(focused)) focused.blur()
+    void verify({ name: `${firstName.trim()} ${lastName.trim()}` })
   }
+
+  const status = destination ? t('success') : loading ? t('verifying') : null
+  const errorText = error ? t(`errors.${error}` as 'errors.GENERIC') : null
+  const turn = reduce ? 0 : (locale === 'fa' ? 36 : -36) * direction
+  const changeContactButton = (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={changeContact}
+      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
+    >
+      <ArrowLeft aria-hidden className="h-4 w-4 rtl:rotate-180" />
+      {byEmail ? t('changeEmail') : t('changeNumber')}
+    </button>
+  )
 
   return (
-    <div className="rounded-card border border-black/[0.08] bg-white p-5 shadow-[var(--elev-2)] sm:rounded-sheet sm:p-8">
-      {/* "Easy sign-in" badge */}
-      <div className="mb-4 flex justify-center sm:mb-6">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs tracking-wide text-[var(--text-muted)]">
-          <Sparkles className="h-3.5 w-3.5" />
-          {t('badge')}
-        </span>
-      </div>
-
-      <AnimatePresence mode="wait" initial={false}>
-        {step === 'phone' ? (
-          <motion.div key="phone" {...stepMotion}>
-            <h1 className="text-center text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-              {t('title')}
-            </h1>
-            <p className="mt-2 text-center text-sm text-[var(--text-muted)]">
-              {byEmail ? t('emailSubtitle') : t('subtitle')}
-            </p>
-
-            <div className="mt-5 sm:mt-7">
-              <label className="mb-2 block text-sm text-[var(--text-secondary)]">
-                {byEmail ? t('emailLabel') : t('phoneLabel')}
-              </label>
-              <input
-                dir="ltr"
-                type={byEmail ? 'email' : 'tel'}
-                inputMode={byEmail ? 'email' : 'numeric'}
-                autoComplete={byEmail ? 'email' : 'tel'}
-                autoCapitalize="none"
-                spellCheck={false}
-                autoFocus
-                value={phone}
-                onChange={(e) => setPhone(byEmail ? e.target.value : toEnglishDigits(e.target.value))}
-                onKeyDown={(e) => e.key === 'Enter' && requestOtp()}
-                placeholder={byEmail ? t('emailPlaceholder') : t('phonePlaceholder')}
-                className={`w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 text-center font-mono text-lg ${byEmail ? 'tracking-normal' : 'tracking-wider'} text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--text-hint)] focus:border-[var(--accent)] focus:bg-white focus:shadow-[0_0_0_3px_rgba(10,132,255,0.12)]`}
-              />
-            </div>
-
-            {error && (
-              <p className="mt-3 text-sm text-danger">{errorText(error)}</p>
-            )}
-
-            <button
-              onClick={requestOtp}
-              disabled={loading}
-              className="marketing-pressable mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-medium text-white hover:bg-black disabled:opacity-50 sm:mt-6"
-            >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {loading ? t('sending') : t('sendCode')}
-            </button>
-
-            <p className="mt-4 text-center text-xs leading-6 text-[var(--text-muted)] sm:mt-6">
-              {t('agreePrefix')}{' '}
-              <Link href="/terms" className="font-medium text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]">{t('agreeTerms')}</Link>{' '}
-              {t('agreeAnd')}{' '}
-              <Link href="/privacy" className="font-medium text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]">{t('agreePrivacy')}</Link>
-              {locale === 'en' ? '' : ' '}{t('agreeSuffix')}
-            </p>
-          </motion.div>
-        ) : (
-          <motion.div key="otp" {...stepMotion}>
-            <button
-              onClick={() => {
-                setStep('phone')
-                setError(null)
-                setCode(Array(OTP_LENGTH).fill(''))
-                setCodeVerified(false)
-                submittingRef.current = false
+    <motion.div
+      layout={reduce ? false : 'position'}
+      transition={{ layout: { duration: 0.28, ease: EASE } }}
+      data-signup-departure={morphToSetup ? '' : undefined}
+      className="relative px-1"
+    >
+      {morphToSetup && <style>{SIGNUP_VIEW_TRANSITION}</style>}
+      <AnimatePresence mode="popLayout" initial={false} custom={turn}>
+        <AuthPanel key={step} turn={turn} complete={Boolean(destination) && !morphToSetup}>
+          {step === 'contact' ? (
+            <form
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault()
+                void requestOtp()
               }}
-                          className="mb-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] sm:mb-4"
             >
-              <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-              {byEmail ? t('changeEmail') : t('changeNumber')}
-            </button>
+              <h1 className={headingClass}>{t('title')}</h1>
+              <p className="mt-2 text-start text-sm leading-6 text-[var(--text-muted)]">
+                {byEmail ? t('emailSubtitle') : t('subtitle')}
+              </p>
 
-            <h1 className="text-center text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-              {t('otpTitle')}
-            </h1>
-            <p dir="auto" className="mt-2 text-center text-sm text-[var(--text-muted)]">
-              {byEmail ? t('emailOtpSubtitle', { email: phone.trim() }) : t('otpSubtitle', { phone })}
-            </p>
-
-            {isNewUser && (
-              <div className="mt-4 sm:mt-5">
-                <label className="mb-2 block text-sm text-[var(--text-secondary)]">
-                  {t('nameLabel')} <span className="text-danger">*</span>
-                </label>
+              <div className="mt-5 sm:mt-7">
+                <label htmlFor={fieldId} className={labelClass}>{byEmail ? t('emailLabel') : t('phoneLabel')}</label>
                 <input
-                  ref={nameInputRef}
-                  value={name}
-                  onChange={(e) => {
-                    const nextName = e.target.value
-                    setName(nextName)
-                    if (codeVerified) {
-                      setError(nextName.trim().length >= 3 ? null : 'NAME_REQUIRED')
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (
-                      e.key === 'Enter' &&
-                      codeVerified &&
-                      name.trim().length >= 3 &&
-                      !loading &&
-                      !success
-                    ) {
-                      void verify(code.join(''))
-                    }
-                  }}
-                  placeholder={t('namePlaceholder')}
-                  autoFocus
-                  required
-                  className={`min-h-12 w-full rounded-xl border bg-[var(--bg-surface)] px-4 text-base text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--text-hint)] focus:border-[var(--accent)] focus:bg-white focus:shadow-[0_0_0_3px_rgba(10,132,255,0.12)] ${
-                    codeVerified && name.trim().length >= 3
-                      ? 'border-success'
-                      : error === 'NAME_REQUIRED'
-                      ? 'border-danger'
-                      : 'border-[var(--border-default)]'
-                  }`}
+                  ref={contactRef}
+                  id={fieldId}
+                  dir="ltr"
+                  type={byEmail ? 'email' : 'tel'}
+                  inputMode={byEmail ? 'email' : 'numeric'}
+                  autoComplete={byEmail ? 'email' : 'tel'}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  readOnly={busy}
+                  value={contact}
+                  onChange={(event) => setContact(byEmail ? event.target.value : toEnglishDigits(event.target.value))}
+                  placeholder={byEmail ? t('emailPlaceholder') : t('phonePlaceholder')}
+                  className={`${fieldClass} px-4 py-3 text-center font-mono text-lg ${byEmail ? 'tracking-normal' : 'tracking-wider'}`}
                 />
-                {error === 'NAME_REQUIRED' && (
-                  <p className="mt-1.5 text-xs text-danger">{t('errors.NAME_REQUIRED')}</p>
+              </div>
+              {errorText && <p role="alert" className="mt-3 text-sm text-danger">{errorText}</p>}
+
+              <button type="submit" disabled={busy} aria-busy={loading} className={`${buttonClass} mt-5 sm:mt-6`}>
+                {loading && <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />}
+                {loading ? t('sending') : t('sendCode')}
+              </button>
+              <span role="status" className="sr-only">{loading ? t('sending') : ''}</span>
+
+              <p className="mt-4 text-center text-xs leading-6 text-[var(--text-muted)] sm:mt-6">
+                {t.rich('agreement', {
+                  terms: (label) => <Link href="/terms" className="font-medium text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]">{label}</Link>,
+                })}
+              </p>
+            </form>
+          ) : (
+            <>
+              <h1 ref={fromProfile ? profileHeading : undefined} tabIndex={-1} className={`${headingClass} outline-none`}>
+                {t(fromProfile ? 'profileTitle' : 'otpTitle')}
+              </h1>
+              <p className="mt-2 break-words text-start text-sm leading-6 text-[var(--text-muted)]">
+                {fromProfile ? t('profileSubtitle') : byEmail ? t('emailOtpSubtitle', { email: contact.trim() }) : t('otpSubtitle', { phone: contact })}
+              </p>
+              {fromProfile && <div className="-ms-2 mt-1 text-start">{changeContactButton}</div>}
+              <div className={fromProfile ? 'mt-3' : 'mt-5 sm:mt-6'}>
+                {fromProfile ? (
+                  <form onSubmit={submitProfile}>
+                    <div className="grid grid-cols-1 gap-4">
+                      <div className="min-w-0">
+                        <label htmlFor={`${fieldId}-first`} className={labelClass}>{t('firstName')}</label>
+                        <input
+                          id={`${fieldId}-first`}
+                          name="given-name"
+                          autoComplete="given-name"
+                          placeholder={t('firstNamePlaceholder')}
+                          dir={firstName ? 'auto' : undefined}
+                          required
+                          readOnly={busy}
+                          value={firstName}
+                          onChange={(event) => setFirstName(event.target.value)}
+                          className={`${fieldClass} min-h-12 px-3 text-base`}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`${fieldId}-last`} className={labelClass}>{t('lastName')}</label>
+                        <input
+                          id={`${fieldId}-last`}
+                          name="family-name"
+                          autoComplete="family-name"
+                          placeholder={t('lastNamePlaceholder')}
+                          dir={lastName ? 'auto' : undefined}
+                          required
+                          readOnly={busy}
+                          value={lastName}
+                          onChange={(event) => setLastName(event.target.value)}
+                          className={`${fieldClass} min-h-12 px-3 text-base`}
+                        />
+                      </div>
+                    </div>
+                    {errorText && <p role="alert" className="mt-3 text-sm text-danger">{errorText}</p>}
+                    <button type="submit" disabled={!nameComplete || busy} aria-busy={busy} className={`${buttonClass} mt-4`}>
+                      {loading ? <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />
+                        : destination ? <CheckCircle2 aria-hidden className="h-4 w-4" />
+                          : null}
+                      {destination ? t('success') : loading ? t('profileSaving') : t('profileContinue')}
+                      {!busy && <ArrowLeft aria-hidden className="h-4 w-4 ltr:rotate-180" />}
+                    </button>
+                    <span role="status" className="sr-only">
+                      {destination ? t('success') : loading ? t('profileSaving') : ''}
+                    </span>
+                  </form>
+                ) : (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      if (!busy) void verify({ code: fullCode })
+                    }}
+                    onPaste={(event) => {
+                      const digits = toEnglishDigits(event.clipboardData.getData('text')).replace(/\D/g, '')
+                      if (busy || digits.length < 2) return
+                      event.preventDefault()
+                      setError(null)
+                      distributeDigits(digits)
+                    }}
+                  >
+                    <div ref={otpRowRef} dir="ltr" className="grid grid-cols-6 gap-1.5 sm:gap-2">
+                      {code.map((digit, index) => (
+                        <input
+                          key={index}
+                          ref={(element) => { otpRefs.current[index] = element }}
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                          maxLength={OTP_LENGTH}
+                          readOnly={busy}
+                          value={digit}
+                          onChange={(event) => handleOtpChange(index, event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Backspace' && !digit) otpRefs.current[index - 1]?.focus()
+                          }}
+                          aria-label={t('digitLabel', { n: index + 1 })}
+                          aria-invalid={error === 'INVALID_CODE' || undefined}
+                          className={`${fieldClass} h-12 min-w-0 text-center font-mono text-xl sm:h-14 sm:text-2xl ${error === 'INVALID_CODE' ? '!border-danger' : ''}`}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="mt-2 text-center text-sm">
+                      <div role="status" className={status ? 'flex min-h-7 items-center justify-center gap-1.5 text-[var(--text-secondary)]' : 'sr-only'}>
+                        {destination ? <CheckCircle2 aria-hidden className="h-4 w-4" />
+                          : loading ? <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" /> : null}
+                        {status}
+                      </div>
+                      {errorText && <p role="alert" className="mt-3 text-danger">{errorText}</p>}
+                      {error && fullCode.length === OTP_LENGTH && (
+                        <button type="submit" disabled={busy} className={`${buttonClass} mt-3`}>{t('verifyCode')}</button>
+                      )}
+                      {resendIn > 0 ? (
+                        <p className="flex min-h-11 items-center justify-center text-[var(--text-muted)]">
+                          {t('resendIn', { seconds: resendIn })}
+                        </p>
+                      ) : (
+                        <button type="button" disabled={busy} onClick={() => void requestOtp()} className="min-h-11 rounded-lg px-3 text-[var(--text-secondary)] underline underline-offset-4 disabled:opacity-50">
+                          {t('resend')}
+                        </button>
+                      )}
+                    </div>
+                  </form>
                 )}
               </div>
-            )}
-
-            {/* Digit boxes — shake replays on every wrong code via shakeKey */}
-            <motion.div
-              key={shakeKey}
-              dir="ltr"
-              animate={
-                shakeKey > 0 && !reduce
-                  ? { x: [0, -8, 8, -6, 6, -3, 3, 0] }
-                  : undefined
-              }
-              transition={{ duration: 0.4 }}
-              className="mt-5 flex justify-center gap-1.5 sm:mt-6 sm:gap-2.5"
-            >
-              {code.map((digit, i) => (
-                <motion.input
-                  key={i}
-                  ref={(el) => {
-                    otpRefs.current[i] = el
-                  }}
-                  initial={reduce ? false : { opacity: 0, y: 12 }}
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                    scale: !reduce && digit ? [1.12, 1] : 1,
-                  }}
-                  transition={{
-                    duration: 0.35,
-                    delay: reduce ? 0 : 0.05 * i,
-                    ease: EASE,
-                  }}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete={i === 0 ? 'one-time-code' : 'off'}
-                  maxLength={OTP_LENGTH}
-                  disabled={success || codeVerified}
-                  value={digit}
-                  onChange={(e) => handleOtpChange(i, e.target.value)}
-                  onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                  aria-label={t('digitLabel', { n: i + 1 })}
-                  className={`h-12 w-[clamp(2.35rem,11vw,3rem)] rounded-xl border text-center font-mono text-xl outline-none transition-[border-color,background-color,box-shadow] sm:h-14 sm:rounded-2xl sm:text-2xl ${
-                    success || codeVerified
-                      ? 'border-success text-success'
-                      : error === 'INVALID_CODE'
-                        ? 'border-danger text-[var(--text-primary)]'
-                        : digit
-                          ? 'border-[var(--border-strong)] text-[var(--text-primary)]'
-                          : 'border-[var(--border-default)] text-[var(--text-primary)]'
-                  } bg-[var(--bg-surface)] focus:border-[var(--accent)] focus:bg-white focus:shadow-[0_0_0_3px_rgba(10,132,255,0.1)]`}
-                />
-              ))}
-            </motion.div>
-
-            {/* Status line: verifying spinner → success check → error.
-                role=status + aria-live announce the transitions for screen
-                readers; the icon swap alone is silent. */}
-            <div className="mt-3 flex min-h-6 items-center justify-center text-sm sm:mt-4" role="status" aria-live="polite">
-              <AnimatePresence mode="wait">
-                {success ? (
-                  <motion.span
-                    key="ok"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-                    className="inline-flex items-center gap-1.5 text-success"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    {t('success')}
-                  </motion.span>
-                ) : loading ? (
-                  <motion.span
-                    key="busy"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]"
-                  >
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    {t('verifying')}
-                  </motion.span>
-                ) : error && error !== 'NAME_REQUIRED' ? (
-                  <motion.span
-                    key="err"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="text-danger"
-                    role="alert"
-                  >
-                    {errorText(error)}
-                  </motion.span>
-                ) : (
-                  <motion.span
-                    key="hint"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="text-xs text-[var(--text-muted)]"
-                  >
-                    {t('autoVerifyHint')}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Manual verify button — lets the user submit after typing their
-                name (auto-verify fires on 6th digit but won't re-fire on name
-                edits, so this button is the explicit path for new users). */}
-            {isNewUser && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (codeVerified && name.trim().length >= 3 && !loading && !success) {
-                    void verify(code.join(''))
-                  }
-                }}
-                disabled={
-                  loading ||
-                  success ||
-                  !codeVerified ||
-                  name.trim().length < 3
-                }
-                className="marketing-pressable mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-black px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                {t('verify')}
-              </button>
-            )}
-
-            <div className="mt-3 text-center text-sm sm:mt-4">
-              {resendIn > 0 ? (
-                <span className="text-[var(--text-muted)]">
-                  {t('resendIn', { seconds: resendIn })}
-                </span>
-              ) : (
-                <button
-                  onClick={requestOtp}
-                  disabled={loading || success}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium text-[var(--text-secondary)] underline-offset-4 transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] hover:underline disabled:opacity-50"
-                >
-                  {t('resend')}
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
+              {!fromProfile && <div className="mt-2 text-center">{changeContactButton}</div>}
+            </>
+          )}
+        </AuthPanel>
       </AnimatePresence>
-    </div>
+    </motion.div>
   )
 }

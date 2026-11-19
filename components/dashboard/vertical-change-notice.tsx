@@ -1,15 +1,13 @@
 'use client'
 
-import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useEffect, useRef } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
+import { notify } from '@/lib/notify'
 import { getVerticalPack, type BusinessTypeValue, type CapabilityKey, type DashboardModuleKey } from '@/lib/verticals/registry'
 
 const LIFETIME_MS = 6_000
-const RESUME_MS = 3_000
+const TOAST_ID = 'vigent-vertical-change'
 
 export type VerticalChangeDetail = {
 	businessType: BusinessTypeValue
@@ -70,19 +68,63 @@ export function describeMenuChange({ fa, added, hidden, typeTitle, renamedTo }: 
 export function VerticalChangeNotice({ businessType }: { businessType?: BusinessTypeValue | null; capabilities?: readonly CapabilityKey[] }) {
 	const fa = useLocale() !== 'en'
 	const pathname = usePathname()
-	const reduceMotion = useReducedMotion()
-	const [change, setChange] = useState<VerticalChangeDetail | null>(null)
-	const [ttl, setTtl] = useState(LIFETIME_MS)
-	const [paused, setPaused] = useState(false)
+	const router = useRouter()
+	const pathnameRef = useRef(pathname)
+	useEffect(() => {
+		pathnameRef.current = pathname
+	}, [pathname])
 
 	useEffect(() => {
-		function accept(detail: VerticalChangeDetail | null) {
-			if (!detail) return
-			const remaining = LIFETIME_MS - (Date.now() - Number(detail.changedAt))
+		function forget() {
+			try { localStorage.removeItem('vigent:vertical-change') } catch {}
+		}
+		function accept(change: VerticalChangeDetail | null) {
+			if (!change) return
+			const remaining = LIFETIME_MS - (Date.now() - Number(change.changedAt))
 			if (!(remaining > 0)) return
-			setTtl(remaining)
-			setPaused(false)
-			setChange(detail)
+			const pack = getVerticalPack(change.businessType)
+			const added = change.added ?? []
+			const summary = describeMenuChange({
+				fa,
+				added: added.map((item) => item.label),
+				hidden: change.hidden ?? [],
+				typeTitle: change.typeChanged ? change.verticalTitle || (fa ? pack.titleFa : pack.titleEn) : undefined,
+				renamedTo: change.renamedTo,
+			})
+			const onSettings = pathnameRef.current.startsWith('/settings')
+			// On the settings page the change can be taken back; elsewhere the
+			// toast points at the first new section (settings lists them itself).
+			if (change.undoCapabilities && onSettings) {
+				const undoCapabilities = change.undoCapabilities
+				notify.undo({
+					id: TOAST_ID,
+					title: summary.title,
+					description: summary.detail,
+					duration: remaining,
+					onUndo: () => {
+						window.dispatchEvent(new CustomEvent('vigent:vertical-undo', { detail: undoCapabilities }))
+						notify.dismiss(TOAST_ID)
+					},
+					onDismiss: forget,
+				})
+				return
+			}
+			const first = onSettings ? undefined : added[0]
+			notify.success(summary.title, {
+				id: TOAST_ID,
+				description: summary.detail,
+				duration: remaining,
+				action: first
+					? {
+						label: fa ? 'دیدن' : 'Open',
+						onClick: () => {
+							router.push(first.href)
+							notify.dismiss(TOAST_ID)
+						},
+					}
+					: undefined,
+				onDismiss: forget,
+			})
 		}
 		function onChange(event: Event) {
 			accept((event as CustomEvent<VerticalChangeDetail>).detail)
@@ -93,106 +135,7 @@ export function VerticalChangeNotice({ businessType }: { businessType?: Business
 			if (stored?.businessType === businessType) accept(stored)
 		} catch {}
 		return () => window.removeEventListener('vigent:vertical-changed', onChange)
-	}, [businessType])
+	}, [businessType, fa, router])
 
-	function dismiss() {
-		setChange(null)
-		try { localStorage.removeItem('vigent:vertical-change') } catch {}
-	}
-
-	// Hovering or focusing the toast holds it open; leaving gives a short grace.
-	useEffect(() => {
-		if (!change || paused) return
-		const timer = window.setTimeout(dismiss, ttl)
-		return () => window.clearTimeout(timer)
-	}, [change, paused, ttl])
-
-	function hold() {
-		setPaused(true)
-	}
-	function release() {
-		setTtl(RESUME_MS)
-		setPaused(false)
-	}
-
-	const added = change?.added ?? []
-	const pack = change ? getVerticalPack(change.businessType) : null
-	const summary = change && pack
-		? describeMenuChange({
-			fa,
-			added: added.map((item) => item.label),
-			hidden: change.hidden ?? [],
-			typeTitle: change.typeChanged ? change.verticalTitle || (fa ? pack.titleFa : pack.titleEn) : undefined,
-			renamedTo: change.renamedTo,
-		})
-		: null
-	// The settings page shows the new sections in its own summary card.
-	const links = pathname.startsWith('/settings') ? [] : added.slice(0, 3)
-	const Arrow = fa ? ArrowLeft : ArrowRight
-
-	return (
-		<AnimatePresence>
-			{change && summary && (
-				<motion.aside
-					key={change.changedAt}
-					initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.97 }}
-					animate={{ opacity: 1, y: 0, scale: 1 }}
-					exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.98 }}
-					transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
-					role="status"
-					aria-live="polite"
-					onMouseEnter={hold}
-					onMouseLeave={release}
-					onFocus={hold}
-					onBlur={release}
-					className="fixed inset-x-3 z-[90] mx-auto max-w-md overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0c]/95 text-white shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)] backdrop-blur [bottom:calc(6rem+env(safe-area-inset-bottom))] md:bottom-5"
-				>
-					<div className="flex items-start gap-3 p-3 ps-3.5">
-						<span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-500 text-white shadow-[0_8px_18px_-8px_rgba(16,185,129,0.9)]">
-							<Check className="h-4 w-4" strokeWidth={3} />
-						</span>
-						<div className="min-w-0 flex-1 py-0.5">
-							<p className="text-[13px] font-bold leading-5">{summary.title}</p>
-							<p className="mt-0.5 text-[13px] leading-5 text-white/65">{summary.detail}</p>
-							{links.length > 0 && (
-								<div className="mt-2.5 flex flex-wrap gap-1.5">
-									{links.map((item) => (
-										<Link key={item.key} href={item.href} onClick={dismiss} className="spatial-press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white px-3 text-[13px] font-bold text-black">
-											{item.label}
-											<Arrow className="h-3.5 w-3.5" />
-										</Link>
-									))}
-								</div>
-							)}
-						</div>
-						{change.undoCapabilities && pathname.startsWith('/settings') && (
-							<button
-								type="button"
-								onClick={() => {
-									window.dispatchEvent(new CustomEvent('vigent:vertical-undo', { detail: change.undoCapabilities }))
-									dismiss()
-								}}
-								className="mt-0.5 inline-flex min-h-9 shrink-0 items-center rounded-xl px-2.5 text-[13px] font-bold text-[#b9adff] transition-colors hover:bg-white/10"
-							>
-								{fa ? 'برگرداندن' : 'Undo'}
-							</button>
-						)}
-						<button type="button" onClick={dismiss} aria-label={fa ? 'بستن' : 'Close'} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
-							<X className="h-4 w-4" />
-						</button>
-					</div>
-					{!reduceMotion && !paused && (
-						<motion.span
-							key={ttl}
-							aria-hidden
-							initial={{ scaleX: 1 }}
-							animate={{ scaleX: 0 }}
-							transition={{ duration: ttl / 1000, ease: 'linear' }}
-							className="absolute inset-x-0 bottom-0 block h-0.5 bg-emerald-400/80 ltr:origin-left rtl:origin-right"
-						/>
-					)}
-				</motion.aside>
-			)}
-		</AnimatePresence>
-	)
+	return null
 }

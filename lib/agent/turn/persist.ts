@@ -11,6 +11,7 @@ import type { StartChatParams, ChatAgent } from '@/lib/ai/chat-types'
 import { notifyHandoff, detectUnanswered } from '@/lib/ai/handoff'
 import { syncOnboarding } from '@/lib/onboarding'
 import { captureError } from '@/lib/errors/capture'
+import { notifyOperatorMessage } from '@/lib/notifications/operator-message'
 import { bumpContactActivity } from '@/lib/crm/contact-activity'
 import { groundTurnSignal, type TurnSignal } from '@/lib/ai/turn-signal'
 import { refreshConversationSalesInsight } from '@/lib/ai/sales-intelligence'
@@ -48,8 +49,9 @@ export async function persistInboundTurnMessage(
         params: StartChatParams,
         conversationId: string,
         incrementConversation: boolean,
+        humanOwned: boolean,
 ): Promise<{ created: boolean; id: string; createdAt: Date }> {
-        return prisma.$transaction(async (tx) => {
+        const inbound = await prisma.$transaction(async (tx) => {
                 let created = true
                 let id: string
                 let createdAt: Date
@@ -105,6 +107,10 @@ export async function persistInboundTurnMessage(
                 }
                 return { created, id, createdAt }
         })
+        if (inbound.created && humanOwned && !params.playground) {
+                await notifyOperatorMessage(params.workspaceId, conversationId)
+        }
+        return inbound
 }
 
 /** Persist a handoff turn: assistant notice + conversation flip + owner alert. */

@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { BellRing, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AppointmentReminders } from '@/components/bookings/booking-model'
+import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
 
 /**
  * Bookings side panel: customer reminders, 24 h and 2 h before, sent in the
  * customer's own conversation (never SMS). One switch for the workspace.
  */
 export function ReminderSettingsCard({ fa, initialEnabled }: { fa: boolean; initialEnabled: boolean }) {
+  const fragmentRoot = useSettingsFragment<HTMLElement>()
   const [enabled, setEnabled] = useState(initialEnabled)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -29,7 +31,7 @@ export function ReminderSettingsCard({ fa, initialEnabled }: { fa: boolean; init
   }
 
   return (
-    <section className="spatial-surface rounded-card p-4">
+    <section id="booking-reminders" ref={fragmentRoot} tabIndex={-1} className="spatial-surface scroll-mt-4 rounded-card p-4">
       <div className="flex items-start gap-2.5">
         <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl', enabled ? 'bg-[var(--text-primary)] text-white' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}>
           <BellRing className="h-4 w-4" />

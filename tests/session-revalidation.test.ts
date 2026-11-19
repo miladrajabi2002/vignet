@@ -80,6 +80,20 @@ describe('session claim revalidation', () => {
     await expect(requireUser()).rejects.toThrow('REDIRECT:/api/auth/support-return')
   })
 
+  it('recovers the owner if the customer is deleted during a support session', async () => {
+    mocks.auth.mockResolvedValue({
+      user: {
+        ...staleAdmin,
+        impersonatedByAdmin: true,
+        impersonationExpiresAt: Date.now() + 60_000,
+        impersonatorId: 'owner-1',
+      },
+    })
+    mocks.findUnique.mockResolvedValue(null)
+
+    await expect(requireUser()).rejects.toThrow('REDIRECT:/api/auth/support-return')
+  })
+
   it('signs out an ended support session that does not record its owner', async () => {
     mocks.auth.mockResolvedValue({
       user: {

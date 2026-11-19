@@ -1,17 +1,40 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import { SIGNUP_ONBOARDING_ENTRY_ID, SIGNUP_VIEW_TRANSITION } from '@/lib/auth/signup-onboarding'
 import { requireUser } from '@/lib/session'
 import { syncOnboarding } from '@/lib/onboarding'
 import { prisma } from '@/lib/prisma'
 import { readBusinessProfile } from '@/lib/verticals/profile'
 import { OnboardingFlow } from '@/components/onboarding/onboarding-flow'
+import { OnboardingFlowSkeleton } from '@/components/dashboard/pages-skeletons'
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false, noarchive: true, nosnippet: true },
 }
 
-export default async function OnboardingPage() {
-  const user = await requireUser()
+export default async function OnboardingPage({ searchParams }: {
+  searchParams: Promise<{ from?: string | string[] }>
+}) {
+  if ((await searchParams).from === 'signup') {
+    // Keep the first form outside the loading boundary so the browser can capture it.
+    return (
+      <>
+        <style href="vigent-signup-transition" precedence="default">{SIGNUP_VIEW_TRANSITION}</style>
+        <link rel="expect" href={`#${SIGNUP_ONBOARDING_ENTRY_ID}`} blocking="render" media="(prefers-reduced-motion: no-preference)" />
+        <OnboardingContent fromSignup />
+      </>
+    )
+  }
 
+  return (
+    <Suspense fallback={<OnboardingFlowSkeleton />}>
+      <OnboardingContent fromSignup={false} />
+    </Suspense>
+  )
+}
+
+async function OnboardingContent({ fromSignup }: { fromSignup: boolean }) {
+  const user = await requireUser()
   const state = await syncOnboarding(user.workspaceId)
   const [workspace, firstAgent, instagramChannel] = await Promise.all([
     prisma.workspace.findUniqueOrThrow({
@@ -35,6 +58,7 @@ export default async function OnboardingPage() {
 
   return (
     <OnboardingFlow
+      fromSignup={fromSignup}
       hasProfile={hasProfile}
       hasAgent={state.checks.hasAgent}
       hasKnowledge={state.checks.hasKnowledge}

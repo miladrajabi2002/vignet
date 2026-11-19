@@ -84,6 +84,7 @@ export function SwitchTrack({ checked, pending }: { checked: boolean; pending?: 
  * Stack several inside `.ui-switch-list` to get the hairline dividers.
  */
 export function SwitchCard({
+        id,
         icon: Icon,
         title,
         description,
@@ -97,6 +98,7 @@ export function SwitchCard({
         disabledLabel,
         children,
 }: {
+        id?: string
         icon: ComponentType<{ className?: string }>
         title: string
         description: ReactNode
@@ -129,7 +131,7 @@ export function SwitchCard({
         }, [clampable, expanded, description])
         const long = clampable && (overflows || expanded)
         return (
-                <div className="flex items-start gap-3 px-3.5 py-3">
+                <div id={id} tabIndex={id ? -1 : undefined} className={cn('flex items-start gap-3 px-3.5 py-3', id && 'scroll-mt-[calc(max(0.75rem,env(safe-area-inset-top))+4rem)] lg:scroll-mt-4')}>
                         <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]">
                                 <Icon className="h-4 w-4" />
                         </span>

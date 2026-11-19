@@ -154,6 +154,7 @@ export async function placeCardOrderOnStore(draftId: string, now = new Date()): 
     await notifyWorkspace({
       workspaceId: draft.workspaceId,
       type: 'SYSTEM',
+      preference: 'orderNotifications',
       title: `سفارش ${orderRef(draft)} پرداخت شد ولی در ووکامرس ثبت نشد`,
       body: `${why}\nسفارش را دستی در ووکامرس ثبت کنید؛ پرداخت در ویجنت تأیید شده است.`,
       link: `/conversations/${draft.conversationId}`,

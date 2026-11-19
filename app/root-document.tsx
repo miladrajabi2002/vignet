@@ -7,7 +7,7 @@ import { dirForLocale, type Locale } from '@/lib/locale'
 import { ChunkLoadRecovery } from '@/components/system/chunk-load-recovery'
 import { ServiceWorkerRegister } from '@/components/system/service-worker-register'
 import { siteUrl } from '@/lib/marketing/site-urls'
-import { alt as shareImageAlt, contentType as shareImageType, size as shareImageSize } from '@/lib/seo/share-image'
+import { socialCard } from '@/lib/seo/social-card'
 
 /*
  * The <html> document shared by the two root layouts:
@@ -54,16 +54,10 @@ const ROOT_METADATA_COPY = {
         },
 } as const
 
-// The share card is served by the route handlers app/opengraph-image/route.tsx
-// and app/twitter-image/route.tsx (see lib/seo/share-image.tsx), so it is
-// listed here. A page that sets its own openGraph/twitter object replaces it.
-function shareImage(url: string) {
-        return { url, alt: shareImageAlt, type: shareImageType, ...shareImageSize }
-}
-
 export function rootMetadata(requestLocale: string): Metadata {
         const locale = requestLocale === 'en' ? 'en' : 'fa'
         const copy = ROOT_METADATA_COPY[locale]
+        const image = socialCard(locale)
 
         return {
         // Each language has its own domain: relative URLs resolve on it.
@@ -79,13 +73,13 @@ export function rootMetadata(requestLocale: string): Metadata {
                 siteName: 'Vigent',
                         title: copy.title,
                         description: copy.openGraphDescription,
-                        images: [shareImage('/opengraph-image')],
+                images: [image],
         },
         twitter: {
                 card: 'summary_large_image',
                         title: copy.title,
                         description: copy.openGraphDescription,
-                        images: [shareImage('/twitter-image')],
+                images: [image],
         },
         robots: { index: true, follow: true },
         manifest: '/site.webmanifest',

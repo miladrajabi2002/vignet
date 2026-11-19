@@ -765,6 +765,7 @@ export async function applyCheckoutEvent(
     await notifyWorkspace({
       workspaceId: draft.workspaceId,
       type: 'SYSTEM',
+      preference: 'orderNotifications',
       title: next === 'PAID'
         ? `💰 سفارش پرداخت‌شده از گفتگو #${orderRef(draft)}${orderNumber ? ` (سایت #${orderNumber})` : ''}`
         : `🛒 سفارش جدید از گفتگو #${orderRef(draft)}${orderNumber ? ` (سایت #${orderNumber})` : ''} (پرداخت آنلاین نشده${paymentTitle ? ` — ${paymentTitle}` : ''})`,

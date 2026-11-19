@@ -66,7 +66,7 @@ describe('omnichannel CRM user-visible contract', () => {
 
     expect(reply).toContain("delivery?.status === 'failed'")
     expect(reply).toContain("delivery?.status === 'sent'")
-    expect(reply).toContain("delivery?.status === 'stored'")
+    expect(reply).not.toContain('پیام در گفتگو ثبت شد و مشتری آن را می‌بیند.')
     expect(reply).not.toContain('ارسال زنده برای این گفتگو در دسترس نیست')
     expect(route).toContain("delivery: { status: delivery.status, reason: delivery.reason }")
     expect(route).toContain("delivery.status === 'sent' || delivery.status === 'stored'")

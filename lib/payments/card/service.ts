@@ -361,6 +361,7 @@ export async function confirmCardPayment(paymentId: string, by: ConfirmedBy, now
   await notifyWorkspace({
     workspaceId: payment.workspaceId,
     type: 'SYSTEM',
+    preference: 'paymentNotifications',
     title: `پرداخت ${paymentSubject(payment)} رسید`,
     body: `${payToman(payment.baseAmount, 'fa')}${payment.customerName ? ` · ${payment.customerName}` : ''}${by === 'AUTO' ? ' · تأیید خودکار از روی پیامک بانک' : ' · تأیید دستی'}${payment.overpaidAmount ? ` · ${payToman(payment.overpaidAmount, 'fa')} اضافه واریز شده که باید برگردانده یا حساب شود` : ''}`,
     link: payment.conversationId ? `/conversations/${payment.conversationId}` : '/payments',
@@ -417,6 +418,7 @@ export async function claimCardPayment(paymentId: string, opts: { tellCustomer?:
   await notifyWorkspace({
     workspaceId: payment.workspaceId,
     type: 'HANDOFF',
+    preference: 'paymentNotifications',
     title: `بررسی پرداخت ${paymentSubject(payment)}`,
     body: `مشتری می‌گوید ${payToman(payment.payAmount, 'fa')} واریز کرده ولی پیامک واریز هنوز نرسیده. حساب را نگاه کنید و تأیید یا رد کنید.`,
     link: payment.conversationId ? `/conversations/${payment.conversationId}` : '/payments',

@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, CheckCheck, Globe, MapPin, RotateCcw, Sparkles, User, Phone } from 'lucide-react'
+import { Check, CheckCheck, Clock3, Globe, MapPin, MessageCircle, Plus, RotateCcw, Sparkles, User, Phone } from 'lucide-react'
 import { InstagramIcon } from '@/components/marketing/social-links'
 import { contrastOn } from '@/lib/widget/config'
 import type { ChatLinkSettings } from '@/lib/chat-link/config'
@@ -47,6 +47,30 @@ type Msg =
 			serverId?: string
 	  }
 	| { id: string; role: 'error'; text: string; retryText?: string }
+
+type RecentChat = { id: string; token: string; title: string; ts: number }
+type HistoryMessage = { id: string; role: 'user' | 'assistant'; content: string }
+type ChatHistory = { messages: HistoryMessage[]; unseen?: number }
+const RECENT_CHAT_LIMIT = 10
+
+function mergeRecentChats(chats: RecentChat[], chat: RecentChat): RecentChat[] {
+	return [chat, ...chats.filter((saved) => saved.id !== chat.id)]
+		.sort((a, b) => b.ts - a.ts)
+		.slice(0, RECENT_CHAT_LIMIT)
+}
+
+function restoreMessages(history: ChatHistory): Msg[] {
+	return history.messages.slice(-60).map((m) => m.role === 'user'
+		? { id: m.id, role: 'user', text: m.content }
+		: { id: m.id, role: 'assistant', ...parseAssistant(m.content, true), done: true, serverId: m.id })
+}
+
+function fetchChatHistory(slug: string, id: string, token: string, seen = false) {
+	return fetch(
+		`/api/chat-link/${encodeURIComponent(slug)}/chat?conversationId=${encodeURIComponent(id)}${seen ? '&seen=1' : ''}`,
+		{ cache: 'no-store', headers: { Accept: 'application/json', 'X-Vigent-Conversation-Token': token } },
+	)
+}
 
 type Props = {
 	slug: string
@@ -115,11 +139,17 @@ export function ChatLinkClient({
 	const convKey = `vgt-cl-conv-${slug}`
 	const msgsKey = `vgt-cl-msgs-${slug}`
 	const leadKey = `vgt-cl-lead-${slug}`
+	const recentKey = `vgt-cl-recent-${slug}`
 
 	const [messages, setMessages] = useState<Msg[]>([])
 	const [input, setInput] = useState('')
 	const [streaming, setStreaming] = useState(false)
 	const [hydrated, setHydrated] = useState(false)
+	const [view, setView] = useState<'chat' | 'recent'>('chat')
+	const [recent, setRecent] = useState<RecentChat[]>([])
+	const [openingId, setOpeningId] = useState<string | null>(null)
+	const [historyError, setHistoryError] = useState('')
+	const recentRef = useRef<RecentChat[]>([])
 	// Lead-capture gate: null = not needed / already given, 'pending' = show form
 	const [leadPending, setLeadPending] = useState(false)
 	const [leadName, setLeadName] = useState('')
@@ -139,76 +169,65 @@ export function ChatLinkClient({
 	const leadRef = useRef<{ name: string; phone: string } | null>(null)
 	const rootRef = useRef<HTMLDivElement>(null)
 	const scrollerRef = useRef<HTMLDivElement>(null)
+	const chatTabRef = useRef<HTMLButtonElement>(null)
 
-	// Restore conversation + transcript + lead across reloads.
-	// Messages are now stored in localStorage (not sessionStorage) so the
-	// transcript survives a full tab close / browser restart. We also try
-	// to fetch the server-side history when we have a conversationId but no
-	// local cache (e.g. first visit on a new device).
+	const saveRecent = useCallback((chat: RecentChat) => {
+		const chats = mergeRecentChats(recentRef.current, chat)
+		recentRef.current = chats
+		setRecent(chats)
+		try { localStorage.setItem(recentKey, JSON.stringify(chats)) } catch {}
+	}, [recentKey])
+
+	// Restore the active thread and migrate it into the list for returning visitors.
 	useEffect(() => {
 		let cancelled = false
 		async function hydrate() {
+			let storedLead = false
 			try {
-				convIdRef.current = localStorage.getItem(convKey)
-				convTokenRef.current = localStorage.getItem(`${convKey}:token`)
-				const storedLead = localStorage.getItem(leadKey)
-				if (storedLead) leadRef.current = JSON.parse(storedLead)
-				const storedMsgs = localStorage.getItem(msgsKey)
-				if (storedMsgs) {
-					const parsed = JSON.parse(storedMsgs) as Msg[]
-					if (Array.isArray(parsed)) setMessages(parsed.slice(-60))
+				const entries: unknown = JSON.parse(localStorage.getItem(recentKey) ?? '[]')
+				recentRef.current = Array.isArray(entries) ? entries.filter((chat): chat is RecentChat =>
+					typeof chat?.id === 'string' && typeof chat.token === 'string' &&
+					typeof chat.title === 'string' && Number.isFinite(chat.ts) && chat.ts >= 0 && chat.ts <= Date.now(),
+				).slice(0, RECENT_CHAT_LIMIT) : []
+				setRecent(recentRef.current)
+			} catch {}
+			try {
+				const id = localStorage.getItem(convKey)
+				const token = localStorage.getItem(`${convKey}:token`)
+				convIdRef.current = id
+				convTokenRef.current = token
+				const lead = localStorage.getItem(leadKey)
+				if (lead) {
+					leadRef.current = JSON.parse(lead)
+					storedLead = Boolean(leadRef.current)
 				}
-				// If we have a conversation but no local transcript, fetch from server.
-				if (convIdRef.current && convTokenRef.current && !storedMsgs) {
-					try {
-						const res = await fetch(
-							`/api/chat-link/${encodeURIComponent(slug)}/chat?conversationId=${encodeURIComponent(convIdRef.current)}`,
-							{ headers: { Accept: 'application/json', 'X-Vigent-Conversation-Token': convTokenRef.current } },
-						)
-						if (res.ok) {
-							const data = await res.json()
-							if (!cancelled && typeof data.unseen === 'number') setUnseen(data.unseen)
-							if (!cancelled && Array.isArray(data.messages)) {
-								const restored: Msg[] = data.messages
-									.map((m: { id?: string; role: string; content: string }) => {
-										const id = m.id || nextId()
-										if (m.role === 'user')
-											return {
-												id,
-												role: 'user',
-												text: m.content,
-											} as Msg
-										const parsedAssistant = parseAssistant(m.content, true)
-										return {
-											id,
-											role: 'assistant',
-											text: parsedAssistant.text,
-											cards: parsedAssistant.cards,
-											checkout: parsedAssistant.checkout,
-								cardPay: parsedAssistant.cardPay,
-											done: true,
-											serverId: id,
-										} as Msg
-									})
-									.slice(-60)
-								if (restored.length) setMessages(restored)
-							}
-						}
-					} catch {
-						/* network/parse error — continue with empty transcript */
+				const cached = JSON.parse(localStorage.getItem(msgsKey) ?? '[]')
+				let restored: Msg[] = Array.isArray(cached) ? cached.slice(-60) : []
+				if (id && token && restored.length === 0) {
+					const res = await fetchChatHistory(slug, id, token)
+					if (res.ok) {
+						const history: ChatHistory = await res.json()
+						if (cancelled) return
+						restored = restoreMessages(history)
+						setUnseen(history.unseen ?? null)
 					}
 				}
-				if (settings.leadCapture && !storedLead) setLeadPending(true)
+				if (cancelled) return
+				setMessages(restored)
+				if (id && token && !recentRef.current.some((chat) => chat.id === id)) {
+					saveRecent({ id, token, title: restored.find((m) => m.role === 'user')?.text.slice(0, 120) ?? '', ts: Date.now() })
+				}
 			} catch {
-				/* storage unavailable (private mode) — chat still works in-memory */
+				/* Chat can continue when storage or the history endpoint is unavailable. */
 			}
-			if (!cancelled) setHydrated(true)
+			if (!cancelled) {
+				setLeadPending(settings.leadCapture && !storedLead && !convTokenRef.current)
+				setHydrated(true)
+			}
 		}
 		void hydrate()
-		return () => {
-			cancelled = true
-		}
-	}, [convKey, leadKey, msgsKey, settings.leadCapture, slug])
+		return () => { cancelled = true }
+	}, [convKey, leadKey, msgsKey, recentKey, saveRecent, settings.leadCapture, slug])
 
 	// «?q=…» from the digital menu («درباره این غذا بپرسید», «ارسال در
 	// گفتگو»): the question is typed in for the customer, never auto-sent.
@@ -258,7 +277,7 @@ export function ChatLinkClient({
 	// New server-side messages (id not seen locally) are appended. This
 	// catches operator replies so the visitor sees them without a refresh.
 	useEffect(() => {
-		if (!hydrated) return
+		if (!hydrated || view !== 'chat') return
 		const convId = convIdRef.current
 		const convToken = convTokenRef.current
 		if (!convId || !convToken) return
@@ -271,10 +290,7 @@ export function ChatLinkClient({
 			try {
 				// `seen=1` only while the page is on screen: the operator's
 				// second tick means the customer had it in front of them.
-				const res = await fetch(
-					`/api/chat-link/${encodeURIComponent(slug)}/chat?conversationId=${encodeURIComponent(convId)}${document.hidden ? '' : '&seen=1'}`,
-					{ headers: { Accept: 'application/json', 'X-Vigent-Conversation-Token': convToken } },
-				)
+				const res = await fetchChatHistory(slug, convId, convToken, !document.hidden)
 				if (!res.ok) return
 				const data = await res.json()
 				if (cancelled || convIdRef.current !== convId || !Array.isArray(data.messages)) return
@@ -336,7 +352,7 @@ export function ChatLinkClient({
 			cancelled = true
 			clearInterval(interval)
 		}
-	}, [hydrated, slug, streaming, scrollDown])
+	}, [hydrated, slug, streaming, scrollDown, view])
 
 	useEffect(() => {
 		if (messages.length) scrollDown(false)
@@ -471,10 +487,6 @@ export function ChatLinkClient({
 					return
 				}
 				const issuedToken = res.headers.get('x-vigent-conversation-token')
-				if (issuedToken) {
-					convTokenRef.current = issuedToken
-					try { localStorage.setItem(`${convKey}:token`, issuedToken) } catch {}
-				}
 
 				const reader = res.body.getReader()
 				const decoder = new TextDecoder()
@@ -491,10 +503,18 @@ export function ChatLinkClient({
 						try {
 							const evt = JSON.parse(line.slice(5).trim())
 							if (evt.type === 'meta' && evt.conversationId) {
+								const previousToken = evt.conversationId === convIdRef.current ? convTokenRef.current : null
+								const token = issuedToken ?? previousToken
 								convIdRef.current = evt.conversationId
-								try {
-									localStorage.setItem(convKey, evt.conversationId)
-								} catch {}
+								convTokenRef.current = token
+								if (token) {
+									const title = recentRef.current.find((chat) => chat.id === evt.conversationId)?.title || message.slice(0, 120)
+									saveRecent({ id: evt.conversationId, token, title, ts: Date.now() })
+									try {
+										localStorage.setItem(convKey, evt.conversationId)
+										localStorage.setItem(`${convKey}:token`, token)
+									} catch {}
+								}
 							} else if (evt.type === 'delta') {
 								raw += evt.text
 								// The agent is answering: it has read everything.
@@ -529,7 +549,7 @@ export function ChatLinkClient({
 				scrollDown(true, false)
 			}
 		},
-		[slug, streaming, convKey, scrollDown, source, untickedIds],
+		[slug, streaming, convKey, saveRecent, scrollDown, source, untickedIds],
 	)
 
 	const submitLead = useCallback(() => {
@@ -545,18 +565,68 @@ export function ChatLinkClient({
 		setLeadPending(false)
 	}, [leadName, leadPhone, leadKey])
 
-	const reset = useCallback(() => {
+	function reset() {
+		if (streaming || openingId || !hydrated) return
 		convIdRef.current = null
 		convTokenRef.current = null
 		setMessages([])
+		setInput('')
 		setUnseen(null)
 		setUntickedIds(new Set())
+		setLeadPending(settings.leadCaptureRequired && !leadRef.current)
+		setView('chat')
+		if (view === 'recent') requestAnimationFrame(() => chatTabRef.current?.focus())
 		try {
 			localStorage.removeItem(convKey)
 			localStorage.removeItem(`${convKey}:token`)
 			localStorage.removeItem(msgsKey)
 		} catch {}
-	}, [convKey, msgsKey])
+	}
+
+	async function reopen(chat: RecentChat) {
+		if (openingId || streaming) return
+		if (chat.id === convIdRef.current && !leadPending && messages.length) {
+			setView('chat')
+			scrollDown(false)
+			requestAnimationFrame(() => chatTabRef.current?.focus())
+			return
+		}
+		setOpeningId(chat.id)
+		setHistoryError('')
+		try {
+			const res = await fetchChatHistory(slug, chat.id, chat.token)
+			if (res.status === 403 || res.status === 404) {
+				const remaining = recentRef.current.filter((entry) => entry.id !== chat.id)
+				recentRef.current = remaining
+				setRecent(remaining)
+				try { localStorage.setItem(recentKey, JSON.stringify(remaining)) } catch {}
+				setHistoryError('این گفتگو دیگر در دسترس نیست.')
+				return
+			}
+			if (!res.ok) throw new Error('HISTORY_UNAVAILABLE')
+			const data: ChatHistory = await res.json()
+			const transcript = restoreMessages(data)
+			convIdRef.current = chat.id
+			convTokenRef.current = chat.token
+			setMessages(transcript)
+			setInput('')
+			setUnseen(data.unseen ?? null)
+			setUntickedIds(new Set())
+			setLeadPending(false)
+			setView('chat')
+			try {
+				localStorage.setItem(convKey, chat.id)
+				localStorage.setItem(`${convKey}:token`, chat.token)
+				localStorage.setItem(msgsKey, JSON.stringify(transcript))
+			} catch {}
+			scrollDown(false)
+			requestAnimationFrame(() => chatTabRef.current?.focus())
+		} catch {
+			setHistoryError('گفتگو باز نشد. دوباره تلاش کنید.')
+		} finally {
+			setOpeningId(null)
+		}
+	}
 
 	const empty = messages.length === 0
 	// The last `unseen` delivered customer messages show one tick, the rest two.
@@ -672,21 +742,74 @@ export function ChatLinkClient({
 								: 'آنلاین — پاسخ فوری'}
 						</p>
 					</div>
-					{!empty && (
+					{view === 'chat' && !empty && (
 						<button
+							type="button"
+							disabled={streaming}
 							onClick={reset}
 							aria-label="شروع گفتگوی جدید"
-						className="flex h-11 w-11 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+							className="flex h-11 w-11 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40"
 						>
 							<RotateCcw className="h-4 w-4" />
 						</button>
 					)}
 				</header>
 
+				<nav aria-label="نمای گفتگو" className="grid shrink-0 grid-cols-2 border-b border-black/[0.06] bg-white">
+					{([
+						['chat', 'گفتگو', MessageCircle],
+						['recent', 'گفت‌وگوهای اخیر', Clock3],
+					] as const).map(([key, label, Icon]) => (
+						<button
+							key={key}
+							ref={key === 'chat' ? chatTabRef : undefined}
+							type="button"
+							aria-pressed={view === key}
+							disabled={Boolean(openingId) || (key === 'recent' && (!hydrated || streaming))}
+							onClick={() => {
+								setView(key)
+								setHistoryError('')
+								if (key === 'chat') scrollDown(false)
+							}}
+							className="flex min-h-11 items-center justify-center gap-2 border-b-2 border-transparent px-2 text-sm font-medium text-neutral-600 aria-pressed:border-neutral-900 aria-pressed:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-45"
+						>
+							<Icon className="h-4 w-4" aria-hidden />
+							{label}
+						</button>
+					))}
+				</nav>
+
+				{view === 'recent' && (
+					<section aria-label="گفت‌وگوهای اخیر" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+						<button type="button" onClick={reset} disabled={Boolean(openingId)} className="mb-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold hover:bg-neutral-50 disabled:opacity-45">
+							<Plus className="h-4 w-4" aria-hidden />
+							گفتگوی جدید
+						</button>
+						{historyError && <p role="alert" className="mb-3 text-sm text-red-700">{historyError}</p>}
+						{recent.length ? (
+							<ul className="space-y-2">
+								{recent.map((chat) => (
+									<li key={chat.id}>
+										<button type="button" disabled={Boolean(openingId)} onClick={() => void reopen(chat)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-black/10 bg-white px-3 py-2 text-start hover:bg-neutral-50 disabled:opacity-50">
+											<MessageCircle className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden />
+											<span className="min-w-0 flex-1">
+												<bdi className="block truncate text-sm font-semibold">{chat.title || 'گفتگو'}</bdi>
+												<time className="text-xs text-neutral-500" dateTime={new Date(chat.ts).toISOString()}>
+													{openingId === chat.id ? 'در حال باز کردن…' : new Date(chat.ts).toLocaleDateString('fa-IR')}
+												</time>
+											</span>
+										</button>
+									</li>
+								))}
+							</ul>
+						) : <p className="px-2 py-6 text-center text-sm text-neutral-600">هنوز گفتگویی در این مرورگر ذخیره نشده است.</p>}
+					</section>
+				)}
+
 				{/* Messages / intro */}
 				<div
 					ref={scrollerRef}
-					className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 [@media(max-height:700px)]:py-2"
+					className={cn('flex-1 overflow-y-auto overscroll-contain px-4 py-5 [@media(max-height:700px)]:py-2', view !== 'chat' && 'hidden')}
 				>
 					{/* While hydrating from localStorage / server history, show a
                                             loading state so the page doesn't look frozen. */}
@@ -754,11 +877,12 @@ export function ChatLinkClient({
 
 				{/* Composer */}
 				<div
-					className={
+					className={cn(
+						view !== 'chat' && 'hidden',
 						leadPending
 							? 'px-3 [padding-bottom:max(env(safe-area-inset-bottom),12px)] md:px-4'
-							: 'border-t border-black/[0.06] bg-white px-3 pt-3 [padding-bottom:max(env(safe-area-inset-bottom),12px)] md:bg-white/88 md:px-4 md:backdrop-blur-2xl'
-					}
+							: 'border-t border-black/[0.06] bg-white px-3 pt-3 [padding-bottom:max(env(safe-area-inset-bottom),12px)] md:bg-white/88 md:px-4 md:backdrop-blur-2xl',
+					)}
 				>
 					{leadPending ? (
 						poweredBy

@@ -335,11 +335,6 @@ export function OperatorReply({
       <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
       {fa ? 'پیام برای مشتری فرستاده شد.' : 'Message sent to the channel.'}
     </p>
-  ) : delivery?.status === 'stored' ? (
-    <p className="inline-flex items-center gap-1.5 text-xs text-emerald-700" role="status" aria-live="polite">
-      <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
-      {fa ? 'پیام در گفتگو ثبت شد و مشتری آن را می‌بیند.' : 'Message added to the conversation and visible to the customer.'}
-    </p>
   ) : null
 
   const payTitle = fa ? 'درخواست پرداخت کارت‌به‌کارت' : 'Card-to-card payment request'

@@ -40,6 +40,7 @@ const existing = {
   status: 'OPEN',
   handedOff: false,
   workspaceId: 'workspace-1',
+  workspace: { handoffNotifications: true },
   agentId: 'agent-1',
   channel: 'TELEGRAM',
   summary: 'Conversation summary',
@@ -113,6 +114,14 @@ describe('conversation operator control', () => {
 
     expect(response.status).toBe(200)
     expect(mocks.tx.handoffAlert.create).not.toHaveBeenCalled()
+    expect(mocks.tx.notification.create).not.toHaveBeenCalled()
+  })
+
+  it('keeps the claimed handoff available in the inbox when its notification is off', async () => {
+    mocks.findFirst.mockResolvedValueOnce({ ...existing, workspace: { handoffNotifications: false } })
+
+    expect((await POST(request('OPERATOR'), props)).status).toBe(200)
+    expect(mocks.tx.handoffAlert.create).toHaveBeenCalledOnce()
     expect(mocks.tx.notification.create).not.toHaveBeenCalled()
   })
 

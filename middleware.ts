@@ -44,8 +44,21 @@ const enAuthMiddleware = enAuth(forwardPathname) as unknown as NextMiddleware
 const isDashboardPath = (path: string) =>
   PROTECTED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 
-export default function middleware(req: NextRequest, event: NextFetchEvent) {
-  return routePublicSite(req) ?? redirectToPanel(req, isDashboardPath) ?? (isEnglishHost(req.headers.get('host')) ? enAuthMiddleware : faAuthMiddleware)(req, event)
+export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+  const redirect = routePublicSite(req) ?? redirectToPanel(req, isDashboardPath)
+  if (redirect) return redirect
+
+  const checkSession = isEnglishHost(req.headers.get('host')) ? enAuthMiddleware : faAuthMiddleware
+  const response = await checkSession(req, event)
+  // Auth.js renews its cookie on reads. An older action, API call or RSC
+  // prefetch can finish after a switch and overwrite the new cookie. Renew
+  // only on document visits and let the auth actions own their cookie writes.
+  const documentRequest = req.method === 'GET' &&
+    !req.headers.has('rsc') &&
+    !req.headers.get('sec-purpose')?.includes('prefetch') &&
+    (req.headers.get('sec-fetch-mode') === 'navigate' || req.headers.get('accept')?.includes('text/html'))
+  if (!documentRequest || req.nextUrl.pathname.startsWith('/api/')) response?.headers.delete('set-cookie')
+  return response
 }
 
 export const config = {

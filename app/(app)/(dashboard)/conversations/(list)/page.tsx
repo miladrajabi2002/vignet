@@ -37,6 +37,8 @@ import {
         LiveRefreshProbe,
 } from '@/components/crm/live-arrivals'
 import { MobileConversationCard } from '@/components/crm/mobile-conversation-card'
+import { MobileConversationList } from '@/components/crm/mobile-conversation-list'
+import { InboxConversationActions } from '@/components/crm/inbox-conversation-actions'
 import { searchVariants } from '@/lib/search/persian'
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
 import { InboxRowPending } from '@/components/crm/inbox-row-pending'
@@ -383,6 +385,22 @@ export default async function ConversationsPage(props: {
         const totalPages = Math.max(1, Math.ceil(matchedCount / PAGE_SIZE))
         const filtered = Boolean(channelFilter || statusFilter || agentFilter || salesFilter || query)
 
+        const emptyInbox = filtered ? (
+                <LiveEmptyState
+                        icon={MessagesSquare}
+                        title={isFa ? 'گفتگویی با این فیلتر پیدا نشد' : 'No conversations match these filters'}
+                        description={isFa ? 'فیلترها را کمتر کنید یا عبارت دیگری جستجو کنید.' : 'Loosen the filters or try another search.'}
+                />
+        ) : (
+                <LiveEmptyState
+                        icon={MessagesSquare}
+                        preview="chat"
+                        title={t('empty')}
+                        description={isFa ? 'اولین اتصال را اضافه کنید؛ پیام مشتری‌ها از همه‌جا همین‌جا کنار هم می‌آید.' : 'Connect your first app — customer messages will land here side by side.'}
+                        action={{ href: '/integrations', label: t('emptyCta') }}
+                />
+        )
+
         return (
                 <div className="mx-auto flex min-w-0 max-w-none flex-col gap-3">
                         <PageHeader
@@ -480,71 +498,57 @@ export default async function ConversationsPage(props: {
                                         </div>
                                         </Suspense>
 
-                                        {pageItems.length === 0 ? (
-                                                <div className="md:grid md:place-items-center md:p-6">
-                                                {filtered ? (
-                                                        <LiveEmptyState
-                                                                icon={MessagesSquare}
-                                                                title={isFa ? 'گفتگویی با این فیلتر پیدا نشد' : 'No conversations match these filters'}
-                                                                description={isFa ? 'فیلترها را کمتر کنید یا عبارت دیگری جستجو کنید.' : 'Loosen the filters or try another search.'}
-                                                        />
-                                                ) : (
-                                                        <LiveEmptyState
-                                                                icon={MessagesSquare}
-                                                                preview="chat"
-                                                                title={t('empty')}
-                                                                description={isFa ? 'اولین اتصال را اضافه کنید؛ پیام مشتری‌ها از همه‌جا همین‌جا کنار هم می‌آید.' : 'Connect your first app — customer messages from every app will land here side by side.'}
-                                                                action={{ href: '/integrations', label: t('emptyCta') }}
-                                                        />
-                                                )}
+                                        {pageItems.length > 0 && (
+                                                <div className="flex items-center justify-between gap-3 px-1 md:shrink-0 md:border-b md:border-[var(--border-subtle)] md:px-3 md:py-1.5">
+                                                        <p className="text-[12px] text-[var(--text-muted)]">{isFa ? `${fmt(matchedCount)} گفتگو` : `${matchedCount} conversations`}</p>
+                                                        <div className="flex items-center gap-2">
+                                                                <LiveArrivalStatus resource="conversations" locale={locale} />
+                                                                <SalesInsightBackfill key={missingSalesInsightCount} missingCount={missingSalesInsightCount} locale={locale} />
+                                                        </div>
                                                 </div>
-                                        ) : (
-                                                <>
-                                                        <div className="flex items-center justify-between gap-3 px-1 md:shrink-0 md:border-b md:border-[var(--border-subtle)] md:px-3 md:py-1.5">
-                                                                <p className="text-[12px] text-[var(--text-muted)]">{isFa ? `${fmt(matchedCount)} گفتگو` : `${matchedCount} conversations`}</p>
-                                                                <div className="flex items-center gap-2">
-                                                                        <LiveArrivalStatus resource="conversations" locale={locale} />
-                                                                        <SalesInsightBackfill key={missingSalesInsightCount} missingCount={missingSalesInsightCount} locale={locale} />
-                                                                </div>
-                                                        </div>
+                                        )}
 
-                                                        <div className="space-y-3 md:hidden">
-                                                                {inboxItems.map(({ conversation: c, last, reactionEmoji, sourceTag, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => (
-                                                                        <LiveArrivalItem key={`mobile-${c.id}`} itemId={c.id}>
-                                                                                <MobileConversationCard
-                                                                                        conversationId={c.id}
-                                                                                        who={who}
-                                                                                        avatarSrc={channelAvatarSrc}
-                                                                                        channelHandle={channelHandle}
-                                                                                        sourceTag={sourceTag}
-                                                                                        summary={c.summary}
-                                                                                        recommendedAction={c.salesInsight?.recommendedAction ?? null}
-                                                                                        buyerProbability={c.salesInsight && c.salesInsight.leadType !== 'UNCLEAR' ? c.salesInsight : null}
-                                                                                        relativeTimeLabel={smartTime(when, locale)}
-                                                                                        messageCountLabel={`${fmt(c.messageCount)} ${isFa ? 'پیام' : 'messages'}`}
-                                                                                        channel={c.channel}
-                                                                                        status={displayStatus}
-                                                                                        statusLabel={statusLabel}
-                                                                                        attention={attention}
-                                                                                        satisfaction={c.salesInsight?.satisfaction ?? null}
-                                                                                        locale={locale}
-                                                                                        lastMessage={last ? `${conversationPreviewText(last.content)}${last.role === 'ASSISTANT' ? ' ↩' : ''}` : c.agent.name}
-                                                                                        reactionEmoji={reactionEmoji}
-                                                                                        paidWaiting={paidWaiting.has(c.id)}
-                                                                                />
-                                                                        </LiveArrivalItem>
-                                                                ))}
-                                                        </div>
+                                        <MobileConversationList
+                                                empty={emptyInbox}
+                                                rows={inboxItems.map(({ conversation: c, last, reactionEmoji, sourceTag, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => ({
+                                                        id: c.id,
+                                                        content: (
+                                                                <MobileConversationCard
+                                                                        key={`mobile-${c.id}`}
+                                                                        conversationId={c.id}
+                                                                        who={who}
+                                                                        avatarSrc={channelAvatarSrc}
+                                                                        channelHandle={channelHandle}
+                                                                        sourceTag={sourceTag}
+                                                                        summary={c.summary}
+                                                                        recommendedAction={c.salesInsight?.recommendedAction ?? null}
+                                                                        buyerProbability={c.salesInsight && c.salesInsight.leadType !== 'UNCLEAR' ? c.salesInsight : null}
+                                                                        relativeTimeLabel={smartTime(when, locale)}
+                                                                        messageCountLabel={`${fmt(c.messageCount)} ${isFa ? 'پیام' : 'messages'}`}
+                                                                        channel={c.channel}
+                                                                        status={displayStatus}
+                                                                        statusLabel={statusLabel}
+                                                                        attention={attention}
+                                                                        satisfaction={c.salesInsight?.satisfaction ?? null}
+                                                                        locale={locale}
+                                                                        lastMessage={last ? `${conversationPreviewText(last.content)}${last.role === 'ASSISTANT' ? ' ↩' : ''}` : c.agent.name}
+                                                                        reactionEmoji={reactionEmoji}
+                                                                        paidWaiting={paidWaiting.has(c.id)}
+                                                                />
+                                                        ),
+                                                }))}
+                                        />
 
-                                                        <div className="hidden divide-y divide-[var(--border-subtle)] md:block">
+                                        {pageItems.length > 0 ? (
+                                                        <div className="hidden divide-y divide-[var(--border-subtle)] md:block md:[@media(hover:none)_and_(pointer:coarse)]:hidden">
                                                                 {inboxItems.map(({ conversation: c, last, reactionEmoji, sourceTag, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => {
                                                                         const preview = last ? `${conversationPreviewText(last.content)}${last.role === 'ASSISTANT' ? ' ↩' : ''}` : c.agent.name
                                                                         return (
-                                                                        <LiveArrivalItem key={`desktop-${c.id}`} itemId={c.id}>
+                                                                        <LiveArrivalItem key={`desktop-${c.id}`} itemId={c.id} className="group/inbox-row flex items-center transition-colors hover:bg-[var(--bg-hover)] focus-within:bg-[var(--bg-hover)] motion-reduce:transition-none">
                                                                                 <Link
                                                                                         href={`/conversations/${c.id}`}
                                                                                         dir={isFa ? 'rtl' : 'ltr'}
-                                                                                        className="grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
+                                                                                        className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
                                                                                 >
                                                                                         <ConversationStatusDot attention={attention} open={displayStatus === 'OPEN'} label={statusLabel} />
                                                                                         <ContactAvatar src={channelAvatarSrc} alt={who} />
@@ -575,11 +579,15 @@ export default async function ConversationsPage(props: {
                                                                                                 </div>
                                                                                         </div>
                                                                                 </Link>
+                                                                                <InboxConversationActions conversationId={c.id} status={displayStatus} who={who} />
                                                                         </LiveArrivalItem>
                                                                         )
                                                                 })}
                                                         </div>
-                                                </>
+                                        ) : (
+                                                <div className="hidden md:grid md:place-items-center md:p-6 md:[@media(hover:none)_and_(pointer:coarse)]:hidden">
+                                                        {emptyInbox}
+                                                </div>
                                         )}
                                 </div>
                         </div>

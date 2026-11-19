@@ -6,7 +6,8 @@ import { ImageResponse } from 'next/og'
  * route handlers rather than the opengraph-image file convention: the files
  * sit above both root layouts, where Next would not attach them anyway, and
  * as convention files Next resolved them before any layout set metadataBase
- * and logged a spurious warning. app/root-document.tsx lists them explicitly.
+ * and logged a spurious warning. These URLs remain available for existing
+ * links. Current metadata uses the localized PNGs in social-card.ts.
  */
 export const alt = 'Vigent — AI sales, support and omnichannel CRM'
 export const size = { width: 1200, height: 630 }

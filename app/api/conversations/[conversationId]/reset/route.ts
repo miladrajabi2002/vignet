@@ -36,6 +36,7 @@ export async function POST(req: Request, props: Params) {
       status: true,
       handedOff: true,
       workspaceId: true,
+      workspace: { select: { handoffNotifications: true } },
       agentId: true,
       channel: true,
       summary: true,
@@ -148,17 +149,19 @@ export async function POST(req: Request, props: Params) {
           claimedBy: user.id,
         },
       })
-      await tx.notification.create({
-        data: {
-          workspaceId: existing.workspaceId,
-          type: 'HANDOFF',
-          title: english ? 'Operator-only mode enabled' : 'حالت فقط اپراتور فعال شد',
-          body: english
-            ? `${existing.agent.name} has stepped aside for this conversation.`
-            : `${existing.agent.name} در این گفتگو دیگر پاسخ خودکار نمی‌دهد.`,
-          link: `/conversations/${existing.id}`,
-        },
-      })
+      if (existing.workspace.handoffNotifications) {
+        await tx.notification.create({
+          data: {
+            workspaceId: existing.workspaceId,
+            type: 'HANDOFF',
+            title: english ? 'Operator-only mode enabled' : 'حالت فقط اپراتور فعال شد',
+            body: english
+              ? `${existing.agent.name} has stepped aside for this conversation.`
+              : `${existing.agent.name} در این گفتگو دیگر پاسخ خودکار نمی‌دهد.`,
+            link: `/conversations/${existing.id}`,
+          },
+        })
+      }
     }
 
     return tx.conversation.findUniqueOrThrow({

@@ -166,7 +166,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
     if (response.status !== 401) return false
     if (!sessionRedirectingRef.current) {
       sessionRedirectingRef.current = true
-      window.location.replace('/api/auth/force-logout')
+      window.location.replace('/api/auth/support-return')
     }
     return true
   }, [])

@@ -19,7 +19,7 @@ const AUTO_SAVE_FORMS = [
   'components/channels/chat-link-channel.tsx',
   'components/channels/messenger-channel.tsx',
   'components/channels/web-widget-channel.tsx',
-  'components/settings/weekly-report-card.tsx',
+  'components/settings/notification-settings.tsx',
   'components/crm/contact-detail.tsx',
   'components/products/low-stock-card.tsx',
 ]

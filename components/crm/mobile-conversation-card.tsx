@@ -2,14 +2,15 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import type { ChannelType, ConvStatus } from '@prisma/client'
-import { ArrowLeft, Bot, Clock3, Headset, Lightbulb, MessageSquareText, MessagesSquare, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, Clock3, Lightbulb, Loader2, MessageSquareText, MessagesSquare, Sparkles, Trash2 } from 'lucide-react'
 import { SwipeRow, type SwipeAction } from '@/components/ui/swipe-row'
-import { queueUndo } from '@/lib/undo-queue'
 import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { ConversationDeleteAction } from '@/components/crm/conversation-actions'
+import { useInboxReplyAction } from '@/components/crm/inbox-conversation-actions'
+import { useConversationInlineUndo } from '@/components/crm/mobile-conversation-list'
 import { ConversationStatusBadge } from '@/components/crm/conversation-status-badge'
 import { ConversationStatusDot } from '@/components/crm/conversation-status-dot'
 import { PaidOrderTag, SalesInsightText, SatisfactionText, type SalesInsightView } from '@/components/crm/sales-insight'
@@ -67,53 +68,25 @@ export function MobileConversationCard({
   paidWaiting?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [deleteFailed, setDeleteFailed] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const isFa = locale === 'fa'
-  const router = useRouter()
+  const t = useTranslations('conversations')
+  const offerUndo = useConversationInlineUndo()
+  const { action: ownershipAction, feedback } = useInboxReplyAction(conversationId, status)
+  const ReplyIcon = feedback === 'saved' ? Check : feedback === 'busy' ? Loader2 : ownershipAction.icon
 
-  // Swipe shortcuts for the two inbox decisions; both also live in the
-  // summary sheet (delete) and the conversation page (handoff / resume).
-  const handedOff = status === 'HANDED_OFF'
-  const ownershipAction: SwipeAction = handedOff
-    ? {
-        key: 'resume',
-        label: isFa ? 'پاسخ خودکار' : 'Auto-reply',
-        icon: Bot,
-        tone: 'ok',
-        onAction: async () => {
-          await fetch(`/api/conversations/${conversationId}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ resumeAi: true }),
-          }).catch(() => undefined)
-          router.refresh()
-        },
-      }
-    : {
-        key: 'handoff',
-        label: isFa ? 'شما' : 'You',
-        icon: Headset,
-        tone: 'brand',
-        onAction: async () => {
-          await fetch(`/api/conversations/${conversationId}/handoff`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({}),
-          }).catch(() => undefined)
-          router.refresh()
-        },
-      }
   const deleteAction: SwipeAction = {
     key: 'delete',
     label: isFa ? 'حذف' : 'Delete',
     icon: Trash2,
     tone: 'danger',
-    removes: true,
+    fullSwipe: false,
+    onRemoved: () => offerUndo(conversationId, who),
     onAction: async () => {
+      setDeleteFailed(false)
       const response = await fetch(`/api/conversations/${conversationId}`, { method: 'DELETE' }).catch(() => null)
-      // The global «بازگردانی» toast brings it back within the undo window.
-      if (response?.ok) queueUndo('conversation', [conversationId], isFa ? 'گفتگو' : 'conversation')
-      router.refresh()
+      setDeleteFailed(!response?.ok)
       return Boolean(response?.ok)
     },
   }
@@ -168,6 +141,11 @@ export function MobileConversationCard({
         </button>
       </article>
       </SwipeRow>
+      {((feedback === 'error' && !open) || deleteFailed) && (
+        <p role="alert" className="px-2 pt-1.5 text-xs text-red-700">
+          {deleteFailed ? t('deleteFailed') : t('aiControlError')}
+        </p>
+      )}
 
       <MobileBottomSheet
         open={open}
@@ -179,9 +157,20 @@ export function MobileConversationCard({
         motionPreset="detail"
         footer={
           <div className="grid grid-cols-[auto_auto_1fr] gap-2">
+            <button
+              type="button"
+              disabled={feedback === 'busy' || feedback === 'saved'}
+              onClick={() => void ownershipAction.onAction()}
+              className="col-span-full inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-65"
+            >
+              <ReplyIcon className={feedback === 'busy' ? 'size-4 animate-spin motion-reduce:animate-none' : 'size-4'} aria-hidden="true" />
+              {ownershipAction.label}
+            </button>
+            {feedback === 'error' && <p role="alert" className="col-span-full text-xs text-red-700">{t('aiControlError')}</p>}
             <ConversationDeleteAction
               conversationId={conversationId}
               variant="sheet"
+              disabled={feedback === 'busy'}
               onDeleted={() => setOpen(false)}
             />
             <button

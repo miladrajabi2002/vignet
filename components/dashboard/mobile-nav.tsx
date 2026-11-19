@@ -261,6 +261,7 @@ export function MobileNav({
 			{mounted &&
 				createPortal(
 					<nav
+						data-mobile-nav
 						aria-label={t('mobileNavigation')}
 						className="fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 rounded-card border border-black/[0.08] bg-white/95 p-1 shadow-[var(--elev-2)] backdrop-blur-xl [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
 					>

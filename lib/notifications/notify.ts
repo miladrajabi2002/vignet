@@ -1,6 +1,5 @@
-import type { NotificationType } from '@prisma/client'
 import { sendEmail, notifyOps } from '@/lib/email/resend'
-import { sendWorkspacePush } from '@/lib/notifications/web-push'
+import { sendWorkspacePush, type WorkspacePush } from '@/lib/notifications/web-push'
 
 /**
  * A unified notification job. The dispatcher routes to email or the ops
@@ -10,7 +9,7 @@ import { sendWorkspacePush } from '@/lib/notifications/web-push'
 export type NotificationJobData =
   | { kind: 'email'; to: string | string[]; subject: string; html: string }
   | { kind: 'ops'; subject: string; body: string }
-  | { kind: 'push'; workspaceId: string; type: NotificationType; title: string; body?: string | null; link?: string | null }
+  | ({ kind: 'push' } & WorkspacePush)
 
 export async function processNotification(
   data: NotificationJobData,

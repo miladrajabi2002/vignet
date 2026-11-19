@@ -1,21 +1,19 @@
 'use client'
 
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { BellRing, Building2, Mail, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react'
+import { BellRing, Building2, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react'
 
-type SettingsTab = 'business' | 'capabilities' | 'notifications' | 'reports' | 'account'
+type SettingsTab = 'business' | 'capabilities' | 'notifications' | 'account'
 
 export function SettingsMobileTabs({
   business,
   notifications,
-  reports,
   account,
   labels,
   navigationLabel,
 }: {
   business: ReactNode
   notifications: ReactNode
-  reports: ReactNode
   account: ReactNode
   labels: Record<SettingsTab, string>
   navigationLabel: string
@@ -29,13 +27,11 @@ export function SettingsMobileTabs({
     { key: 'business', icon: Building2 },
     { key: 'capabilities', icon: SlidersHorizontal },
     { key: 'notifications', icon: BellRing },
-    { key: 'reports', icon: Mail },
     { key: 'account', icon: UserRound },
   ]
   const panels: Array<{ key: Exclude<SettingsTab, 'capabilities'>; content: ReactNode }> = [
     { key: 'business', content: business },
     { key: 'notifications', content: notifications },
-    { key: 'reports', content: reports },
     { key: 'account', content: account },
   ]
   const activePanel = active === 'capabilities' ? 'business' : active
@@ -90,7 +86,7 @@ export function SettingsMobileTabs({
   return (
     <div className="space-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-4 lg:space-y-0" data-view={active}>
       <div ref={barRef} className="sticky top-[5.25rem] z-30 -mx-1 lg:top-24 lg:mx-0">
-        <div role="tablist" aria-label={navigationLabel} className="ui-seg ui-seg-solid improve-nav grid-cols-5">
+        <div role="tablist" aria-label={navigationLabel} className="ui-seg ui-seg-solid improve-nav grid-cols-4">
           {tabs.map(({ key, icon: Icon }, index) => (
             <button
               key={key}

@@ -11,6 +11,7 @@ import { Pricing } from '@/components/marketing/site/home/pricing'
 import { Faq } from '@/components/marketing/site/faq'
 import { jsonLdScript } from '@/lib/seo/json-ld'
 import { organizationJsonLd, websiteJsonLd } from '@/lib/seo/organization'
+import { socialCard } from '@/lib/seo/social-card'
 import { ORGANIZATION_ID, siteAlternates, siteUrl } from '@/lib/marketing/site-urls'
 import { enterSite, type SiteParams } from '@/lib/marketing/enter-site'
 
@@ -47,9 +48,9 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
 
         // Each homepage is canonical on its own domain and names the other one
         // through hreflang (vigent.ir ↔ vigent.me).
-        const SITE_URL = siteUrl(locale)
         const alternates = siteAlternates(locale, '/')
         const canonicalUrl = alternates.canonical
+        const image = socialCard(locale)
 
         return {
                 title: { absolute: copy.title },
@@ -65,22 +66,13 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
                         alternateLocale: locale === 'fa' ? ['en_US'] : ['fa_IR'],
                         title: copy.openGraphTitle,
                         description: copy.openGraphDescription,
-                        // app/opengraph-image/route.tsx renders the 1200x630 branded card. A page
-                        // that defines its own openGraph object replaces the parent's, which
-                        // drops the root share image — so reference it explicitly
-                        // instead of the old square 512x512 PWA logo override.
-                        images: [{
-                                url: `${SITE_URL}/opengraph-image`,
-                                width: 1200,
-                                height: 630,
-                                alt: locale === 'fa' ? 'ویجنت — ایجنت هوشمند فروش و پشتیبانی' : 'Vigent — AI sales and support agent',
-                        }],
+                        images: [image],
                 },
                 twitter: {
                         card: 'summary_large_image',
                         title: copy.openGraphTitle,
                         description: copy.twitterDescription,
-                        images: [`${SITE_URL}/twitter-image`],
+                        images: [image],
                 },
                 other: {
                         'content-language': locale === 'fa' ? 'fa-IR' : 'en-US',

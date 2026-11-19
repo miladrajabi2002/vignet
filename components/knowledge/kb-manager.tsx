@@ -115,7 +115,7 @@ export function KbManager({
     }
     const next = `${window.location.pathname}${window.location.search}`
     window.location.replace(
-      `/api/auth/force-logout?next=${encodeURIComponent(next)}`,
+      `/api/auth/support-return?next=${encodeURIComponent(next)}`,
     )
   }
 

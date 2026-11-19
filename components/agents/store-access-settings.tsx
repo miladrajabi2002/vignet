@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/utils'
 import { SwitchCard } from '@/components/ui/switch'
 import { PaymentMethodPicker } from '@/components/payments/payment-method-picker'
+import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
 
 type AccessKey = 'productAccessEnabled' | 'orderTrackingEnabled' | 'orderCaptureEnabled' | 'restockAlertsEnabled' | 'payLinkEnabled' | 'orderUpdatesEnabled' | 'cartHoldEnabled'
 
@@ -50,6 +51,7 @@ export function StoreAccessSettings({
   orderCount: number
 }) {
   const t = useTranslations('agents.storeAccess')
+  const fragmentRoot = useSettingsFragment()
   const numberLocale = useLocale() === 'en' ? 'en-US' : 'fa-IR'
   const [productAccessEnabled, setProductAccessEnabled] = useState(
     initialProductAccessEnabled,
@@ -123,7 +125,7 @@ export function StoreAccessSettings({
   }
 
   return (
-    <div className="space-y-4">
+    <div ref={fragmentRoot} className="space-y-4">
       <section className="spatial-surface overflow-hidden rounded-card p-4 sm:p-5">
         <div className="max-w-2xl">
           <h2 className="text-lg font-bold tracking-tight text-[var(--text-primary)]">
@@ -137,6 +139,7 @@ export function StoreAccessSettings({
         <div className="mt-5 space-y-5">
           <AccessGroup title={t('groupMain')} description={t('groupSellingDescription')}>
             <SwitchCard
+              id="store-products"
               icon={Package}
               title={t('productsTitle')}
               description={t('productsDescription')}
@@ -149,6 +152,7 @@ export function StoreAccessSettings({
               onChange={(enabled) => updateAccess('productAccessEnabled', enabled)}
             />
             <SwitchCard
+              id="store-tracking"
               icon={ShoppingBag}
               title={t('ordersTitle')}
               description={t('ordersDescription')}
@@ -161,6 +165,7 @@ export function StoreAccessSettings({
               onChange={(enabled) => updateAccess('orderTrackingEnabled', enabled)}
             />
             <SwitchCard
+              id="store-order-capture"
               icon={ClipboardList}
               title={t('orderCaptureTitle')}
               description={t('orderCaptureDescription')}
@@ -174,17 +179,19 @@ export function StoreAccessSettings({
               onChange={(enabled) => updateAccess('orderCaptureEnabled', enabled)}
             />
           </AccessGroup>
-          <PaymentMethodPicker
-            agentId={agentId}
-            initial={{ cardPayEnabled: initialCardPayEnabled, payLinkEnabled: initialPayLinkEnabled }}
-            gatewayReady={gatewayReady}
-            store={checkoutStore}
-            disabledReason={!captureOn ? t('locked.needsCapture') : undefined}
-            onChange={(flags) => {
-              setCardPayEnabled(flags.cardPayEnabled)
-              setPayLinkEnabled(flags.payLinkEnabled)
-            }}
-          />
+          <div id="store-chat-payment" tabIndex={-1} className="scroll-mt-4">
+            <PaymentMethodPicker
+              agentId={agentId}
+              initial={{ cardPayEnabled: initialCardPayEnabled, payLinkEnabled: initialPayLinkEnabled }}
+              gatewayReady={gatewayReady}
+              store={checkoutStore}
+              disabledReason={!captureOn ? t('locked.needsCapture') : undefined}
+              onChange={(flags) => {
+                setCardPayEnabled(flags.cardPayEnabled)
+                setPayLinkEnabled(flags.payLinkEnabled)
+              }}
+            />
+          </div>
           <AccessGroup title={t('groupExtra')}>
             <SwitchCard
               icon={Truck}
@@ -200,6 +207,7 @@ export function StoreAccessSettings({
               onChange={(enabled) => updateAccess('orderUpdatesEnabled', enabled)}
             />
             <SwitchCard
+              id="store-restock"
               icon={BellRing}
               title={t('restockTitle')}
               description={t('restockDescription')}

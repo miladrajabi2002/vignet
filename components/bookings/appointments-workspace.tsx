@@ -320,7 +320,10 @@ export function AppointmentsWorkspace({
       />
 
       {noServices ? (
-        <Onboarding fa={fa} onCreate={openCreate} />
+        <>
+          <Onboarding fa={fa} onCreate={openCreate} />
+          {bookingCapability && <ReminderSettingsCard fa={fa} initialEnabled={remindersEnabled} />}
+        </>
       ) : (
         <>
           {/* ── Tabs + KPIs ── */}

@@ -51,11 +51,15 @@ describe('managed agent generation settings', () => {
     expect(wizard).not.toContain('form.maxTokens')
   })
 
-  it('opens prompt preview in the shared side sheet', () => {
+  it('keeps model and welcome controls in behavior settings only', () => {
     const settings = source('components/agents/agent-settings-form.tsx')
-    expect(settings).toContain("onClick={() => setShowPreview(true)}")
-    expect(settings).toContain('<SideSheet')
-    expect(settings).toContain("title={tf('previewPrompt')}")
+    const quick = source('components/agents/agent-quick-settings.tsx')
+    expect(settings).toContain('<ModelField')
+    expect(settings).toContain('id="start-welcome"')
+    expect(settings).not.toContain('setShowVersions')
+    expect(settings).not.toContain('setShowPreview')
+    expect(quick).not.toContain('AGENT_MODELS')
+    expect(quick).not.toContain('welcomeMessage')
   })
 })
 

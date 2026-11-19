@@ -368,12 +368,12 @@ export function EmptyDashedCardSkeleton({ delay = 0 }: { delay?: number }) {
 
 /* ── Settings page ── */
 
-/** Mirrors SettingsMobileTabs: 3-pill tab bar (mobile only). */
+/** Mirrors the four settings tabs on mobile. */
 export function SettingsMobileTabsSkeleton({ delay = 0 }: { delay?: number }) {
   return (
     <div className="sticky top-[5.25rem] z-30 -mx-1 rounded-2xl border border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_95%,transparent)] p-1.5 shadow-sm backdrop-blur-xl md:hidden">
-      <div className="grid grid-cols-3 gap-1">
-        {[0, 1, 2].map((index) => (
+      <div className="grid grid-cols-4 gap-1">
+        {[0, 1, 2, 3].map((index) => (
           <div key={index} className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1">
             <Skeleton delay={delay - index * 80} className="h-4 w-4 rounded-md" />
             <Skeleton delay={delay - index * 80} className="h-3 w-12 max-w-full rounded-md" />
@@ -414,18 +414,27 @@ export function BusinessProfileSkeleton({ delay = 0 }: { delay?: number }) {
   )
 }
 
-/** Mirrors NotificationSettings: header, this device + devices list, topics aside. */
+/** Mirrors NotificationSettings: header, notification preferences, and devices. */
 export function NotificationSettingsSkeleton({ delay = 0 }: { delay?: number }) {
   return (
     <section className="spatial-surface scroll-mt-28 overflow-hidden rounded-sheet">
-      <div className="flex items-start gap-4 border-b border-[var(--border-subtle)] px-5 py-5 sm:px-6">
+      <div className="flex items-center gap-4 border-b border-[var(--border-subtle)] px-5 py-5 sm:px-6">
         <Skeleton delay={delay} className="h-11 w-11 shrink-0 rounded-2xl" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <Skeleton delay={delay} className="h-4 w-48 max-w-full rounded-md" />
-          <Skeleton delay={delay - 60} className="h-3 w-72 max-w-full rounded-md" />
-        </div>
+        <Skeleton delay={delay} className="h-4 w-32 max-w-full rounded-md" />
       </div>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="space-y-2.5 border-b border-[var(--border-subtle)] p-5 sm:p-6 lg:border-b-0 lg:border-e">
+          <Skeleton delay={delay - 120} className="h-4 w-36 rounded-md" />
+          <Skeleton delay={delay - 140} className="h-3 w-48 max-w-full rounded-md" />
+          <div className="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)]">
+            {Array.from({ length: 8 }, (_, index) => (
+              <div key={index} className="flex h-12 items-center justify-between gap-2.5 px-2.5">
+                <Skeleton delay={delay - 160 - index * 40} className="h-4 w-32 max-w-full rounded-md" />
+                <Skeleton delay={delay - 160 - index * 40} className="h-6 w-10 shrink-0 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
         <div className="space-y-5 p-5 sm:p-6">
           <div className="rounded-2xl border border-black/[0.06] p-4">
             <div className="flex items-center gap-3">
@@ -442,48 +451,6 @@ export function NotificationSettingsSkeleton({ delay = 0 }: { delay?: number }) 
           <div className="space-y-2">
             <Skeleton delay={delay - 160} className="h-4 w-40 rounded-md" />
             {[0, 1].map((index) => <Skeleton key={index} delay={delay - 180 - index * 60} className="h-14 w-full rounded-2xl" />)}
-          </div>
-        </div>
-        <div className="space-y-2.5 border-t border-black/[0.06] p-5 sm:p-6 lg:border-s lg:border-t-0">
-          <Skeleton delay={delay - 120} className="h-4 w-36 rounded-md" />
-          {[0, 1, 2, 3, 4, 5].map((index) => <Skeleton key={index} delay={delay - 140 - index * 40} className="h-4 w-40 max-w-full rounded-md" />)}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/** Mirrors WeeklyReportCard: form side + black stats side. */
-export function WeeklyReportSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <section className="spatial-surface overflow-hidden rounded-sheet">
-      <div className="grid lg:grid-cols-[1fr_17rem]">
-        <div className="p-5 sm:p-6">
-          <div className="flex items-start gap-4">
-            <Skeleton delay={delay} className="h-11 w-11 shrink-0 rounded-2xl" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Skeleton delay={delay} className="h-4 w-36 max-w-full rounded-md" />
-                <Skeleton delay={delay} className="h-4 w-14 rounded-full" />
-              </div>
-              <Skeleton delay={delay} className="h-3 w-full max-w-xl rounded-md" />
-            </div>
-          </div>
-          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            <Skeleton delay={delay} className="h-12 min-w-0 flex-1 rounded-xl" />
-            <Skeleton delay={delay - 90} className="h-12 w-32 shrink-0 rounded-xl" />
-          </div>
-        </div>
-        <div className="relative overflow-hidden border-t border-[var(--border-default)] bg-black p-5 text-white lg:border-s lg:border-t-0">
-          <div className="flex items-center justify-between">
-            <Skeleton delay={delay} className="h-3 w-24 rounded-md" />
-            <Skeleton delay={delay} className="h-4 w-4 rounded-md" />
-          </div>
-          <Skeleton delay={delay - 80} className="mt-4 h-14 w-full rounded-xl" />
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            {[0, 1].map((index) => (
-              <Skeleton key={index} delay={delay - 80 - index * 70} className="h-20 w-full rounded-xl" />
-            ))}
           </div>
         </div>
       </div>

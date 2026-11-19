@@ -75,6 +75,7 @@ export async function sweepPlanExpiryAlerts(now = new Date()): Promise<number> {
       await notifyWorkspace({
         workspaceId: item.workspaceId,
         type: 'SYSTEM',
+        preference: 'billingNotifications',
         title,
         body,
         link: '/billing',

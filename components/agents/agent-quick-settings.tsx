@@ -3,18 +3,15 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
-import { ArrowLeft, ChevronLeft, Lock, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, SlidersHorizontal } from 'lucide-react'
 import { AutoSaveStatus } from '@/components/ui/auto-save-status'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
-import { AGENT_MODELS, DEFAULT_MODEL, resolveModelAlias } from '@/lib/ai/models'
 import type { PromptConversationConfig } from '@/lib/ai/prompt-builder'
 import {
   AgentActiveSwitch,
   editableFrom,
   HandoffDestinationRow,
   InputSwitches,
-  MESSAGE_LIMIT,
-  TextField,
   type AgentSettingsData,
   type HandoffDestination,
   type ModelPolicy,
@@ -49,7 +46,7 @@ const SAMPLE: Record<PromptConversationConfig['formality'], { fa: string; en: st
 
 /**
  * The settings people change while testing, beside the test chat: on/off,
- * conversation style, model, welcome message, voice and photos. It saves by
+ * conversation style, voice and photos. It saves by
  * itself, so the next test message already uses the change. Wide screens show
  * it as a column; smaller screens open it as a sheet (a dialog on tablets).
  */
@@ -82,13 +79,7 @@ export function AgentQuickSettings({
   const setConversation = <K extends keyof PromptConversationConfig>(key: K, value: PromptConversationConfig[K]) =>
     s.set('promptConfig', { ...s.values.promptConfig, conversation: { ...conversation, [key]: value } })
 
-  const isTrial = modelPolicy.plan === 'TRIAL'
-  const defaultModel = isTrial ? modelPolicy.trialModel : DEFAULT_MODEL
-  const modelId = s.values.model ? resolveModelAlias(s.values.model) : defaultModel
-  const model = AGENT_MODELS.find((m) => m.id === modelId)
-  const modelName = model ? (fa ? model.name : model.nameEn) : (fa ? 'پیش‌فرض' : 'Default')
   const toneName = FORMALITY.find((f) => f.value === conversation.formality)
-  const nf = (n: number) => n.toLocaleString(fa ? 'fa-IR' : 'en-US')
 
   const body = (
     <div className="space-y-5" onBlur={s.flush}>
@@ -121,53 +112,6 @@ export function AgentQuickSettings({
           />
         </div>
       </Group>
-
-      <Group title={fa ? 'مدل هوش مصنوعی' : 'AI model'}>
-        <div role="radiogroup" aria-label={fa ? 'مدل هوش مصنوعی' : 'AI model'} className="ui-seg grid-cols-2">
-          {AGENT_MODELS.map((m) => {
-            const on = modelId === m.id
-            const allowed = isTrial ? m.id === modelPolicy.trialModel : modelPolicy.enabledModels.includes(m.id)
-            const price = (modelPolicy.replyPricesIRR[m.id] ?? m.replyPriceIRR) / 10
-            return (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                data-active={on ? 'true' : undefined}
-                disabled={!allowed}
-                title={!allowed ? (isTrial ? (fa ? 'در دورهٔ آزمایشی بسته است' : 'Locked on the trial') : (fa ? 'در پلن شما فعال نیست' : 'Not on your plan')) : undefined}
-                // The default model is stored as '' so the agent keeps following the workspace default.
-                onClick={() => allowed && s.set('model', m.id === DEFAULT_MODEL ? '' : m.id)}
-                className="ui-seg-tab min-h-14 flex-col !gap-0.5 px-2 py-1.5 disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <span className="flex items-center gap-1 text-[13px] font-semibold">
-                  {!allowed && <Lock className="h-3 w-3" aria-hidden="true" />}
-                  {fa ? m.name : m.nameEn}
-                </span>
-                <span className="text-[12px] tabular-nums text-[var(--text-muted)]">
-                  {fa ? `${nf(price)} تومان هر پاسخ` : `${nf(price)} toman / reply`}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        {isTrial && (
-          <p className="mt-2 text-[12px] leading-5 text-[var(--text-muted)]">
-            {fa ? 'در دورهٔ آزمایشی فقط همین مدل فعال است.' : 'The trial runs on this model only.'}
-          </p>
-        )}
-      </Group>
-
-      <TextField
-        id="quick-welcome"
-        label={fa ? 'پیام خوش‌آمد' : 'Welcome message'}
-        value={s.values.welcomeMessage}
-        onChange={(v) => s.set('welcomeMessage', v)}
-        placeholder={fa ? 'مثلاً: سلام! چطور می‌تونم کمکتون کنم؟' : 'e.g. Hi! How can I help?'}
-        rows={2}
-        maxLength={MESSAGE_LIMIT}
-      />
 
       <Group title={fa ? 'ویس و عکس مشتری' : 'Customer voice and photos'}>
         <InputSwitches values={s.values} set={s.set} policy={modelPolicy} />
@@ -225,7 +169,6 @@ export function AgentQuickSettings({
             {[
               s.values.active ? (fa ? 'روشن' : 'On') : (fa ? 'خاموش' : 'Off'),
               toneName ? (fa ? `لحن ${toneName.fa}` : `${toneName.en} tone`) : null,
-              modelName,
             ].filter(Boolean).join(' · ')}
           </span>
         </span>

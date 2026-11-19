@@ -156,14 +156,13 @@ const nextConfig = {
                                 source: '/:path*',
                                 headers: securityHeaders,
                         },
-                        // Embeddable widget loader: the file rarely changes, but customer sites
-                        // re-download it on every page view without a cache policy. Widget
-                        // *settings* are fetched live from /api/widget/<id> (no-store below), so
-                        // dashboard theme changes stay instant for every visitor.
+                        // Existing embeds use this stable URL. Revalidate it on each request so a
+                        // release takes effect for returning visitors, while ETags let browsers
+                        // reuse the stored file when its content is unchanged.
                         {
                                 source: '/widget/loader.js',
                                 headers: [
-                                        { key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=604800' },
+                                        { key: 'Cache-Control', value: 'public, no-cache' },
                                 ],
                         },
                         // The widget's self-hosted font, loaded by customer sites: @font-face

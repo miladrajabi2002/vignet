@@ -66,12 +66,14 @@ export async function openAdminPanel(): Promise<void> {
  * drops every client-side trace of the previous account.
  */
 async function switchSession(grant: string, redirectTo: string): Promise<string> {
-  return signIn('admin-impersonation', { grant, redirectTo, redirect: false })
+  await signIn('admin-impersonation', { grant, redirectTo, redirect: false })
+  return redirectTo
 }
 
 export async function startUserImpersonation(formData: FormData): Promise<string> {
   const current = await getCurrentUser()
-  if (!current || !canSwitchUsers(current)) redirect('/overview')
+  if (!current) return '/api/auth/support-return'
+  if (!canSwitchUsers(current)) return '/overview'
 
   const userId = String(formData.get('userId') ?? '').trim()
   if (!userId || userId.length > 128) throw new Error('IMPERSONATION_USER_NOT_FOUND')
@@ -115,7 +117,8 @@ export async function startUserImpersonation(formData: FormData): Promise<string
 /** Leave the support session and land back in the owner's own dashboard. */
 export async function stopUserImpersonation(): Promise<string> {
   const user = await getCurrentUser()
-  if (!user?.impersonatedByAdmin) redirect('/overview')
+  if (!user) return '/api/auth/support-return'
+  if (!user.impersonatedByAdmin) return '/overview'
 
   try {
     await prisma.adminAuditLog.create({
@@ -140,7 +143,7 @@ export async function stopUserImpersonation(): Promise<string> {
 
   const owner = ADMIN_OWNER_PHONE
     ? await prisma.user.findFirst({
-        where: { phone: ADMIN_OWNER_PHONE, platformRole: 'ADMIN' },
+        where: { id: user.impersonatorId, phone: ADMIN_OWNER_PHONE, platformRole: 'ADMIN' },
         select: { id: true, workspaceId: true },
       })
     : null

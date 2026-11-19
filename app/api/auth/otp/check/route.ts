@@ -1,17 +1,22 @@
 import { NextResponse } from 'next/server'
-import { isOTPValid } from '@/lib/sms/ippanel'
+import { isOTPValid, verifyOTP } from '@/lib/sms/ippanel'
 import { phoneSchema } from '@/lib/phone'
+import { prisma } from '@/lib/prisma'
 import { allowOtpVerificationAttempt } from '@/lib/security/otp-attempts'
 import { persistLog } from '@/lib/errors/capture'
 import { getClientIp } from '@/lib/security/request-ip'
 import { getRequestId, requestIdHeaders } from '@/lib/observability/request-context'
-import { isEmailOTPValid, normalizeEmail } from '@/lib/auth/email-otp'
+import { isEmailOTPValid, normalizeEmail, verifyEmailOTP } from '@/lib/auth/email-otp'
+import { endPendingSignup, startPendingSignup } from '@/lib/auth/pending-signup'
 
 export async function POST(req: Request) {
   const startedAt = Date.now()
   const requestId = getRequestId(req.headers)
   const ip = getClientIp(req.headers)
   const headers = requestIdHeaders(requestId)
+  if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return NextResponse.json({ error: 'INVALID_CODE' }, { status: 415, headers })
+  }
   let body: unknown
   try {
     body = await req.json()
@@ -26,45 +31,49 @@ export async function POST(req: Request) {
     ? (body as { phone?: unknown; email?: unknown; code?: unknown })
     : {}
 
-  if (input.email !== undefined) {
-    const email = normalizeEmail(input.email)
-    const emailCode = typeof input.code === 'string' ? input.code : ''
-    if (!email || !/^\d{6}$/.test(emailCode)) {
-      return NextResponse.json({ error: 'INVALID_CODE' }, { status: 400, headers })
-    }
-    if (!(await allowOtpVerificationAttempt(`email:${email}`, req.headers))) {
-      return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429, headers })
-    }
-    if (!(await isEmailOTPValid(email, emailCode))) {
-      return NextResponse.json({ error: 'INVALID_CODE' }, { status: 401, headers })
-    }
-    return NextResponse.json({ ok: true, requestId }, { headers })
-  }
-  const phone = phoneSchema.safeParse(input.phone)
+  const byEmail = input.email !== undefined
+  const contact = byEmail ? normalizeEmail(input.email) : phoneSchema.safeParse(input.phone).data
   const code = typeof input.code === 'string' ? input.code : ''
-  if (!phone.success || !/^\d{6}$/.test(code)) {
+  if (!contact || !/^\d{6}$/.test(code)) {
     await persistLog('warn', 'auth:otp:check-invalid-input', 'Malformed OTP verification input', {
-      metadata: { requestId, ip, phoneValid: phone.success, codeLength: code.length, durationMs: Date.now() - startedAt },
+      metadata: { requestId, ip, channel: byEmail ? 'email' : 'phone', codeLength: code.length, durationMs: Date.now() - startedAt },
     })
     return NextResponse.json({ error: 'INVALID_CODE' }, { status: 400, headers })
   }
 
-  if (!(await allowOtpVerificationAttempt(phone.data, req.headers))) {
+  const metadata = { ...(byEmail ? { email: contact } : { phone: contact }), requestId, ip }
+  if (!(await allowOtpVerificationAttempt(byEmail ? `email:${contact}` : contact, req.headers))) {
     await persistLog('warn', 'auth:otp:check-rate-limit', 'OTP verification rate limit exceeded', {
-      metadata: { phone: phone.data, requestId, ip, durationMs: Date.now() - startedAt },
+      metadata: { ...metadata, durationMs: Date.now() - startedAt },
     })
     return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429, headers })
   }
 
-  if (!(await isOTPValid(phone.data, code))) {
+  const existing = await prisma.user.findUnique({
+    where: byEmail ? { email: contact } : { phone: contact },
+    select: { id: true },
+  })
+  // If another tab registered since the OTP was sent, keep the code for normal sign-in.
+  const verify = byEmail
+    ? (existing ? isEmailOTPValid : verifyEmailOTP)
+    : (existing ? isOTPValid : verifyOTP)
+  if (!(await verify(contact, code))) {
     await persistLog('warn', 'auth:otp:check-invalid-code', 'Incorrect or expired OTP supplied', {
-      metadata: { phone: phone.data, requestId, ip, durationMs: Date.now() - startedAt },
+      metadata: { ...metadata, durationMs: Date.now() - startedAt },
     })
     return NextResponse.json({ error: 'INVALID_CODE' }, { status: 401, headers })
   }
 
-  await persistLog('info', 'auth:otp:check-valid', 'OTP validated for pending registration', {
-    metadata: { phone: phone.data, requestId, ip, durationMs: Date.now() - startedAt },
-  })
-  return NextResponse.json({ ok: true, requestId }, { headers })
+  if (!existing) {
+    await startPendingSignup({ channel: byEmail ? 'email' : 'phone', contact })
+    await persistLog('info', 'auth:otp:check-valid', 'OTP validated for pending registration', {
+      metadata: { ...metadata, durationMs: Date.now() - startedAt },
+    })
+  }
+  return NextResponse.json({ ok: true, isNewUser: !existing, requestId }, { headers })
+}
+
+export async function DELETE() {
+  await endPendingSignup()
+  return new NextResponse(null, { status: 204 })
 }

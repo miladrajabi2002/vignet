@@ -76,6 +76,7 @@ import {
 import { processTrialQuotaAlert } from '@/lib/billing/trial-quota-alert'
 import { checkWorkspaceActive } from '@/lib/billing/entitlements'
 import { notifyWorkspace } from '@/lib/notifications/create'
+import { notifyOperatorMessage } from '@/lib/notifications/operator-message'
 import { remindOwnerIfStillWaiting, waitingRoomStatus } from '@/lib/agent/turn/waiting-room'
 
 const AGENT_SELECT = {
@@ -599,13 +600,16 @@ async function persistInboundOnly(args: {
                                 data: { status: 'OPEN' },
                         })
                 }
-                                return {
+                return {
                         conversationId: conversation.id,
                         messageId,
                         humanOwned: conversation.handedOff || conversation.status === 'HANDED_OFF',
                         created,
                 }
         })
+        if (persisted.created && persisted.humanOwned) {
+                await notifyOperatorMessage(args.workspaceId, persisted.conversationId)
+        }
         // Automation-only, opt-out and paused-AI paths bypass shouldHandoff,
         // but their customer intent must still stay current in the CRM.
         if (persisted.created) {

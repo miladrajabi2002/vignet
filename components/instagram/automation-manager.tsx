@@ -15,6 +15,7 @@ import {
     Unplug,
     type LucideIcon,
 } from 'lucide-react'
+import { notify } from '@/lib/notify'
 import { AutomationCard } from '@/components/instagram/automation-card'
 import { AutomationsReportSummary } from '@/components/instagram/automation-report'
 import type { AutomationReportMap } from '@/lib/instagram/automation-report'
@@ -116,7 +117,6 @@ export function InstagramAutomationManager({
         }
         const [deleteTarget, setDeleteTarget] = useState<Automation | null>(null)
         const [deleting, setDeleting] = useState(false)
-        const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
         const [agentActive, setAgentActive] = useState(initialAgentActive)
         const [resuming, setResuming] = useState(false)
         // Disconnecting the Instagram account from this page: the connection's
@@ -157,8 +157,8 @@ export function InstagramAutomationManager({
         const currentTab = TABS.find((tab) => tab.key === activeTab)!
 
         function flash(kind: 'ok' | 'err', text: string) {
-                setToast({ kind, text })
-                window.setTimeout(() => setToast(null), 2600)
+                if (kind === 'ok') notify.success(text)
+                else notify.error(text)
         }
 
         async function patchAutomation(id: string, patch: Partial<Automation>) {
@@ -445,21 +445,6 @@ export function InstagramAutomationManager({
                                 onClose={() => { if (!disconnecting) setDisconnectOpen(false) }}
                         />
 
-                        {/* Toast */}
-                        {toast && (
-                                <div className="pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4 [bottom:calc(6rem+env(safe-area-inset-bottom))] md:bottom-6">
-                                        <div
-                                                className={`pointer-events-auto inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm shadow-lg ${
-                                                        toast.kind === 'ok'
-                                                                ? 'bg-[var(--text-primary)] text-[var(--bg-base)]'
-                                                                : 'bg-[var(--danger)] text-white'
-                                                }`}
-                                                role="status"
-                                        >
-                                                {toast.text}
-                                        </div>
-                                </div>
-                        )}
                 </div>
         )
 }

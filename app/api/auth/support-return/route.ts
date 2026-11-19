@@ -2,19 +2,14 @@ import type { Prisma } from '@prisma/client'
 import { redirect } from 'next/navigation'
 import { auth, signIn } from '@/auth'
 import { prisma } from '@/lib/prisma'
+import { getCurrentUser } from '@/lib/session'
 import { ADMIN_OWNER_PHONE, isPlatformOwnerPhone } from '@/lib/admin/owner'
 import { createAdminImpersonationGrant } from '@/lib/admin/impersonation'
 import { captureWarning } from '@/lib/errors/capture'
 
 export const dynamic = 'force-dynamic'
 
-/**
- * Where an owner support session lands when its 60-minute window ends.
- * Opening a customer account replaced the owner's own session cookie, so
- * rebuild it here — but only for the owner recorded inside the signed session
- * token, and only while that account is still the platform owner. Anything
- * else is signed out exactly like before.
- */
+/** Restore the owner recorded in the signed session after support access ends. */
 export async function GET(request: Request) {
   // Reached through an in-app (RSC) navigation, the router still holds the
   // dashboard layout that threw this redirect: it keeps that layout, re-fires
@@ -28,7 +23,9 @@ export async function GET(request: Request) {
   const tokenUser = (await auth())?.user
   // A repeated hit (double navigation, back button) arrives after the owner's
   // own session is already restored. That is not a failed hand-off.
-  if (tokenUser && !tokenUser.impersonatedByAdmin) redirect('/overview')
+  if (tokenUser && await getCurrentUser()) redirect('/overview')
+  const next = new URL(request.url).searchParams.get('next')
+  const logout = next ? `/api/auth/force-logout?next=${encodeURIComponent(next)}` : '/api/auth/force-logout'
   const impersonatorId = tokenUser?.impersonatedByAdmin ? tokenUser.impersonatorId : undefined
 
   const owner = impersonatorId
@@ -37,7 +34,7 @@ export async function GET(request: Request) {
         select: { id: true, workspaceId: true, phone: true },
       })
     : null
-  if (!owner || !isPlatformOwnerPhone(owner.phone)) redirect('/api/auth/force-logout')
+  if (!owner || !isPlatformOwnerPhone(owner.phone)) redirect(logout)
 
   try {
     await prisma.adminAuditLog.create({
@@ -48,7 +45,7 @@ export async function GET(request: Request) {
         targetId: tokenUser?.id ?? 'unknown',
         payload: {
           workspaceId: tokenUser?.workspaceId ?? null,
-          source: 'SESSION_EXPIRED',
+          source: (tokenUser?.impersonationExpiresAt ?? 0) <= Date.now() ? 'SESSION_EXPIRED' : 'SESSION_RECOVERY',
         } as Prisma.InputJsonValue,
       },
     })
@@ -61,5 +58,7 @@ export async function GET(request: Request) {
   await signIn('admin-impersonation', {
     grant: createAdminImpersonationGrant(owner.id, owner.workspaceId).token,
     redirectTo: '/overview',
+    redirect: false,
   })
+  redirect('/overview')
 }

@@ -41,10 +41,6 @@ function toPayload(key: Key, value: AgentEditable[Key]): unknown {
   }
 }
 
-/** Fields whose change alters how the agent answers; the first such change in
- *  a visit snapshots the saved version first, so it can be restored. */
-const BEHAVIOR: Key[] = ['promptConfig', 'model']
-
 /**
  * Agent settings save by themselves, and only the fields that changed are
  * sent. A tab left open therefore never overwrites an edit made elsewhere in
@@ -55,7 +51,6 @@ export function useAgentSettings(agentId: string, initial: AgentEditable, option
   const [values, setValues] = useState(initial)
   const [error, setError] = useState('')
   const savedRef = useRef(initial)
-  const snapshotRef = useRef<Promise<unknown> | null>(null)
 
   const nameMissing = values.name.trim().length === 0
   const auto = useAutoSave({
@@ -67,15 +62,6 @@ export function useAgentSettings(agentId: string, initial: AgentEditable, option
       const changed = (Object.keys(next) as Key[]).filter((key) => JSON.stringify(next[key]) !== JSON.stringify(previous[key]))
       if (changed.length === 0) return
       setError('')
-      if (changed.some((key) => BEHAVIOR.includes(key)) && !snapshotRef.current) {
-        const fa = document.documentElement.lang !== 'en'
-        snapshotRef.current = fetch(`/api/agents/${agentId}/versions`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ note: fa ? 'پیش از ویرایش' : 'Before editing' }),
-        }).catch(() => null)
-      }
-      await snapshotRef.current
       const body = Object.fromEntries(changed.map((key) => [key, toPayload(key, next[key])]))
       try {
         const res = await fetch(`/api/agents/${agentId}`, {

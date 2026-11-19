@@ -426,7 +426,14 @@ export default async function OverviewPage() {
           channels={channels}
           workspace={{ bookingRemindersEnabled: workspace.bookingRemindersEnabled }}
           capabilities={capabilities}
-          permissions={primaryAgent ? permissionsFor({ agent: primaryAgent, focus, lang, gatewayLive: Boolean(gatewayWeek), store: stageModules.store, reminders: capabilities.includes('bookings') ? workspace.bookingRemindersEnabled : null }) : []}
+          permissions={primaryAgent ? permissionsFor({
+            agent: primaryAgent,
+            lang,
+            hasSales: capabilities.includes('products'),
+            hasWooStore: stageModules.store?.source === 'woo',
+            gatewayLive: Boolean(gatewayWeek),
+            reminders: capabilities.includes('bookings') ? workspace.bookingRemindersEnabled : null,
+          }) : []}
         />
       </Suspense>
     </div>
@@ -544,17 +551,15 @@ async function OverviewLower({
   )
 }
 
-/** The agent's real switches that matter for this business. */
 function permissionsFor({
   agent,
-  focus,
   lang,
+  hasSales,
+  hasWooStore,
   gatewayLive,
-  store,
   reminders,
 }: {
   agent: {
-    id: string
     productAccessEnabled: boolean
     orderTrackingEnabled: boolean
     orderCaptureEnabled: boolean
@@ -565,50 +570,42 @@ function permissionsFor({
     imageInputEnabled: boolean
     requireCustomerInfo: boolean
   }
-  focus: OverviewFocus
   lang: OverviewLang
+  hasSales: boolean
+  hasWooStore: boolean
   gatewayLive: boolean
-  store: StageModules['store']
   reminders: boolean | null
 }): Permission[] {
   const fa = lang === 'fa'
-  const settings = `/agents/${agent.id}/settings`
-  const catalog = `/agents/${agent.id}/catalog`
-  const sw = (key: string, on: boolean, label: [string, string], onSub: [string, string], offSub: [string, string], href: string, optional = false): Permission => ({
+  const permission = (key: string, enabled: boolean, label: [string, string], onSub: [string, string], offSub: [string, string], optional = false): Permission => ({
     key,
     label: fa ? label[0] : label[1],
-    sub: on
-      ? (fa ? onSub[0] : onSub[1])
-      : optional
-        ? (fa ? `خاموش · اختیاری؛ ${onSub[0]}` : `Off · optional; ${onSub[1].toLowerCase()}`)
-        : `${fa ? 'خاموش · ' : 'Off · '}${fa ? offSub[0] : offSub[1]}`,
-    state: on ? 'on' : 'off',
+    sub: (enabled ? onSub : offSub)[fa ? 0 : 1],
+    enabled,
     optional,
-    href,
   })
   const items: Permission[] = []
-  if (focus === 'products' || store) {
+  if (hasSales) {
     items.push(
-      sw('products', agent.productAccessEnabled, ['دیدن محصولات', 'See products'], ['قیمت و موجودی را می‌گوید', 'Tells prices and stock'], ['دربارهٔ کالاها جواب نمی‌دهد', 'Cannot answer about products'], catalog),
-      sw('tracking', agent.orderTrackingEnabled, ['پیگیری سفارش', 'Order tracking'], ['وضعیت و کد رهگیری را می‌دهد', 'Gives status and tracking code'], ['مشتری باید از خودتان بپرسد', 'Customers must ask you'], catalog),
-      sw('capture', agent.orderCaptureEnabled, ['ثبت سفارش در گفتگو', 'Take orders in chat'], ['سبد را خودش می‌سازد', 'Builds the cart itself'], ['فقط به سایت می‌فرستد', 'Only sends people to the site'], catalog),
-      sw('restock', agent.restockAlertsEnabled, ['خبرم کن وقتی موجود شد', 'Back-in-stock alerts'], ['برای کالای ناموجود شماره می‌گیرد', 'Takes a number for sold-out items'], ['فقط می‌گوید ناموجود است', 'Only says it is sold out'], catalog),
+      permission('products', agent.productAccessEnabled, ['دیدن محصولات', 'See products'], ['قیمت و موجودی را می‌گوید', 'Shares prices and stock'], ['ایجنت به کاتالوگ دسترسی ندارد', 'The agent has no catalog access']),
+      permission('tracking', agent.orderTrackingEnabled, ['پیگیری سفارش', 'Order tracking'], ['وضعیت و کد رهگیری را می‌دهد', 'Shares order status and tracking codes'], ['مشتری باید از خودتان بپرسد', 'Customers must ask you']),
+      permission('capture', agent.orderCaptureEnabled, ['ثبت سفارش در گفتگو', 'Take orders in chat'], ['سبد خرید مشتری را می‌سازد', 'Builds the customer’s cart'], ['ایجنت سفارش ثبت نمی‌کند', 'The agent does not take orders']),
+      permission('restock', agent.restockAlertsEnabled, ['خبرم کن وقتی موجود شد', 'Back-in-stock alerts'], ['برای کالای ناموجود شماره می‌گیرد', 'Takes a number for sold-out items'], ['فقط می‌گوید ناموجود است', 'Only says it is sold out']),
     )
-    if (store?.source === 'woo') {
-      items.push(sw('paylink', agent.payLinkEnabled, ['لینک پرداخت سایت', 'Site payment link'], ['لینک پرداخت سفارش را می‌فرستد', 'Sends the order’s payment link'], ['سفارش را به شما می‌سپارد', 'Hands the order to you'], catalog, true))
+    if (hasWooStore) {
+      items.push(permission('paylink', agent.payLinkEnabled, ['لینک پرداخت سایت', 'Site payment link'], ['لینک پرداخت سفارش را می‌فرستد', 'Sends the order’s payment link'], ['پرداخت سفارش در سایت را پیشنهاد نمی‌دهد', 'Does not offer payment on the site'], true))
     }
   }
   if (gatewayLive) {
-    items.push(sw('cardpay', agent.cardPayEnabled, ['پرداخت کارت‌به‌کارت در گفتگو', 'Card transfer in chat'], ['کارت و مبلغ را می‌دهد؛ پیامک بانک تأیید می‌کند', 'Gives the card; the bank SMS confirms'], ['درگاه در گفتگو استفاده نمی‌شود', 'The gateway is not used in chat'], catalog, true))
+    items.push(permission('cardpay', agent.cardPayEnabled, ['پرداخت کارت‌به‌کارت در گفتگو', 'Card transfer in chat'], ['شماره کارت و مبلغ را به مشتری می‌دهد', 'Shares the card number and amount'], ['کارت‌به‌کارت را در گفتگو پیشنهاد نمی‌دهد', 'Does not offer card transfer in chat'], true))
   }
   if (reminders !== null) {
-    items.push(sw('reminders', reminders, ['یادآور نوبت', 'Booking reminders'], ['پیش از نوبت به مشتری پیام می‌دهد', 'Messages customers before their booking'], ['مشتری یادآوری نمی‌گیرد', 'Customers get no reminder'], '/appointments'))
+    items.push(permission('reminders', reminders, ['یادآور نوبت', 'Booking reminders'], ['پیش از نوبت به مشتری پیام می‌دهد', 'Messages customers before their booking'], ['مشتری یادآوری نمی‌گیرد', 'Customers get no reminder']))
   }
   items.push(
-    { key: 'handoff', label: fa ? 'سپردن گفتگو به شما' : 'Hand chats to you', sub: fa ? 'وقتی جواب را نمی‌داند' : 'When it does not know the answer', state: 'always', href: settings },
-    sw('contact', agent.requireCustomerInfo, ['گرفتن نام و شماره', 'Ask for name and number'], ['اول گفتگو نام و شماره می‌پرسد', 'Asks at the start of a chat'], ['مشتری ناشناس می‌ماند', 'Customers stay anonymous'], settings, true),
-    sw('voice', agent.voiceInputEnabled, ['شنیدن پیام صوتی', 'Listen to voice notes'], ['ویس مشتری را می‌فهمد', 'Understands voice notes'], ['به ویس جواب نمی‌دهد', 'Does not answer voice notes'], settings),
-    sw('image', agent.imageInputEnabled, ['دیدن عکس', 'See photos'], ['عکسی که مشتری می‌فرستد را می‌بیند', 'Looks at photos customers send'], ['عکس مشتری را نمی‌بیند', 'Cannot see customer photos'], settings, true),
+    permission('contact', agent.requireCustomerInfo, ['گرفتن نام و شماره', 'Ask for name and number'], ['پیش از گفتگو نام و شماره می‌گیرد', 'Asks before the chat starts'], ['وارد کردن نام و شماره اجباری نیست', 'Name and number are optional'], true),
+    permission('voice', agent.voiceInputEnabled, ['شنیدن پیام صوتی', 'Listen to voice notes'], ['پیام صوتی مشتری را می‌فهمد', 'Understands voice notes'], ['ایجنت پیام صوتی را پردازش نمی‌کند', 'The agent does not process voice notes']),
+    permission('image', agent.imageInputEnabled, ['دیدن عکس', 'See photos'], ['عکس مشتری را بررسی می‌کند', 'Looks at photos customers send'], ['ایجنت عکس مشتری را بررسی نمی‌کند', 'The agent does not process customer photos'], true),
   )
   return items
 }

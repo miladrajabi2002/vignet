@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
-  Check,
   FileText,
   ImageIcon,
   Inbox,
@@ -18,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { notify } from '@/lib/notify'
 import { AdminMailCompose } from '@/components/admin/admin-mail-compose'
 
 export interface AdminMailAttachmentMeta {
@@ -99,7 +99,6 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
-  const [flash, setFlash] = useState<string | null>(null)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 60_000)
@@ -125,12 +124,6 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
     if (next) void open(next.id, false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folder, mailboxFilter])
-
-  useEffect(() => {
-    if (!flash) return
-    const id = window.setTimeout(() => setFlash(null), 3200)
-    return () => window.clearTimeout(id)
-  }, [flash])
 
   async function open(id: string, mobile = true) {
     setSelectedId(id)
@@ -177,7 +170,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
       }
       return [sent, ...updated]
     })
-    setFlash('پاسخ ارسال شد.')
+    notify.success('پاسخ ارسال شد')
   }, [])
 
   return (
@@ -349,12 +342,6 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
         </section>
       </div>
 
-      {flash && (
-        <div role="status" className="fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[90] mx-auto w-fit max-w-[calc(100vw-2rem)] rounded-full bg-[#111] px-4 py-2.5 text-[13px] font-semibold text-white shadow-[var(--elev-2)] md:bottom-8">
-          <Check className="me-1.5 inline size-4 text-emerald-400" />
-          {flash}
-        </div>
-      )}
 
       <AdminMailCompose
         open={composeOpen}
@@ -365,7 +352,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
           setComposeOpen(false)
           setFolder('out')
           setSelectedId(sent.id)
-          setFlash('ایمیل ارسال شد.')
+          notify.success('ایمیل ارسال شد')
         }}
       />
     </div>

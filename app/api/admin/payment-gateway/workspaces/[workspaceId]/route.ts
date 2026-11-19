@@ -40,6 +40,7 @@ export async function PATCH(req: Request, props: Params) {
     await notifyWorkspace({
       workspaceId,
       type: 'SYSTEM',
+      preference: 'paymentNotifications',
       title: suspend ? 'درگاه پرداخت شما موقتاً متوقف شد' : 'درگاه پرداخت شما دوباره فعال شد',
       body: suspend
         ? `تا رفع توقف، کارتی برای پرداخت فرستاده نمی‌شود.${suspend.reason ? ` دلیل: ${suspend.reason}` : ''} برای پیگیری با پشتیبانی ویجنت در تماس باشید.`

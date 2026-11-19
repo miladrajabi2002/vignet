@@ -127,6 +127,7 @@ export async function createHandoffAlert(ctx: HandoffContext): Promise<string | 
     void notifyWorkspace({
       workspaceId: ctx.workspaceId,
       type: 'HANDOFF',
+      ...(ctx.kind === 'order' ? { preference: 'orderNotifications' } : {}),
       title: ctx.kind === 'order' ? '🛒 پیش‌سفارش جدید از چت' : 'گفتگو به اپراتور انسانی منتقل شد',
       body: ctx.kind === 'order'
         ? `مشتری سفارش را در چت تأیید کرد؛ پرداخت و ارسال را هماهنگ کنید.${ctx.contactName ? ` مشتری: ${ctx.contactName}` : ''}`

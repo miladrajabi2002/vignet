@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { BellOff, BellRing, CheckCircle2, Compass, Download, Smartphone, WifiOff, X, type LucideIcon } from 'lucide-react'
+import { BellOff, BellRing, CheckCircle2, Compass, Download, Smartphone, WifiOff, type LucideIcon } from 'lucide-react'
 import { InstallGuideSheet } from '@/components/pwa/install-guide'
+import { notify } from '@/lib/notify'
 import {
   INSTALL_AVAILABLE_EVENT,
   OPEN_INSTALL_GUIDE_EVENT,
@@ -35,6 +36,7 @@ import type { GuideKind } from '@/lib/push/platform'
  */
 
 const DISMISS_DAYS = 7
+const PWA_TOAST_ID = 'vigent-pwa-offer'
 const KEY_DISMISSED = 'vigent:push-guide-dismissed'
 
 function dismissedRecently(): boolean {
@@ -121,10 +123,8 @@ function cardCopy(kind: CardKind, mobile: boolean, fa: boolean): { icon: LucideI
 
 export function PwaRuntime({ userId, fa }: { userId: string; fa: boolean }) {
   const router = useRouter()
-  const reduceMotion = useReducedMotion()
   const [card, setCard] = useState<Card>(null)
   const [guideOpen, setGuideOpen] = useState(false)
-  const [busy, setBusy] = useState(false)
   const guideTriggerRef = useRef<HTMLElement | null>(null)
   const guideOpenRef = useRef(false)
   useEffect(() => {
@@ -197,13 +197,6 @@ export function PwaRuntime({ userId, fa }: { userId: string; fa: boolean }) {
     }
   }, [])
 
-  // The success note retires itself.
-  useEffect(() => {
-    if (card?.kind !== 'success') return
-    const timer = window.setTimeout(() => setCard(null), 6000)
-    return () => window.clearTimeout(timer)
-  }, [card])
-
   const dismiss = useCallback(() => {
     if (card && card.kind !== 'success') rememberDismiss()
     setCard(null)
@@ -212,21 +205,17 @@ export function PwaRuntime({ userId, fa }: { userId: string; fa: boolean }) {
   async function act(trigger: HTMLElement) {
     if (!card || card.kind === 'success') return
     // Allowing needs this very tap on iOS: ask right here, no sheet first.
+    // The toast's button shows a spinner while this promise is pending.
     if (card.kind === 'enable') {
-      setBusy(true)
-      try {
-        const state = await subscribePush()
-        if (state === 'subscribed') {
-          await sendTestPush()
-          setCard({ kind: 'success' })
-          return
-        }
-        if (state === 'granted') {
-          setCard(null)
-          return
-        }
-      } finally {
-        setBusy(false)
+      const state = await subscribePush()
+      if (state === 'subscribed') {
+        await sendTestPush()
+        setCard({ kind: 'success' })
+        return
+      }
+      if (state === 'granted') {
+        setCard(null)
+        return
       }
     }
     guideTriggerRef.current = trigger
@@ -246,67 +235,45 @@ export function PwaRuntime({ userId, fa }: { userId: string; fa: boolean }) {
     : null
   const Icon = content?.icon ?? BellRing
 
+  // The offer is the shared toast in its «prompt» form: it stays until
+  // answered. Swiping it away or «بعداً» counts as a dismissal for a week;
+  // closing it ourselves (after acting) does not.
+  const cardRef = useRef<Card>(card)
+  const handlersRef = useRef({ act, dismiss })
+  useEffect(() => {
+    handlersRef.current = { act, dismiss }
+  })
+  useEffect(() => {
+    cardRef.current = card
+    if (!card || !content) {
+      notify.dismiss(PWA_TOAST_ID)
+      return
+    }
+    const shown = card
+    const onDismiss = () => {
+      if (cardRef.current === shown) handlersRef.current.dismiss()
+    }
+    if (shown.kind === 'success') {
+      notify.success(content.title, { id: PWA_TOAST_ID, description: content.body, duration: 6_000, onDismiss })
+      return
+    }
+    notify.prompt(content.title, {
+      id: PWA_TOAST_ID,
+      description: content.body,
+      icon: <Icon aria-hidden="true" />,
+      action: content.action
+        ? { label: content.action, onClick: (event) => handlersRef.current.act(event.currentTarget) }
+        : undefined,
+      cancel: { label: fa ? 'بعداً' : 'Later' },
+      onDismiss,
+    })
+    // content/Icon derive from card + fa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [card, fa])
+  useEffect(() => () => notify.dismiss(PWA_TOAST_ID), [])
+
   return (
     <>
-      <AnimatePresence>
-        {card && content && (
-          <motion.aside
-            key={card.kind}
-            aria-label={content.title}
-            data-pwa-prompt={card.kind}
-            initial={reduceMotion ? { opacity: 0 } : { y: 24, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { y: 24, opacity: 0 }}
-            transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
-            className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-[60] mx-auto max-w-md overflow-hidden rounded-[22px] border border-black/[0.06] bg-white shadow-[0_18px_50px_-18px_rgba(17,17,17,0.45)] sm:bottom-6 sm:end-6 sm:start-auto sm:mx-0 sm:w-[25rem]"
-          >
-            <div className="flex items-start gap-3 p-3.5 pe-2">
-              <span className={card.kind === 'success'
-                ? 'relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[var(--ok-soft)] text-[var(--ok-ink)]'
-                : 'relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-black text-white shadow-[0_6px_16px_-8px_rgba(17,17,17,0.6)]'}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                {card.kind !== 'success' && card.kind !== 'blocked' && (
-                  <span aria-hidden="true" className="absolute -end-1 -top-1 grid h-[18px] w-[18px] place-items-center rounded-full border-2 border-white bg-[var(--signal)]">
-                    <BellRing className="h-2.5 w-2.5 text-white" />
-                  </span>
-                )}
-              </span>
-              <span className="min-w-0 flex-1 pt-0.5">
-                <span className="block text-[14px] font-bold leading-6 text-[var(--text-primary)]">{content.title}</span>
-                <span className="mt-0.5 block text-[12.5px] leading-[1.35rem] text-[var(--text-muted)]">{content.body}</span>
-              </span>
-              <button
-                type="button"
-                onClick={dismiss}
-                aria-label={fa ? 'بستن' : 'Close'}
-                className="-mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-black/[0.04] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            {content.action && (
-              <div className="flex items-center gap-2 border-t border-black/[0.05] bg-[var(--bg-surface)]/60 px-3.5 py-2.5">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={(event) => void act(event.currentTarget)}
-                  className="spatial-press inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-black px-4 text-[13px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:opacity-60"
-                >
-                  {content.action}
-                </button>
-                <button
-                  type="button"
-                  onClick={dismiss}
-                  className="spatial-press inline-flex min-h-10 items-center rounded-full px-4 text-[13px] font-bold text-[var(--text-secondary)] hover:bg-black/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                >
-                  {fa ? 'بعداً' : 'Later'}
-                </button>
-              </div>
-            )}
-          </motion.aside>
-        )}
-      </AnimatePresence>
 
       <InstallGuideSheet open={guideOpen} fa={fa} triggerRef={guideTriggerRef} onClose={() => setGuideOpen(false)} />
     </>

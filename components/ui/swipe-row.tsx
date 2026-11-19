@@ -23,9 +23,8 @@ import { cn } from '@/lib/utils'
  *   • With `hint`, the first such row on screen peeks its actions every time
  *     the page (or panel) holding the rows opens, unless the person has
  *     already swiped one there.
- *   • After an action, a `removes` row slides out and folds away so the list
- *     closes up before it refreshes; any other row springs back while the
- *     action's icon pops to confirm it.
+ *   • After a successful removal the row slides out before its replacement
+ *     renders. Other actions spring back with a short confirmation.
  */
 
 export interface SwipeAction {
@@ -33,9 +32,11 @@ export interface SwipeAction {
   label: string
   icon: LucideIcon
   tone?: 'danger' | 'brand' | 'ok' | 'neutral'
-  /** The row leaves the list once this succeeds (delete, archive). */
-  removes?: boolean
-  /** Resolve `false` when it failed, so a `removes` row comes back. */
+  /** Set to false for actions that require a separate tap. */
+  fullSwipe?: boolean
+  /** Replaces the row after a successful action and its exit animation. */
+  onRemoved?: () => void
+  /** Resolve `false` when the request failed. */
   onAction: () => void | boolean | Promise<void | boolean>
 }
 
@@ -50,8 +51,6 @@ const RETURN = { type: 'spring' as const, stiffness: 380, damping: 30, mass: 0.8
 const HINT_PEEK = 56
 /** The rail runs this far under the row, so its rounded corners never show a gap. */
 const RAIL_TUCK = 28
-/** A removed row the list still shows after this long comes back instead of leaving a hole. */
-const REMOVE_FALLBACK = 5000
 
 const TONE: Record<NonNullable<SwipeAction['tone']>, string> = {
   danger: 'bg-[#dc2626] text-white',
@@ -118,6 +117,7 @@ export function SwipeRow({
   const coarse = useCoarsePointer()
   const reduceMotion = useReducedMotion()
   const rootRef = useRef<HTMLDivElement>(null)
+  const touching = useRef(false)
   const x = useMotionValue(0)
   const [rtl, setRtl] = useState(false)
   const [openSide, setOpenSide] = useState<'leading' | 'trailing' | null>(null)
@@ -127,7 +127,13 @@ export function SwipeRow({
   const [confirmed, setConfirmed] = useState<'leading' | 'trailing' | null>(null)
   // A row stays swipeable until its own action finishes, even if the action
   // disables it on the way (mark read), so the return animation is not cut off.
-  const enabled = coarse && (!disabled || busy) && (leading.length > 0 || trailing.length > 0)
+  const enabled = coarse && (!disabled || busy || confirmed !== null) && (leading.length > 0 || trailing.length > 0)
+
+  useEffect(() => {
+    if (!confirmed) return
+    const timer = window.setTimeout(() => setConfirmed(null), 360)
+    return () => window.clearTimeout(timer)
+  }, [confirmed])
 
   // Physical side of each logical rail: positive x reveals the left edge.
   const sideForX = (value: number): 'leading' | 'trailing' | null => {
@@ -142,9 +148,9 @@ export function SwipeRow({
   // Stable identity for the open-row registry; `close` itself changes every render.
   const handle = useRef({ close: () => {} }).current
 
-  function settle(target: number, side: 'leading' | 'trailing' | null) {
+  function settle(target: number, side: 'leading' | 'trailing' | null, velocity = 0) {
     setOpenSide(side)
-    animate(x, target, reduceMotion ? { duration: 0 } : SNAP)
+    animate(x, target, reduceMotion ? { duration: 0 } : { ...SNAP, velocity })
     if (side) {
       // They found the gesture on their own; no peek for the rest of this page.
       hintClaimed = true
@@ -156,6 +162,7 @@ export function SwipeRow({
   }
 
   function close() {
+    if (stateRef.current.busy) return
     setArmed(null)
     settle(0, null)
   }
@@ -171,45 +178,36 @@ export function SwipeRow({
 
   async function run(action: SwipeAction, side: 'leading' | 'trailing') {
     if (stateRef.current.busy) return
+    stateRef.current.busy = true
     setBusy(true)
     hintClaimed = true
     if (openRow === handle) openRow = null
     const root = rootRef.current
 
-    if (!action.removes || !root) {
-      // The row springs home while the action runs; the icon's pop says it went through.
-      setArmed(null)
-      setOpenSide(null)
-      setConfirmed(side)
-      await Promise.all([animate(x, 0, reduceMotion ? { duration: 0 } : RETURN), perform(action)])
-      setConfirmed(null)
-      setBusy(false)
+    const ok = await perform(action)
+    setOpenSide(null)
+    if (ok && action.onRemoved) {
+      if (root?.isConnected && !reduceMotion) {
+        // A list refresh can unmount the row while its motion is in flight.
+        await Promise.race([
+          animate(x, signFor(side) * root.offsetWidth, { duration: 0.23, ease: [0.32, 0.72, 0, 1] }),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 300)),
+        ])
+      }
+      action.onRemoved()
       return
     }
-
-    // The first action fills the rail as the row slides out, then the row
-    // folds away so the list closes up before the refresh drops it.
-    setArmed(side)
-    const height = root.offsetHeight
-    await animate(x, signFor(side) * root.offsetWidth, reduceMotion ? { duration: 0 } : { duration: 0.2, ease: [0.4, 0, 1, 1] })
-    const fold = animate(root, { height: [height, 0], opacity: [1, 0] }, { duration: reduceMotion ? 0 : 0.26, ease: [0.32, 0.72, 0, 1] })
-    const [ok] = await Promise.all([perform(action), fold])
-    if (ok) {
-      await new Promise((resolve) => window.setTimeout(resolve, REMOVE_FALLBACK))
-      // Normally the refresh has unmounted it by now; if not, bring it back.
-      if (!root.isConnected) return
-    }
     setArmed(null)
-    setOpenSide(null)
-    x.set(0)
-    await animate(root, { height: [0, root.scrollHeight], opacity: [0, 1] }, { duration: reduceMotion ? 0 : 0.26, ease: [0.32, 0.72, 0, 1] })
-    root.style.height = ''
+    setConfirmed(ok ? side : null)
+    stateRef.current.busy = false
     setBusy(false)
+    // The outgoing spring can be caught even before the confirmation ends.
+    void animate(x, 0, reduceMotion ? { duration: 0 } : { ...RETURN, delay: ok ? 0.075 : 0 })
   }
 
   useEffect(() => {
     setRtl(getComputedStyle(rootRef.current ?? document.documentElement).direction === 'rtl')
-  }, [])
+  }, [enabled])
 
   useEffect(() => {
     const root = rootRef.current
@@ -221,26 +219,35 @@ export function SwipeRow({
     let lastT = 0
     let velocity = 0
     let suppressClick = false
+    let suppressTimer = 0
+    let armedSide: 'leading' | 'trailing' | null = null
 
     const railWidth = (side: 'leading' | 'trailing') => actionsFor(side).length * ACTION_WIDTH
 
     const onTouchStart = (event: TouchEvent) => {
-      if (event.touches.length !== 1 || stateRef.current.busy) return
+      suppressClick = false
+      if (event.touches.length !== 1 || stateRef.current.busy || (event.target as Element).closest('[data-swipe-action]')) return
       const touch = event.touches[0]
       if (touch.clientX < EDGE_GUARD || touch.clientX > window.innerWidth - EDGE_GUARD) return
       // Catch the row mid-flight (a snap or the hint) instead of fighting it.
+      touching.current = true
       x.stop()
+      setConfirmed(null)
       start = { x: touch.clientX, y: touch.clientY, offset: x.get(), t: performance.now() }
       mode = 'pending'
       lastX = touch.clientX
       lastT = start.t
       velocity = 0
+      armedSide = null
     }
 
     const onTouchMove = (event: TouchEvent) => {
       if (!start) return
+      if (event.touches.length !== 1) {
+        onTouchCancel()
+        return
+      }
       const touch = event.touches[0]
-      if (!touch) return
       const dx = touch.clientX - start.x
       const dy = touch.clientY - start.y
       if (mode === 'pending') {
@@ -248,6 +255,7 @@ export function SwipeRow({
         mode = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'horizontal' : 'vertical'
         if (mode === 'vertical') {
           start = null
+          handle.close()
           return
         }
         if (openRow && openRow !== handle) openRow.close()
@@ -266,24 +274,31 @@ export function SwipeRow({
       if (!side || actionsFor(side).length === 0) {
         next = Math.sign(next) * Math.min(16, Math.abs(next) * 0.15)
       } else if (Math.abs(next) > width * 0.92) {
-        next = Math.sign(next) * width * 0.92
+        next = Math.sign(next) * (width * 0.92 + (Math.abs(next) - width * 0.92) * 0.15)
       }
       x.set(next)
 
-      const nextArmed = side && actionsFor(side).length > 0 && Math.abs(next) > width * FULL_SWIPE ? side : null
-      setArmed((current) => {
-        if (current !== nextArmed && nextArmed) navigator.vibrate?.(10)
-        return nextArmed
-      })
+      const first = side && actionsFor(side)[0]
+      const nextArmed = first && first.fullSwipe !== false && Math.abs(next) > width * FULL_SWIPE ? side : null
+      if (nextArmed !== armedSide) {
+        armedSide = nextArmed
+        if (nextArmed) navigator.vibrate?.(10)
+        setArmed(nextArmed)
+      }
     }
 
     const onTouchEnd = () => {
+      touching.current = false
       if (!start) return
       const wasHorizontal = mode === 'horizontal'
       start = null
-      if (!wasHorizontal) return
+      if (!wasHorizontal) {
+        if (!stateRef.current.openSide && x.get() !== 0) handle.close()
+        return
+      }
       suppressClick = true
-      window.setTimeout(() => { suppressClick = false }, 400)
+      window.clearTimeout(suppressTimer)
+      suppressTimer = window.setTimeout(() => { suppressClick = false }, 400)
 
       const offset = x.get()
       const side = sideForX(offset)
@@ -293,24 +308,33 @@ export function SwipeRow({
         return
       }
       const first = actionsFor(side)[0]
-      if (Math.abs(offset) > width * FULL_SWIPE && first) {
+      if (first && first.fullSwipe !== false && Math.abs(offset) > width * FULL_SWIPE) {
         void run(first, side)
         return
       }
       const rail = railWidth(side)
+      if (performance.now() - lastT > 80) velocity = 0
       const towardOpen = Math.sign(velocity) === Math.sign(offset)
+      setArmed(null)
       if (Math.abs(offset) > rail / 2 || (towardOpen && Math.abs(velocity) > OPEN_VELOCITY)) {
-        setArmed(null)
-        settle(signFor(side) * rail, side)
+        // A long throw can put the foreground beyond the rail's resting point.
+        const target = signFor(side) * rail
+        settle(target, side, Math.sign(target - offset) === Math.sign(velocity) ? velocity : 0)
       } else {
-        handle.close()
+        settle(0, null, towardOpen ? 0 : velocity)
       }
+    }
+
+    function onTouchCancel() {
+      touching.current = false
+      start = null
+      handle.close()
     }
 
     // A tap on an open row closes it instead of opening the row's target.
     const onClickCapture = (event: MouseEvent) => {
       if ((event.target as HTMLElement).closest('[data-swipe-action]')) return
-      if (suppressClick || stateRef.current.openSide) {
+      if (suppressClick || stateRef.current.openSide || stateRef.current.busy) {
         event.preventDefault()
         event.stopPropagation()
         suppressClick = false
@@ -321,14 +345,16 @@ export function SwipeRow({
     root.addEventListener('touchstart', onTouchStart, { passive: true })
     root.addEventListener('touchmove', onTouchMove, { passive: false })
     root.addEventListener('touchend', onTouchEnd)
-    root.addEventListener('touchcancel', onTouchEnd)
+    root.addEventListener('touchcancel', onTouchCancel)
     root.addEventListener('click', onClickCapture, true)
     return () => {
       root.removeEventListener('touchstart', onTouchStart)
       root.removeEventListener('touchmove', onTouchMove)
       root.removeEventListener('touchend', onTouchEnd)
-      root.removeEventListener('touchcancel', onTouchEnd)
+      root.removeEventListener('touchcancel', onTouchCancel)
       root.removeEventListener('click', onClickCapture, true)
+      window.clearTimeout(suppressTimer)
+      touching.current = false
     }
     // The handlers read the latest props through stateRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -341,11 +367,16 @@ export function SwipeRow({
     const onPointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) handle.close()
     }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') handle.close()
+    }
     window.addEventListener('scroll', onScroll, { passive: true, capture: true })
     document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('scroll', onScroll, { capture: true })
       document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openSide])
@@ -379,13 +410,16 @@ export function SwipeRow({
       pending = true
       observer?.disconnect()
       timer = window.setTimeout(() => {
-        if (document.hidden || stateRef.current.openSide || stateRef.current.busy || x.get() !== 0) {
+        if (document.hidden || touching.current || !fullyVisible(root) || stateRef.current.openSide || stateRef.current.busy || x.get() !== 0) {
           release()
           return
         }
         pending = false
         const peek = signFor(side) * HINT_PEEK
-        void animate(x, [0, peek, peek, 0], { duration: 1.1, times: [0, 0.32, 0.55, 1], ease: [0.32, 0.72, 0, 1] })
+        void animate(x, peek, {
+          ...SNAP,
+          onComplete: () => void animate(x, 0, { ...RETURN, delay: 0.23 }),
+        })
       }, 700)
     }, { threshold: 0.9 })
     observer?.observe(root)
@@ -400,7 +434,7 @@ export function SwipeRow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, hint, reduceMotion, rtl])
 
-  if (!enabled) return <div className={className}>{children}</div>
+  if (!enabled) return <div ref={rootRef} className={className}>{children}</div>
 
   return (
     <div ref={rootRef} className={cn('relative isolate overflow-hidden', className)}>
@@ -416,6 +450,7 @@ export function SwipeRow({
             x={x}
             rtl={rtl}
             open={openSide === side}
+            busy={busy}
             armed={armed === side}
             confirmed={confirmed === side}
             onRun={(action) => void run(action, side)}
@@ -435,6 +470,7 @@ function Rail({
   x,
   rtl,
   open,
+  busy,
   armed,
   confirmed,
   onRun,
@@ -444,6 +480,7 @@ function Rail({
   x: MotionValue<number>
   rtl: boolean
   open: boolean
+  busy: boolean
   armed: boolean
   confirmed: boolean
   onRun: (action: SwipeAction) => void
@@ -453,7 +490,14 @@ function Rail({
   const onLeft = (side === 'trailing') === rtl
   const opacity = useTransform(x, (value) => ((onLeft ? value > 0 : value < 0) ? 1 : 0))
   const width = useTransform(x, (value) => Math.max(actions.length * ACTION_WIDTH, Math.abs(value)) + RAIL_TUCK)
+  const buttonOffset = useTransform(x, (value) => {
+    const direction = onLeft ? 1 : -1
+    return direction * Math.max(0, direction * value - ACTION_WIDTH)
+  })
+  const liquidScale = useTransform(x, (value) => Math.min(2.9, Math.max(0.4, Math.abs(value) / ACTION_WIDTH)))
   const first = actions[0]
+  const single = actions.length === 1
+  const liquid = single && first.tone === 'danger' && Boolean(first.onRemoved)
   // The tucked strip under the row touches the action nearest the row.
   const edge = armed ? first : actions[actions.length - 1]
 
@@ -461,55 +505,65 @@ function Rail({
   // screen edge. Past the rail's own width the buttons stretch with the drag,
   // so no gap opens behind the row; armed, the first one takes it all. The
   // rail runs RAIL_TUCK under the row (padding in the edge action's colour),
-  // so the row's rounded corners sit on colour instead of the page.
+  // so the row's rounded corners sit on colour instead of the page. A single
+  // button can follow the edge on a fixed-width rail with just a transform.
   return (
     <motion.div
       aria-hidden={!open}
       dir="ltr"
-      style={{ opacity, width, [onLeft ? 'paddingRight' : 'paddingLeft']: RAIL_TUCK }}
+      style={{ opacity, width: single ? '100%' : width, [onLeft ? 'paddingRight' : 'paddingLeft']: single ? 0 : RAIL_TUCK }}
       className={cn(
-        'absolute inset-y-0 flex',
+        'pointer-events-none absolute inset-y-0 flex',
         onLeft ? 'left-0 flex-row' : 'right-0 flex-row-reverse',
-        edge && TONE[edge.tone ?? 'neutral'],
+        liquid ? 'bg-[#a41435]' : edge && TONE[edge.tone ?? 'neutral'],
       )}
     >
       {actions.map((action, index) => {
         const Icon = action.icon
-        const flex = armed ? (index === 0 ? '1 1 0px' : '0 0 0px') : `1 1 ${ACTION_WIDTH}px`
+        const flex = single ? `0 0 ${ACTION_WIDTH}px` : armed ? (index === 0 ? '1 1 0px' : '0 0 0px') : `1 1 ${ACTION_WIDTH}px`
         return (
-          <button
+          <motion.button
             key={action.key}
             type="button"
             data-swipe-action=""
+            disabled={busy}
+            aria-label={action.label}
             tabIndex={open ? 0 : -1}
             onClick={(event) => {
               event.stopPropagation()
               onRun(action)
             }}
             className={cn(
-              'flex h-full min-w-0 overflow-hidden transition-[flex] duration-200 ease-out',
+              'relative flex h-full min-w-0 overflow-hidden transition-[flex] duration-200 ease-out focus-visible:outline focus-visible:-outline-offset-2 focus-visible:outline-white motion-reduce:transition-none',
               // The label rides along the row's edge as the button stretches.
               onLeft ? 'justify-end' : 'justify-start',
-              TONE[action.tone ?? 'neutral'],
+              liquid ? 'text-white' : TONE[action.tone ?? 'neutral'],
+              open && 'pointer-events-auto',
             )}
-            style={{ flex }}
+            style={{ flex, x: single ? buttonOffset : undefined }}
           >
             <span
               dir="auto"
-              className="flex h-full shrink-0 flex-col items-center justify-center gap-1 px-2 text-[12px] font-bold"
+              className="relative flex h-full shrink-0 flex-col items-center justify-center gap-1 px-1 text-[12px] font-bold"
               style={{ width: ACTION_WIDTH }}
             >
-              {/* Grows a little once a release would run it; pops when it ran. */}
+              {liquid && (
+                <motion.span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 m-auto h-[calc(100%-8px)] w-[calc(100%-8px)] rounded-[1.125rem] bg-[#c82046]"
+                  style={{ scaleX: reduceMotion ? 1 : liquidScale, originX: onLeft ? 1 : 0 }}
+                />
+              )}
               <motion.span
-                className="flex"
+                className="relative flex"
                 animate={{ scale: index > 0 || reduceMotion ? 1 : confirmed ? [1, 1.32, 1] : armed ? 1.18 : 1 }}
                 transition={confirmed ? { duration: 0.36, times: [0, 0.4, 1], ease: [0.32, 0.72, 0, 1] } : SNAP}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </motion.span>
-              <span className="max-w-[4.5rem] truncate">{action.label}</span>
+              <span className="relative max-w-full text-center leading-tight">{action.label}</span>
             </span>
-          </button>
+          </motion.button>
         )
       })}
       {armed && first && <span className="sr-only">{first.label}</span>}

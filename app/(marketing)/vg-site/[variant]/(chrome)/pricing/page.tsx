@@ -7,6 +7,7 @@ import { PricingSection } from '@/components/marketing/pricing-section'
 import { MarketingHeroPill, MarketingSectionPill } from '@/components/marketing/animated-pill'
 import { getEffectivePlanDefs, isUnlimitedPlanLimit, PAID_PLANS, type PaidPlan } from '@/lib/billing/plans'
 import { jsonLdScript } from '@/lib/seo/json-ld'
+import { socialCard } from '@/lib/seo/social-card'
 import { siteAlternates, siteUrl } from '@/lib/marketing/site-urls'
 import { planPriceLabel } from '@/lib/marketing/prices'
 import { enterSite, type SiteParams } from '@/lib/marketing/enter-site'
@@ -167,9 +168,9 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
         await enterSite(params)
         const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
         const copy = COPY[locale]
-        const SITE_URL = siteUrl(locale)
         const alternates = siteAlternates(locale, '/pricing')
         const url = alternates.canonical
+        const image = socialCard(locale)
 
         return {
                 title: copy.title,
@@ -180,19 +181,13 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
                         url,
                         title: copy.ogTitle,
                         description: copy.ogDescription,
-                        // The page replaces the root openGraph object, so reference the shared
-                        // 1200x630 file-convention card explicitly (see homepage for details).
-                        images: [{
-                                url: `${SITE_URL}/opengraph-image`,
-                                width: 1200,
-                                height: 630,
-                                alt: copy.ogTitle,
-                        }],
+                        images: [image],
                 },
                 twitter: {
                         card: 'summary_large_image',
                         title: copy.ogTitle,
                         description: copy.ogDescription,
+                        images: [image],
                 },
         }
 }

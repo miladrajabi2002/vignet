@@ -19,7 +19,7 @@ export async function POST() {
     userId: user.id,
     type: 'SYSTEM',
     title: 'اعلان‌های ویجنت فعال است',
-    body: 'از این به بعد گفتگوهای سپرده‌شده، سفارش‌ها و پرداخت‌ها همین‌جا خبر داده می‌شوند.',
+    body: 'اعلان آزمایشی روی این دستگاه دریافت شد.',
     link: '/overview',
   })
   return NextResponse.json({ ok: true, sent: result.sent })

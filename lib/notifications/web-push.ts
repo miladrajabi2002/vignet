@@ -2,6 +2,7 @@ import webpush from 'web-push'
 import type { NotificationType } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { captureError } from '@/lib/errors/capture'
+import type { NotificationPreference } from '@/lib/notifications/preferences'
 
 /**
  * Web Push for the installed panel (iPhone 16.4+ home-screen app, Android,
@@ -36,6 +37,7 @@ export function webPushConfigured(): boolean {
 export interface WorkspacePush {
   workspaceId: string
   type: NotificationType
+  preference?: NotificationPreference
   title: string
   body?: string | null
   link?: string | null
@@ -49,7 +51,12 @@ const URGENT: ReadonlySet<NotificationType> = new Set(['NEW_MESSAGE', 'HANDOFF',
 export async function sendWorkspacePush(push: WorkspacePush): Promise<{ sent: number; removed: number }> {
   if (!webPushConfigured()) return { sent: 0, removed: 0 }
   const subscriptions = await prisma.pushSubscription.findMany({
-    where: { workspaceId: push.workspaceId, ...(push.userId ? { userId: push.userId } : {}) },
+    where: {
+      workspaceId: push.workspaceId,
+      ...(push.userId ? { userId: push.userId } : {}),
+      // The preference can change while a notification is in the queue.
+      ...(push.preference ? { workspace: { [push.preference]: true } } : {}),
+    },
     select: { id: true, endpoint: true, p256dh: true, auth: true },
   })
   if (!subscriptions.length) return { sent: 0, removed: 0 }
