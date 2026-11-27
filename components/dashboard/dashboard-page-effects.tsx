@@ -2,6 +2,7 @@
 
 import { BackToTop } from '@/components/marketing/back-to-top'
 import { MotionPauser } from '@/components/marketing/site/motion-pauser'
+import { ScrollFx } from '@/components/dashboard/scroll-fx'
 
 /**
  * Dashboard-only client boundary for components the public site also uses.
@@ -20,6 +21,8 @@ export function DashboardPageEffects() {
 			<BackToTop />
 			{/* Pauses decorative CSS loops (overview flow, cards) while off-screen. */}
 			<MotionPauser />
+			{/* Title hand-off, hide-on-scroll and sticking bars. */}
+			<ScrollFx />
 		</>
 	)
 }

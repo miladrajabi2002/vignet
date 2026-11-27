@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useId, useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2, FileText, Loader2, RotateCcw, UploadCloud, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, FileText, RotateCcw, UploadCloud, X } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { middleTruncate } from '@/lib/format'
 import { progressStyle } from '@/lib/motion'
@@ -296,7 +297,7 @@ export function UploadDropzone<T = unknown>({
                   ) : item.status === 'error' ? (
                     <AlertCircle className="h-5 w-5" aria-hidden="true" />
                   ) : uploading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                    <Spinner size={20} />
                   ) : (
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   )}

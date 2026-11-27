@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { BackButton } from '@/components/dashboard/back-button'
+import { PageTitleBridge } from '@/components/dashboard/scroll-fx'
 import { cn } from '@/lib/utils'
 
 /**
@@ -33,6 +34,12 @@ import { cn } from '@/lib/utils'
  *
  * By request there is no kicker / eyebrow copy above the title — only the
  * optional breadcrumb trail, which is navigation, not decoration.
+ *
+ * `collapse` (long lists only): as the page scrolls, the title block
+ * (`.page-header-lead`) fades over the first 56px and the shell header shows
+ * the title small in its start slot (PageTitleBridge,
+ * components/dashboard/scroll-fx.tsx). The actions are left alone. Without
+ * it the header simply scrolls with the page.
  */
 export function PageHeader({
   icon: Icon,
@@ -42,6 +49,8 @@ export function PageHeader({
   back,
   breadcrumbs,
   stackActions = false,
+  live,
+  collapse = false,
   className,
 }: {
   icon?: React.ComponentType<{ className?: string }>
@@ -54,12 +63,16 @@ export function PageHeader({
   breadcrumbs?: { label: string; href?: string }[]
   /** Phones: actions take their own full-width row (use when they are text buttons). */
   stackActions?: boolean
+  /** The page refreshes itself: a small pulsing dot after the title, with this accessible label. */
+  live?: string
+  /** Long lists: hand the title to the shell header once it scrolls away. */
+  collapse?: boolean
   className?: string
 }) {
   return (
     <header className={cn('dashboard-page-header', className)}>
       <div className="grid grid-cols-[minmax(8rem,1fr)_minmax(0,auto)] items-center gap-x-3 gap-y-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex min-w-0 items-center gap-3 sm:min-w-[min(100%,17rem)] sm:flex-1 sm:gap-3.5">
+        <div className="page-header-lead flex min-w-0 items-center gap-3 sm:min-w-[min(100%,17rem)] sm:flex-1 sm:gap-3.5">
           {back && <BackButton href={back.href} label={back.label} variant="icon" />}
           {back && Icon && <span aria-hidden className="hidden h-8 w-px shrink-0 bg-black/[0.08] sm:block" />}
           {Icon && (
@@ -91,7 +104,10 @@ export function PageHeader({
                 </ol>
               </nav>
             )}
-            <h1 className="ui-h1 page-header-title">{title}</h1>
+            <h1 className="ui-h1 page-header-title">
+              {title}
+              {live && <LiveDot label={live} className="ms-2 align-middle" />}
+            </h1>
             {subtitle && <p className="page-header-subtitle max-sm:hidden">{subtitle}</p>}
           </div>
         </div>
@@ -106,8 +122,14 @@ export function PageHeader({
           </div>
         )}
         {/* Phones: the subtitle runs under the title and the actions at full width. */}
-        {subtitle && <p className="page-header-subtitle col-span-2 !mt-0 sm:hidden">{subtitle}</p>}
+        {subtitle && <p className="page-header-lead page-header-subtitle col-span-2 !mt-0 sm:hidden">{subtitle}</p>}
       </div>
+      {collapse && <PageTitleBridge title={title} live={live} />}
     </header>
   )
+}
+
+/** A pulsing green dot: this view updates on its own (no pull-to-refresh). */
+export function LiveDot({ label, className }: { label: string; className?: string }) {
+  return <span role="img" aria-label={label} title={label} className={cn('ui-live-dot', className)} />
 }

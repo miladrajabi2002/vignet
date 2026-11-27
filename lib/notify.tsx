@@ -36,7 +36,7 @@ const DURATION: Record<ToastKind, number> = {
   info: 4_000,
   message: 4_000,
   error: 6_000,
-  undo: 9_000,
+  undo: 5_000,
   loading: Infinity,
   prompt: Infinity,
 }

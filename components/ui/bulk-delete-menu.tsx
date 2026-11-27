@@ -6,9 +6,9 @@
  * categorized cleanups («حذف محصولات ناموجود», «حذف گفتگوهای حل‌شده», …)
  * with «حذف همه» kept last, set apart in red.
  *
- * Phones get a bottom sheet with thumb-sized rows (the header action rail
- * scrolls sideways there and would clip a dropdown); from `md` up it is an
- * anchored dropdown.
+ * Phones get the shared ActionSheet with thumb-sized rows (the header action
+ * rail scrolls sideways there and would clip a dropdown); from `md` up it is
+ * an anchored dropdown.
  *
  * Opening the menu asks the bulk route (GET) for `{ counts }` — one number per
  * preset, so every option shows how many rows it would remove and a preset
@@ -27,7 +27,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import { AlertTriangle, ChevronDown, Loader2, Trash2 } from 'lucide-react'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
+import { ActionSheet, type ActionSheetAction } from '@/components/ui/action-sheet'
 import { queueUndo, type UndoKind } from '@/lib/undo-queue'
 import { cn } from '@/lib/utils'
 
@@ -330,6 +330,39 @@ export function BulkDeleteMenu({
       })
     : null
 
+  // The phone sheet runs `onSelect` after it has slid away, so the confirm
+  // sheet rises on its own instead of on top of this one.
+  const pick = (next: Pending) => () => {
+    setError(null)
+    setPending(next)
+  }
+  const sheetActions: ActionSheetAction[] = [
+    ...(hasSelection && selection
+      ? [{ key: '__selection', label: selection.label, tone: 'danger' as const, trailing: countBadge(selection.ids.length, true), onSelect: pick({ kind: 'selection' }) }]
+      : []),
+    ...presets.map((option, index): ActionSheetAction => ({
+      key: option.scope,
+      label: option.label,
+      hint: option.hint,
+      trailing: countBadge(counts?.[option.scope], false),
+      disabled: counts?.[option.scope] === 0,
+      separated: index === 0 && hasSelection,
+      onSelect: pick({ kind: 'scope', option }),
+    })),
+    ...(allOption
+      ? [{
+          key: allOption.scope,
+          label: allOption.label,
+          hint: allOption.hint,
+          tone: 'danger' as const,
+          trailing: countBadge(counts?.[allOption.scope], true),
+          disabled: counts?.[allOption.scope] === 0,
+          separated: true,
+          onSelect: pick({ kind: 'scope', option: allOption }),
+        }]
+      : []),
+  ]
+
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -378,33 +411,20 @@ export function BulkDeleteMenu({
         </div>
       )}
 
-      <MobileBottomSheet
+      <ActionSheet
         open={menuOpen && asSheet}
         title={triggerLabel}
-        description={fa ? 'چه چیزی پاک شود؟ تعداد هر گزینه کنارش آمده' : 'What should go? Each option shows how many'}
-        closeLabel={fa ? 'بستن' : 'Close'}
-        triggerRef={triggerRef}
+        message={fa ? 'چه چیزی پاک شود؟ تعداد هر گزینه کنارش آمده' : 'What should go? Each option shows how many'}
+        cancelLabel={fa ? 'لغو' : 'Cancel'}
         onClose={() => setMenuOpen(false)}
+        actions={sheetActions}
       >
-        <div className="space-y-3">
-          {selectionRow && (
-            <div className="overflow-hidden rounded-2xl border border-red-200 bg-white">{selectionRow}</div>
-          )}
-          {presetRows.length > 0 && (
-            <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-default)] bg-white">
-              {presetRows}
-            </div>
-          )}
-          {allRow && (
-            <div className="overflow-hidden rounded-2xl border border-red-200 bg-white">{allRow}</div>
-          )}
-          {undoKind && (
-            <p className="px-1 text-xs leading-5 text-[var(--text-muted)]">
-              {fa ? 'بعد از هر حذف، چند ثانیه فرصت «بازگردانی» دارید.' : 'After each delete you get a few seconds to undo.'}
-            </p>
-          )}
-        </div>
-      </MobileBottomSheet>
+        {undoKind && (
+          <p className="text-[12px] leading-5 text-[var(--text-muted)]">
+            {fa ? 'بعد از هر حذف، چند ثانیه فرصت «بازگردانی» دارید.' : 'After each delete you get a few seconds to undo.'}
+          </p>
+        )}
+      </ActionSheet>
 
       <ConfirmDialog
         open={pending !== null}

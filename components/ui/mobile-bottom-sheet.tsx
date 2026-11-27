@@ -11,6 +11,8 @@ import {
 import { createPortal } from 'react-dom'
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { X } from 'lucide-react'
+import { ActionSheet } from '@/components/ui/action-sheet'
+import { useSheetLayer } from '@/lib/sheet-stack'
 import { cn } from '@/lib/utils'
 
 const frameVariants = {
@@ -20,20 +22,6 @@ const frameVariants = {
   },
   exit: {
     transition: { when: 'afterChildren' as const },
-  },
-}
-
-const overlayVariants = {
-  hidden: {
-    opacity: 0,
-  },
-  visible: {
-    opacity: 1,
-    transition: { duration: 0.16, ease: 'easeOut' as const },
-  },
-  exit: {
-    opacity: 0,
-    transition: { duration: 0.12, ease: 'easeIn' as const },
   },
 }
 
@@ -99,6 +87,12 @@ const DISMISS_VELOCITY = 600 // px/s
 const DRAG_SLOP = 6
 const SNAP_BACK = { type: 'spring' as const, stiffness: 520, damping: 42, mass: 0.8 }
 
+/** Stacked sheets: a sheet with another on top of it steps back to this scale. */
+const STACKED_SCALE = 0.94
+const STACK_SPRING = { type: 'spring' as const, stiffness: 380, damping: 36, mass: 0.9 }
+/** Resize steps: an `auto` sheet springs to its new content height. */
+const FIT_SPRING = { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 }
+
 function rubberBand(offset: number) {
   return offset >= 0 ? offset : -Math.min(24, Math.sqrt(-offset) * 2)
 }
@@ -126,6 +120,8 @@ export function MobileBottomSheet({
   panelClassName,
   contentClassName,
   triggerRef,
+  discardGuard,
+  largeTitle = false,
   onClose,
 }: {
   open: boolean
@@ -134,7 +130,21 @@ export function MobileBottomSheet({
   closeLabel: string
   children: ReactNode
   footer?: ReactNode
-  size?: 'auto' | 'large'
+  /**
+   * `page`: the page sheet for create/edit forms and detail views. Almost
+   * full height; the page behind blurs and dims like every other sheet.
+   */
+  size?: 'auto' | 'large' | 'page'
+  /**
+   * Unsaved-changes guard: while `when` is true, every way of dismissing
+   * (drag, backdrop, ✕, Esc) snaps back and asks first in an ActionSheet.
+   */
+  discardGuard?: { when: boolean; message: string; discardLabel: string; keepLabel: string }
+  /**
+   * Long scrolling sheets: the title starts large at the top of the content
+   * and, as the content scrolls, fades into the compact header (iOS large title).
+   */
+  largeTitle?: boolean
   /** Use the stronger bottom-up transition only for drill-down detail views. */
   motionPreset?: 'default' | 'detail'
   /** Keep the sheet mobile-only, or turn it into a centered dialog on desktop. */
@@ -152,17 +162,65 @@ export function MobileBottomSheet({
   const onCloseRef = useRef(onClose)
   const [mounted, setMounted] = useState(false)
   const [isDesktopViewport, setIsDesktopViewport] = useState(false)
+  const usesDesktopDialogMotion = !mobileOnly && isDesktopViewport
   const reduceMotion = useReducedMotion()
   const contentRef = useRef<HTMLDivElement>(null)
   const dragY = useMotionValue(0)
-  const overlayOpacity = useTransform(dragY, (value) => {
+  // The slide-in drives this same value through strings ('100%' → 0).
+  const overlayOpacity = useTransform(dragY, (value: number | string) => {
     const height = panelRef.current?.offsetHeight || 600
-    return value <= 0 ? 1 : Math.max(0, 1 - value / height)
+    const px = typeof value === 'number' ? value : (parseFloat(value) / 100) * height
+    if (!Number.isFinite(px) || px <= 0) return 1
+    return Math.max(0, 1 - px / height)
   })
+  // The scrim fades on its own element, never on an ancestor: an ancestor's
+  // opacity would cut its backdrop blur off from the page behind it.
+  const scrimFade = useMotionValue(0)
+  const scrimOpacity = useTransform(() => scrimFade.get() * overlayOpacity.get())
+  // Stacked sheets: step back while another sheet is open on top of this one.
+  const covered = useSheetLayer(open)
+  const stackDepth = useMotionValue(0)
+  const stackScale = useTransform(stackDepth, [0, 1], [1, STACKED_SCALE])
+  useEffect(() => {
+    animate(stackDepth, covered ? 1 : 0, reduceMotion ? { duration: 0 } : STACK_SPRING)
+  }, [covered, reduceMotion, stackDepth])
+
+  // Scroll inside: the large title shrinks into the header.
+  const scrollY = useMotionValue(0)
+  const headerTitleOpacity = useTransform(scrollY, [28, 52], [0, 1])
+  const headerRule = useTransform(scrollY, [36, 56], ['rgba(0,0,0,0)', 'rgba(0,0,0,0.07)'])
+  const bigTitleOpacity = useTransform(scrollY, [0, 36], [1, 0])
+  const bigTitleScale = useTransform(scrollY, [0, 52], [1, 0.94])
+
+  // Resize steps: `auto` sheets follow their content height on a spring.
+  // Phone sheet only: in the desktop dialog a scrollbar appearing mid-spring
+  // would change the content width and retarget it.
+  const fits = size === 'auto' && !usesDesktopDialogMotion
+  const showLargeTitle = largeTitle && !usesDesktopDialogMotion
+  const innerRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
+  const footerRef = useRef<HTMLDivElement>(null)
+  const fitHeight = useMotionValue(0)
+  const [fitActive, setFitActive] = useState(false)
+
   const dragRef = useRef<{ startY: number; startX: number; lastY: number; lastT: number; velocity: number; active: boolean; crossed: boolean } | null>(null)
   const dragEnabledRef = useRef(false)
 
-  onCloseRef.current = onClose
+  const [askDiscard, setAskDiscard] = useState(false)
+  const guardRef = useRef(discardGuard)
+  guardRef.current = discardGuard
+  // Every dismiss path goes through here so the unsaved-changes guard holds.
+  const requestCloseRef = useRef(() => {})
+  requestCloseRef.current = () => {
+    if (guardRef.current?.when) {
+      animate(dragY, 0, reduceMotion ? { duration: 0 } : SNAP_BACK)
+      setAskDiscard(true)
+      return
+    }
+    onClose()
+  }
+  const requestClose = () => requestCloseRef.current()
+  onCloseRef.current = () => requestCloseRef.current()
 
   useEffect(() => setMounted(true), [])
 
@@ -176,8 +234,48 @@ export function MobileBottomSheet({
   }, [mobileOnly])
 
   useEffect(() => {
-    if (open) dragY.set(0)
-  }, [open, dragY])
+    if (open) {
+      dragY.set(0)
+      scrollY.set(0)
+    } else setAskDiscard(false)
+    animate(scrimFade, open ? 1 : 0, reduceMotion ? { duration: 0 } : { duration: open ? 0.16 : 0.12, ease: open ? 'easeOut' : 'easeIn' })
+  }, [open, dragY, scrollY, scrimFade, reduceMotion])
+
+  useEffect(() => {
+    const panel = panelRef.current
+    const content = contentRef.current
+    const inner = innerRef.current
+    if (!open || !fits || !panel || !content || !inner || typeof ResizeObserver === 'undefined') return
+    let first = true
+    const measure = () => {
+      const contentStyle = getComputedStyle(content)
+      const padding = parseFloat(contentStyle.paddingTop) + parseFloat(contentStyle.paddingBottom)
+      // Header, footer and borders: everything around the scrolling content.
+      const chrome = panel.offsetHeight - content.offsetHeight
+      const maxHeight = parseFloat(getComputedStyle(panel).maxHeight)
+      let target = chrome + padding + inner.offsetHeight
+      if (Number.isFinite(maxHeight)) target = Math.min(target, maxHeight)
+      if (first) {
+        first = false
+        fitHeight.set(target)
+        setFitActive(true)
+        return
+      }
+      if (Math.abs(target - fitHeight.get()) < 1) return
+      if (reduceMotion) fitHeight.set(target)
+      else animate(fitHeight, target, FIT_SPRING)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(inner)
+    if (headerRef.current) observer.observe(headerRef.current)
+    if (footerRef.current) observer.observe(footerRef.current)
+    return () => {
+      observer.disconnect()
+      setFitActive(false)
+    }
+    // Refs and motion values are stable; re-bind per open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, fits, mounted, reduceMotion])
 
   useEffect(() => {
     if (!open) return
@@ -240,7 +338,6 @@ export function MobileBottomSheet({
     }
   }, [open, triggerRef])
 
-  const usesDesktopDialogMotion = !mobileOnly && isDesktopViewport
   dragEnabledRef.current = !usesDesktopDialogMotion
 
   function dismissDistance() {
@@ -344,6 +441,7 @@ export function MobileBottomSheet({
       : detailSheetVariants
 
   return createPortal(
+    <>
     <AnimatePresence>
       {open && (
         <motion.div
@@ -352,31 +450,23 @@ export function MobileBottomSheet({
             mobileOnly ? 'md:hidden' : 'md:grid md:place-items-center md:p-6',
           )}
           variants={usesDetailMotion ? frameVariants : undefined}
-          initial={
-            usesDetailMotion ? 'hidden' : reduceMotion ? false : { opacity: 0 }
-          }
-          animate={usesDetailMotion ? 'visible' : { opacity: 1 }}
-          exit={usesDetailMotion ? 'exit' : { opacity: 0 }}
-          transition={
-            usesDetailMotion
-              ? undefined
-              : { duration: reduceMotion ? 0 : 0.16, ease: 'easeOut' }
-          }
+          initial={usesDetailMotion ? 'hidden' : false}
+          animate={usesDetailMotion ? 'visible' : undefined}
+          exit={usesDetailMotion ? 'exit' : undefined}
         >
-          <motion.button
+          <button
             type="button"
             tabIndex={-1}
             aria-label={closeLabel}
-            onClick={onClose}
-            variants={usesDetailMotion ? overlayVariants : undefined}
+            onClick={requestClose}
             className="absolute inset-0 cursor-default"
           >
             <motion.span
               aria-hidden="true"
-              style={{ opacity: overlayOpacity }}
-              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              style={{ opacity: scrimOpacity }}
+              className="sheet-scrim-blur absolute inset-0 bg-black/40"
             />
-          </motion.button>
+          </button>
 
           <motion.div
             ref={panelRef}
@@ -385,7 +475,12 @@ export function MobileBottomSheet({
             aria-labelledby={titleId}
             aria-describedby={description ? descriptionId : undefined}
             tabIndex={-1}
-            style={{ y: dragY }}
+            style={{
+              y: dragY,
+              // The desktop dialog animates its own scale; only the phone sheet steps back.
+              ...(usesDesktopDialogMotion ? {} : { scale: stackScale, transformOrigin: '50% 100%' }),
+              height: fitActive ? fitHeight : undefined,
+            }}
             variants={usesDetailMotion ? activeDetailVariants : undefined}
             initial={
               usesDetailMotion
@@ -414,15 +509,19 @@ export function MobileBottomSheet({
             }
             className={cn(
               'absolute inset-x-0 bottom-0 flex w-full flex-col overflow-hidden rounded-t-sheet border border-b-0 border-black/10 bg-white shadow-[var(--elev-2)] outline-none will-change-transform',
-              size === 'large'
-                ? 'h-[min(92dvh,52rem)]'
-                : 'max-h-[min(86dvh,42rem)]',
+              size === 'page'
+                ? 'h-[calc(100dvh-max(3rem,env(safe-area-inset-top)+1.25rem))] rounded-t-[14px] border-0 md:rounded-sheet'
+                : size === 'large'
+                  ? 'h-[min(92dvh,52rem)]'
+                  : 'max-h-[min(86dvh,42rem)]',
               !mobileOnly &&
                 'md:relative md:inset-auto md:h-auto md:max-h-[min(90dvh,48rem)] md:max-w-xl md:rounded-sheet md:border-b md:shadow-[var(--elev-2)]',
               panelClassName,
             )}
           >
-            <div
+            <motion.div
+              ref={headerRef}
+              style={showLargeTitle ? { borderBottomColor: headerRule } : undefined}
               onPointerDown={onHeaderPointerDown}
               onPointerMove={onHeaderPointerMove}
               onPointerUp={endDrag}
@@ -440,7 +539,7 @@ export function MobileBottomSheet({
                 )}
               />
               <div className="flex min-h-11 items-center gap-3">
-                <div className="min-w-0 flex-1">
+                <motion.div className="min-w-0 flex-1" style={showLargeTitle ? { opacity: headerTitleOpacity } : undefined}>
                   <h2
                     id={titleId}
                     className="truncate text-base font-bold text-[var(--text-primary)]"
@@ -455,39 +554,74 @@ export function MobileBottomSheet({
                       {description}
                     </p>
                   )}
-                </div>
+                </motion.div>
                 <button
                   ref={closeRef}
                   type="button"
-                  onClick={onClose}
+                  onClick={requestClose}
                   aria-label={closeLabel}
                   className="spatial-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
-            </div>
+            </motion.div>
 
             <div
               ref={contentRef}
+              onScroll={showLargeTitle ? (event) => scrollY.set(event.currentTarget.scrollTop) : undefined}
               className={cn(
                 'min-h-0 flex-1 overscroll-contain overflow-y-auto px-4 py-4',
                 !footer && '[padding-bottom:max(1rem,env(safe-area-inset-bottom))]',
                 contentClassName,
               )}
             >
-              {children}
+              {showLargeTitle && (
+                <motion.div
+                  aria-hidden="true"
+                  style={{ opacity: bigTitleOpacity, scale: bigTitleScale }}
+                  className="mb-4 origin-top-right ltr:origin-top-left"
+                >
+                  <p className="break-words text-[26px] font-bold leading-tight tracking-tight text-[var(--text-primary)]">{title}</p>
+                  {description && <p className="mt-1 text-sm text-[var(--text-muted)]">{description}</p>}
+                </motion.div>
+              )}
+              {fits ? (
+                <div ref={innerRef} className="flow-root">
+                  {children}
+                </div>
+              ) : (
+                children
+              )}
             </div>
 
             {footer && (
-              <div className="shrink-0 border-t border-[var(--border-subtle)] bg-white/95 px-4 pt-3 backdrop-blur-xl [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]">
+              <div ref={footerRef} className="shrink-0 border-t border-[var(--border-subtle)] bg-white/95 px-4 pt-3 backdrop-blur-xl [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]">
                 {footer}
               </div>
             )}
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>,
+    </AnimatePresence>
+      {discardGuard && (
+        <ActionSheet
+          key="discard"
+          open={open && askDiscard}
+          onClose={() => setAskDiscard(false)}
+          message={discardGuard.message}
+          cancelLabel={discardGuard.keepLabel}
+          actions={[
+            {
+              key: 'discard',
+              label: discardGuard.discardLabel,
+              tone: 'danger',
+              onSelect: () => onClose(),
+            },
+          ]}
+        />
+      )}
+    </>,
     document.body,
   )
 }

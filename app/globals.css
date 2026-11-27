@@ -117,8 +117,8 @@
 
         /* Marketing-only chroma. Product/dashboard states stay semantic; these
            hues are reserved for animated public-site highlights and beams. */
-        --marketing-violet: #5b3de8;
-        --marketing-lilac: #b9adff;
+        --marketing-accent: #8a6300;
+        --marketing-lilac: #f2c85b;
         --marketing-coral: #fb7185;
 
         /* ─── Radius scale: four concentric steps (inner = outer − padding) ───
@@ -290,7 +290,7 @@
         }
 
         :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-                outline: 2px solid var(--focus-ring, #5b3de8);
+                outline: 2px solid var(--focus-ring, #111111);
                 outline-offset: 2px;
         }
 
@@ -339,30 +339,30 @@
 
 @layer components {
         /* Owner console. Same tokens as the user dashboard — ink and white carry
-           the page — plus an ink rail and the iris signal as the one accent, so
+           the page — plus an ink rail with a gold accent, so
            the owner always knows which of the two panels is open. */
         /* `.admin-portal` carries the same tokens to the pieces that render
            outside `.admin-root` (the phone bar and its sheet live on <body>). */
         .admin-root,
         .admin-portal {
                 --admin-surface: #ffffff;
-                --admin-accent: var(--signal, #5b3de8);
-                --admin-accent-strong: var(--signal-strong, #4c2fd0);
-                --admin-accent-soft: var(--signal-soft, #f3f1ff);
-                /* Iris 300: the accent as it reads on the ink rail (8.4:1). */
-                --admin-accent-on-ink: #b9adff;
+                --admin-accent: var(--signal, #8a6300);
+                --admin-accent-strong: var(--signal-strong, #5f4400);
+                --admin-accent-soft: var(--signal-soft, #fffbeb);
+                /* Light gold for the active item and focus on the ink rail. */
+                --admin-accent-on-ink: #f2c85b;
                 --admin-rail: #111111;
                 --admin-success: #15803d;
                 --admin-warning: #a16207;
                 --admin-danger: #dc2626;
-                --admin-info: var(--signal-strong, #4c2fd0);
+                --admin-info: var(--text-secondary);
                 font-family: var(--font-fa), system-ui, sans-serif;
         }
 
         .admin-root :where(button, input, select, textarea) { font: inherit; }
         .admin-root :where(code, pre, .font-mono) { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
-        .admin-root ::selection { background: rgba(91, 61, 232, 0.2); color: #111111; }
+        .admin-root ::selection { background: rgba(138, 99, 0, 0.2); color: #111111; }
 
         /* Ink page-title tile: the admin counterpart of the dashboard's white one. */
         .admin-root .page-header-icon {
@@ -532,7 +532,7 @@
         .admin-input:focus,
         .admin-input:focus-within {
                 border-color: var(--focus-field, #111111);
-                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(91, 61, 232, 0.22));
+                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(138, 99, 0, 0.22));
         }
         .admin-input:disabled {
                 background: var(--bg-muted);
@@ -559,7 +559,7 @@
         .ui-num:hover:not([data-disabled='true']) { border-color: rgba(17, 17, 17, 0.28); }
         .ui-num:focus-within {
                 border-color: var(--focus-field, #111111);
-                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(91, 61, 232, 0.22));
+                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(138, 99, 0, 0.22));
         }
         .ui-num input {
                 min-width: 0;
@@ -680,7 +680,7 @@
         .admin-table-shell table tbody tr:first-child { border-top: 0; }
 
         @media (hover: hover) and (pointer: fine) {
-                .admin-table-shell table tbody tr:hover { background: rgba(91, 61, 232, 0.04); }
+                .admin-table-shell table tbody tr:hover { background: rgba(138, 99, 0, 0.04); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -815,8 +815,10 @@
                         background-color var(--motion-control) ease;
         }
 
+        /* The one press scale for tactile controls (ui-system.css used to
+           override this with .97; that duplicate is gone). */
         .spatial-press:active {
-                transform: scale(0.975);
+                transform: scale(0.97);
         }
 
         /* Progress fills (progressStyle() in lib/motion.ts): full-width bar slid in
@@ -871,6 +873,24 @@
                 height: 1.2em;
                 line-height: 1.2em;
                 text-align: center;
+        }
+
+        /* A RollingNumber inside a count pill (bell, nav and tab counts). As an
+           inline box it sat in a line box as tall as the inherited line-height
+           (1.8 on the dashboard; tailwind-merge drops a pill's leading-none when
+           its className sets text-[…]), so the pill centred that line box and the
+           digit landed low. As a flex box it is exactly one digit row tall.
+           IRANSans digits sit ~0.11em above the middle of a 1.2em row, so the
+           Persian UI nudges the row down by that much; Geist (English) is centred
+           as is. */
+        .rolling-number-pill {
+                display: inline-flex;
+                align-items: center;
+                line-height: 1;
+        }
+
+        html[dir='rtl'] .rolling-number-pill .rolling-number {
+                transform: translateY(0.11em);
         }
 
         .rn-col[data-fresh] {
@@ -1221,7 +1241,7 @@
         }
 
         a.marketing-hero-pill:focus-visible {
-                outline: 2px solid var(--marketing-violet);
+                outline: 2px solid var(--focus-ring);
                 outline-offset: 3px;
         }
 
@@ -1247,7 +1267,7 @@
                 z-index: -1;
                 border-radius: inherit;
                 background:
-                        radial-gradient(circle at 15% 120%, rgba(91, 61, 232, 0.3), transparent 48%),
+                        radial-gradient(circle at 15% 120%, rgba(138, 99, 0, 0.3), transparent 48%),
                         #0b0b0e;
                 transition: background-color var(--motion-press) ease;
         }
@@ -1277,9 +1297,9 @@
                 border-radius: 9999px;
                 padding: 1.5px;
                 vertical-align: middle;
-                background-image: linear-gradient(105deg, #5b3de8 0%, #b9adff 27%, #fb7185 50%, #765ff2 73%, #5b3de8 100%);
+                background-image: linear-gradient(105deg, #8a6300 0%, #f2c85b 27%, #fb7185 50%, #d4a017 73%, #8a6300 100%);
                 background-size: 240% 100%;
-                box-shadow: 0 10px 32px rgba(91, 61, 232, 0.13), 0 0 0 1px rgba(91, 61, 232, 0.025);
+                box-shadow: 0 10px 32px rgba(138, 99, 0, 0.13), 0 0 0 1px rgba(138, 99, 0, 0.025);
                 animation: marketing-pill-flow 5s linear infinite;
         }
 
@@ -1297,7 +1317,7 @@
                 justify-content: center;
                 border-radius: inherit;
                 background:
-                        radial-gradient(circle at 15% 130%, rgba(91, 61, 232, 0.27), transparent 46%),
+                        radial-gradient(circle at 15% 130%, rgba(138, 99, 0, 0.27), transparent 46%),
                         #0b0d14;
                 padding: 0.48rem 1.2rem;
                 color: #ffffff;
@@ -1462,13 +1482,13 @@
                 border-color: rgba(17, 17, 17, 0.28);
         }
         /* The field being typed in must be obvious in long forms: ink
-           border + a 3px violet halo. Colour is left to mean something:
+           border + a 3px gold halo. Colour is left to mean something:
            green = accepted value, red = needs fixing. */
         .input:focus,
         .input:focus-within {
                 border-color: var(--focus-field, #111111);
                 background: #ffffff;
-                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(91, 61, 232, 0.22));
+                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(138, 99, 0, 0.22));
         }
         .input[aria-invalid='true'] {
                 border-color: #dc2626;
@@ -1521,7 +1541,7 @@
 
         select:not([multiple]):focus-visible {
                 border-color: var(--focus-field, #111111);
-                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(91, 61, 232, 0.22));
+                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(138, 99, 0, 0.22));
         }
 
         select option {
@@ -1651,6 +1671,76 @@
         }
 }
 
+/* ── Spinner (components/ui/spinner.tsx) ──────────────────────────────
+   For waits whose result is unknown. The whole mark turns at a steady pace
+   while the arc breathes (1 → 68 → 1 of 100) and walks forward, so each
+   cycle hands off seamlessly to the next. The tail is the same arc, faint,
+   one beat (110ms) behind. The static styles already draw a still arc, so
+   with reduced motion (animations cut by the global rule) it still reads. */
+.ui-spinner__svg {
+        display: block;
+        animation: ui-spinner-turn 1.25s linear infinite;
+}
+
+.ui-spinner__track {
+        opacity: 0.13;
+}
+
+.ui-spinner__arc,
+.ui-spinner__tail {
+        stroke-dasharray: 26 150;
+        stroke-dashoffset: 0;
+        transform-origin: 50% 50%;
+        transform: rotate(-90deg);
+        animation: ui-spinner-breathe 1.4s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+.ui-spinner__tail {
+        opacity: 0.32;
+        animation-delay: -1.29s;
+}
+
+.ui-spinner-caption {
+        animation: ui-spinner-caption-in 320ms var(--ease-spatial) 120ms both;
+}
+
+@keyframes ui-spinner-turn {
+        to {
+                transform: rotate(360deg);
+        }
+}
+
+@keyframes ui-spinner-breathe {
+        0% {
+                stroke-dasharray: 1 150;
+                stroke-dashoffset: 0;
+        }
+        50% {
+                stroke-dasharray: 68 150;
+                stroke-dashoffset: -22;
+        }
+        100% {
+                stroke-dasharray: 68 150;
+                stroke-dashoffset: -99;
+        }
+}
+
+@keyframes ui-spinner-caption-in {
+        from {
+                opacity: 0;
+                transform: translateY(2px);
+        }
+}
+
+@media (prefers-reduced-motion: reduce) {
+        .ui-spinner__svg,
+        .ui-spinner__arc,
+        .ui-spinner__tail,
+        .ui-spinner-caption {
+                animation: none;
+        }
+}
+
 @keyframes shimmer-sweep {
         from {
                 background-position: 200% 0;
@@ -1749,7 +1839,7 @@
         color: var(--text-primary);
 }
 .blog-content a {
-        color: var(--signal, #5b3de8);
+        color: var(--signal, #8a6300);
         text-decoration: underline;
         text-decoration-thickness: 1px;
         text-underline-offset: 4px;
@@ -1851,8 +1941,8 @@ html[dir='rtl'] .blog-content td {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Hero dashboard showcase — writora.xyz-style presentation: a violet conic
-   halo glowing from behind the shot, peeking above its top edge, an orbiting amber→violet border beam, and
+   Hero dashboard showcase — writora.xyz-style presentation: a gold conic
+   halo glowing from behind the shot, peeking above its top edge, an orbiting amber→gold border beam, and
    a blur-up load so a hint of the dashboard is visible from the very first
    paint while the 70 KB WebP arrives. Markup copied verbatim from writora.
    ────────────────────────────────────────────────────────────────────────── */
@@ -2042,8 +2132,7 @@ html[dir='rtl'] .blog-content td {
 	.ui-chip-neutral { background: rgba(17, 17, 17, 0.06); color: var(--text-secondary); }
 	.ui-chip-dot { width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: currentColor; }
 
-	/* ── Text links: violet signal so they read as links without hover
-	   (phones have none); hover only deepens the colour, no underline. ── */
+	/* Keep ordinary text links identifiable at rest, including on touch. */
 	.ui-link {
 		display: inline-flex;
 		align-items: center;
@@ -2051,11 +2140,11 @@ html[dir='rtl'] .blog-content td {
 		border-radius: 0.375rem;
 		font-size: 13px;
 		font-weight: 500;
-		color: var(--signal);
-		text-decoration: none;
-		transition: color var(--motion-press) ease;
+		color: var(--text-primary);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
 	}
-	.ui-link:hover { color: var(--signal-strong); }
+	.ui-link:hover { text-decoration-thickness: 2px; }
 	/* Touch screens: a 40px-tall hit area without moving the text. The
 	   negative margin gives the padding back to the layout. */
 	@media (pointer: coarse) {
@@ -2083,7 +2172,7 @@ html[dir='rtl'] .blog-content td {
 		width: 2px;
 		overflow: hidden;
 		border-radius: 2px;
-		background-image: repeating-linear-gradient(180deg, rgba(91, 61, 232, 0.3) 0 5px, transparent 5px 11px);
+		background-image: repeating-linear-gradient(180deg, rgba(138, 99, 0, 0.3) 0 5px, transparent 5px 11px);
 		background-size: 2px 11px;
 		animation: lf-vdash 1.1s linear infinite;
 	}
@@ -2169,10 +2258,10 @@ html[dir='rtl'] .blog-content td {
 		place-items: center;
 		border-radius: 9999px;
 		background: var(--text-primary);
-		color: #b9adff;
-		box-shadow: 0 18px 36px -18px rgba(91, 61, 232, 0.75);
+		color: #f2c85b;
+		box-shadow: 0 18px 36px -18px rgba(138, 99, 0, 0.75);
 	}
-	.ls-pulse { position: absolute; inset: 14%; border: 1.5px solid rgba(91, 61, 232, 0.42); border-radius: 9999px; animation: ls-pulse 2.8s ease-out infinite; }
+	.ls-pulse { position: absolute; inset: 14%; border: 1.5px solid rgba(138, 99, 0, 0.42); border-radius: 9999px; animation: ls-pulse 2.8s ease-out infinite; }
 	.ls-ag-idle .ls-core { background: #e9e7e3; color: #9a958e; box-shadow: none; }
 	.ls-ag-idle .ls-pulse { display: none; }
 	.ls-ag-idle .ls-orbit { animation: none; stroke: #b5b0a8; }
@@ -2549,7 +2638,7 @@ html[dir='rtl'] .blog-content td {
 }
 @keyframes bk-target {
 	0%, 36% { background: #fff; border-color: var(--border-default); color: var(--text-secondary); box-shadow: none; }
-	39%, 58% { background: var(--signal-soft); border-color: var(--signal); color: var(--signal-strong); box-shadow: 0 0 0 4px rgba(91, 61, 232, 0.12); }
+	39%, 58% { background: var(--signal-soft); border-color: var(--signal); color: var(--signal-strong); box-shadow: 0 0 0 4px rgba(138, 99, 0, 0.12); }
 	62%, 91% { background: var(--text-primary); border-color: var(--text-primary); color: #fff; box-shadow: 0 8px 20px -10px rgba(17, 17, 17, 0.6); }
 	97%, 100% { background: #fff; border-color: var(--border-default); color: var(--text-secondary); box-shadow: none; }
 }
@@ -2593,4 +2682,261 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
 @container (min-width: 640px) {
   .op-tools .op-tool { width: auto; padding-inline: 0.625rem 0.75rem; }
   .op-tools .op-tool-label { display: inline; }
+}
+
+/* Sheet scrims: the screen behind a rising sheet blurs as well as dims. The
+   blur radius is fixed; the scrim's opacity (driven by the sheet) fades it in,
+   so no frame re-rasterises a changing blur. */
+.sheet-scrim-blur {
+  -webkit-backdrop-filter: blur(5px) saturate(115%);
+  backdrop-filter: blur(5px) saturate(115%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sheet-scrim-blur {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ── Scroll choreography ────────────────────────────────────────────────
+   Driven by components/dashboard/scroll-fx.tsx (one scroll listener per
+   panel layout). Every effect is opt-in per page; see that file. While the
+   page scrolls only opacity and transform change. The header itself never
+   moves. Phones never get live blur here (ط۱۳). */
+@property --fade-start { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+@layer components {
+        :root {
+                /* Out: quick and firm. In: settles softly. */
+                --sfx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+                --sfx-ease-out: cubic-bezier(0.4, 0, 1, 1);
+                /* Header frame (4.5rem) plus a hairline, under the safe area. */
+                --sfx-under-header: calc(max(0.75rem, env(safe-area-inset-top)) + 4.6rem);
+        }
+
+        /* ۱ — <PageHeader collapse>: the big title fades and settles back a
+           touch as it slides under the header (scrubbed with the scroll). */
+        .page-header-lead[data-sfx] {
+                transform-origin: top right;
+                opacity: calc(1 - var(--sfx-title, 0));
+                transform: translateY(calc(var(--sfx-title, 0) * -6px)) scale(calc(1 - var(--sfx-title, 0) * 0.03));
+        }
+        [dir="ltr"] .page-header-lead[data-sfx] { transform-origin: top left; }
+
+        /* …and its small copy takes the header's start slot. A state switch,
+           not a scrub: the card rolls up and out, then the title rolls up
+           into its place, so the two never sit half-faded on top of each
+           other. Leaving is quick; arriving waits a beat and settles. */
+        .sfx-swap { position: relative; }
+        .sfx-swap-main {
+                transition: opacity 240ms ease-out 70ms, transform 420ms var(--sfx-ease) 50ms;
+        }
+        .sfx-swap-mini {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                min-width: 0;
+                opacity: 0;
+                transform: translateY(10px);
+                pointer-events: none;
+                transition: opacity 140ms ease-out, transform 200ms var(--sfx-ease-out);
+        }
+        html[data-sfx-mini] .sfx-swap[data-sfx-live] > .sfx-swap-main {
+                opacity: 0;
+                transform: translateY(-10px);
+                pointer-events: none;
+                transition: opacity 140ms ease-out, transform 200ms var(--sfx-ease-out);
+        }
+        html[data-sfx-mini] .sfx-swap[data-sfx-live] > .sfx-swap-mini {
+                opacity: 1;
+                transform: none;
+                pointer-events: auto;
+                cursor: pointer;
+                transition: opacity 240ms ease-out 70ms, transform 420ms var(--sfx-ease) 50ms;
+        }
+        /* A keyboard user tabbing onto the hidden card sees it again. (Not
+           :focus-within: a tapped link keeps focus and would pin the card.) */
+        html[data-sfx-mini] .sfx-swap[data-sfx-live] > .sfx-swap-main:has(:focus-visible) { opacity: 1; transform: none; pointer-events: auto; }
+        html[data-sfx-mini] .sfx-swap[data-sfx-live]:has(> .sfx-swap-main :focus-visible) > .sfx-swap-mini { opacity: 0; }
+
+        .sfx-mini-title {
+                display: flex;
+                min-width: 0;
+                align-items: center;
+                gap: 0.5rem;
+                padding-inline: 0.25rem;
+                font-size: 15px;
+                font-weight: 800;
+                line-height: 1.5rem;
+                color: var(--text-primary);
+        }
+        @media (min-width: 640px) {
+                .sfx-mini-title { padding-inline: 0; }
+        }
+
+        /* The conversation's bar (back, avatar, name) arrives piece by piece,
+           back control first, 35ms apart. */
+        .sfx-mini-rich { gap: 0.625rem; padding-inline: 0; }
+        .sfx-mini-rich > * {
+                opacity: 0;
+                transform: translateY(8px);
+                transition: opacity 120ms ease-out, transform 180ms var(--sfx-ease-out);
+        }
+        .sfx-mini-rich > :nth-child(2) { --sfx-i: 1; }
+        .sfx-mini-rich > :nth-child(3) { --sfx-i: 2; }
+        .sfx-mini-rich > :nth-child(n + 4) { --sfx-i: 3; }
+        html[data-sfx-mini] .sfx-swap[data-sfx-live] .sfx-mini-rich > * {
+                opacity: 1;
+                transform: none;
+                transition:
+                        opacity 240ms ease-out calc(90ms + var(--sfx-i, 0) * 35ms),
+                        transform 460ms var(--sfx-ease) calc(70ms + var(--sfx-i, 0) * 35ms);
+        }
+
+        /* Bars that stick under the header share one offset. They look the
+           same stuck or not. */
+        .sticky-under-header {
+                position: sticky;
+                top: var(--sfx-under-header);
+        }
+
+        /* ۴ — phones: on the way down the bottom bar steps aside (quick, it
+           is getting out of the way); a little scroll up brings it back
+           (softer, it is arriving). The header stays put. */
+        @media (max-width: 767px) {
+                [data-mobile-nav] {
+                        transition: transform 380ms var(--sfx-ease);
+                }
+                html[data-shell-hidden] [data-mobile-nav] {
+                        transform: translateY(calc(100% + max(0.75rem, env(safe-area-inset-bottom)) + 0.5rem));
+                        transition: transform 240ms var(--sfx-ease-out);
+                }
+                /* The bar floats above the bottom edge. Fill the strip under it
+                   with the canvas so page content does not peek out between the
+                   bar and the browser toolbar; it moves with the bar. */
+                [data-mobile-nav]::after {
+                        content: "";
+                        position: absolute;
+                        top: calc(100% + 1px);
+                        left: 50%;
+                        width: 100vw;
+                        height: calc(max(0.75rem, env(safe-area-inset-bottom)) + 2px);
+                        transform: translateX(-50%);
+                        background: var(--bg-base);
+                        pointer-events: none;
+                }
+        }
+
+        /* ۸ — horizontal rows fade 24px at an edge that has more to show. */
+        .edge-fade {
+                -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+                mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+                transition: --fade-start 160ms ease-out, --fade-end 160ms ease-out;
+        }
+        [dir="rtl"] .edge-fade {
+                -webkit-mask-image: linear-gradient(to left, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+                mask-image: linear-gradient(to left, transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+        }
+
+        /* ۷ — the section list's marker slides to the section in view. */
+        .section-marker {
+                position: absolute;
+                top: 0;
+                left: 0;
+                z-index: 0;
+                border-radius: 0.75rem;
+                background: var(--text-primary);
+                pointer-events: none;
+                transition: transform 320ms var(--sfx-ease), width 320ms var(--sfx-ease), height 320ms var(--sfx-ease);
+        }
+        .section-marker[data-instant] { transition: none; }
+        /* Until the marker is measured (before hydration), the link paints it. */
+        .section-marker[data-instant] ~ li a[aria-current="location"] { background: var(--text-primary); }
+
+        /* ۹ — floating pills: "back to top" on phones, "new conversations". */
+        .sfx-pill {
+                position: fixed;
+                left: 50%;
+                z-index: 41;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.375rem;
+                min-height: 2.25rem;
+                padding: 0 1rem;
+                border-radius: 999px;
+                border: 0;
+                font-size: 12.5px;
+                font-weight: 700;
+                white-space: nowrap;
+                color: #fff;
+                background: var(--text-primary);
+                box-shadow: 0 10px 24px -8px rgba(17, 17, 17, 0.4);
+                opacity: 0;
+                transform: translate(-50%, 8px) scale(0.96);
+                pointer-events: none;
+                transition: opacity 140ms ease-out, transform 200ms var(--sfx-ease-out);
+        }
+        .sfx-pill[data-show] {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+                pointer-events: auto;
+                transition: opacity 220ms ease-out, transform 420ms var(--sfx-ease);
+        }
+        .sfx-pill[data-show]:active { transform: translate(-50%, 0) scale(0.97); transition-duration: 100ms; }
+        .sfx-pill:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+        .sfx-top-pill { bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.6rem); }
+        html[data-live-pending] .sfx-top-pill { opacity: 0; pointer-events: none; }
+        .sfx-live-pill {
+                bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.6rem);
+                background: var(--signal);
+        }
+        @media (min-width: 768px) {
+                .sfx-live-pill { bottom: 1.5rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+                /* Only fading stays: nothing slides or scales. */
+                .page-header-lead[data-sfx],
+                .sfx-swap-main,
+                .sfx-swap-mini,
+                .sfx-mini-rich > *,
+                html[data-sfx-mini] .sfx-swap[data-sfx-live] > .sfx-swap-main,
+                html[data-sfx-mini] .sfx-swap[data-sfx-live] .sfx-mini-rich > * { transform: none !important; }
+                .section-marker,
+                [data-mobile-nav] { transition: none !important; }
+                .sfx-pill,
+                .sfx-pill[data-show],
+                .sfx-pill[data-show]:active { transform: translateX(-50%); }
+        }
+}
+
+/* Reply control: an operator reply just took the chat from the agent
+   (components/crm/conversation-actions.tsx, components/crm/operator-reply.tsx).
+   The card washes in a soft tint once and the new line slides up, so the flip
+   of the switch is noticed without anything staying loud. */
+.ai-control[data-took-over] {
+        animation: ai-control-took-over 2400ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes ai-control-took-over {
+        0% { background-color: transparent; }
+        12% { background-color: color-mix(in srgb, var(--signal-soft, #e8f7ef) 85%, transparent); }
+        100% { background-color: transparent; }
+}
+
+.ai-control-note,
+.operator-takeover-note {
+        animation: ai-control-note-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes ai-control-note-in {
+        from { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+        .ai-control[data-took-over],
+        .ai-control-note,
+        .operator-takeover-note { animation: none; }
 }

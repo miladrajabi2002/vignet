@@ -6,6 +6,8 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Check, ChevronDown } from 'lucide-react'
 import { EASE } from '@/lib/motion'
+import { ActionSheet } from '@/components/ui/action-sheet'
+import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 
 export type MaterialSelectOption = {
@@ -60,6 +62,8 @@ export function MaterialSelect({
         const [highlighted, setHighlighted] = useState(selectedIndex)
         const selected = options.find((option) => option.value === value)
         const reduceMotion = useReducedMotion()
+        // Phones get the iOS action sheet (check on the current choice, «لغو» underneath).
+        const isDesktop = useMediaQuery(DESKTOP_QUERY)
 
         useEffect(() => setMounted(true), [])
         useEffect(() => setHighlighted(selectedIndex), [selectedIndex])
@@ -78,7 +82,8 @@ export function MaterialSelect({
         }, [])
 
         useEffect(() => {
-                if (!open) return
+                // Phones use the ActionSheet below, which handles its own dismissal.
+                if (!open || !isDesktop) return
                 updatePosition()
                 function onPointerDown(event: PointerEvent) {
                         const target = event.target as Node
@@ -100,7 +105,7 @@ export function MaterialSelect({
                         window.removeEventListener('resize', onResize)
                         window.removeEventListener('scroll', onScroll, true)
                 }
-        }, [open, updatePosition])
+        }, [open, isDesktop, updatePosition])
 
         function move(direction: 1 | -1) {
                 let next = highlighted
@@ -176,9 +181,25 @@ export function MaterialSelect({
                         {/* The menu grows out of the trigger: from its top edge when it opens
                             below, from its bottom edge when it flips above. 160ms in, 120ms out;
                             a transition, so a click mid-open turns it around from where it is. */}
+                        <ActionSheet
+                                open={open && !isDesktop}
+                                onClose={() => setOpen(false)}
+                                title={label ?? ariaLabel}
+                                actions={options.map((option) => ({
+                                        key: option.value,
+                                        label: option.label,
+                                        hint: option.description,
+                                        checked: option.value === value,
+                                        disabled: option.disabled,
+                                        onSelect: () => {
+                                                if (option.value !== value) onValueChange(option.value)
+                                                triggerRef.current?.focus({ preventScroll: true })
+                                        },
+                                }))}
+                        />
                         {mounted && position && createPortal(
                                 <AnimatePresence>
-                                {open && (
+                                {open && isDesktop && (
                                 <motion.div
                                         key="menu"
                                         ref={menuRef}

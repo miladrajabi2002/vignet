@@ -241,17 +241,17 @@ export function PlanCreditSkeleton({ delay = 0 }: { delay?: number }) {
 /* ─────────────────────────── conversations blocks ─────────────────────────── */
 
 /**
- * Mirrors the /conversations filter bar: the same sticky wrapper + `ui-fbar`
+ * Mirrors the CRM filter bar: the same sticky wrapper + `ui-fbar`
  * container-query bar the real page uses, so the compact row (search +
  * filters button) and the full row (search + selects) swap at the exact same
  * column width — not at a viewport guess.
  */
-export function ConversationFiltersSkeleton({ delay = 0, selects = 4 }: { delay?: number; selects?: number }) {
+export function CrmFiltersSkeleton({ delay = 0, selects = 4 }: { delay?: number; selects?: number }) {
   return (
-    <div className="sticky top-[5.35rem] z-20 rounded-card border border-[var(--border-subtle)] bg-white p-2.5 shadow-[var(--elev-1)] md:static md:z-auto md:shrink-0 md:rounded-none md:border-0 md:border-b md:p-3 md:shadow-none">
+    <div className="sticky-under-header z-20 rounded-t-card border-b border-[var(--border-subtle)] bg-white p-2.5 md:static md:z-auto md:rounded-none md:p-3">
       <div className="ui-fbar">
         <div className="ui-fbar-compact flex items-center gap-2">
-          <Skeleton delay={delay} className="h-11 min-w-[12rem] flex-1 rounded-xl" />
+          <Skeleton delay={delay} className="h-11 min-w-0 flex-1 rounded-xl" />
           <Skeleton delay={delay - 90} className="h-11 w-11 shrink-0 rounded-xl" />
         </div>
         <div className="ui-fbar-full flex-wrap items-center gap-2">
@@ -371,32 +371,7 @@ export function TipCardSkeleton({ delay = 0 }: { delay?: number }) {
 
 /* ─────────────────────────── contacts blocks ─────────────────────────── */
 
-/**
- * Mirrors the /contacts filter bar: the real page's sticky wrapper around the
- * `ui-fbar` container-query bar, so the compact row (search + filters button)
- * and the full row (search + the three stage/channel/tag selects) swap at the
- * exact same column width the loaded page swaps at.
- */
-export function ContactsToolbarSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="sticky top-[5.35rem] z-20 md:static md:z-auto">
-      <div className="ui-fbar spatial-surface rounded-card p-2.5 shadow-[var(--elev-1)] md:p-4 md:shadow-[var(--shadow-card)]">
-        <div className="ui-fbar-compact flex items-center gap-2">
-          <Skeleton delay={delay} className="h-11 min-w-[12rem] flex-1 rounded-xl" />
-          <Skeleton delay={delay - 90} className="h-11 w-11 shrink-0 rounded-xl" />
-        </div>
-        <div className="ui-fbar-full flex-wrap items-center gap-2">
-          <Skeleton delay={delay} className="h-11 min-w-[12rem] flex-1 rounded-control" />
-          <Skeleton delay={delay - 90} className="h-11 min-w-40 rounded-control" />
-          <Skeleton delay={delay - 180} className="h-11 min-w-40 rounded-control" />
-          <Skeleton delay={delay - 270} className="h-11 min-w-40 rounded-control" />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/** Mirrors the desktop contacts list panel: header + checkbox rows. */
+/** Mirrors the desktop contacts list rows. */
 export function ContactsListSkeleton({
   delay = 0,
   rows = 6,
@@ -407,14 +382,7 @@ export function ContactsListSkeleton({
   className?: string
 }) {
   return (
-    <div className={cn('spatial-surface divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card', className)}>
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5">
-        <div className="min-w-0 space-y-2">
-          <Skeleton delay={delay} className="h-5 w-32 max-w-full rounded-md" />
-          <Skeleton delay={delay} className="h-3 w-40 max-w-full rounded-md" />
-        </div>
-        <Skeleton delay={delay} className="h-6 w-20 shrink-0 rounded-full" />
-      </div>
+    <div className={cn('divide-y divide-[var(--border-subtle)]', className)}>
       {Array.from({ length: rows }).map((_, index) => (
         <ContactRowSkeleton key={index} delay={delay - index * 90} />
       ))}
@@ -443,53 +411,22 @@ export function ContactRowSkeleton({ delay = 0 }: { delay?: number }) {
   )
 }
 
-/**
- * Mirrors a mobile contacts card: avatar + name + stage pill + phone line,
- * the channel/tag badges, the two-stat footer, then the select + stage
- * toolbar row that carries the card's own height at the bottom.
- */
+/** Mirrors a compact mobile customer row. */
 export function ContactCardSkeleton({ delay = 0 }: { delay?: number }) {
   return (
-    <article className="spatial-surface overflow-hidden rounded-card">
-      <div className="p-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-full" />
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-start justify-between gap-2">
-              <Skeleton delay={delay} className="h-[15px] w-28 max-w-full rounded-md" />
-              <Skeleton delay={delay - 90} className="h-7 w-16 shrink-0 rounded-full" />
-            </div>
-            <Skeleton delay={delay - 130} className="mt-1 h-3 w-24 max-w-full rounded-full" />
-          </div>
-          <Skeleton delay={delay - 170} className="mt-1 h-4 w-4 shrink-0 rounded-full" />
+    <div className="flex min-w-0 items-center gap-3 px-3.5 py-3">
+      <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-full" />
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <Skeleton delay={delay} className="h-[15px] w-28 max-w-full rounded-md" />
+          <Skeleton delay={delay - 90} className="h-3 w-16 shrink-0 rounded-full" />
         </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <Skeleton delay={delay} className="h-5 w-16 rounded-md" />
-          <Skeleton delay={delay - 90} className="h-5 w-14 rounded-md" />
-          <Skeleton delay={delay - 180} className="h-5 w-12 rounded-full" />
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-black/[0.025] p-3">
-          <div className="space-y-1.5">
-            <Skeleton delay={delay} className="h-3 w-14 rounded-full" />
-            <Skeleton delay={delay - 90} className="h-3.5 w-16 rounded-md" />
-          </div>
-          <div className="space-y-1.5">
-            <Skeleton delay={delay - 180} className="h-3 w-14 rounded-full" />
-            <Skeleton delay={delay - 270} className="h-3.5 w-20 rounded-md" />
-          </div>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <Skeleton delay={delay - 130} className="h-5 w-24 rounded-full" />
+          <Skeleton delay={delay - 170} className="h-3 w-20 rounded-full" />
         </div>
       </div>
-
-      <div className="flex items-center gap-2 border-t border-[var(--border-subtle)] bg-black/[0.012] p-2.5">
-        <div className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-2">
-          <Skeleton delay={delay} className="h-4 w-4 rounded" />
-          <Skeleton delay={delay - 90} className="h-3 w-20 rounded-full" />
-        </div>
-        <Skeleton delay={delay - 180} className="h-11 min-w-0 flex-1 rounded-xl" />
-      </div>
-    </article>
+    </div>
   )
 }
 
@@ -746,6 +683,34 @@ export function ProductCardSkeleton({ delay = 0 }: { delay?: number }) {
             <Skeleton delay={delay - 420} className="h-11 w-11 rounded-xl sm:h-9 sm:w-9" />
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * /overview below the KPI strip, as OverviewLower draws it: the bank card
+ * (300px, card ratio) on its own row, the trend beside the connections, then
+ * the activity feed beside the agent permissions. Under lg the page's rows
+ * dissolve into one column in this order: card, connections, permissions,
+ * trend, activity.
+ */
+export function OverviewLowerSkeleton({ delay = 0, className }: { delay?: number; className?: string }) {
+  return (
+    <div aria-hidden className={cn('flex flex-col gap-3.5 lg:gap-4', className)}>
+      <div className="flex flex-col gap-3.5 lg:flex-row lg:gap-4">
+        <div className="mx-auto w-[300px] max-w-full shrink-0 lg:mx-0">
+          <Skeleton delay={delay} className="aspect-[1.586] w-full rounded-[14px]" />
+          <div className="mt-2 flex items-center justify-between gap-3 px-1">
+            <Skeleton delay={delay - 60} className="h-3 w-28 rounded-full" />
+            <Skeleton delay={delay - 60} className="h-3 w-12 rounded-full" />
+          </div>
+        </div>
+        <DashboardPanelSkeleton delay={delay - 130} rows={3} action={false} className="lg:flex-1" />
+      </div>
+      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-12 lg:gap-4">
+        <DashboardPanelSkeleton delay={delay - 200} chartHeight={190} className="max-lg:order-2 lg:col-span-7" />
+        <DashboardPanelSkeleton delay={delay - 260} rows={5} className="max-lg:order-1 lg:col-span-5" />
       </div>
     </div>
   )

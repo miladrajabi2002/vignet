@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 type Preview = 'chat' | 'people' | 'cards' | 'orders' | 'agents' | 'none'
 
 const ROW_ANIM = ['vg-in1', 'vg-in2', 'vg-in3', 'vg-in4']
-const DOTS = ['#be185d', '#0369a1', '#047857', '#5b3de8']
+const DOTS = ['#be185d', '#0369a1', '#047857', '#8a6300']
 // Placeholder text lines "fill in" a beat after their row lands, the way a
 // real row renders its name then its preview.
 const LINE_FILL = ['vg-f1', 'vg-f3', 'vg-f5']
@@ -38,7 +38,7 @@ export function LiveEmptyState({
 		<section className={cn('vg-anim vg-ex relative overflow-hidden rounded-card border border-dashed border-[var(--border-hover)] bg-white px-5 py-9 text-center sm:px-8 sm:py-12', className)}>
 			{preview !== 'none' ? <PreviewRows kind={preview} /> : null}
 			<div className="relative mx-auto flex max-w-md flex-col items-center">
-				<span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--signal-soft)] text-[var(--signal)]">
+				<span className="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--bg-muted)] text-[var(--text-primary)]">
 					<Icon className="h-6 w-6" strokeWidth={1.8} />
 				</span>
 				<h2 className="ui-h3 mt-4">{title}</h2>
@@ -67,7 +67,7 @@ function PreviewRows({ kind }: { kind: Exclude<Preview, 'none'> }) {
 						<div key={i} className={cn(ROW_ANIM[i], 'rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-2')}>
 							<div className="h-12 rounded-lg bg-black/[0.06]" />
 							<div className="mt-2 h-2 w-3/4 rounded bg-black/[0.08]" />
-							<div className="mt-1.5 h-2 w-1/2 rounded bg-[var(--signal-tint)]" />
+							<div className="mt-1.5 h-2 w-1/2 rounded bg-black/[0.06]" />
 						</div>
 					))}
 				</div>
@@ -82,7 +82,7 @@ function PreviewRows({ kind }: { kind: Exclude<Preview, 'none'> }) {
 							</span>
 							{kind === 'chat' ? <span className="relative h-2 w-2"><span className="vg-ring absolute -inset-1 rounded-full" style={{ border: `1px solid ${DOTS[i]}`, animationDelay: `${i * 0.6}s` }} /><span className="absolute inset-0 rounded-full" style={{ background: DOTS[i] }} /></span> : null}
 							{kind === 'orders' ? <span className="ui-chip ui-chip-ok">&nbsp;&nbsp;&nbsp;&nbsp;</span> : null}
-							{kind === 'people' ? <span className="h-4 w-10 rounded-full bg-[var(--signal-tint)]" /> : null}
+							{kind === 'people' ? <span className="h-4 w-10 rounded-full bg-black/[0.06]" /> : null}
 						</div>
 					))}
 				</div>

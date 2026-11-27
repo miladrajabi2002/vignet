@@ -1,15 +1,19 @@
 'use client'
 
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { motion, useIsPresent, useReducedMotion } from 'framer-motion'
+import { animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { X } from 'lucide-react'
+import { ActionSheet } from '@/components/ui/action-sheet'
 import { DURATION, EASE } from '@/lib/motion'
+import { useSheetLayer } from '@/lib/sheet-stack'
 import { cn } from '@/lib/utils'
 
 /**
- * Edge sheet for long editors: a drawer on the inline-end edge on desktop and
- * a near-full-height bottom sheet on phones. Portalled to <body> so dashboard
+ * Edge sheet for long editors: a drawer on the inline-end edge on desktop and,
+ * on phones, the iOS page sheet: almost full height, the page behind blurs
+ * and dims like every other sheet, and the header drags down to dismiss.
+ * With `dirty`, every way of closing asks first («دور انداختن تغییرات»). Portalled to <body> so dashboard
  * page transforms can never capture its `position: fixed` (see DialogShell).
  * Header and footer stay pinned; only the body scrolls.
  *
@@ -26,6 +30,8 @@ export function SideSheet({
   className,
   icon,
   badge,
+  dirty = false,
+  discardCopy,
 }: {
   title: string
   subtitle?: string
@@ -38,6 +44,9 @@ export function SideSheet({
   icon?: ReactNode
   /** A state chip beside the title. */
   badge?: ReactNode
+  /** Unsaved changes: closing asks before discarding them. */
+  dirty?: boolean
+  discardCopy?: { message: string; discard: string; keep: string }
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
@@ -48,6 +57,28 @@ export function SideSheet({
   const isPresent = useIsPresent()
   const [host, setHost] = useState<HTMLElement | null>(null)
   const [desktop, setDesktop] = useState(true)
+  const [askDiscard, setAskDiscard] = useState(false)
+  const dirtyRef = useRef(dirty)
+  dirtyRef.current = dirty
+  const dragY = useMotionValue(0)
+  // Stacked sheets: step back while the discard prompt (or any sheet) is on top.
+  const covered = useSheetLayer(isPresent)
+  const stackDepth = useMotionValue(0)
+  const stackScale = useTransform(stackDepth, [0, 1], [1, 0.94])
+  useEffect(() => {
+    animate(stackDepth, covered ? 1 : 0, reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36, mass: 0.9 })
+  }, [covered, reduceMotion, stackDepth])
+  const drag = useRef<{ y: number; x: number; lastY: number; lastT: number; v: number; on: boolean } | null>(null)
+  const requestClose = useRef(() => {})
+  requestClose.current = () => {
+    if (dirtyRef.current) {
+      animate(dragY, 0, reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 })
+      setAskDiscard(true)
+      return
+    }
+    onCloseRef.current()
+  }
+  const close = () => requestClose.current()
 
   useEffect(() => {
     setHost(document.body)
@@ -76,10 +107,12 @@ export function SideSheet({
 
     const handler = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        // Let open popovers (date picker, selects) consume Escape first.
+        // Let open popovers (date picker, selects, the discard sheet) consume Escape first.
         if (event.defaultPrevented) return
+        const modals = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
+        if (modals.at(-1) !== panel) return
         event.preventDefault()
-        onCloseRef.current()
+        requestClose.current()
         return
       }
       if (event.key !== 'Tab') return
@@ -105,21 +138,59 @@ export function SideSheet({
 
   if (!host) return null
 
+  function onHeaderPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (desktop || event.button !== 0) return
+    if ((event.target as HTMLElement).closest('a, button, input, select, textarea')) return
+    drag.current = { y: event.clientY, x: event.clientX, lastY: event.clientY, lastT: performance.now(), v: 0, on: false }
+  }
+  function onHeaderPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    const state = drag.current
+    if (!state) return
+    const dy = event.clientY - state.y
+    if (!state.on) {
+      if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(event.clientX - state.x)) return
+      state.on = true
+      state.y = event.clientY
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+    const offset = event.clientY - state.y
+    const now = performance.now()
+    state.v = ((event.clientY - state.lastY) / Math.max(1, now - state.lastT)) * 1000
+    state.lastY = event.clientY
+    state.lastT = now
+    dragY.set(offset >= 0 ? offset : -Math.min(20, Math.sqrt(-offset) * 2))
+  }
+  function onHeaderPointerUp() {
+    const state = drag.current
+    drag.current = null
+    if (!state?.on) return
+    const offset = dragY.get()
+    if (offset > 140 || (state.v > 600 && offset > 0)) requestClose.current()
+    else animate(dragY, 0, reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 })
+  }
+
   const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
   // Inline-end edge: left in RTL, right in LTR.
   const offscreen = desktop ? { x: rtl ? '-104%' : '104%', y: 0 } : { x: 0, y: '100%' }
-  const enter = reduceMotion ? { duration: 0 } : { duration: DURATION.sheetIn, ease: EASE.enter }
+  const enter = reduceMotion
+    ? { duration: 0 }
+    : desktop
+      ? { duration: DURATION.sheetIn, ease: EASE.enter }
+      : { duration: 0.5, ease: [0.32, 0.72, 0, 1] as const }
   const leave = reduceMotion ? { duration: 0 } : { duration: DURATION.sheetOut, ease: EASE.exit }
 
   return createPortal(
+    <>
     <motion.div
-      className="fixed inset-0 z-[70] bg-black/35 backdrop-blur-[3px]"
+      // Same scrim as every other sheet: the page behind blurs and dims. The
+      // blur sits on this element itself, so its own fade keeps it intact.
+      className="sheet-scrim-blur fixed inset-0 z-[70] bg-black/40"
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1, transition: enter }}
       exit={{ opacity: 0, transition: leave }}
       inert={!isPresent || undefined}
       style={isPresent ? undefined : { pointerEvents: 'none' }}
-      onMouseDown={(event) => { if (isPresent && event.target === event.currentTarget) onCloseRef.current() }}
+      onMouseDown={(event) => { if (isPresent && event.target === event.currentTarget) close() }}
     >
       <motion.div
         ref={panelRef}
@@ -129,15 +200,22 @@ export function SideSheet({
         tabIndex={-1}
         className={cn(
           'fixed flex flex-col bg-white shadow-[var(--elev-2)] outline-none',
-          'inset-x-0 bottom-0 max-h-[94dvh] rounded-t-sheet',
-          'md:inset-y-3 md:end-3 md:start-auto md:max-h-none md:w-[min(40rem,calc(100vw-1.5rem))] md:rounded-sheet',
+          'inset-x-0 bottom-0 top-[max(3rem,calc(env(safe-area-inset-top)+1.25rem))] rounded-t-[14px]',
+          'md:inset-y-3 md:end-3 md:start-auto md:top-3 md:w-[min(40rem,calc(100vw-1.5rem))] md:rounded-sheet',
           className,
         )}
+        style={desktop ? undefined : { y: dragY, scale: stackScale, transformOrigin: '50% 100%' }}
         initial={reduceMotion ? false : offscreen}
         animate={{ x: 0, y: 0, transition: enter }}
         exit={{ ...offscreen, transition: leave }}
       >
-        <header className="relative flex shrink-0 items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 pb-4 pt-6 md:pt-5">
+        <header
+          onPointerDown={onHeaderPointerDown}
+          onPointerMove={onHeaderPointerMove}
+          onPointerUp={onHeaderPointerUp}
+          onPointerCancel={onHeaderPointerUp}
+          className="relative flex shrink-0 touch-none select-none items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 pb-4 pt-6 md:touch-auto md:select-auto md:pt-5"
+        >
           <span aria-hidden className="absolute start-1/2 top-2 h-1.5 w-11 -translate-x-1/2 rounded-full bg-black/15 rtl:translate-x-1/2 md:hidden" />
           <div className="flex min-w-0 items-center gap-3">
             {icon}
@@ -151,7 +229,7 @@ export function SideSheet({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             aria-label={closeLabel}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
@@ -165,7 +243,22 @@ export function SideSheet({
           </footer>
         ) : null}
       </motion.div>
-    </motion.div>,
+    </motion.div>
+    <ActionSheet
+      open={askDiscard && isPresent}
+      onClose={() => setAskDiscard(false)}
+      message={discardCopy?.message ?? (rtl ? 'تغییرات این فرم هنوز ذخیره نشده است.' : 'Your changes are not saved yet.')}
+      cancelLabel={discardCopy?.keep ?? (rtl ? 'ادامه ویرایش' : 'Keep editing')}
+      actions={[
+        {
+          key: 'discard',
+          label: discardCopy?.discard ?? (rtl ? 'دور انداختن تغییرات' : 'Discard changes'),
+          tone: 'danger',
+          onSelect: () => onCloseRef.current(),
+        },
+      ]}
+    />
+    </>,
     host,
   )
 }

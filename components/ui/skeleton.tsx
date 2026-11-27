@@ -92,21 +92,19 @@ export function ConversationCardSkeleton({ delay = 0 }: { delay?: number }) {
 /** Mirrors a conversation card in the mobile inbox feed (/conversations). */
 export function InboxCardSkeleton({ delay = 0 }: { delay?: number }) {
   return (
-    <div className="spatial-surface overflow-hidden rounded-card">
-      <div className="flex min-w-0 items-center gap-3 p-4">
-        <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-full" />
-        <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2">
-            <Skeleton delay={delay} className="h-[15px] w-28 max-w-full rounded-md" />
-            <Skeleton delay={delay - 90} className="ms-auto h-3 w-16 shrink-0 rounded-full" />
-          </div>
-          <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
-            <Skeleton delay={delay - 130} className="h-5 w-16 rounded-md" />
-            <Skeleton delay={delay - 170} className="h-5 w-12 rounded-full" />
-          </div>
+    <div className="flex min-w-0 items-center gap-3 p-4">
+      <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-full" />
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          <Skeleton delay={delay} className="h-[15px] w-28 max-w-full rounded-md" />
+          <Skeleton delay={delay - 90} className="ms-auto h-3 w-16 shrink-0 rounded-full" />
         </div>
-        <Skeleton delay={delay - 210} className="h-4 w-4 shrink-0 rounded-full" />
+        <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
+          <Skeleton delay={delay - 130} className="h-5 w-16 rounded-md" />
+          <Skeleton delay={delay - 170} className="h-5 w-12 rounded-full" />
+        </div>
       </div>
+      <Skeleton delay={delay - 210} className="h-4 w-4 shrink-0 rounded-full" />
     </div>
   )
 }

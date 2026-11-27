@@ -34,6 +34,7 @@ export function BackButton({
   label,
   icon: Icon,
   variant = 'label',
+  tabIndex,
   className,
 }: {
   href: string
@@ -41,6 +42,8 @@ export function BackButton({
   /** Optional glyph instead of the chevron. */
   icon?: LucideIcon
   variant?: 'label' | 'icon'
+  /** -1 for a visual twin of a back control that is also in the page. */
+  tabIndex?: number
   className?: string
 }) {
   const router = useRouter()
@@ -66,6 +69,7 @@ export function BackButton({
     <button
       type="button"
       onClick={handleBack}
+      tabIndex={tabIndex}
       aria-label={iconOnly ? (fa ? `بازگشت به ${label}` : `Back to ${label}`) : undefined}
       title={iconOnly ? label : undefined}
       className={cn(

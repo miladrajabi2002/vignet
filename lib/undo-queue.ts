@@ -26,7 +26,7 @@ export const UNDO_QUEUE_EVENT = 'vigent:undo-queued'
 export const UNDO_RESTORED_EVENT = 'vigent:undo-restored'
 
 /** How long a queued request may still be picked up after a reload. */
-export const UNDO_PICKUP_TTL_MS = 9_000
+export const UNDO_PICKUP_TTL_MS = 5_000
 
 export function queueUndo(kind: UndoKind, ids: string[], entityLabel: string): void {
   if (typeof window === 'undefined' || ids.length === 0) return

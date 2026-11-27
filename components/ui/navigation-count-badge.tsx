@@ -37,8 +37,6 @@ export function NavigationCountBadge({
           animate={{ opacity: 1, scale: 1, transition: { duration: reduceMotion ? 0 : 0.2, ease: EASE.enter } }}
           exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.5, transition: { duration: 0.14, ease: EASE.exit } }}
           className={cn(
-            // Counts are neutral ink everywhere; violet stays reserved for live /
-            // AI states and gold for notifications.
             'inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[12px] font-bold leading-none tabular-nums',
             'bg-[var(--text-primary)] text-white',
             className,
@@ -46,7 +44,7 @@ export function NavigationCountBadge({
         >
           <span className="sr-only">{label ? `${label}: ` : ''}{displayCount}</span>
           <span aria-hidden="true" className="inline-flex items-center">
-            <RollingNumber value={Math.min(count, 99)} locale={locale} />
+            <RollingNumber value={Math.min(count, 99)} locale={locale} className="rolling-number-pill" />
             {count > 99 && '+'}
           </span>
         </motion.span>

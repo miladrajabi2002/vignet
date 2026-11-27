@@ -1,14 +1,14 @@
 import type { Config } from 'tailwindcss'
 
 const IRIS = {
-  50: '#f3f1ff',
-  100: '#e6e1ff',
+  50: '#fffbeb',
+  100: '#fef6d8',
   200: '#d5cdff',
-  300: '#b9adff',
+  300: '#f2c85b',
   400: '#9685fb',
   500: '#765ff2',
-  600: '#5b3de8',
-  700: '#4c2fd0',
+  600: '#8a6300',
+  700: '#5f4400',
   800: '#3d27a6',
   900: '#302080',
   950: '#1e1452',
@@ -59,9 +59,9 @@ const config: Config = {
         vg: {
           bg: '#f5f5f3',
           ink: '#111111',
-          signal: '#5b3de8',
-          soft: '#e6e1ff',
-          tint: '#f3f1ff',
+          signal: '#8a6300',
+          soft: '#fef6d8',
+          tint: '#fffbeb',
           sub: '#55524c',
           cap: '#6f6a64',
           dim: '#736e68', // 4.6:1 on the canvas (S-3)

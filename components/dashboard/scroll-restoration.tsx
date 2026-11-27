@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
+// Loaded here, in the dashboard layout, so its popstate listener registers
+// before Next's and ours and can hide selection-mode pops from both.
+import '@/lib/selection-history'
 
 /**
  * Scroll restoration for the dashboard.

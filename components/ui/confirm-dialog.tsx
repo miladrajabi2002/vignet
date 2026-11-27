@@ -9,8 +9,9 @@
  *
  * Controlled component: the parent owns `open` and the busy/error state.
  *
- * Phones get a bottom sheet (grab handle, thumb-reach buttons, safe-area
- * padding); from `sm` up it is a centered card. `undoNote` adds the quiet
+ * Phones get the iOS-style ActionSheet (the message in a frosted card, the
+ * confirm row in red for `danger`, «انصراف» as its own card underneath);
+ * from `sm` up it is a centered card. `undoNote` adds the quiet
  * «you can undo this» row used by every soft-delete.
  *
  *   <ConfirmDialog
@@ -30,6 +31,8 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { DURATION, EASE } from '@/lib/motion'
 import { AlertTriangle, Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import { ActionSheet } from '@/components/ui/action-sheet'
+import { useMediaQuery } from '@/lib/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 
 export function ConfirmDialog({
@@ -61,6 +64,7 @@ export function ConfirmDialog({
   onClose: () => void
 }) {
   const reduceMotion = useReducedMotion()
+  const isWide = useMediaQuery('(min-width: 640px)')
   const reactId = useId()
   const titleId = `${reactId}-title`
   const descriptionId = `${reactId}-description`
@@ -73,7 +77,7 @@ export function ConfirmDialog({
   onCloseRef.current = onClose
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !isWide) return
 
     const previousFocus =
       document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -119,9 +123,46 @@ export function ConfirmDialog({
       document.removeEventListener('keydown', onKeyDown)
       previousFocus?.focus()
     }
-  }, [open])
+  }, [open, isWide])
 
   if (typeof document === 'undefined') return null
+
+  if (!isWide) {
+    return (
+      <ActionSheet
+        open={open}
+        locked={busy}
+        onClose={() => {
+          if (!busyRef.current) onClose()
+        }}
+        title={title}
+        message={description}
+        cancelLabel={cancelLabel}
+        actions={[
+          {
+            key: 'confirm',
+            label: confirmLabel,
+            tone: tone === 'danger' ? 'danger' : 'default',
+            busy,
+            keepOpen: true,
+            onSelect: onConfirm,
+          },
+        ]}
+      >
+        {undoNote && (
+          <p className="mt-1 flex items-start justify-center gap-1.5 text-[12px] leading-5 text-[var(--text-muted)]">
+            <RotateCcw className="mt-[3px] h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{undoNote}</span>
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="mt-1 rounded-xl bg-red-50 px-3 py-2 text-[13px] text-red-700">
+            {error}
+          </p>
+        )}
+      </ActionSheet>
+    )
+  }
 
   return createPortal(
     <AnimatePresence>

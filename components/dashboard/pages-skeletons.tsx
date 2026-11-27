@@ -1,7 +1,11 @@
 import { cn } from '@/lib/utils'
+import { setupStepsFor } from '@/lib/onboarding/setup-steps'
 import { ORDER_ROW_GRID } from '@/components/products/order-row-grid'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LoadingBlock } from '@/components/ui/spinner'
+import { SetupCard, SetupStage } from '@/components/onboarding/setup-frame'
 import { BackRowSkeleton } from '@/components/dashboard/agent-detail-skeletons'
+import { DashboardHeaderSkeleton } from '@/components/dashboard/dashboard-skeletons'
 
 /**
  * Route skeletons for the remaining user-dashboard pages: integrations,
@@ -349,7 +353,7 @@ export function ServiceStatTileSkeleton({ delay = 0 }: { delay?: number }) {
 /** Mirrors the sticky services search bar (mobile wrapper included). */
 export function SearchBarSkeleton({ delay = 0, className }: { delay?: number; className?: string }) {
   return (
-    <div className={cn('sticky top-[5.25rem] z-20 -mx-1 rounded-2xl border border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_95%,transparent)] p-2 shadow-sm backdrop-blur-xl md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:shadow-none', className)}>
+    <div className={cn('sticky-under-header z-20 -mx-1 rounded-2xl border border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_95%,transparent)] p-2 shadow-sm backdrop-blur-xl md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:shadow-none', className)}>
       <Skeleton delay={delay} className="h-11 w-full rounded-xl" />
     </div>
   )
@@ -371,7 +375,7 @@ export function EmptyDashedCardSkeleton({ delay = 0 }: { delay?: number }) {
 /** Mirrors the four settings tabs on mobile. */
 export function SettingsMobileTabsSkeleton({ delay = 0 }: { delay?: number }) {
   return (
-    <div className="sticky top-[5.25rem] z-30 -mx-1 rounded-2xl border border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_95%,transparent)] p-1.5 shadow-sm backdrop-blur-xl md:hidden">
+    <div className="sticky-under-header z-30 -mx-1 rounded-2xl border border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_95%,transparent)] p-1.5 shadow-sm backdrop-blur-xl md:hidden">
       <div className="grid grid-cols-4 gap-1">
         {[0, 1, 2, 3].map((index) => (
           <div key={index} className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1">
@@ -496,47 +500,31 @@ export function MenuShareSkeleton({ delay = 0 }: { delay?: number }) {
 
 /* ── Onboarding ── */
 
-/** Mirrors OnboardingFlow's done step: centered circle + title + CTA. */
+/** Route fallback for /onboarding: the setup card frame with a spinner inside. */
 export function OnboardingFlowSkeleton({ delay = 0 }: { delay?: number }) {
-  // Mirrors step 1 «منبع و خواندن»: heading, then one card with the name,
-  // the business-type chips, the source switch and the start button.
+  // The setup card itself (same box as the real one) with its top bar.
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-6xl flex-col justify-center px-4 py-5 sm:px-8">
-      <div className="mx-auto w-full max-w-xl">
-        <Skeleton delay={delay} className="mx-auto h-8 w-52 max-w-full rounded-lg" />
-        <Skeleton delay={delay} className="mx-auto mt-3 h-3.5 w-72 max-w-full rounded-md" />
-        <div className="spatial-surface mt-6 space-y-5 rounded-card p-4 sm:p-5">
-          <div>
-            <Skeleton delay={delay} className="h-3.5 w-24 rounded-md" />
-            <Skeleton delay={delay} className="mt-2 h-11 w-full rounded-xl" />
+    <SetupStage>
+      <SetupCard>
+        <div className="flex items-center gap-3 px-4 pb-2 pt-3.5 lg:px-8 lg:pb-3 lg:pt-6">
+          <span className="h-10 w-10" />
+          <div className="flex flex-1 gap-1.5">
+            {setupStepsFor(null).map((phase) => <Skeleton key={phase} delay={delay} className="h-1 flex-1 rounded-full" />)}
           </div>
-          <div>
-            <Skeleton delay={delay - 80} className="h-3.5 w-24 rounded-md" />
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {Array.from({ length: 7 }).map((_, index) => (
-                <Skeleton key={index} delay={delay - 80 - index * 40} className="h-10 w-24 rounded-full" />
-              ))}
-            </div>
-          </div>
-          <div>
-            <Skeleton delay={delay - 160} className="h-3.5 w-24 rounded-md" />
-            <div className="mt-2 flex gap-2">
-              <Skeleton delay={delay - 160} className="h-12 flex-1 rounded-xl" />
-              <Skeleton delay={delay - 200} className="h-12 flex-1 rounded-xl" />
-              <Skeleton delay={delay - 240} className="h-12 flex-1 rounded-xl" />
-            </div>
-            <Skeleton delay={delay - 280} className="mt-2 h-11 w-full rounded-xl" />
-          </div>
-          <Skeleton delay={delay - 320} className="h-11 w-full rounded-xl" />
+          <Skeleton delay={delay} className="h-3 w-16 rounded-md" />
         </div>
-      </div>
-    </div>
+        {/* The step is not known here (setup resumes where the owner left
+            off), so the body is a spinner rather than a guess at step 1. The
+            footer keeps its height so the card does not resize on arrival. */}
+        <LoadingBlock className="flex-1" minHeight={320} size={22} />
+        <div aria-hidden className="flex justify-end border-t border-black/[0.06] px-4 py-3 lg:px-8 lg:py-4">
+          <span className="h-12" />
+        </div>
+      </SetupCard>
+    </SetupStage>
   )
 }
 
-/* ── Detail pages (contact / conversation / product) ── */
-
-/** Mirrors the contact/conversation detail header card. */
 export function DetailHeaderCardSkeleton({
   delay = 0,
   avatar = 'md',
@@ -661,7 +649,7 @@ export function ThreadCardSkeleton({ delay = 0 }: { delay?: number }) {
 /** Mirrors the mobile 2-tab bar on the conversation detail page. */
 export function MobileTabBar2Skeleton({ delay = 0 }: { delay?: number }) {
   return (
-    <div className="sticky top-[5.35rem] z-20 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border-default)] bg-white/95 p-1 shadow-[var(--elev-1)] backdrop-blur-xl lg:hidden">
+    <div className="sticky-under-header z-20 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border-default)] bg-white/95 p-1 shadow-[var(--elev-1)] backdrop-blur-xl lg:hidden">
       {[0, 1].map((index) => (
         <div key={index} className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3">
           <Skeleton delay={delay - index * 80} className="h-4 w-4 rounded-md" />
@@ -867,3 +855,63 @@ export function PlainTitleSkeleton({ delay = 0, width = 'w-40' }: { delay?: numb
 }
 
 export { BackRowSkeleton }
+
+/* ── Instagram (connect state vs scenarios manager) ── */
+
+/** Mirrors the Instagram setup title and its combined guide and connect card. */
+function InstagramConnectSkeleton({ delay = 0 }: { delay?: number }) {
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-2.5">
+        <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-2xl" />
+        <div className="min-w-0 space-y-1.5">
+          <Skeleton delay={delay} className="h-4 w-40 max-w-full rounded-md" />
+          <Skeleton delay={delay} className="h-3 w-56 max-w-full rounded-md" />
+        </div>
+      </div>
+      <div className="rounded-card border border-[var(--border-default)] bg-white p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <div className="flex items-center gap-3">
+          <Skeleton delay={delay - 60} className="size-10 shrink-0 rounded-2xl" />
+          <div className="min-w-0 space-y-2">
+            <Skeleton delay={delay - 60} className="h-4 w-48 max-w-full rounded-md" />
+            <Skeleton delay={delay - 90} className="h-3 w-56 max-w-full rounded-md" />
+          </div>
+        </div>
+        <div className="mt-4 space-y-2">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="flex items-start gap-2.5 rounded-2xl bg-[var(--bg-surface)] p-3">
+              <Skeleton delay={delay - 120 - index * 40} className="size-6 shrink-0 rounded-md" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton delay={delay - 140 - index * 40} className="h-3.5 w-40 max-w-full rounded-md" />
+                <Skeleton delay={delay - 160 - index * 40} className="h-3 w-4/5 rounded-md" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <Skeleton delay={delay - 300} className="mt-4 h-11 w-full rounded-xl" />
+        <Skeleton delay={delay - 340} className="mx-auto mt-2 h-3 w-48 max-w-full rounded-md" />
+        <div className="mt-3 grid gap-2 min-[360px]:grid-cols-2">
+          <Skeleton delay={delay - 380} className="h-11 rounded-xl" />
+          <Skeleton delay={delay - 400} className="h-11 rounded-xl" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The Instagram route's body by its last known state (see
+ * lib/instagram/state-hint): the connect card, the scenarios manager, or a
+ * spinner when this browser has never seen the page.
+ */
+export function InstagramRouteSkeleton({ state }: { state: 'connected' | 'none' | 'unknown' }) {
+  if (state === 'none') return <InstagramConnectSkeleton />
+  if (state === 'unknown') return <LoadingBlock minHeight={420} size={22} />
+  return (
+    <div className="mx-auto max-w-none space-y-5">
+      <DashboardHeaderSkeleton actions={1} />
+      <CollapsibleSettingsCardSkeleton delay={-80} />
+      <ScenariosSectionSkeleton delay={-160} />
+    </div>
+  )
+}

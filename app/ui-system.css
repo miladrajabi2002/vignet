@@ -2,14 +2,14 @@
  * Vigent UI system — the shared layer between the public site and the
  * dashboard/admin (unification pass, 1405).
  *
- * The public site set the reference: ink primary, one violet "signal"
+ * The public site set the reference: ink primary, one gold "signal"
  * accent for live/AI states, WCAG-checked greys, a 160ms scale(.97) press,
  * one easing curve and a calm type scale. This file carries those rules
  * into the app without touching page logic:
  *   ط۱  .ui-seg / .ui-seg-tab      segmented tabs (grey track, white pill)
  *       .ui-ftabs / .ui-ftab       a list's status filter, on the card it filters
  *   ط۲  --focus-ring, press timing  one focus ring and one press feel
- *   ط۳  --signal*                   iris violet reserved for live / AI states
+ *   ط۳  --signal*                   gold reserved for live / AI states
  *       --notif*                    gold reserved for notifications
  *   ط۴  --text-muted / --text-hint  darker greys that pass contrast
  *   ط۵  .ui-chip                    status chips (ok / warn / danger / live / signal / neutral)
@@ -23,15 +23,14 @@
 	--text-muted: #6f6a64;
 	--text-hint: #736e68;
 
-	/* ط۳ — violet signal, reserved for live / AI / "happening now" states. */
-	--signal: #5b3de8;
-	--signal-strong: #4c2fd0;
-	--signal-soft: #f3f1ff;
-	--signal-tint: #e6e1ff;
-	--signal-border: rgba(91, 61, 232, 0.22);
-	/* Notifications get their own gold so they never read as a nav count or
-	   an AI state. Text on --notif is always ink; --notif-strong is the
-	   ring around the dot and the only gold allowed as text (5.4:1 on white). */
+	/* ط۳ — gold signal, reserved for live / AI / "happening now" states. */
+	--signal: #8a6300;
+	--signal-strong: #5f4400;
+	--signal-soft: #fffbeb;
+	--signal-tint: #fef6d8;
+	--signal-border: rgba(138, 99, 0, 0.22);
+	/* Bright gold dots stand out on the dark rail. Numbered notifications
+	   on light surfaces use --notif-strong with white text. */
 	--notif: #f2b705;
 	--notif-strong: #8a6300;
 	--notif-ink: #111111;
@@ -45,12 +44,13 @@
 	--danger-soft: #fee2e2;
 	--danger-ink: #b91c1c;
 
-	/* ط۲ — one focus ring for every interactive element. */
-	--focus-ring: #5b3de8;
-	/* Form fields show "you're typing here" with an ink border and a violet
+	/* ط۲ — match the ring to the surface around the control. */
+	--focus-ring: #111111;
+	--focus-ring-on-dark: #f2c85b;
+	/* Form fields show "you're typing here" with an ink border and a gold
 	   halo; green stays free to mean "this value is accepted". */
 	--focus-field: #111111;
-	--focus-field-halo: rgba(91, 61, 232, 0.22);
+	--focus-field-halo: rgba(138, 99, 0, 0.22);
 
 	/* ط۱۶ — one easing curve for site and app (both were this exact curve). */
 	--vg-ease-out: var(--ease-spatial, cubic-bezier(.23, 1, .32, 1));
@@ -69,64 +69,53 @@
 	100% { transform: translateX(calc(var(--lf-dir, 1) * 100%)); opacity: 0; }
 }
 
-.onboarding-shell:has([data-sales-channel-entry]) .onboarding-progress {
-	background: transparent;
-	border-color: transparent;
-	box-shadow: none;
+/*
+ * Setup stage — one geometry for the onboarding card AND for the sign-in card
+ * at the end of its morph, so the page swap after sign-up lands on the exact
+ * same pixels (components/onboarding/setup-frame.tsx, app/(app)/(auth)).
+ * Phones and tablets: a header, then a sheet to the bottom of the screen.
+ * Desktop: a card centred in the viewport under a floating header.
+ */
+:root {
+	--setup-header-h: calc(3.5rem + env(safe-area-inset-top));
+	--setup-radius: 28px;
+	--setup-ease: cubic-bezier(0.32, 0.72, 0, 1);
+	--setup-card-w: 100%;
+	--setup-card-h: calc(100dvh - var(--setup-header-h));
+	/* The brand's own black and white: a picked option is inked, not tinted. */
+	--setup-accent: #fffbeb;
+	--setup-accent-border: #8a6300;
+	--setup-accent-ink: #8a6300;
 }
 
-/* Both documents keep their own fade when a shared view transition isn't available. */
+@media (min-width: 1024px) {
+	:root {
+		--setup-header-h: calc(4rem + env(safe-area-inset-top));
+		--setup-card-w: min(52.5rem, calc(100vw - 3rem));
+		--setup-card-h: min(47rem, calc(100dvh - 2 * var(--setup-header-h) - 0.5rem));
+	}
+}
+
+/* The cross-document transition itself is switched on only by the two pages
+   of the sign-up hand-off (lib/auth/signup-onboarding.ts). */
 @media (prefers-reduced-motion: no-preference) {
 	[data-onboarding-enter] {
 		animation: onboarding-enter 240ms var(--vg-ease-out);
 	}
 
-	[data-signup-departure] > div {
-		animation: signup-fields-out var(--motion-press) ease both;
+	/* Both documents name the card; any pixel the two disagree on morphs. */
+	[data-setup-card] {
+		view-transition-name: setup-card;
 	}
 
-	[data-signup-surface] > * {
-		animation: onboarding-enter var(--motion-enter) var(--vg-ease-out) both;
-	}
-
-	.signup-sheet:has([data-signup-departure]),
-	[data-signup-surface] {
-		view-transition-name: signup-form;
-	}
-
-	:root:has([data-signup-surface])::view-transition-group(root),
-	::view-transition-group(signup-form) {
+	::view-transition-group(setup-card) {
 		animation-duration: var(--motion-sheet);
-		animation-timing-function: var(--ease-sheet);
+		animation-timing-function: var(--setup-ease);
 	}
 
-	::view-transition-group(signup-form) {
-		z-index: 1;
-	}
-
-	:root:has([data-signup-surface])::view-transition {
-		pointer-events: none;
-	}
-
-	:root:has([data-signup-surface])::view-transition-old(root),
-	:root:has([data-signup-surface])::view-transition-new(root) {
-		animation-duration: var(--motion-press);
-	}
-
-	::view-transition-image-pair(signup-form) {
-		overflow: clip;
-		border-radius: var(--radius-sheet);
-		background: white;
-	}
-
-	::view-transition-old(signup-form) {
-		animation: signup-form-out var(--motion-press) ease both;
-		object-fit: cover;
-	}
-
-	::view-transition-new(signup-form) {
-		animation: signup-form-in var(--motion-enter) var(--vg-ease-out) 100ms both;
-		object-fit: contain;
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation-duration: 120ms;
 	}
 }
 
@@ -134,10 +123,6 @@
 	from { opacity: 0; transform: translate3d(0, 8px, 0); }
 	to { opacity: 1; transform: none; }
 }
-
-@keyframes signup-form-out { to { opacity: 0; } }
-@keyframes signup-form-in { from { opacity: 0; } }
-@keyframes signup-fields-out { to { opacity: 0.65; } }
 @keyframes lf-vrun {
 	0% { transform: translateY(0); opacity: 0; }
 	12%, 86% { opacity: 1; }
@@ -191,7 +176,7 @@
 }
 
 /* ── ط۲ One press feel for the app's tactile controls ─────────────────── */
-.spatial-press:active { transform: scale(0.97); }
+/* Defined once, in globals.css (.spatial-press:active → scale(.97)). */
 
 /* ── ط۱۶ Soft page entrance inside the dashboard ──────────────────────── */
 /* Moving between dashboard pages happens dozens of times a day, so the
@@ -344,19 +329,19 @@
 .ui-ptable-more { display: none; }
 .ui-ptable-row {
 	display: grid;
-	grid-template-columns: 2.75rem minmax(9rem, 1.6fr) minmax(7.5rem, 1fr) minmax(6.5rem, 0.8fr) minmax(6rem, 0.8fr) 4rem 4.75rem;
+	grid-template-columns: auto minmax(9rem, 1.6fr) minmax(7.5rem, 1fr) minmax(6.5rem, 0.8fr) minmax(6rem, 0.8fr) 4rem 4.75rem;
 	align-items: center;
 	column-gap: 0.75rem;
 }
 @container (max-width: 46rem) {
-	.ui-ptable-row { grid-template-columns: 2.75rem minmax(8rem, 1.4fr) minmax(7rem, 1fr) minmax(6rem, 0.8fr) 4rem 4.75rem; }
+	.ui-ptable-row { grid-template-columns: auto minmax(8rem, 1.4fr) minmax(7rem, 1fr) minmax(6rem, 0.8fr) 4rem 4.75rem; }
 	.ui-ptable-ask,
 	.ui-ptable-compare { display: none; }
 }
 @container (max-width: 34rem) {
 	.ui-ptable-head { display: none; }
 	.ui-ptable-row {
-		grid-template-columns: 2.75rem minmax(0, 1fr) minmax(0, 1fr) auto 2.5rem;
+		grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto 2.5rem;
 		grid-template-areas:
 			'img name name switch menu'
 			'img price stock switch menu';
@@ -442,4 +427,65 @@ html[data-vg-holding] * {
 }
 :root:has([data-mobile-nav]) {
 	--toast-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+/* ── Multi-select: a picked card (components/ui/selection-bar.tsx) ───────
+   An inset outline plus a faint tint, drawn over the card on ::after so it
+   survives parents with overflow:hidden (live-arrival rows clip). */
+.ui-select-card { position: relative; }
+.ui-select-card[data-selected] { background: transparent; }
+.ui-select-card[data-selected]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1.5px var(--text-primary, #111);
+	background: rgba(0, 0, 0, 0.03);
+	pointer-events: none;
+}
+
+/* SelectableRow (components/ui/selection-bar.tsx). A long-press on a phone
+   must start selection, not a text selection or the link callout, so rows are
+   unselectable on touch screens and whenever selection mode is on. */
+@media (pointer: coarse) {
+	.ui-selectable,
+	.ui-selectable :not(input, textarea, [contenteditable="true"]) {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+}
+.ui-selectable[data-selecting],
+.ui-selectable[data-selecting] :not(input, textarea, [contenteditable="true"]) {
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+/* ── Live dot (components/dashboard/page-header.tsx · LiveDot) ─────────── */
+.ui-live-dot {
+	position: relative;
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	flex: none;
+	border-radius: 999px;
+	background: var(--green, #22c55e);
+	vertical-align: middle;
+}
+.ui-live-dot::after {
+	content: "";
+	position: absolute;
+	inset: -4px;
+	border-radius: inherit;
+	border: 2px solid var(--green, #22c55e);
+	opacity: 0;
+	animation: ui-live-pulse var(--motion-loop, 1800ms) ease-out infinite;
+}
+@keyframes ui-live-pulse {
+	from { transform: scale(0.5); opacity: 0.7; }
+	to { transform: scale(1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.ui-live-dot::after { animation: none; }
 }
