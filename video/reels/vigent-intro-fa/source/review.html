@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>بازبینی ریلز ویجنت</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        justify-items: center;
+        gap: 14px;
+        min-height: 100dvh;
+        height: 100dvh;
+        padding: 16px;
+        margin: 0;
+        color-scheme: dark;
+        background: #1f1a15;
+      }
+      #viewport {
+        position: relative;
+        width: min(100%, calc((100dvh - 104px) * 9 / 16));
+        aspect-ratio: 9 / 16;
+        align-self: center;
+        overflow: hidden;
+        border-radius: 10px;
+        background: #f8efe0;
+      }
+      iframe {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 1080px;
+        height: 1920px;
+        border: 0;
+        transform: scale(var(--scale, 0.3));
+        transform-origin: top left;
+      }
+      audio { width: min(100%, 420px); }
+    </style>
+  </head>
+  <body>
+    <div id="viewport">
+      <iframe title="پیش‌نمایش ریلز ویجنت" src="index.html"></iframe>
+    </div>
+    <audio controls preload="auto" aria-label="پخش و جابه‌جایی در ریلز" src="assets/audio/final-mix.wav"></audio>
+    <script>
+      const viewport = document.querySelector('#viewport');
+      const frame = document.querySelector('iframe');
+      const audio = document.querySelector('audio');
+      let animation;
+
+      function seek() {
+        frame.contentWindow.vigentSeek?.(audio.currentTime);
+      }
+
+      function follow() {
+        seek();
+        if (!audio.paused && !audio.ended) animation = requestAnimationFrame(follow);
+      }
+
+      new ResizeObserver(() => viewport.style.setProperty('--scale', viewport.clientWidth / 1080)).observe(viewport);
+      frame.addEventListener('load', seek);
+      audio.addEventListener('play', () => { cancelAnimationFrame(animation); follow(); });
+      audio.addEventListener('pause', () => { cancelAnimationFrame(animation); seek(); });
+      audio.addEventListener('seeked', seek);
+      audio.addEventListener('ended', seek);
+    </script>
+  </body>
+</html>

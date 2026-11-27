@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-opening="inbox">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>پیش‌نمایش شروع ریلز ویجنت</title>
+    <link rel="stylesheet" href="opening.css">
+    <script>
+      const opening = new URLSearchParams(location.search).get('opening');
+      if (['inbox', 'alerts', 'coat'].includes(opening)) {
+        document.documentElement.dataset.opening = opening;
+      }
+    </script>
+  </head>
+  <body>
+    <main id="root" data-composition-id="vigent-opening" data-width="1080" data-height="1920" data-start="0" data-duration="5" data-no-timeline>
+      <section id="inbox" class="opening" aria-labelledby="inbox-hook">
+        <img class="brand" src="assets/logo.svg" alt="ویجنت" data-safe>
+        <h1 class="hook" id="inbox-hook">
+          <span data-safe>این‌قدر دایرکت میاد که</span>
+          <span data-safe><em>نمی‌رسی</em> به همه جواب بدی؟</span>
+        </h1>
+        <div class="queue">
+          <header class="queue-header">
+            <span class="shop-avatar" aria-hidden="true">ک</span>
+            <strong data-safe>دایرکت فروشگاه کتان</strong>
+          </header>
+          <ul class="queue-list">
+            <li class="queue-row queue-row-selected">
+              <span class="avatar" aria-hidden="true">س</span>
+              <span class="queue-copy" data-safe>این کت سایز ۴۰ موجوده؟</span>
+              <span class="unread" aria-hidden="true"></span>
+            </li>
+            <li class="queue-row">
+              <span class="avatar" aria-hidden="true">ن</span>
+              <span class="queue-copy" data-safe>قیمتش چنده؟</span>
+              <span class="unread" aria-hidden="true"></span>
+            </li>
+            <li class="queue-row">
+              <span class="avatar" aria-hidden="true">ا</span>
+              <span class="queue-copy" data-safe>مدل کرم هم دارین؟</span>
+              <span class="unread" aria-hidden="true"></span>
+            </li>
+            <li class="queue-row">
+              <span class="avatar" aria-hidden="true">م</span>
+              <span class="queue-copy" data-safe>عکس تن‌خور دارین؟</span>
+              <span class="unread" aria-hidden="true"></span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="alerts" class="opening" aria-labelledby="alerts-hook">
+        <img class="brand" src="assets/logo.svg" alt="ویجنت" data-safe>
+        <div class="notice notice-first">
+          <span class="message-icon" aria-hidden="true"></span>
+          <span data-safe>این کت سایز ۴۰ موجوده؟</span>
+        </div>
+        <h1 class="hook" id="alerts-hook">
+          <span data-safe>این‌قدر دایرکت میاد</span>
+          <span data-safe>که <em>نمی‌رسی</em></span>
+          <span data-safe>به همه جواب بدی؟</span>
+        </h1>
+        <div class="notice notice-last">
+          <span class="message-icon" aria-hidden="true"></span>
+          <span data-safe>عکس تن‌خور دارین؟</span>
+        </div>
+        <div class="notice notice-middle">
+          <span class="message-icon" aria-hidden="true"></span>
+          <span data-safe>قیمتش چنده؟</span>
+        </div>
+      </section>
+
+      <section id="coat" class="opening" aria-labelledby="coat-hook">
+        <img class="brand" src="assets/logo.svg" alt="ویجنت" data-safe>
+        <div class="product-portrait">
+          <div class="coat-photo" role="img" aria-label="کت کلاسیک مشکی فروشگاه کتان"></div>
+          <div class="photo-messages">
+            <div class="photo-reply" data-safe>قیمتش چنده؟</div>
+            <div class="photo-question" data-safe>
+              <span class="message-icon" aria-hidden="true"></span>
+              این کت سایز ۴۰ موجوده؟
+            </div>
+          </div>
+        </div>
+        <h1 class="hook" id="coat-hook">
+          <span data-safe>این‌قدر دایرکت میاد که</span>
+          <span data-safe><em>نمی‌رسی</em> به همه جواب بدی؟</span>
+        </h1>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>معرفی ویجنت</title>
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+    <link rel="stylesheet" href="film.css">
+  </head>
+  <body>
+    <main id="film" data-composition-id="vigent-reel" data-width="1080" data-height="1920" data-fps="60" data-start="0" data-duration="39">
+      <div id="graphics" class="clip" data-start="0" data-duration="39" data-track-index="1" data-track-kind="graphics" data-layout-allow-overlap>
+        <section id="opening" class="scene" aria-label="اعلان پشت اعلان">
+          <img class="opening-brand" src="assets/logo.svg" alt="ویجنت" data-safe>
+          <div id="notice-size" class="notice-position notice-first">
+            <div class="notice">
+              <span class="message-icon" aria-hidden="true"></span>
+              <span data-safe>این کت سایز ۴۰ موجوده؟</span>
+            </div>
+          </div>
+          <h1 id="opening-hook" class="opening-hook">
+            <span data-safe>این‌قدر دایرکت میاد</span>
+            <span data-safe>که <em id="hook-accent">نمی‌رسی</em></span>
+            <span data-safe>به همه جواب بدی؟</span>
+          </h1>
+          <div id="notice-photo" class="notice-position notice-last">
+            <div class="notice">
+              <span class="message-icon" aria-hidden="true"></span>
+              <span data-safe>عکس تن‌خور دارین؟</span>
+            </div>
+          </div>
+          <div id="notice-price" class="notice-position notice-middle">
+            <div class="notice">
+              <span class="message-icon" aria-hidden="true"></span>
+              <span data-safe>قیمتش چنده؟</span>
+            </div>
+          </div>
+        </section>
+
+        <section id="queue-scene" class="scene initially-hidden" aria-label="صف دایرکت‌ها">
+          <article id="queue-panel" class="panel safe-width">
+            <header class="store-header">
+              <span class="shop-avatar" aria-hidden="true">ک</span>
+              <strong data-safe>دایرکت فروشگاه کتان</strong>
+            </header>
+            <ul class="queue-list">
+              <li class="queue-row" id="queue-size">
+                <span class="customer-avatar" aria-hidden="true">س</span>
+                <strong data-safe>این کت سایز ۴۰ موجوده؟</strong>
+                <span class="unread" aria-hidden="true"></span>
+              </li>
+              <li class="queue-row" id="queue-price">
+                <span class="customer-avatar" aria-hidden="true">ن</span>
+                <span data-safe>قیمتش چنده؟</span>
+                <span class="unread" aria-hidden="true"></span>
+              </li>
+              <li class="queue-row" id="queue-photo">
+                <span class="customer-avatar" aria-hidden="true">م</span>
+                <span data-safe>عکس تن‌خور دارین؟</span>
+                <span class="unread" aria-hidden="true"></span>
+              </li>
+              <li class="queue-row queue-payment" id="queue-payment">
+                <span class="customer-avatar payment-avatar" aria-hidden="true">ا</span>
+                <span data-safe>پرداخت کردم.<br>سفارشم هنوز در انتظار پرداخته.</span>
+                <span class="unread" aria-hidden="true"></span>
+              </li>
+            </ul>
+          </article>
+        </section>
+
+        <section id="store-scene" class="scene initially-hidden" aria-label="پاسخ بر اساس اطلاعات فروشگاه">
+          <header id="agent-title" class="agent-title safe-width">
+            <img src="assets/logo.svg" alt="ویجنت" data-safe>
+            <h2 data-safe>ایجنت هوش مصنوعیِ<span id="agent-role">فروش و پشتیبانی</span></h2>
+          </header>
+          <article id="store-thread" class="safe-width">
+            <div class="panel conversation">
+              <header class="store-header">
+                <span class="shop-avatar" aria-hidden="true">ک</span>
+                <strong data-safe>دایرکت فروشگاه کتان</strong>
+                <span class="agent-online" aria-hidden="true"></span>
+              </header>
+              <div class="conversation-body">
+                <p id="stock-question" class="bubble incoming" data-safe>این کت سایز ۴۰ موجوده؟</p>
+                <p id="stock-response" class="bubble outgoing" data-safe>بله، کت کلاسیک مشکی سایز ۴۰ موجوده.</p>
+              </div>
+            </div>
+            <div class="panel product-card" id="product-card">
+              <div class="product-picture" role="img" aria-label="عکس کت کلاسیک مشکی از فروشگاه کتان"></div>
+              <div class="product-copy">
+                <h3 data-safe>کت کلاسیک<br>مشکی</h3>
+                <div id="product-stock" class="product-stock" data-safe>سایز ۴۰ · موجود</div>
+                <p class="product-price" data-safe>۲٬۴۸۰٬۰۰۰ تومان</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section id="support-scene" class="scene initially-hidden" aria-label="ارجاع گفتگو به تیم">
+          <article id="support-thread" class="panel conversation safe-width">
+            <header class="store-header">
+              <span class="shop-avatar" aria-hidden="true">ک</span>
+              <strong data-safe>دایرکت فروشگاه کتان</strong>
+            </header>
+            <div class="conversation-body">
+              <p class="bubble incoming" id="support-message" data-safe>پرداخت کردم.<br>سفارشم هنوز در انتظار پرداخته.</p>
+            </div>
+          </article>
+          <div class="handoff-link" id="handoff-link" aria-hidden="true"></div>
+          <aside id="handoff-summary" class="panel handoff-summary safe-width">
+            <div class="handoff-title">
+              <span class="handoff-icon"><img src="assets/spark.svg" alt=""></span>
+              <h2 data-safe>سپرده شد به تیم</h2>
+            </div>
+            <p class="handoff-caption" data-safe>خلاصهٔ گفتگو</p>
+            <p class="handoff-text" data-safe>به گفتهٔ مشتری، پرداخت انجام شده<br>و سفارش هنوز در انتظار پرداخته.</p>
+          </aside>
+        </section>
+
+        <section id="end-scene" class="scene initially-hidden" aria-label="ویجنت رو امتحان کن">
+          <div id="end-lockup" class="end-lockup safe-width">
+            <img src="assets/logo.svg" alt="ویجنت" data-safe>
+            <h2 data-safe>ایجنت هوش مصنوعیِ<br>فروش و پشتیبانی</h2>
+            <p id="end-cta" data-safe>ویجنت رو امتحان کن</p>
+          </div>
+        </section>
+      </div>
+
+      <div id="captions" class="clip" data-start="0" data-duration="39" data-track-index="2" data-track-kind="captions" data-layout-allow-overlap>
+        <p id="caption-line" data-safe></p>
+      </div>
+      <audio id="soundtrack" class="clip" data-start="0" data-duration="39" data-track-index="3" src="assets/audio/final-mix.wav" preload="auto"></audio>
+    </main>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="timing.js"></script>
+    <script src="motion.js"></script>
+  </body>
+</html>

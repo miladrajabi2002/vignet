@@ -1,0 +1,9 @@
+{
+  "model": "google/gemini-3.8-flash-tts",
+  "voice": "Algieba",
+  "endpoint": "https://openrouter.ai/api/v1/audio/speech",
+  "sampleRate": 24000,
+  "channels": 1,
+  "duration": 28.28,
+  "takes": 1
+}
