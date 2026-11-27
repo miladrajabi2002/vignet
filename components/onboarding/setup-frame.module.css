@@ -1,0 +1,130 @@
+/* Geometry comes from the --setup-* tokens in app/ui-system.css; the sign-in
+   card morphs into exactly these boxes before the page is swapped. */
+
+.header {
+	position: fixed;
+	z-index: 40;
+	inset-block-start: 0;
+	inset-inline: 0;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	block-size: var(--setup-header-h);
+	padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+	padding-block-start: env(safe-area-inset-top);
+}
+
+.stage {
+	min-block-size: 100dvh;
+	/* Same canvas as the sign-in page, so the hand-off has nothing to fade. */
+	background:
+		radial-gradient(circle at 50% 0%, rgb(255 255 255 / 0.95), transparent 32rem),
+		var(--bg-base);
+	padding-block-start: var(--setup-header-h);
+}
+
+.card {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	inline-size: var(--setup-card-w);
+	block-size: var(--setup-card-h);
+	overflow: hidden;
+	border-start-start-radius: var(--setup-radius);
+	border-start-end-radius: var(--setup-radius);
+	background: white;
+	box-shadow: 0 -1px 0 rgb(0 0 0 / 0.04);
+}
+
+.topBar {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.875rem 1rem 0.5rem;
+}
+
+.body {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+.scroll {
+	flex: 1;
+	min-block-size: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 0.5rem 1rem 1rem;
+	scrollbar-width: thin;
+}
+
+.footer {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+	border-block-start: 1px solid rgb(0 0 0 / 0.06);
+	background: white;
+}
+
+.inner {
+	inline-size: 100%;
+	max-inline-size: 36rem;
+	margin-inline: auto;
+}
+
+@media (min-width: 1024px) {
+	.header {
+		padding-inline: 2rem;
+	}
+
+	.stage {
+		display: grid;
+		place-items: center;
+		padding-block: 0;
+	}
+
+	.card {
+		border-radius: var(--setup-radius);
+		border: 1px solid rgb(0 0 0 / 0.05);
+		box-shadow: var(--elev-1, 0 1px 2px rgb(0 0 0 / 0.04)), 0 24px 48px -24px rgb(17 17 17 / 0.12);
+	}
+
+	.topBar {
+		padding: 1.5rem 2rem 0.75rem;
+	}
+
+	.scroll {
+		padding: 1rem 2rem 1.25rem;
+	}
+
+	.footer {
+		padding: 1rem 2rem;
+	}
+
+	.inner {
+		max-inline-size: 48rem;
+	}
+}
+
+/* Short laptop screens (1366×768, 1280×720): the card is ~600px tall, so the
+   chrome gives back its spare padding to keep every step without scrolling. */
+@media (min-width: 1024px) and (max-height: 820px) {
+	.topBar {
+		padding: 1rem 2rem 0.25rem;
+	}
+
+	.scroll {
+		padding: 0.25rem 2rem 0.75rem;
+	}
+
+	.footer {
+		padding: 0.75rem 2rem;
+	}
+}

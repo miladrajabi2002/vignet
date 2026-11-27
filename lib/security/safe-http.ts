@@ -48,6 +48,17 @@ export interface SafeHttpOptions {
   maxBytes?: number
   maxRedirects?: number
   allowedContentTypes?: string[]
+  /**
+   * HTTP statuses that mean "not for foreign visitors" on this request (a
+   * shop firewall answering 403/451 to our IP). The request is tried once
+   * more through the Iran relay; its answer is used only when it is 2xx.
+   */
+  relayOnStatus?: number[]
+  /**
+   * Keep the first `maxBytes` of a longer body instead of failing. For pages
+   * read as text (a shop's 3 MB home page still has its <head> up front).
+   */
+  truncate?: boolean
 }
 
 function isBlockedIpv4(address: string): boolean {
@@ -249,7 +260,16 @@ async function hop(
     return relayHop(url, options, method, requestBody, 'routed')
   }
   try {
-    return await directHop(url, options, method, requestBody)
+    const direct = await directHop(url, options, method, requestBody)
+    if (options.relayOnStatus?.includes(direct.status) && canRelayAfterFailure()) {
+      const relayed = await relayHop(url, options, method, requestBody, 'fallback').catch(() => null)
+      if (relayed && relayed.status >= 200 && relayed.status < 300) {
+        markRelayHost(hostname)
+        console.warn(`[safe-http] ${hostname} answered ${direct.status} directly — served via Iran relay`)
+        return relayed
+      }
+    }
+    return direct
   } catch (error) {
     if (error instanceof UnsafeHttpTargetError || !isRelayableNetworkError(error)) throw error
     if (!canRelayAfterFailure()) {
@@ -348,6 +368,15 @@ async function directHop(
         res.on('data', (chunk: Buffer) => {
           size += chunk.length
           if (size > maxBytes) {
+            if (options.truncate) {
+              const kept = chunk.length - (size - maxBytes)
+              if (kept > 0) chunks.push(Buffer.from(chunk.subarray(0, kept)))
+              res.removeAllListeners('data')
+              res.removeAllListeners('end')
+              resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks), url: url.toString() })
+              req.destroy()
+              return
+            }
             req.destroy(new Error('HTTP_RESPONSE_TOO_LARGE'))
             return
           }

@@ -1,381 +1,165 @@
 'use client'
 
 import { useLocale } from 'next-intl'
-import { useState, useEffect, useRef, useCallback } from 'react'
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, Check, Loader2, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Check, RefreshCw } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
-import { StatusChip } from '@/components/ui/status-chip'
-import {
-  WooPluginSetup,
-  normalizeStoreUrlInput,
-  wooCreateErrorMessage,
-} from '@/components/integrations/woo-plugin-setup'
-import {
-  ListeningRow,
-  StoreAvatar,
-  StoreUrlField,
-  WOO_BTN_GHOST,
-  WOO_BTN_PRIMARY,
-  WOO_BTN_SECONDARY,
-  WOO_CARD,
-  WOO_TEXT,
-  WooStepsPreview,
-  storeHost,
-} from '@/components/integrations/woo-ui'
+import { WooPluginSetup, normalizeStoreUrlInput, wooCreateErrorMessage } from '@/components/integrations/woo-plugin-setup'
+import { WOO_BTN_SECONDARY } from '@/components/integrations/woo-ui'
 
 /**
- * WooConnectWizard — inline (non-modal) WooCommerce connect wizard.
+ * The WooCommerce plugin inside the setup card (O-10). The site address was
+ * given one step earlier, so the connection is made from it straight away and
+ * only the install guide is shown: download, install, press «اتصال». The
+ * plugin is required for a WooCommerce shop, so there is no way past this
+ * screen except connecting (or going back to change the address).
  *
- * Renders INSIDE the onboarding KnowledgeStep (no popup / no overlay).
- *
- *  Flow:
- *   1. URL → user enters their WP site URL. We POST /api/integrations to
- *      create the StoreIntegration row (webhook-only mode — no REST keys
- *      needed, the plugin pushes via signed webhook).
- *   2. Install → show download link for the WP plugin + the "click اتصال in
- *      the plugin" instruction. Poll /api/integrations every 5s; the plugin's
- *      test.connection ping will create a sync log row which signals "connected".
- *   3. Success → "با موفقیت وصل شد" card, then auto-advance to the next
- *      onboarding step after a short delay.
- *
- * The wizard is dismissible — the user can return to the optional products
- * and services step. Closing resets local state so reopening starts fresh.
- *
- * ─── Polling design note ──────────────────────────────────────────
- * The integration ID is stored in a ref (not state) so the polling
- * callback can stay stable (empty deps). This avoids the feedback loop
- * where every poll → setState → recreate callback → re-run useEffect →
- * immediate fire, which previously caused ~10-20 requests/sec.
+ * Polling: /api/integrations every 5 s until the plugin's first signed event
+ * stamps the connection. The callback is stable (refs only) so the interval
+ * is set once — an earlier version re-created it on every poll.
  */
 
-type WizardStep = 'url' | 'install' | 'success'
-
-interface Props {
-  /** Called when the user successfully connects (or skips after connecting). */
-  onConnected: () => void
-  /** Called when the user dismisses the wizard without connecting. */
-  onDismiss: () => void
-}
-
-interface IntegrationState {
-  id: string
-  storeUrl: string
-  webhookSecret: string
-  active: boolean
-}
-
-const EASE = [0.16, 1, 0.3, 1] as const
 const POLL_INTERVAL_MS = 5000
-const POLL_TIMEOUT_MS = 5 * 60 * 1000 // give up after 5 minutes
+const POLL_TIMEOUT_MS = 10 * 60 * 1000
 
-export function WooConnectWizard({ onConnected, onDismiss }: Props) {
+type Status = 'creating' | 'waiting' | 'idle' | 'connected' | 'error'
+
+export function WooConnectWizard({ storeUrl, onConnected }: {
+  /** The address typed in the site step. */
+  storeUrl: string
+  /** The plugin answered; called after a short tick. */
+  onConnected: () => void
+}) {
   const fa = useLocale() !== 'en'
-  const reduceMotion = useReducedMotion()
-  const [step, setStep] = useState<WizardStep>('url')
-  const [storeUrl, setStoreUrl] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [integration, setIntegration] = useState<IntegrationState | null>(null)
-  const [polling, setPolling] = useState(false)
-
-  // ── Refs used by the polling loop so the callback can stay stable ──
-  // `onConnectedRef` holds the latest onConnected callback so the polling
-  // closure can call it without being re-created on every render.
+  const reduce = useReducedMotion()
+  const [status, setStatus] = useState<Status>('creating')
+  const [error, setError] = useState('')
+  const [connectedUrl, setConnectedUrl] = useState('')
+  const startedRef = useRef(false)
+  const pollStartRef = useRef(0)
   const onConnectedRef = useRef(onConnected)
   onConnectedRef.current = onConnected
 
-  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pollStartRef = useRef<number>(0)
-  const pollStoppedRef = useRef<boolean>(false)
-
-  // ── Step 1: submit URL → create integration ──
-  async function submitUrl(e: React.FormEvent) {
-    e.preventDefault()
-    if (submitting) return
-    setError(null)
-
-    const normalized = normalizeStoreUrlInput(storeUrl)
-    if (!normalized) {
-      setError((fa ? 'آدرس سایت را وارد کنید.' : 'Enter your site address.'))
-      return
-    }
-
-    setSubmitting(true)
+  const create = useCallback(async () => {
+    setStatus('creating')
+    setError('')
     try {
       const res = await fetch('/api/integrations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'WOOCOMMERCE',
-          storeUrl: normalized,
-          credentials: {}, // webhook-only — the plugin pushes data, no REST keys needed
-        }),
+        // Webhook-only: the plugin pushes signed events, no REST keys needed.
+        body: JSON.stringify({ type: 'WOOCOMMERCE', storeUrl: normalizeStoreUrlInput(storeUrl), credentials: {} }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) {
         setError(wooCreateErrorMessage(data.error, fa))
+        setStatus('error')
         return
       }
-      // Integration created (or returned idempotently) — move to install step.
-      setIntegration({
-        id: data.integration.id,
-        storeUrl: data.integration.storeUrl,
-        webhookSecret: data.webhookSecret,
-        active: data.integration.active,
-      })
-      setStep('install')
-      // Start polling for the plugin's test.connection ping.
+      setConnectedUrl(data.integration?.storeUrl ?? normalizeStoreUrlInput(storeUrl))
       pollStartRef.current = Date.now()
-      pollStoppedRef.current = false
-      setPolling(true)
+      setStatus('waiting')
     } catch {
-      setError((fa ? 'به سرور وصل نشدیم. اینترنت را چک کنید و دوباره امتحان کنید.' : 'Could not reach the server.'))
-    } finally {
-      setSubmitting(false)
+      setError(fa ? 'به سرور وصل نشدیم. اینترنت را بررسی کنید و دوباره امتحان کنید.' : 'Could not reach the server. Check your connection and try again.')
+      setStatus('error')
     }
-  }
+  }, [fa, storeUrl])
 
-  // ── Polling: detect when the plugin has connected ──
-  // The plugin sends a `test.connection` event when the user clicks "اتصال"
-  // in the WP admin. That event stamps connectedAt/lastWebhookAt on the
-  // integration. We poll /api/integrations for that durable connection state.
-  //
-  // IMPORTANT: this callback has EMPTY deps so it never re-creates. The
-  // polling interval is set ONCE when `polling` flips to true and cleared
-  // when it flips back to false. This prevents the feedback loop that
-  // previously caused a request storm.
-  //
-  // FORGIVING MATCH: we accept the connection as live if ANY WooCommerce
-  // integration in the workspace is stamped connected — not just the specific
-  // integration ID we created. This handles the case where the user has
-  // duplicate integrations for the same URL (e.g. from earlier test runs
-  // before POST became idempotent) and the WP plugin's auto-discovery
-  // picked a different one. Once the user has clicked "اتصال" anywhere,
-  // we let them proceed.
-  const checkConnection = useCallback(async () => {
-    if (pollStoppedRef.current) return
-    try {
-      const res = await fetch('/api/integrations', { cache: 'no-store' })
-      if (!res.ok) return
-      const data = await res.json()
-      const integrations: Array<{
-        type: string
-        connectedAt?: string | null
-        lastWebhookAt?: string | null
-        lastSyncAt?: string | null
-      }> = data.integrations ?? []
-      const anyConnected = integrations.some(
-        (i) => i.type === 'WOOCOMMERCE' && Boolean(i.connectedAt || i.lastWebhookAt || i.lastSyncAt),
-      )
+  // Once, even under Strict Mode's double effect.
+  useEffect(() => {
+    if (startedRef.current) return
+    startedRef.current = true
+    void create()
+  }, [create])
 
-      // The first signed plugin event stamps the integration itself. This stays
-      // true even after old high-volume sync logs are pruned.
-      if (anyConnected) {
-        pollStoppedRef.current = true
-        setPolling(false)
-        setStep('success')
-        // Auto-advance (to the store-access questions) after a short celebration.
-        setTimeout(() => onConnectedRef.current(), 1800)
+  useEffect(() => {
+    if (status !== 'waiting') return
+    let alive = true
+    const check = async () => {
+      const res = await fetch('/api/integrations', { cache: 'no-store' }).catch(() => null)
+      if (!alive || !res?.ok) return
+      const data = await res.json().catch(() => null)
+      const integrations: { type: string; connectedAt?: string | null; lastWebhookAt?: string | null; lastSyncAt?: string | null }[] = data?.integrations ?? []
+      if (!alive) return
+      // Any WooCommerce row stamped connected counts (older duplicates included).
+      if (integrations.some((row) => row.type === 'WOOCOMMERCE' && Boolean(row.connectedAt || row.lastWebhookAt || row.lastSyncAt))) {
+        setStatus('connected')
+        window.setTimeout(() => onConnectedRef.current(), 1400)
         return
       }
-
-      // Timeout — stop polling after POLL_TIMEOUT_MS.
-      if (Date.now() - pollStartRef.current > POLL_TIMEOUT_MS) {
-        pollStoppedRef.current = true
-        setPolling(false)
-        // Don't error — just let the user know they can come back later.
-      }
-    } catch {
-      // Network blip — keep polling.
+      if (Date.now() - pollStartRef.current > POLL_TIMEOUT_MS) setStatus('idle')
     }
-  }, [])
-
-  useEffect(() => {
-    if (!polling || step !== 'install') return
-    // Fire immediately, then on interval. The interval is set ONCE — the
-    // callback is stable (empty deps) so this effect won't re-run on every
-    // render, breaking the previous request-storm feedback loop.
-    void checkConnection()
-    pollTimerRef.current = setInterval(checkConnection, POLL_INTERVAL_MS)
+    void check()
+    const interval = window.setInterval(() => void check(), POLL_INTERVAL_MS)
     return () => {
-      if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+      alive = false
+      window.clearInterval(interval)
     }
-  }, [polling, step, checkConnection])
+  }, [status])
 
-  // Cleanup on unmount.
-  useEffect(() => {
-    return () => {
-      if (pollTimerRef.current) clearInterval(pollTimerRef.current)
-    }
-  }, [])
-
-  function restartPolling() {
-    pollStartRef.current = Date.now()
-    pollStoppedRef.current = false
-    setPolling(true)
+  if (status === 'connected') {
+    return (
+      <motion.div
+        initial={reduce ? false : { opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+        role="status"
+        className="flex flex-col items-center gap-3 py-6 text-center"
+      >
+        <motion.span
+          initial={reduce ? false : { scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+          className="grid h-14 w-14 place-items-center rounded-full bg-[var(--text-primary)] text-white"
+        >
+          <Check className="h-7 w-7" strokeWidth={3} />
+        </motion.span>
+        <p className="text-[16px] font-bold text-[var(--text-primary)]">{fa ? 'فروشگاه وصل شد' : 'Your store is connected'}</p>
+        <p className="text-[13px] text-[var(--text-muted)]">{fa ? 'محصولات و سفارش‌ها از این به بعد خودکار همگام می‌شوند.' : 'Products and orders now sync automatically.'}</p>
+      </motion.div>
+    )
   }
 
-  const stepIndex = step === 'url' ? 0 : step === 'install' ? 1 : 2
-  const stepLabel = fa
-    ? `قدم ${(stepIndex + 1).toLocaleString('fa-IR')} از ۳`
-    : `Step ${stepIndex + 1} of 3`
+  if (status === 'creating') {
+    return (
+      <div role="status" className="flex items-center justify-center gap-2 py-10 text-[13px] text-[var(--text-muted)]">
+        <Spinner size={16} />
+        {fa ? 'در حال آماده‌کردن اتصال…' : 'Preparing the connection…'}
+      </div>
+    )
+  }
+
+  if (status === 'error') {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
+        <p className="max-w-sm text-[13px] font-medium text-red-600">{error}</p>
+        <button type="button" onClick={() => void create()} className={cn(WOO_BTN_SECONDARY, 'min-h-10 px-4 text-[13px]')}>
+          <RefreshCw className="h-3.5 w-3.5" />
+          {fa ? 'دوباره امتحان کنید' : 'Try again'}
+        </button>
+      </div>
+    )
+  }
 
   return (
-    <motion.div
-      className={cn(WOO_CARD, 'w-full overflow-hidden')}
-      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduceMotion ? 0 : 0.2, ease: EASE }}
-    >
-      {/* Header */}
-      <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
-        <StoreAvatar className="h-10 w-10" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-bold leading-7 text-[var(--text-primary)]">
-            {fa ? 'اتصال فروشگاه ووکامرس' : 'Connect a WooCommerce store'}
-          </h2>
-          <p className="text-[12.5px] font-semibold text-[var(--text-muted)]">{stepLabel}</p>
+    <WooPluginSetup
+      storeUrl={connectedUrl}
+      hideHeading
+      // While waiting, the card's footer button carries the spinner; a
+      // second "waiting" row would only push the guide below the fold.
+      status={status === 'waiting' ? <span className="hidden" /> : (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-base)] px-3.5 py-3">
+          <span className="text-[13px] text-[var(--text-secondary)]">
+            {fa ? 'هنوز خبری از افزونه نرسیده. بعد از زدن «اتصال» در وردپرس، دوباره بررسی کنید.' : 'No word from the plugin yet. After pressing “Connect” in WordPress, check again.'}
+          </span>
+          <button type="button" onClick={() => { pollStartRef.current = Date.now(); setStatus('waiting') }} className={cn(WOO_BTN_SECONDARY, 'min-h-9 px-3 text-[12.5px]')}>
+            <RefreshCw className="h-3.5 w-3.5" />
+            {fa ? 'دوباره بررسی کن' : 'Check again'}
+          </button>
         </div>
-        {/* Three segments: how far along the owner is, at a glance. */}
-        <div aria-hidden className="flex w-16 shrink-0 gap-1">
-          {[0, 1, 2].map((index) => (
-            <span key={index} className={cn('h-1.5 flex-1 rounded-full', index <= stepIndex ? (step === 'success' ? 'bg-[var(--ok)]' : 'bg-[var(--text-primary)]') : 'bg-[var(--bg-muted)]')} />
-          ))}
-        </div>
-      </div>
-
-      {/* Body — animated step transitions */}
-      <div className="px-5 py-5 sm:px-6">
-        <AnimatePresence mode="wait" initial={false}>
-          {step === 'url' && (
-            <motion.div
-              key="url"
-              initial={reduceMotion ? false : { opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, x: -16 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2, ease: EASE }}
-              className="space-y-4"
-            >
-              <div>
-                <h3 className="text-[16px] font-bold leading-relaxed text-[var(--text-primary)]">
-                  {fa ? 'آدرس فروشگاه' : 'Store address'}
-                </h3>
-                <p className={cn(WOO_TEXT, 'mt-0.5')}>
-                  {fa ? 'آدرس سایت وردپرسی یا فروشگاه ووکامرس را وارد کنید؛ اتصال را ما می‌سازیم.' : 'Enter your WordPress site or WooCommerce store; we create the connection.'}
-                </p>
-              </div>
-
-              <form onSubmit={submitUrl} noValidate className="space-y-4">
-                <StoreUrlField
-                  fa={fa}
-                  value={storeUrl}
-                  onChange={(next) => { setStoreUrl(next); if (error) setError(null) }}
-                  error={error}
-                  autoFocus
-                />
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className={cn(WOO_BTN_PRIMARY, 'spatial-press w-full')}
-                >
-                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                  {submitting ? (fa ? 'در حال ایجاد اتصال…' : 'Creating the connection…') : (fa ? 'ادامه' : 'Continue')}
-                </button>
-              </form>
-
-              <div className="rounded-2xl bg-[var(--bg-base)] p-4">
-                <WooStepsPreview fa={fa} />
-              </div>
-            </motion.div>
-          )}
-
-          {step === 'install' && integration && (
-            <motion.div
-              key="install"
-              initial={reduceMotion ? false : { opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0, x: -16 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2, ease: EASE }}
-              className="space-y-4"
-            >
-              {/* The address the connection was made for */}
-              <div className="flex items-center gap-3 rounded-2xl bg-[var(--bg-base)] px-3.5 py-2.5">
-                <StoreAvatar storeUrl={integration.storeUrl} className="h-8 w-8 rounded-[10px] text-[14px]" />
-                <span dir="ltr" className="min-w-0 flex-1 truncate text-start text-[13.5px] font-bold text-[var(--text-primary)] rtl:text-right">
-                  {storeHost(integration.storeUrl)}
-                </span>
-                <StatusChip tone="ok" dot>{fa ? 'اتصال ساخته شد' : 'Created'}</StatusChip>
-              </div>
-
-              <WooPluginSetup
-                storeUrl={integration.storeUrl}
-                status={polling ? (
-                  <ListeningRow fa={fa} />
-                ) : (
-                  <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-base)] px-3.5 py-3">
-                    <span className="text-[13px] text-[var(--text-secondary)]">
-                      {fa ? 'هنوز خبری از افزونه نرسیده. بعد از زدن «اتصال» در وردپرس، دوباره بررسی کنید.' : 'No word from the plugin yet. After pressing “Connect” in WordPress, check again.'}
-                    </span>
-                    <button type="button" onClick={restartPolling} className={cn(WOO_BTN_SECONDARY, 'min-h-9 px-3 text-[12.5px]')}>
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      {fa ? 'دوباره بررسی کن' : 'Check again'}
-                    </button>
-                  </div>
-                )}
-              />
-            </motion.div>
-          )}
-
-          {step === 'success' && (
-            <motion.div
-              key="success"
-              initial={reduceMotion ? false : { opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={reduceMotion ? undefined : { opacity: 0, scale: 0.95 }}
-              transition={{ duration: reduceMotion ? 0 : 0.3, ease: EASE }}
-              className="space-y-4 py-2 text-center"
-            >
-              <motion.div
-                initial={reduceMotion ? false : { scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: reduceMotion ? 0 : 0.5, ease: EASE, type: 'spring', bounce: 0.45 }}
-                className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[var(--ok-soft)] text-[var(--ok)] shadow-[0_0_0_8px_color-mix(in_srgb,var(--ok-soft)_45%,transparent)]"
-              >
-                <Check className="h-8 w-8" strokeWidth={3} />
-              </motion.div>
-
-              <div>
-                <h3 className="text-[18px] font-bold text-[var(--text-primary)]">
-                  {fa ? 'فروشگاه وصل شد' : 'Your store is connected'}
-                </h3>
-                <p className={cn(WOO_TEXT, 'mx-auto mt-1.5 max-w-sm')}>
-                  {fa ? 'محصولات و سفارش‌ها از این به بعد خودکار همگام می‌شوند.' : 'Products and orders now sync automatically.'}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-center gap-2 text-[12.5px] text-[var(--text-muted)]">
-                <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
-                {fa ? 'رفتن به قدم بعد…' : 'Moving to the next step…'}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {step !== 'success' && (
-          <div className="mt-5 border-t border-[var(--border-subtle)] pt-3">
-            <button
-              type="button"
-              onClick={onDismiss}
-              disabled={submitting}
-              className={cn(WOO_BTN_GHOST, 'spatial-press w-full text-[12.5px]')}
-            >
-              <ArrowLeft className="h-4 w-4 ltr:rotate-0 rtl:rotate-180" />
-              {fa ? 'بازگشت به محصولات و خدمات' : 'Back to products and services'}
-            </button>
-          </div>
-        )}
-      </div>
-    </motion.div>
+      )}
+    />
   )
 }
-

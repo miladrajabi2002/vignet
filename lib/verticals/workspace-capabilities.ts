@@ -52,6 +52,8 @@ export async function enableWorkspaceCapability(
   const profile = readBusinessProfile(workspace.businessProfile, workspace.businessType)
   const next = normalizeBusinessProfile({
     website: profile?.website,
+    setup: profile?.setup,
+    intake: profile?.intake,
     businessName: profile?.businessName ?? workspace.name,
     capabilities: [...current, key],
     extras: profile?.extras ?? [],

@@ -150,6 +150,29 @@ export async function POST(req: Request) {
         // through to the idempotent/reconnect paths below; any other URL is
         // refused while a connection (active or paused) still exists.
         if (type === 'WOOCOMMERCE') {
+                // A row the plugin never answered (made by the setup wizard for
+                // an address the owner then changed) holds nothing yet: move it
+                // to the new address instead of blocking with "already connected".
+                const pending = await prisma.storeIntegration.findFirst({
+                        where: {
+                                workspaceId: user.workspaceId,
+                                type,
+                                storeUrl: { notIn: matchingStoreUrls },
+                                connectedAt: null,
+                                lastWebhookAt: null,
+                                lastSyncAt: null,
+                                orders: { none: {} },
+                                products: { none: {} },
+                        },
+                        orderBy: { createdAt: 'desc' },
+                        select: { id: true },
+                })
+                if (pending) {
+                        await prisma.storeIntegration.update({
+                                where: { id: pending.id },
+                                data: { storeUrl, webhookSecret: crypto.randomBytes(32).toString('base64url') },
+                        })
+                }
                 const otherSite = await prisma.storeIntegration.findFirst({
                         where: {
                                 workspaceId: user.workspaceId,

@@ -19,7 +19,7 @@ import {
     X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
+import { ActionSheet } from '@/components/ui/action-sheet'
 import { WOO_BTN_SECONDARY, WOO_TINT, storeHost } from '@/components/integrations/woo-styles'
 import { IconSwap } from '@/components/ui/icon-swap'
 
@@ -375,127 +375,39 @@ export function StoreActionsMenu({
     onDelete: () => void
 }) {
     const [menuOpen, setMenuOpen] = useState(false)
-    const [sheetOpen, setSheetOpen] = useState(false)
-    const wrapRef = useRef<HTMLDivElement>(null)
     const triggerRef = useRef<HTMLButtonElement>(null)
-    const menuId = useId()
-
-    useEffect(() => {
-        if (!menuOpen) return
-        const first = wrapRef.current?.querySelector<HTMLElement>('[role="menuitem"]')
-        first?.focus()
-        function onPointer(event: MouseEvent) {
-            if (!wrapRef.current?.contains(event.target as Node)) setMenuOpen(false)
-        }
-        function onKey(event: KeyboardEvent) {
-            if (event.key === 'Escape') {
-                setMenuOpen(false)
-                triggerRef.current?.focus()
-                return
-            }
-            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-            event.preventDefault()
-            const items = Array.from(wrapRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
-            const at = items.indexOf(document.activeElement as HTMLElement)
-            const next = event.key === 'ArrowDown' ? (at + 1) % items.length : (at - 1 + items.length) % items.length
-            items[next]?.focus()
-        }
-        document.addEventListener('mousedown', onPointer)
-        document.addEventListener('keydown', onKey)
-        return () => {
-            document.removeEventListener('mousedown', onPointer)
-            document.removeEventListener('keydown', onKey)
-        }
-    }, [menuOpen])
-
-    function open() {
-        if (window.matchMedia('(min-width: 768px)').matches) setMenuOpen((value) => !value)
-        else setSheetOpen(true)
-    }
-
-    function run(action: () => void) {
-        setMenuOpen(false)
-        setSheetOpen(false)
-        action()
-    }
 
     const toggleLabel = active ? (fa ? 'توقف موقت همگام‌سازی' : 'Pause syncing') : (fa ? 'از سرگیری همگام‌سازی' : 'Resume syncing')
     const wpLabel = fa ? 'باز کردن پیشخوان وردپرس' : 'Open the WordPress admin'
     const deleteLabel = fa ? 'حذف اتصال…' : 'Delete connection…'
 
-    const menuItem = 'flex min-h-10 w-full items-center gap-2.5 rounded-[10px] px-3 text-start text-[13px] font-medium text-[var(--text-primary)] outline-none hover:bg-[var(--bg-base)] focus-visible:bg-[var(--bg-base)] focus-visible:outline-none disabled:opacity-50'
-    const sheetRow = 'flex min-h-[3.25rem] w-full items-center gap-3 px-4 text-start text-[14px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50'
-    const sheetIcon = 'grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-[var(--bg-base)]'
-
     return (
-        <div ref={wrapRef} className="relative">
+        <>
             <button
                 ref={triggerRef}
                 type="button"
-                onClick={open}
+                onClick={() => setMenuOpen((value) => !value)}
                 aria-label={fa ? 'گزینه‌های بیشتر' : 'More options'}
                 aria-haspopup="menu"
-                aria-expanded={menuOpen || sheetOpen}
-                aria-controls={menuOpen ? menuId : undefined}
+                aria-expanded={menuOpen}
                 className={cn(WOO_BTN_SECONDARY, 'w-11 px-0', menuOpen && 'shadow-[0_0_0_1px_var(--border-strong),0_0_0_4px_rgba(17,17,17,0.06)]')}
             >
                 <MoreHorizontal className="h-5 w-5" />
             </button>
-
-            {menuOpen && (
-                <div
-                    id={menuId}
-                    role="menu"
-                    aria-label={storeHost(storeUrl)}
-                    className="absolute end-0 top-full z-30 mt-2 w-60 rounded-2xl bg-white p-1.5 shadow-[0_0_0_1px_rgba(17,17,17,0.08),0_4px_8px_-2px_rgba(17,17,17,0.06),0_18px_36px_-10px_rgba(17,17,17,0.22)]"
-                >
-                    {wpAdminHref && (
-                        <a role="menuitem" href={wpAdminHref} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className={menuItem}>
-                            <ExternalLink className="h-4 w-4 text-[var(--text-secondary)]" />
-                            {wpLabel}
-                        </a>
-                    )}
-                    <button role="menuitem" type="button" disabled={busy} onClick={() => run(onToggle)} className={menuItem}>
-                        <Power className="h-4 w-4 text-[var(--text-secondary)]" />
-                        {toggleLabel}
-                    </button>
-                    <div role="separator" className="mx-2 my-1 h-px bg-[var(--border-subtle)]" />
-                    <button role="menuitem" type="button" disabled={busy} onClick={() => run(onDelete)} className={cn(menuItem, 'text-[var(--danger-ink)] hover:bg-[var(--danger-soft)] focus-visible:bg-[var(--danger-soft)]')}>
-                        <Trash2 className="h-4 w-4" />
-                        {deleteLabel}
-                    </button>
-                </div>
-            )}
-
-            <MobileBottomSheet
-                open={sheetOpen}
+            <ActionSheet
+                open={menuOpen}
+                onClose={() => setMenuOpen(false)}
+                anchorRef={triggerRef}
                 title={storeHost(storeUrl)}
-                closeLabel={fa ? 'بستن' : 'Close'}
-                triggerRef={triggerRef}
-                onClose={() => setSheetOpen(false)}
-            >
-                <div className="space-y-2 pb-1">
-                    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_0_0_1px_var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
-                        {wpAdminHref && (
-                            <a href={wpAdminHref} target="_blank" rel="noopener noreferrer" onClick={() => setSheetOpen(false)} className={sheetRow}>
-                                <span className={sheetIcon}><ExternalLink className="h-4 w-4" /></span>
-                                {wpLabel}
-                            </a>
-                        )}
-                        <button type="button" disabled={busy} onClick={() => run(onToggle)} className={sheetRow}>
-                            <span className={sheetIcon}><Power className="h-4 w-4" /></span>
-                            {toggleLabel}
-                        </button>
-                    </div>
-                    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_0_0_1px_var(--border-subtle)]">
-                        <button type="button" disabled={busy} onClick={() => run(onDelete)} className={cn(sheetRow, 'text-[var(--danger-ink)]')}>
-                            <span className={cn(sheetIcon, 'bg-[var(--danger-soft)]')}><Trash2 className="h-4 w-4" /></span>
-                            {deleteLabel}
-                        </button>
-                    </div>
-                </div>
-            </MobileBottomSheet>
-        </div>
+                actions={[
+                    ...(wpAdminHref
+                        ? [{ key: 'wp-admin', label: wpLabel, icon: <ExternalLink />, href: wpAdminHref, external: true }]
+                        : []),
+                    { key: 'toggle', label: toggleLabel, icon: <Power />, disabled: busy, onSelect: onToggle },
+                    { key: 'delete', label: deleteLabel, icon: <Trash2 />, tone: 'danger' as const, disabled: busy, separated: true, onSelect: onDelete },
+                ]}
+            />
+        </>
     )
 }
 

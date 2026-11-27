@@ -6,6 +6,7 @@ import {
   businessProfileInputSchema,
   normalizeBusinessProfile,
   readBusinessProfile,
+  setupStateSchema,
 } from '@/lib/verticals/profile'
 import { getVerticalPack } from '@/lib/verticals/registry'
 import { forgetWorkspaceCapabilities } from '@/lib/verticals/workspace-capabilities'
@@ -55,6 +56,17 @@ export async function PATCH(request: Request) {
         where: { id: user.workspaceId },
         data: { onboardingCompleted: true, onboardingStep: state.step },
       })
+    } else if (action === 'SETUP') {
+      // Setup answers only (which steps apply, where the owner is).
+      const setup = setupStateSchema.safeParse((json as { setup?: unknown }).setup)
+      if (!setup.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
+      const stored = await prisma.workspace.findUnique({ where: { id: user.workspaceId }, select: { name: true, businessType: true, businessProfile: true } })
+      const profile = readBusinessProfile(stored?.businessProfile, stored?.businessType)
+      if (!profile) return NextResponse.json({ error: 'NO_PROFILE' }, { status: 409 })
+      await prisma.workspace.update({
+        where: { id: user.workspaceId },
+        data: { businessProfile: normalizeBusinessProfile({ ...profile, locale: 'fa', setup: { ...profile.setup, ...setup.data } }) },
+      })
     } else {
     const parsed = businessProfileInputSchema.safeParse(json)
     if (!parsed.success) {
@@ -63,18 +75,22 @@ export async function PATCH(request: Request) {
         { status: 400 },
       )
     }
-    // Settings saves the profile without the setup-only website field; keep
-    // the stored one unless this request sends its own.
-    const stored = parsed.data.website === undefined
-      ? await prisma.workspace.findUnique({ where: { id: user.workspaceId }, select: { businessType: true, businessProfile: true } })
-      : null
+    // Settings saves the profile without the setup-only fields; keep the
+    // stored ones unless this request sends its own.
+    const stored = await prisma.workspace.findUnique({ where: { id: user.workspaceId }, select: { businessType: true, businessProfile: true } })
+    const storedProfile = readBusinessProfile(stored?.businessProfile, stored?.businessType)
     await prisma.workspace.update({
       where: { id: user.workspaceId },
       data: {
         businessType: parsed.data.businessType,
         businessProfile: normalizeBusinessProfile({
           ...parsed.data,
-          website: parsed.data.website ?? readBusinessProfile(stored?.businessProfile, stored?.businessType)?.website,
+          // Once a site was read, its address changes only through
+          // /api/onboarding/read, which allows a single change.
+          website: storedProfile?.website ?? parsed.data.website,
+          setup: parsed.data.setup ? { ...storedProfile?.setup, ...parsed.data.setup } : storedProfile?.setup,
+          // «معرفی کسب‌وکار» answers are written only by /api/onboarding/about.
+          intake: storedProfile?.intake,
         }),
       },
     })

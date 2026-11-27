@@ -123,9 +123,12 @@ export function WooPluginSetup({
     storeUrl,
     className,
     status,
+    hideHeading = false,
 }: {
     storeUrl: string
     className?: string
+    /** The setup card has its own title; drop «سه قدم تا اتصال» there. */
+    hideHeading?: boolean
     /** Replaces the default "waiting for the plugin" row (e.g. when polling stopped). */
     status?: ReactNode
 }) {
@@ -139,8 +142,8 @@ export function WooPluginSetup({
     const quietLink = 'inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--text-primary)]'
 
     return (
-        <div className={cn('flex flex-col gap-4', className)}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={cn('flex flex-col', hideHeading ? 'gap-3' : 'gap-4', className)}>
+            <div className={cn('flex flex-wrap items-center justify-between gap-2', hideHeading && 'hidden')}>
                 <p className="text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'سه قدم تا اتصال' : 'Three steps to connect'}</p>
                 <Link href="/docs/woocommerce" className={cn(WOO_BTN_GHOST, 'min-h-9 px-2.5 text-[12.5px]')}>
                     <BookOpen className="h-3.5 w-3.5" />

@@ -37,7 +37,6 @@ import { sweepCardPayments } from '@/lib/payments/card/service'
 import { sweepStoreOrders } from '@/lib/payments/card/store-order'
 import { sweepCartHolds } from '@/lib/commerce/cart-hold'
 import { purgeExpiredOrderWatches } from '@/lib/commerce/order-updates'
-import { sweepLowStockAlerts } from '@/lib/commerce/low-stock'
 import { sweepPlanExpiryAlerts } from '@/lib/billing/plan-expiry-alerts'
 import { sweepStalePayments } from '@/lib/billing/payment-expiry'
 import { sweepCustomerBookingReminders } from '@/lib/bookings/customer-reminders'
@@ -829,8 +828,8 @@ async function refreshOauthTokens(): Promise<void> {
 
                 try {
                         const fresh = await refreshInstagramLongLivedToken(token)
-                        await prisma.agentChannel.update({
-                                where: { id: ch.id },
+                        const updated = await prisma.agentChannel.updateMany({
+                                where: { id: ch.id, active: true, config: { equals: ch.config as Prisma.InputJsonValue } },
                                 data: {
                                         config: {
                                                 ...cfg,
@@ -839,7 +838,7 @@ async function refreshOauthTokens(): Promise<void> {
                                         } as Prisma.InputJsonValue,
                                 },
                         })
-                        console.log(`[scheduler] refreshed ${ch.type} OAuth token for channel ${ch.id}`)
+                        if (updated.count) console.log(`[scheduler] refreshed ${ch.type} OAuth token for channel ${ch.id}`)
                 } catch (error) {
                         captureError('scheduler:oauth-token-refresh', error, {
                                 metadata: { channelId: ch.id, type: ch.type },
@@ -1150,18 +1149,6 @@ export function startScheduler(): () => void {
                         || (e as { name?: string })?.name === 'PrismaClientValidationError'
         }
 
-        // Low stock → owner (panel bell + push «موجودی کم محصول»).
-        const runLowStockSweep = async () => {
-                try {
-                        const alerted = await sweepLowStockAlerts()
-                        if (alerted) console.log(`[scheduler] low-stock alerts: ${alerted} product(s)`)
-                } catch (e) {
-                        if (!schemaPending(e)) console.error('[scheduler] low-stock sweep failed:', e)
-                }
-        }
-        const initialLowStock = setTimeout(runLowStockSweep, 150_000)
-        const lowStockInterval = setInterval(runLowStockSweep, 10 * 60_000)
-
         // Plan / trial ending in 7, 3 or 1 day(s) → panel bell + push.
         const runPlanExpiryAlerts = () => sweepPlanExpiryAlerts()
                 .then((sent) => { if (sent) console.log(`[scheduler] plan-expiry alerts: ${sent}`) })
@@ -1185,8 +1172,6 @@ export function startScheduler(): () => void {
         const customerRemindersInterval = setInterval(runCustomerReminders, 10 * 60_000)
 
         return () => {
-                clearTimeout(initialLowStock)
-                clearInterval(lowStockInterval)
                 clearTimeout(initialPlanExpiry)
                 clearInterval(planExpiryInterval)
                 clearTimeout(initialCustomerReminders)

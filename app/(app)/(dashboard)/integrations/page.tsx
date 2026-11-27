@@ -43,13 +43,18 @@ export default async function IntegrationsPage() {
         const agentIds = await prisma.agent.findMany({ where: { workspaceId: user.workspaceId }, select: { id: true }, take: 2 })
         if (agentIds.length === 1) redirect(`/agents/${agentIds[0].id}/channels`)
 
-        const [groups, primaryAgent] = await Promise.all([
+        const [groups, primaryAgent, instagramAgent] = await Promise.all([
                 prisma.agentChannel.groupBy({
                         by: ['type'],
                         where: { agent: { workspaceId: user.workspaceId }, active: true },
                         _count: { _all: true },
                 }),
                 prisma.agent.findFirst({ where: { workspaceId: user.workspaceId }, orderBy: { createdAt: 'asc' }, select: { id: true } }),
+                prisma.agent.findFirst({
+                        where: { workspaceId: user.workspaceId, channels: { some: { type: 'INSTAGRAM', accountKey: 'primary' } } },
+                        orderBy: [{ active: 'desc' }, { createdAt: 'asc' }],
+                        select: { id: true },
+                }),
         ])
         const counts = new Map<ChannelType, number>(
                 groups.map((g) => [g.type, g._count._all]),
@@ -144,10 +149,11 @@ export default async function IntegrationsPage() {
                                 {[...CHANNELS].sort((a, b) => Number((counts.get(b.type) ?? 0) > 0) - Number((counts.get(a.type) ?? 0) > 0)).map(({ type, name, available }) => {
                                         const count = counts.get(type) ?? 0
                                         const connected = count > 0
+                                        const agent = type === 'INSTAGRAM' ? instagramAgent ?? primaryAgent : primaryAgent
                                         return (
                                                 <Link
                                                         key={type}
-                                                        href={type === 'INSTAGRAM' ? '/instagram' : primaryAgent ? `/agents/${primaryAgent.id}/channels?open=${type}` : '/agents/new'}
+                                                        href={agent ? `/agents/${agent.id}/channels?open=${type}` : type === 'INSTAGRAM' ? '/instagram' : '/agents/new'}
                                                         className="spatial-surface group flex flex-col gap-3 rounded-card p-5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-[var(--border-strong)] motion-reduce:transform-none"
                                                 >
                                                         <div className="flex items-center justify-between">

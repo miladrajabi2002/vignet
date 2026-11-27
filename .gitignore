@@ -23,6 +23,7 @@ node_modules/
 # pre-object-storage migration fallback.
 /public/uploads/products/
 /public/uploads/instagram/
+/public/uploads/onboarding-videos/
 
 # misc
 .DS_Store
