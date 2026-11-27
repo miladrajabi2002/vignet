@@ -108,7 +108,7 @@ function BentoCard({ id, icon: Icon, span, tone, locale }: (typeof BENTO)[number
 	const head = (
 		<>
 			<div className={cn('flex items-center gap-2.5', row && 'flex-col items-start gap-4')}>
-				<span aria-hidden className={cn('inline-flex shrink-0 items-center justify-center', lead ? 'size-11 rounded-control bg-vg-ink text-white' : tone === 'dark' ? 'size-9 rounded-xl bg-white/10 text-[#b9adff]' : 'size-9 rounded-xl bg-vg-bg text-vg-signal')}>
+				<span aria-hidden className={cn('inline-flex shrink-0 items-center justify-center', lead ? 'size-11 rounded-control bg-vg-ink text-white' : tone === 'dark' ? 'size-9 rounded-xl bg-white/10 text-white' : 'size-9 rounded-xl bg-vg-bg text-vg-signal')}>
 					<Icon className={lead ? 'size-5' : 'size-[18px]'} strokeWidth={1.8} />
 				</span>
 				<h3 className="flex flex-wrap items-center gap-2 text-[20px] font-bold leading-[1.55]">
@@ -219,7 +219,7 @@ function HiddenCapabilities({ locale }: { locale: SiteLocale }) {
 					const Icon = HIDDEN_ICONS[item.id]
 					return (
 						<li key={item.id} className="vg-lift flex flex-col gap-2.5 rounded-card border border-vg-line bg-white p-5 text-start [&:nth-child(n+13)]:col-span-2">
-							<span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-vg-tint text-vg-signal"><Icon className="size-[19px]" strokeWidth={1.8} /></span>
+							<span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-muted)] text-vg-ink"><Icon className="size-[19px]" strokeWidth={1.8} /></span>
 							<div>
 								<h4 className="text-[15px] font-bold leading-[1.7]">{item.t}</h4>
 								<p className="mt-0.5 text-[13px] leading-[1.85] text-vg-sub">{item.d}</p>

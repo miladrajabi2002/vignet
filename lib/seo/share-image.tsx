@@ -32,9 +32,9 @@ export function renderShareImage() {
 				}}
 			>
 				<div style={{ display: 'flex', gap: 12, left: 72, position: 'absolute', top: 64 }}>
-					<div style={{ background: '#fff', borderRadius: 99, height: 14, width: 14 }} />
-					<div style={{ background: '#fff', borderRadius: 99, height: 14, opacity: 0.35, width: 14 }} />
-					<div style={{ background: '#fff', borderRadius: 99, height: 14, opacity: 0.12, width: 14 }} />
+					{[1, 0.35, 0.12].map((opacity) => (
+						<div key={opacity} style={{ background: '#f2c85b', borderRadius: 99, height: 14, opacity, width: 14 }} />
+					))}
 				</div>
 
 				<div

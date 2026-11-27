@@ -40,7 +40,7 @@ export const SOLUTION_CARDS: Record<string, { icon: IconType; name: Record<SiteL
 		icon: InstagramGlyph as IconType,
 		name: { fa: 'پاسخگوی اینستاگرام', en: 'Instagram responder' },
 		pitch: { fa: 'دایرکت، کامنت و استوری', en: 'DMs, comments and stories' },
-		card: { fa: 'دایرکت و کامنت خودکار، کامنت به دایرکت و چند اکانت.', en: 'Automatic DMs and comments, comment-to-DM and multiple accounts.' },
+		card: { fa: 'پاسخ خودکار به دایرکت و کامنت و تبدیل کامنت به دایرکت.', en: 'Automatic replies to DMs and comments, plus comment-to-DM.' },
 		tags: { fa: ['پیج فروشگاهی'], en: ['Shop pages'] },
 	},
 	telegram: {

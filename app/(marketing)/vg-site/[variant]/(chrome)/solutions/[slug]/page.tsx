@@ -278,7 +278,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 								<li key={step} className={cn('relative grow basis-0 overflow-hidden rounded-3xl border border-vg-line bg-white p-5 text-start lg:p-[26px]', STEP_GLOW[i])}>
 									<span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-black/[0.04]"><span className={cn('vg-fx absolute inset-0 bg-vg-signal', STEP_FILL[i])} /></span>
 									<div className="flex items-center justify-between">
-										<span aria-hidden className="inline-flex size-11 items-center justify-center rounded-control bg-vg-tint text-vg-signal"><Icon className="size-5" strokeWidth={1.8} /></span>
+										<span aria-hidden className="inline-flex size-11 items-center justify-center rounded-control bg-[var(--bg-muted)] text-vg-ink"><Icon className="size-5" strokeWidth={1.8} /></span>
 										<span aria-hidden className="text-[36px] font-bold text-black/[0.08]">{copy.nums[i] ?? i + 1}</span>
 									</div>
 									<h3 className="mt-3 text-[18px] font-bold lg:mt-4 lg:text-[18px]">{stepTitles[i] ?? step}</h3>
@@ -301,7 +301,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 							{reading.map((item) => (
 								<li key={item.href}>
 									<Link href={item.href} className="vg-press vg-lift flex h-full flex-col gap-2 rounded-card border border-vg-line bg-white p-5 text-start">
-										<span className="flex items-center gap-1.5 text-[12px] text-vg-signal"><FileText aria-hidden className="size-3.5" strokeWidth={1.8} />{item.kind}</span>
+										<span className="flex items-center gap-1.5 text-[12px] text-vg-sub"><FileText aria-hidden className="size-3.5" strokeWidth={1.8} />{item.kind}</span>
 										<span className="text-[15px] font-bold leading-[1.8]">{item.title}</span>
 										<span className="mt-auto inline-flex items-center gap-1.5 text-[13px] font-medium text-vg-sub">{item.cta}<ForwardArrow locale={locale} className="size-3.5" /></span>
 									</Link>

@@ -13,7 +13,7 @@ export const CHANNELS: { id: ChannelId; icon: IconType; tint: string; color: str
 	{ id: 'telegram', icon: TelegramIcon as IconType, tint: '#eff6ff', color: '#0369a1', label: { fa: 'تلگرام', en: 'Telegram' }, short: { fa: 'تلگرام', en: 'Telegram' } },
 	{ id: 'bale', icon: BaleIcon as IconType, tint: '#e6f7f1', color: '#047857', label: { fa: 'بله', en: 'Bale' }, short: { fa: 'بله', en: 'Bale' } },
 	{ id: 'rubika', icon: RubikaIcon as IconType, tint: '#fff7ed', color: '#c2410c', label: { fa: 'روبیکا', en: 'Rubika' }, short: { fa: 'روبیکا', en: 'Rubika' } },
-	{ id: 'site', icon: Globe, tint: '#f3f1ff', color: '#5b3de8', label: { fa: 'ویجت سایت', en: 'Website widget' }, short: { fa: 'سایت', en: 'Website' } },
+	{ id: 'site', icon: Globe, tint: '#eeeeec', color: '#111111', label: { fa: 'ویجت سایت', en: 'Website widget' }, short: { fa: 'سایت', en: 'Website' } },
 	{ id: 'link', icon: Link2, tint: '#f4f4f5', color: '#3f3f46', label: { fa: 'چت لینک بیو', en: 'Bio chat link' }, short: { fa: 'چت لینک', en: 'Chat link' } },
 ]
 

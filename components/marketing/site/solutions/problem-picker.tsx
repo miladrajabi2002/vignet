@@ -48,7 +48,7 @@ export function ProblemPicker({ problems, labels }: { problems: ProblemView[]; l
 							aria-controls="problem-panel"
 							onClick={() => setActive(index)}
 							className={cn(
-								'vg-press flex grow items-center gap-3.5 rounded-card border px-[18px] text-start text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal',
+								'vg-press flex grow items-center gap-3.5 rounded-card border px-[18px] text-start text-[15px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
 								on ? 'border-vg-ink bg-vg-ink font-bold text-white shadow-[var(--elev-1)]' : 'vg-lift border-vg-line bg-white font-medium text-vg-ink',
 							)}
 						>

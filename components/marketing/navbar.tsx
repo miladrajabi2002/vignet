@@ -151,6 +151,13 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 		if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search)
 	}
 
+	// The link that points at the page being viewed (/pricing is the long form
+	// of the homepage's pricing section). Off the homepage it is left out of the
+	// desktop row, since Home sits there instead.
+	const currentPageLinkId = isLandingPath
+		? null
+		: (['solutions', 'blog', 'pricing'] as const).find((id) => pathname === `/${id}` || pathname.startsWith(`/${id}/`)) ?? null
+
 	const links = [
 		{ id: 'capabilities', href: `${home}#capabilities`, label: copy.capabilities },
 		{ id: 'solutions', href: '/solutions', label: copy.solutions },
@@ -164,12 +171,12 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				aria-label={copy.primaryNav}
 				data-tone={tone}
 				className={cn(
-					'vg-glass relative mx-auto grid h-[58px] max-w-[1200px] grid-cols-[1fr_auto_1fr] items-center rounded-card border px-2 transition-[background-color,border-color,box-shadow] duration-200 md:flex md:justify-between md:px-2.5 lg:h-16',
+					'vg-glass relative mx-auto grid h-[58px] max-w-[1200px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-card border px-2 transition-[background-color,border-color,box-shadow] duration-200 md:px-2.5 lg:h-16',
 					// At rest the bar is a card on the page; once content scrolls under it, it floats.
 					scrolled ? 'border-black/10 shadow-[var(--elev-2)]' : 'border-black/[0.07] shadow-[var(--elev-1)]',
 				)}
 			>
-				<div className="col-start-1 flex items-center justify-start md:hidden">
+				<div className="col-start-1 row-start-1 flex items-center justify-start md:hidden">
 					{/* Two hairlines that fold into an X; the language link lives in the menu. */}
 					<button
 						ref={menuButtonRef}
@@ -178,16 +185,19 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 						aria-expanded={menuOpen}
 						aria-controls="vg-mobile-menu"
 						aria-label={menuOpen ? copy.closeMenu : copy.openMenu}
-						className="vg-burger vg-press inline-flex size-11 flex-col items-start justify-center gap-[5px] rounded-xl ps-3 text-vg-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal"
+						className="vg-burger vg-press inline-flex size-11 flex-col items-start justify-center gap-[5px] rounded-xl ps-3 text-vg-ink [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
 					>
 						<span aria-hidden className="block h-[2px] w-[18px] rounded-full bg-current" />
 						<span aria-hidden className="block h-[2px] w-[11px] rounded-full bg-current" />
 					</button>
 				</div>
 
-				{/* Off the homepage, a home chip leads the desktop links (the wordmark
-				    is the home link on tablets, where the row is tighter). */}
-				<div className="hidden items-center gap-0.5 md:flex">
+				{/* Off the homepage, Home leads the row and the current page's own
+				    link steps out, so the row keeps its width (on /blog: Home takes the
+				    blog link's place). The wordmark has its own grid column, so this
+				    group can never run under it: when the row is tight, the ask field
+				    (the only item built to truncate) gives up width instead. */}
+				<div className="col-start-1 row-start-1 hidden min-w-0 items-center gap-0.5 md:flex">
 				{/* «از من بپرس»: the first item on the start side. On the homepage it
 				    scrolls to the chat and puts the cursor in it; elsewhere it opens /#ask. */}
 				<AskLink
@@ -196,22 +206,19 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 					label={copy.ask}
 					ariaLabel={copy.askAria}
 					locale={locale}
-					className="me-1.5"
+					className="me-1.5 lg:min-w-0 lg:shrink"
 				/>
 				{!isLandingPath ? (
-					<>
-						<Link
-							href={home}
-							className="vg-navlink vg-press hidden min-h-11 items-center gap-1.5 rounded-xl px-3 text-[15px] text-vg-sub focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal lg:inline-flex"
-						>
-							<House aria-hidden className="size-4" strokeWidth={1.8} />
-							{copy.home}
-						</Link>
-						<span aria-hidden className="mx-1 hidden h-5 w-px bg-black/10 lg:block" />
-					</>
+					<Link
+						href={home}
+						className="vg-navlink vg-press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[13px] text-vg-sub focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:text-[15px]"
+					>
+						<House aria-hidden className="size-4" strokeWidth={1.8} />
+						{copy.home}
+					</Link>
 				) : null}
-				<ul className="flex items-center gap-0.5">
-					{links.map((link) => {
+				<ul className="flex shrink-0 items-center gap-0.5">
+					{links.filter((link) => link.id !== currentPageLinkId).map((link) => {
 						const active = link.id === 'solutions' || link.id === 'blog'
 							? pathname.startsWith(`/${link.id}`)
 							: isLandingPath && activeSection === link.id
@@ -221,7 +228,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 									href={link.href}
 									aria-current={active ? (link.id === 'solutions' || link.id === 'blog' ? 'page' : 'location') : undefined}
 									className={cn(
-										'vg-press relative inline-flex min-h-11 items-center rounded-xl px-2.5 text-[13px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal lg:px-3.5 lg:text-[15px]',
+										'vg-press relative inline-flex min-h-11 items-center rounded-xl px-2.5 text-[13px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:px-3.5 lg:text-[15px]',
 										active ? 'bg-black/[0.055] font-medium text-vg-ink' : 'vg-navlink text-vg-sub',
 									)}
 								>
@@ -240,7 +247,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 						href={home}
 						aria-label={copy.homeAria}
 						onClick={scrollHomeToTop}
-					className="col-start-2 inline-flex min-h-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal md:absolute md:left-1/2 md:-translate-x-1/2"
+					className="col-start-2 row-start-1 inline-flex min-h-11 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
 				>
 					<span className="relative block">
 						<Logo priority className="vg-logo-on-light h-7 w-28 lg:h-[26px] lg:w-[116px]" />
@@ -248,7 +255,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 					</span>
 				</Link>
 
-				<div className="col-start-3 hidden items-center justify-end gap-1.5 md:flex lg:gap-2">
+				<div className="col-start-3 row-start-1 hidden min-w-0 items-center justify-end gap-1.5 md:flex lg:gap-2">
 					{locale === 'en' ? (
 						<SisterSiteLink origin={FA_SITE_URL} lang="fa" className="vg-navlink vg-press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[13px] text-vg-sub lg:px-3">
 							<Globe aria-hidden className="size-4" strokeWidth={1.8} />
@@ -273,7 +280,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 
 				{/* Phones keep the end slot empty so the wordmark sits truly centred;
 				    Home is in the menu and on the wordmark itself. */}
-				<span aria-hidden className="col-start-3 size-11 justify-self-end md:hidden" />
+				<span aria-hidden className="col-start-3 row-start-1 size-11 justify-self-end md:hidden" />
 			</nav>
 
 			<MarketingMobileMenu

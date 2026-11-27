@@ -118,7 +118,7 @@ const KEY_EN: typeof KEY_FA = {
 
 const KEY_SCENES = { fa: KEY_FA, en: KEY_EN } satisfies Record<SiteLocale, typeof KEY_FA>
 
-const CHANNEL_COLORS = ['#be185d', '#0369a1', '#00a37a', '#9333ea', '#5b3de8']
+const CHANNEL_COLORS = ['#be185d', '#0369a1', '#00a37a', '#9333ea', '#111111']
 /* Which channel pill lights for each landing message (cap-h1..3). */
 const CHANNEL_LIT: Record<number, string> = { 0: 'cap-h1', 3: 'cap-h2', 4: 'cap-h3' }
 const ROW_LIT = ['cap-h3', 'cap-h2', 'cap-h1']
@@ -338,7 +338,7 @@ function VoiceScene({ locale, compact }: SceneProps) {
 				<span className="block text-[10.5px] text-[#a1a1aa]">{s.caption}</span>
 				{s.words.split(' ').map((word, i) => <span key={i} className="cap-word" style={at(0.6 + i * 0.3)}>{word}</span>)}
 			</Q>
-			<Q d={3} className="cap-chip cap-lilac">
+			<Q d={3} className="cap-chip cap-voice-reply">
 				<Mic className={ic} strokeWidth={2} />{s.reply}
 				<span className="cap-wave cap-wave-sm">{Array.from({ length: 8 }, (_, i) => <i key={i} className="cap-bar-sm" style={{ '--w': `${(i * 0.11).toFixed(2)}s` } as CSSProperties} />)}</span>
 			</Q>

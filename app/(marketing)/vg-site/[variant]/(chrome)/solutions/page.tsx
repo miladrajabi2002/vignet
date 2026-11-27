@@ -237,7 +237,7 @@ export default async function SolutionsIndexPage({ params }: { params: SiteParam
 <div className="vg-rv-group mt-4 flex flex-col gap-2 lg:hidden">
 						{problems.map((item, index) => (
 							<details key={item.short} name="problems" open={index === 0} className="vg-details rounded-card border border-vg-line bg-white text-start open:border-black/[0.14] open:shadow-[var(--elev-1)]">
-								<summary className="vg-press flex min-h-[58px] items-center gap-3 rounded-card px-3.5 py-2.5 text-[15px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-vg-signal">
+								<summary className="vg-press flex min-h-[58px] items-center gap-3 rounded-card px-3.5 py-2.5 text-[15px] font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]">
 									<span className="inline-flex size-8 shrink-0 items-center justify-center rounded-chip bg-[#f4f4f5] text-[15px] text-vg-sub">{item.num}</span>
 									<h3 className="grow">{item.short}</h3>
 								</summary>
@@ -289,10 +289,10 @@ export default async function SolutionsIndexPage({ params }: { params: SiteParam
 										)}
 									>
 										<span className="flex items-center justify-between">
-											<span aria-hidden className={cn('inline-flex size-[46px] items-center justify-center rounded-control', featured ? 'bg-white/10 text-[#b9adff]' : 'bg-vg-tint text-vg-signal')}>
+											<span aria-hidden className={cn('inline-flex size-[46px] items-center justify-center rounded-control', featured ? 'bg-white/10 text-white' : 'bg-[var(--bg-muted)] text-vg-ink')}>
 												<span className="inline-flex size-[21px]"><Icon className="size-full" strokeWidth={1.8} /></span>
 											</span>
-											{featured ? <span className="text-[12px] text-[#b9adff]">{copy.popular}</span> : null}
+											{featured ? <span className="text-[12px] text-[#f2c85b]">{copy.popular}</span> : null}
 										</span>
 										<h3 className="mt-1 text-[18px] font-bold lg:text-[22px]">{meta.name[locale]}</h3>
 										<p className={cn('max-w-[560px] text-[15px] leading-[1.9] lg:text-[15px]', featured ? 'text-[#d4d4d8]' : 'text-vg-sub')}>{meta.card[locale]}</p>
@@ -300,7 +300,7 @@ export default async function SolutionsIndexPage({ params }: { params: SiteParam
 											<span className="flex flex-wrap gap-1.5">
 												{meta.tags[locale].map((tag) => <span key={tag} className={cn('rounded-full px-2.5 py-1 text-[12px]', featured ? 'bg-white/10' : 'bg-[#f4f4f5]')}>{tag}</span>)}
 											</span>
-											<span className={cn('inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium', featured ? 'text-white' : 'text-vg-signal')}>
+											<span className={cn('inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium', featured ? 'text-white' : 'text-vg-ink')}>
 												{copy.cardCta}
 												<ForwardArrow locale={locale} />
 											</span>
@@ -315,7 +315,7 @@ export default async function SolutionsIndexPage({ params }: { params: SiteParam
 								<span aria-hidden className="inline-flex size-[46px] items-center justify-center rounded-control bg-white text-vg-ink"><Phone className="size-[21px]" strokeWidth={1.8} /></span>
 								<h3 className="mt-1 text-[22px] font-bold">{copy.helpTitle}</h3>
 								<p className="text-[15px] leading-[1.9] text-vg-sub">{copy.helpBody}</p>
-								<span className="mt-auto inline-flex items-center gap-1.5 pt-1 text-[13px] font-medium text-vg-signal">{copy.helpCta}<ForwardArrow locale={locale} /></span>
+								<span className="mt-auto inline-flex items-center gap-1.5 pt-1 text-[13px] font-medium text-vg-ink">{copy.helpCta}<ForwardArrow locale={locale} /></span>
 							</a>
 						</li>
 					</ul>

@@ -67,7 +67,7 @@ export function PlanTabs({ plans, label }: { plans: PlanView[]; label: string })
 				aria-labelledby={`plan-tab-${plan.id}`}
 				className={cn(
 					'vg-pop mt-3 flex flex-col items-center rounded-card border px-[18px] py-6',
-					plan.recommended ? 'border-vg-signal bg-[linear-gradient(#f3f1ff,#fff_7rem)] shadow-[0_0_0_1px_#5b3de8,var(--elev-2)]' : 'border-black/10 bg-white shadow-[var(--elev-2)]',
+					plan.recommended ? 'border-vg-signal bg-white shadow-[var(--elev-2)]' : 'border-black/10 bg-white shadow-[var(--elev-2)]',
 				)}
 			>
 				{plan.recommended ? <span className="mb-2.5 rounded-full bg-vg-signal px-3 py-1 text-[12px] font-medium text-white">{plan.badge}</span> : null}

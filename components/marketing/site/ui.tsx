@@ -32,14 +32,14 @@ export function Container({ className, children }: { className?: string; childre
 	return <div className={cn('mx-auto w-full max-w-[1200px] px-4 sm:px-6 xl:px-0', className)}>{children}</div>
 }
 
-const BTN_BASE = 'vg-press inline-flex items-center justify-center gap-2.5 whitespace-nowrap font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal focus-visible:ring-offset-2'
+const BTN_BASE = 'vg-press inline-flex items-center justify-center gap-2.5 whitespace-nowrap font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2'
 // Same fill, shadow and weight as the app's <Button variant="primary">; the
 // pill shape is kept only for the large site CTAs (btnLg).
 export const btnDark = cn(BTN_BASE, 'vg-btn-dark bg-vg-ink text-white shadow-[var(--shadow-control)]')
 export const btnGhost = cn(BTN_BASE, 'vg-btn-ghost border border-black/[0.12] bg-white/70 text-vg-ink')
 // The same pair on a dark surface (the closing card): fills invert and the
-// focus ring is lifted to a lilac that still reads on near-black.
-const BTN_ON_DARK = 'focus-visible:ring-[#b9adff] focus-visible:ring-offset-[#0e0e11]'
+// focus ring uses light gold on near-black.
+const BTN_ON_DARK = '[--focus-ring:var(--focus-ring-on-dark)] focus-visible:ring-offset-[#0e0e11]'
 export const btnLight = cn(BTN_BASE, BTN_ON_DARK, 'vg-btn-light bg-white text-vg-ink')
 export const btnGhostDark = cn(BTN_BASE, BTN_ON_DARK, 'vg-btn-ghost-dark border border-white/[0.18] bg-white/[0.06] text-white')
 export const btnLg = 'h-[52px] rounded-full px-7 text-[15px] lg:h-14 lg:text-base'
@@ -51,7 +51,7 @@ export function HeroPill({ children, className }: { children: ReactNode; classNa
 			<span aria-hidden className="vg-hp-spark" />
 			<span aria-hidden className="vg-hp-surface" />
 			<span className="relative inline-flex min-h-9 items-center gap-2 whitespace-nowrap px-4 text-[12px] font-medium text-white lg:min-h-[42px] lg:px-5 lg:text-[13px]">
-				<Sparkles aria-hidden className="size-3.5 text-[#b9adff]" strokeWidth={1.8} />
+				<Sparkles aria-hidden className="size-3.5 text-[#f2c85b]" strokeWidth={1.8} />
 				{children}
 			</span>
 		</span>

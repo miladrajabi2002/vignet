@@ -110,7 +110,7 @@ export function AskLink({
 			onPointerLeave={() => setPaused(false)}
 			onFocus={() => setPaused(true)}
 			onBlur={() => setPaused(false)}
-			className={cn('vg-ask-field vg-press group inline-flex h-10 min-h-10 items-center gap-2 rounded-xl px-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-vg-signal lg:w-[12rem] lg:text-[14px]', className)}
+			className={cn('vg-ask-field vg-press group inline-flex h-10 min-h-10 items-center gap-2 rounded-xl px-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:w-[12rem] lg:text-[14px]', className)}
 		>
 			<span key={cycle.i} aria-hidden className={cn('vg-ask-spark grid size-4 shrink-0 place-items-center', cycle.prev >= 0 && 'vg-ask-tick')}>
 				<Sparkles className="size-[15px]" strokeWidth={2} />

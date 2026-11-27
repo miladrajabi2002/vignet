@@ -134,7 +134,7 @@ export function KeyStage({ categories, className }: { categories: StageCategory[
 							onClick={() => go(first((step) => step.c === c), true)}
 							className={cn('vg-press flex flex-col items-center gap-px rounded-[14px] border px-0.5 pb-1.5 pt-2 text-[12.5px] font-bold', on ? 'border-vg-ink bg-vg-ink text-white' : 'border-vg-line bg-white text-vg-ink')}
 						>
-							<span aria-hidden className={cn('mb-0.5', on ? 'text-[#b9adff]' : 'text-vg-signal')}>{item.icon}</span>
+							<span aria-hidden className={cn('mb-0.5', on ? 'text-white' : 'text-vg-sub')}>{item.icon}</span>
 							{item.name}
 							<span className={cn('text-[10px] font-medium', on ? 'text-[#a1a1aa]' : 'text-vg-dim')}>{item.meta}</span>
 						</button>
@@ -159,7 +159,7 @@ export function KeyStage({ categories, className }: { categories: StageCategory[
 								type="button"
 								aria-pressed={on}
 								onClick={() => go(first((step) => step.c === current.c && step.entry.chip === k), true)}
-								className={cn('vg-press relative flex h-8 min-w-0 flex-auto items-center justify-center gap-[5px] overflow-hidden rounded-[10px] px-2 text-[12px]', on ? 'bg-vg-tint font-semibold text-[#4c2fd0]' : 'bg-vg-bg text-vg-sub')}
+								className={cn('vg-press relative flex h-8 min-w-0 flex-auto items-center justify-center gap-[5px] overflow-hidden rounded-[10px] px-2 text-[12px]', on ? 'bg-[var(--bg-muted)] font-semibold text-vg-ink' : 'bg-vg-bg text-vg-sub')}
 							>
 								<span aria-hidden className="shrink-0">{chip.icon}</span>
 								<span className="truncate">{chip.label}</span>
@@ -202,7 +202,7 @@ export function QuietStage({ groups, className }: { groups: { name: string; item
 												onClick={() => go(steps.findIndex((step) => step.item.id === item.id), true)}
 												className={cn('vg-press inline-flex h-[42px] shrink-0 items-center gap-[7px] whitespace-nowrap rounded-full border pe-3.5 ps-4 text-[13.5px] font-semibold', on ? 'border-vg-ink bg-vg-ink text-white' : 'border-vg-line bg-white text-vg-ink')}
 											>
-												<span aria-hidden className={on ? 'text-[#b9adff]' : 'text-vg-signal'}>{item.icon}</span>
+												<span aria-hidden className={on ? 'text-white' : 'text-vg-sub'}>{item.icon}</span>
 												{item.title}
 											</button>
 										)

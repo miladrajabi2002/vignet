@@ -25,7 +25,7 @@ export function MarketingHeroPill({
 			<span aria-hidden className="marketing-hero-pill__spark" />
 			<span aria-hidden className="marketing-hero-pill__surface" />
 			<span className="marketing-hero-pill__content">
-				<Sparkles className="size-3.5 text-violet-300" strokeWidth={1.8} aria-hidden />
+				<Sparkles className="size-3.5 text-amber-300" strokeWidth={1.8} aria-hidden />
 				<span>{children}</span>
 				{showArrow ? (
 					<ArrowLeft

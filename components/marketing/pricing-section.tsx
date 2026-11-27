@@ -43,7 +43,7 @@ export async function PricingSection() {
                                 locale === 'fa' ? `تا ${number.format(def.maxOrders)} سفارش` : `Up to ${number.format(def.maxOrders)} orders`,
                                 locale === 'fa' ? `تا ${number.format(def.maxCustomers)} مشتری` : `Up to ${number.format(def.maxCustomers)} customers`,
                                 t('allChannels'),
-                                t('unlimitedAgents'),
+                                t('oneAgent'),
                                 locale === 'fa' ? 'هوش مصنوعی آماده و کاملاً مدیریت‌شده' : 'Fully managed AI service',
                         ],
                         value: t(`plans.${key}.value`),
@@ -98,7 +98,7 @@ export async function PricingSection() {
                                                         open={view.recommended || undefined}
                                                         data-scroll-reveal="up"
                                                         style={{ '--reveal-order': index } as CSSProperties}
-                                                        className={`group rounded-card border bg-white ${view.recommended ? 'border-[var(--signal)] shadow-[0_0_0_1px_var(--signal),var(--elev-1)]' : 'border-[var(--border-default)] shadow-[var(--shadow-sm)] open:border-black/15'}`}
+                                                        className={`group rounded-card border bg-white ${view.recommended ? 'border-[var(--signal)] shadow-[var(--elev-1)]' : 'border-[var(--border-default)] shadow-[var(--shadow-sm)] open:border-black/15'}`}
                                                 >
                                                         <summary className="flex min-h-[4.5rem] cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] [&::-webkit-details-marker]:hidden sm:min-h-20 sm:px-5 sm:py-4">
                                                                 <MobilePlanHeader view={view} suffix={t('tomanPerMonth')} />
@@ -119,9 +119,8 @@ export async function PricingSection() {
                                                 return (
                                                         <article
                                                                 key={plan}
-                                                                                // The recommended plan is the only card with the violet ring, a soft
-                                                                                // tinted top and level-2 depth, so it reads first at a glance.
-                                                                                className={`relative flex flex-col rounded-2xl border p-5 lg:p-7 ${recommended ? 'border-[var(--signal)] bg-[linear-gradient(var(--signal-soft),#fff_7rem)] shadow-[0_0_0_1px_var(--signal),var(--elev-2)]' : 'border-[var(--border-default)] bg-white'}`}
+                                                                                // A thin gold outline pairs with the recommendation badge.
+                                                                                className={`relative flex flex-col rounded-2xl border p-5 lg:p-7 ${recommended ? 'border-[var(--signal)] bg-white shadow-[var(--elev-2)]' : 'border-[var(--border-default)] bg-white'}`}
                                                                                 style={recommended ? undefined : { boxShadow: 'var(--shadow-sm)' }}
                                                         >
                                                                                 {recommended ? (
@@ -148,7 +147,7 @@ export async function PricingSection() {
                                                                         <Feature>{locale === 'fa' ? `تا ${number.format(def.maxOrders)} سفارش` : `Up to ${number.format(def.maxOrders)} orders`}</Feature>
                                                                         <Feature>{locale === 'fa' ? `تا ${number.format(def.maxCustomers)} مشتری` : `Up to ${number.format(def.maxCustomers)} customers`}</Feature>
                                                                         <Feature>{t('allChannels')}</Feature>
-                                                                        <Feature>{t('unlimitedAgents')}</Feature>
+                                                                        <Feature>{t('oneAgent')}</Feature>
                                                                         <Feature>{locale === 'fa' ? 'هوش مصنوعی آماده و کاملاً مدیریت‌شده' : 'Fully managed AI service'}</Feature>
                                                                 </ul>
                                                                 <p className="mt-6 border-t border-[var(--border-subtle)] pt-4 text-xs leading-5 text-[var(--text-muted)]">{t(`plans.${key}.value`)}</p>

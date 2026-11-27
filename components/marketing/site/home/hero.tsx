@@ -22,7 +22,7 @@ pill: 'ایجنت هوش مصنوعی برای کسب‌وکارها',
 		incoming: [
 			{ who: 'سارا · دایرکت اینستاگرام', color: '#be185d', text: 'سلام! کت گرامی مشکی سایز M موجوده؟' },
 			{ who: 'امیر · تلگرام', color: '#0369a1', text: 'سفارش پیتزای من کی می‌رسه؟' },
-			{ who: 'نگار · ویجت سایت', color: '#5b3de8', text: 'جمعه ساعت ۵ وقت مشاوره دارید؟' },
+			{ who: 'نگار · ویجت سایت', color: '#111111', text: 'جمعه ساعت ۵ وقت مشاوره دارید؟' },
 		],
 		replies: [
 			{ text: 'بله سارا جان، M و L موجوده؛ ۲٬۴۸۰٬۰۰۰ تومان. کارت محصول رو فرستادم.', source: 'منبع: کاتالوگ محصولات' },
@@ -53,7 +53,7 @@ pill: 'An AI agent for businesses',
 		incoming: [
 			{ who: 'Sara · Instagram DM', color: '#be185d', text: 'Hi! Is the black cardigan in size M?' },
 			{ who: 'Adam · Telegram', color: '#0369a1', text: 'When will my pizza order arrive?' },
-			{ who: 'Nina · Website widget', color: '#5b3de8', text: 'Any consultation slot Friday at 5?' },
+			{ who: 'Nina · Website widget', color: '#111111', text: 'Any consultation slot Friday at 5?' },
 		],
 		replies: [
 			{ text: 'Yes Sara, M and L are in stock — $79. I sent the product card.', source: 'Source: product catalog' },
@@ -94,7 +94,7 @@ const RESULT_LIT = ['vg-l1', 'vg-l3', 'vg-l2', '']
    an annotation on the answer it describes. */
 const CHIP_ICONS: { icon: IconType; color: string }[] = [
 	{ icon: PackageCheck, color: '#15803d' },
-	{ icon: MoonStar, color: '#5b3de8' },
+	{ icon: MoonStar, color: '#8a6300' },
 	{ icon: CircleCheck, color: '#1d4ed8' },
 ]
 const REPLY_CLOCK = ['vg-r1', 'vg-r2', 'vg-r3']
@@ -121,7 +121,7 @@ export function Hero({ locale }: { locale: SiteLocale }) {
 	return (
 		// data-vg-hero: the one block allowed to keep looping on phones (MotionPauser).
 		<section data-vg-hero className="relative flex flex-col items-center px-4 pt-[88px] text-center lg:pt-[142px]">
-			<div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[470px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(199,189,240,0.35),rgba(245,245,243,0))] lg:top-10 lg:h-[520px] lg:w-[900px]" />
+			<div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[470px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(242,200,91,0.30),rgba(245,245,243,0))] lg:top-10 lg:h-[520px] lg:w-[900px]" />
 			<HeroPill className="relative">{copy.pill}</HeroPill>
 			<h1 className="relative mt-[18px] text-[36px] font-bold leading-[1.35] md:text-[48px] md:leading-[1.3] lg:mt-7 lg:text-[52px] lg:leading-[1.25] xl:text-[60px] xl:leading-[1.22]">
 				{copy.h1a}
@@ -230,14 +230,14 @@ function WideStage({ locale, geo, className }: { locale: SiteLocale; geo: StageG
 		<div className={cn('justify-center', className)}>
 			<div className={cn(geo.zoomClass, 'vg-dots relative shrink-0 overflow-hidden rounded-sheet border border-vg-line bg-white text-start shadow-[0_50px_90px_-56px_rgba(17,17,17,0.45)]')} style={{ width: W, height: geo.H }} aria-hidden>
 				<svg width={W} height={geo.H} viewBox={`0 0 ${W} ${geo.H}`} fill="none" className="absolute inset-0">
-					{inPaths.map((d) => <path key={d} className="vg-flow" d={d} stroke="#5b3de8" strokeOpacity={0.35} strokeWidth={1.5} />)}
-					{outPaths.map((d) => <path key={d} className="vg-flow" d={d} stroke="#15803d" strokeOpacity={0.35} strokeWidth={1.5} />)}
+					{inPaths.map((d) => <path key={d} className="vg-flow" d={d} stroke="var(--text-muted)" strokeOpacity={0.35} strokeWidth={1.5} />)}
+					{outPaths.map((d) => <path key={d} className="vg-flow" d={d} stroke="var(--text-muted)" strokeOpacity={0.35} strokeWidth={1.5} />)}
 				</svg>
 				{/* One packet per real event: each message leaves its own channel just
 				    before its bubble appears, and each recorded result is sent the
 				    moment its reply lands (see HERO_BEATS). */}
 				{HERO_BEATS.map((beat) => (
-					<div key={`in-${beat.channel}`} className="vg-pkt vg-shot" style={{ background: '#5b3de8', boxShadow: '0 0 0 4px rgba(91,61,232,0.15)', offsetPath: `path('${beatPath(beat.channel)}')`, animationDelay: `${beat.inAt}s` }} />
+					<div key={`in-${beat.channel}`} className="vg-pkt vg-shot" style={{ background: 'var(--text-muted)', boxShadow: '0 0 0 4px rgba(17, 17, 17, .12)', offsetPath: `path('${beatPath(beat.channel)}')`, animationDelay: `${beat.inAt}s` }} />
 				))}
 				{HERO_BEATS.map((beat) => (
 					<div key={`out-${beat.result}`} className="vg-pkt vg-shot" style={{ background: '#15803d', boxShadow: '0 0 0 4px rgba(21,128,61,0.15)', offsetPath: `path('${outPaths[beat.result]}')`, animationDelay: `${beat.outAt}s` }} />
@@ -268,11 +268,11 @@ function WideStage({ locale, geo, className }: { locale: SiteLocale; geo: StageG
 					</div>
 				))}
 
-				<div className="vg-ring rounded-full border-[1.5px] border-[rgba(91,61,232,0.45)]" style={place({ x: geo.ring.x, y: 156, w: 168, h: 168 }, m, W)} />
-				<div className="vg-ring rounded-full border-[1.5px] border-[rgba(91,61,232,0.45)] [animation-delay:1.4s]" style={place({ x: geo.ring.x, y: 156, w: 168, h: 168 }, m, W)} />
-				<div className="flex items-center justify-center rounded-full border border-vg-line bg-white shadow-[0_24px_50px_-24px_rgba(91,61,232,0.6)]" style={place({ x: geo.core.x, y: 166, w: 148, h: 148 }, m, W)}>
+				<div className="vg-ring rounded-full border-[1.5px] border-black/25" style={place({ x: geo.ring.x, y: 156, w: 168, h: 168 }, m, W)} />
+				<div className="vg-ring rounded-full border-[1.5px] border-black/25 [animation-delay:1.4s]" style={place({ x: geo.ring.x, y: 156, w: 168, h: 168 }, m, W)} />
+				<div className="flex items-center justify-center rounded-full border border-vg-line bg-white shadow-[0_24px_50px_-24px_rgba(17,17,17,0.45)]" style={place({ x: geo.core.x, y: 166, w: 148, h: 148 }, m, W)}>
 					<div className="flex size-[104px] flex-col items-center justify-center gap-0.5 rounded-full bg-vg-ink text-white">
-						<Sparkles className="vg-spin size-6 text-[#b9adff]" strokeWidth={1.8} />
+						<Sparkles className="vg-spin size-6 text-white" strokeWidth={1.8} />
 						<span className="text-[15px] font-bold">{copy.agent}</span>
 					</div>
 				</div>
@@ -287,7 +287,7 @@ function WideStage({ locale, geo, className }: { locale: SiteLocale; geo: StageG
 						style={{ ...place({ x: geo.bubble.x, y: geo.bubble.replyY, w: geo.bubble.w }, m, W), borderRadius: bubbleOut }}
 					>
 						{reply.text}
-						<div className="mt-0.5 text-[12px] text-[#b9adff]">{reply.source}</div>
+						<div className="mt-0.5 text-[12px] text-white">{reply.source}</div>
 					</div>
 				))}
 				{copy.chips.map((chip, i) => (
@@ -325,10 +325,10 @@ function WideStage({ locale, geo, className }: { locale: SiteLocale; geo: StageG
 
 function Thinking({ label, small = false }: { label: string; small?: boolean }) {
 	return (
-		<span className={cn('inline-flex items-center rounded-full bg-vg-tint font-medium text-[#4c2fd0]', small ? 'h-[26px] gap-[7px] px-[11px] text-[11.5px]' : 'h-[30px] gap-2 px-3 text-[12px]')}>
+		<span className={cn('inline-flex items-center rounded-full bg-[var(--bg-muted)] font-medium text-vg-ink', small ? 'h-[26px] gap-[7px] px-[11px] text-[11.5px]' : 'h-[30px] gap-2 px-3 text-[12px]')}>
 			<span className="inline-flex gap-[3px]">
 				{[0, 0.2, 0.4].map((delay) => (
-					<span key={delay} className={cn('vg-tdot rounded-full bg-vg-signal', small ? 'size-1' : 'size-[5px]')} style={{ animationDelay: `${delay}s` }} />
+					<span key={delay} className={cn('vg-tdot rounded-full bg-[var(--text-muted)]', small ? 'size-1' : 'size-[5px]')} style={{ animationDelay: `${delay}s` }} />
 				))}
 			</span>
 			{label}
@@ -355,11 +355,11 @@ function MobileStage({ locale }: { locale: SiteLocale }) {
 		<div className="flex justify-center md:hidden">
 			<div className="vg-mstage vg-dots relative h-[606px] w-[358px] shrink-0 overflow-hidden rounded-sheet border border-vg-line bg-white shadow-[0_40px_70px_-48px_rgba(17,17,17,0.5)]" aria-hidden>
 				<svg width={MW} height={606} viewBox={`0 0 ${MW} 606`} fill="none" className="absolute inset-0">
-					{paths.map((d) => <path key={d} className="vg-flow" d={d} stroke="#5b3de8" strokeOpacity={0.32} strokeWidth={1.4} />)}
-					<path className="vg-flow" d="M179 456 L 179 474" stroke="#15803d" strokeOpacity={0.4} strokeWidth={1.4} />
+					{paths.map((d) => <path key={d} className="vg-flow" d={d} stroke="var(--text-muted)" strokeOpacity={0.32} strokeWidth={1.4} />)}
+					<path className="vg-flow" d="M179 456 L 179 474" stroke="var(--text-muted)" strokeOpacity={0.4} strokeWidth={1.4} />
 				</svg>
 				{HERO_BEATS.map((beat) => (
-					<div key={beat.channel} className="vg-pkt vg-shot" style={{ background: '#5b3de8', boxShadow: '0 0 0 4px rgba(91,61,232,0.15)', offsetPath: `path('${beatPath(beat.channel)}')`, animationDelay: `${beat.inAt}s` }} />
+					<div key={beat.channel} className="vg-pkt vg-shot" style={{ background: 'var(--text-muted)', boxShadow: '0 0 0 4px rgba(17, 17, 17, .12)', offsetPath: `path('${beatPath(beat.channel)}')`, animationDelay: `${beat.inAt}s` }} />
 				))}
 				<div className="absolute inset-x-0 top-3.5 text-center text-[12px] font-medium text-vg-cap">{copy.inputs}</div>
 				{channels.map((channel, i) => (
@@ -380,11 +380,11 @@ function MobileStage({ locale }: { locale: SiteLocale }) {
 						{msg.text}
 					</div>
 				))}
-				<div className="vg-ring absolute left-[131px] top-[228px] size-24 rounded-full border-[1.5px] border-[rgba(91,61,232,0.45)]" />
-				<div className="vg-ring absolute left-[131px] top-[228px] size-24 rounded-full border-[1.5px] border-[rgba(91,61,232,0.45)] [animation-delay:1.4s]" />
-				<div className="absolute left-[131px] top-[228px] flex size-24 items-center justify-center rounded-full border border-vg-line bg-white shadow-[0_20px_40px_-20px_rgba(91,61,232,0.6)]">
+				<div className="vg-ring absolute left-[131px] top-[228px] size-24 rounded-full border-[1.5px] border-black/25" />
+				<div className="vg-ring absolute left-[131px] top-[228px] size-24 rounded-full border-[1.5px] border-black/25 [animation-delay:1.4s]" />
+				<div className="absolute left-[131px] top-[228px] flex size-24 items-center justify-center rounded-full border border-vg-line bg-white shadow-[0_20px_40px_-20px_rgba(17,17,17,0.45)]">
 					<div className="flex size-[70px] flex-col items-center justify-center gap-px rounded-full bg-vg-ink text-white">
-						<Sparkles className="vg-spin size-[18px] text-[#b9adff]" strokeWidth={1.8} />
+						<Sparkles className="vg-spin size-[18px] text-white" strokeWidth={1.8} />
 						<span className="text-[12px] font-bold">{copy.agent}</span>
 					</div>
 				</div>
@@ -396,7 +396,7 @@ function MobileStage({ locale }: { locale: SiteLocale }) {
 						style={{ ...place({ x: 40, y: 368, w: 278 }, m, MW), borderRadius: bubbleOut }}
 					>
 						{reply.text}
-						<div className="text-[12px] text-[#b9adff]">{reply.source}</div>
+						<div className="text-[12px] text-white">{reply.source}</div>
 					</div>
 				))}
 				{copy.chips.map((chip, i) => (

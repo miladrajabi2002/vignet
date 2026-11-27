@@ -35,22 +35,22 @@ describe('marketing homepage UX contracts', () => {
 		expect(read('app/(marketing)/vg-site/[variant]/(chrome)/solutions/[slug]/page.tsx')).not.toContain('/#demo')
 	})
 
-	it('uses a persistent five-destination mobile bar with a session-aware account action', () => {
+	it('uses a persistent mobile ask dock with a session-aware account action', () => {
 		const mobileNav = read('components/marketing/mobile-bottom-nav.tsx')
 		const navbar = read('components/marketing/navbar.tsx')
+		const askLink = read('components/marketing/ask-link.tsx')
 
-		expect(mobileNav).toContain('grid-cols-5')
+		expect(mobileNav).toContain('vg-dock fixed')
 		expect(mobileNav).toContain('env(safe-area-inset-bottom)')
-		// The centre button asks Vigent; the last slot is sign-up, or the
-		// dashboard once signed in. The top bar keeps only the logo.
 		expect(mobileNav).toContain('href={`${homeHref}#ask`}')
-		expect(mobileNav).toContain('openAskVigent(event, isLandingPath)')
-		expect(mobileNav).toContain("href={authenticated ? '/overview' : '/login?next=/onboarding'}")
-		expect(mobileNav).not.toContain("'/login'}")
+		expect(mobileNav).toContain('openAskVigent(event, isLandingPath, { voice: true })')
+		expect(mobileNav).toContain('openAskVigent(event, isLandingPath, { q:')
+		expect(mobileNav).toContain("href={authenticated ? '/overview' : SIGNUP_HREF}")
 		expect(mobileNav).toContain('copy.startFree')
-		expect(mobileNav).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')")
+		expect(mobileNav).toContain('useAskCycle(items.length, paused)')
+		expect(askLink).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')")
 		expect(navbar).toContain('<MarketingMobileBottomNav')
-		expect(navbar).toContain('col-start-3 hidden items-center')
+		expect(navbar).toMatch(/col-start-3[^"\n]*hidden[^"\n]*md:flex/)
 	})
 
 	it('does not render sub-nine-pixel copy inside the hero product mockup', () => {
@@ -65,11 +65,14 @@ describe('marketing homepage UX contracts', () => {
 	it('keeps the hero on a single primary call to action', () => {
 		const hero = read('components/marketing/site/home/hero.tsx')
 		const ui = read('components/marketing/site/ui.tsx')
+		const askButton = read('components/marketing/site/home/hero-ask-button.tsx')
 
 		expect(ui).toContain("export const SIGNUP_HREF = '/login?next=/onboarding'")
 		expect(hero.match(/<Link href=\{SIGNUP_HREF\}/g)).toHaveLength(1)
 		// The secondary action opens «از ویجنت بپرس» (the homepage chat).
-		expect(hero).toContain('href="#ask"')
+		expect(hero).toContain('<HeroAskButton')
+		expect(askButton).toContain('href="#ask"')
+		expect(askButton).toContain('openAskVigent(event, true)')
 	})
 
 	it('reveals sections only after hydration and never hides content for reduced motion', () => {
