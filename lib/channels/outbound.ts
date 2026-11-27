@@ -1,3 +1,4 @@
+import { conversationChannelTarget } from '@/lib/instagram/accounts'
 import type { ChannelType, Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { readBotToken } from '@/lib/channels/config'
@@ -69,10 +70,11 @@ async function resolveMessengerTarget(
   // integration must never pretend that an operator reply was delivered.
   if (channel === 'WHATSAPP') return { ok: false, result: { status: 'unavailable', reason: 'channel_retired' } }
   if (!isMessengerType(channel)) return { ok: false, result: { status: 'stored', reason: 'history_delivery' } }
-  if (!externalId) return { ok: false, result: { status: 'unavailable', reason: 'missing_thread' } }
+  const { filter, recipient } = conversationChannelTarget(channel, externalId)
+  if (!recipient) return { ok: false, result: { status: 'unavailable', reason: 'missing_thread' } }
 
   const ch = await prisma.agentChannel.findFirst({
-    where: { agentId, type: channel, active: true },
+    where: { agentId, ...filter, active: true },
     select: { config: true },
   })
   if (!ch) return { ok: false, result: { status: 'unavailable', reason: 'channel_inactive' } }
@@ -83,7 +85,7 @@ async function resolveMessengerTarget(
   const token =
     channel === 'INSTAGRAM' ? readPageToken(ch.config) : readBotToken(ch.config)
   if (!token) return { ok: false, result: { status: 'unavailable', reason: 'credentials_missing' } }
-  return { ok: true, channel, recipient: externalId, token, config: ch.config }
+  return { ok: true, channel, recipient, token, config: ch.config }
 }
 
 export async function sendOutbound(

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowUpLeft, Headphones, Lightbulb, Sparkles } from 'lucide-react'
+import { ArrowUpLeft, Headphones, Sparkles } from 'lucide-react'
 import type { ChannelType, ConvStatus } from '@prisma/client'
 import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ConversationActions, HandoffAlertResolve } from '@/components/crm/conversation-actions'
@@ -22,7 +22,7 @@ export interface HandoffAlertProp {
 
 /**
  * Everything beside a conversation, shared by the inbox pane and the
- * conversation's own page: summary and next step, the customer, the sale.
+ * conversation's own page: the summary, the customer, and the sale.
  */
 export function ConversationDetails({
         locale,
@@ -103,15 +103,6 @@ export function ConversationDetails({
                                                         </dl>
                                                 ) : (
                                                         <p className="mt-1.5 text-[13px] leading-6 text-[var(--text-primary)]">{fa ? 'هنوز خلاصه‌ای برای این گفتگو ساخته نشده است.' : 'No summary has been written for this conversation yet.'}</p>
-                                                )}
-                                                {insight.recommendedAction && (
-                                                        <div className="mt-3 rounded-xl border border-[var(--signal-border)] bg-[var(--signal-soft)] p-3">
-                                                                <p className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--signal-strong)]">
-                                                                        <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                        {fa ? 'قدم بعدی' : 'Next step'}
-                                                                </p>
-                                                                <p dir="auto" className="mt-1 text-[13px] leading-6 text-[var(--text-primary)]">{insight.recommendedAction}</p>
-                                                        </div>
                                                 )}
                                         </section>
 

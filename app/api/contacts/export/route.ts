@@ -41,6 +41,11 @@ export async function GET(request: Request) {
     : undefined
   const tag = params.get('tag')?.trim().slice(0, 40) ?? ''
   const phoneVariants = contactPhoneLookupVariants(query)
+  const selectedIds = (params.get('ids') ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0 && id.length <= 64)
+    .slice(0, 5000)
   const view = params.get('view')
   const fileLabel = view === 'audience' ? 'audience' : view === 'all' ? 'contacts' : 'customers'
 
@@ -99,7 +104,9 @@ export async function GET(request: Request) {
         }
 
         const rows = await prisma.contact.findMany({
-          where,
+          // A picked selection (?ids=a,b,c) exports exactly those rows, still
+          // only within this workspace; list filters do not apply to it.
+          where: selectedIds.length ? { workspaceId: user.workspaceId, id: { in: selectedIds } } : where,
           orderBy: { id: 'asc' },
           take: 1000,
           ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),

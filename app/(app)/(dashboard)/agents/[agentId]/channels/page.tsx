@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import {
   Store,
   ArrowRight,
@@ -28,6 +28,7 @@ import { ChannelMark } from '@/components/ui/channel-mark'
 import { loadChatLinkShowcase } from '@/lib/chat-link/showcase'
 import { PlanLimitNotice, type PlanLimitInfo } from '@/components/billing/plan-limit-notice'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { readInstagramAccess } from '@/lib/instagram/access'
 import { ChannelsTabs } from '@/components/integrations/channels-tabs'
 
 export const generateMetadata = dashboardTitle('اتصال‌های ایجنت', 'Agent connections')
@@ -41,6 +42,7 @@ export default async function AgentChannelsPage(
   const params = await props.params
   const searchParams = await props.searchParams
   const user = await requireUser()
+  const instagramAccess = await readInstagramAccess(user.workspaceId)
   const t = await getTranslations('channels')
   const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
   const nf = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'fa-IR')
@@ -58,7 +60,8 @@ export default async function AgentChannelsPage(
         requireCustomerInfo: true,
         customerInfoPrompt: true,
         channels: {
-          select: { id: true, type: true, config: true, lastInboundAt: true, healthStatus: true, healthCheckedAt: true, healthError: true },
+          where: { accountKey: 'primary' },
+          select: { id: true, type: true, config: true, active: true, lastInboundAt: true, healthStatus: true, healthCheckedAt: true, healthError: true },
         },
         chatLink: {
           select: { slug: true, enabled: true, settings: true, views: true },
@@ -145,6 +148,68 @@ export default async function AgentChannelsPage(
 
   const host = appUrl.replace(/^https?:\/\//, '').replace(/\/+$/, '')
   const initialOpen = typeof searchParams.open === 'string' ? searchParams.open.toUpperCase() : null
+  const format = await getFormatter()
+  const now = new Date()
+
+  const instagramFeedback = (igConnected || igError) && (
+    <>
+      {igConnected && (
+        <div className="flex items-start gap-3 rounded-2xl border border-success/30 bg-success/5 p-4">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-success">
+              {t('igConnectedTitle')}
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-success/80">
+              {t('igConnectedBody')}
+            </p>
+            <Link
+              href="/instagram"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-success hover:underline"
+            >
+              {t('igManage')}
+              <ArrowRight className="h-3 w-3 rtl:rotate-180" />
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {igError && (
+        <div className="flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger/5 p-4">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-danger">{t('igFailedTitle')}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-danger/80">
+              {t('igFailedBody')}{' '}
+              {igError === 'denied' && t('igErrorDenied')}
+              {igError === 'exchange' && t('igErrorExchange')}
+              {igError === 'state' && t('igErrorState')}
+              {igError === 'channel_limit' && t('igErrorChannelLimit')}
+              {igError === 'account_mismatch' && t('igErrorAccountMismatch')}
+              {igError === 'webhook_subscription' && t('igErrorWebhookSubscription')}
+              {igError === 'instagram_account_limit' && t('igErrorAccountLimit')}
+              {igError === 'audience_limit' && t('igErrorAudienceLimit')}
+            </p>
+            {igError === 'audience_limit' && (
+              <a href="/billing#vigent-plans" className="mt-2 me-4 inline-flex items-center gap-1 text-xs font-bold text-danger hover:underline">
+                {t('igUpgradePlan')}
+                <ArrowRight className="h-3 w-3 rtl:rotate-180" />
+              </a>
+            )}
+            <a
+              href="/docs/instagram-connection"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-danger hover:underline"
+            >
+              {t('igGuide')}
+              <ArrowRight className="h-3 w-3 rtl:rotate-180" />
+            </a>
+          </div>
+        </div>
+      )}
+    </>
+  )
 
   const channelItems: ChannelBoardItem[] = [
     {
@@ -198,7 +263,9 @@ export default async function AgentChannelsPage(
         ? channel.config as Record<string, unknown>
         : null
       const botUsername = config ? String(config.botUsername ?? '') : ''
-      const botAvatar = channel && messenger.type === 'INSTAGRAM'
+      const isInstagram = messenger.type === 'INSTAGRAM'
+      const hint = channel && botUsername ? `@${botUsername}` : messenger.hint
+      const botAvatar = channel && isInstagram
         ? `/api/agents/${agent.id}/channels/${channel.id}/avatar`
         : ''
       const quickReplies = messenger.type === 'INSTAGRAM'
@@ -209,10 +276,11 @@ export default async function AgentChannelsPage(
       return {
         key: messenger.type,
         label: messenger.label,
-        hint: channel && botUsername ? `@${botUsername}` : messenger.hint,
-        // Connected on paper, but the periodic check says the provider no
-        // longer accepts the stored credentials.
-        status: channel ? (channel.healthStatus === 'down' ? 'attention' : 'on') : 'off',
+        hint,
+        sheetHint: isInstagram && channel?.healthCheckedAt
+          ? `${hint} · ${t('healthChecked', { time: format.relativeTime(channel.healthCheckedAt, now) })}`
+          : undefined,
+        status: channel?.healthStatus === 'down' ? 'attention' : channel && (!isInstagram || channel.active) ? 'on' : 'off',
         mark: <ChannelMark channel={messenger.type} />,
         size: 'lg',
         content: (
@@ -224,6 +292,7 @@ export default async function AgentChannelsPage(
             type={messenger.type}
             label={messenger.label}
             enabled={!!channel}
+            connectionActive={channel?.active}
             channelId={channel?.id ?? null}
             botUsername={botUsername || null}
             lastInboundAt={channel?.lastInboundAt ? channel.lastInboundAt.toISOString() : null}
@@ -232,6 +301,8 @@ export default async function AgentChannelsPage(
             healthError={channel?.healthError ?? null}
             quickReplies={quickReplies}
             botAvatar={botAvatar || null}
+            instagramAccess={isInstagram && !channel ? instagramAccess : undefined}
+            instagramFeedback={isInstagram && initialOpen === 'INSTAGRAM' ? instagramFeedback : undefined}
           />
         ),
       }
@@ -286,59 +357,7 @@ export default async function AgentChannelsPage(
       )
       )}
 
-      {/* ── Instagram OAuth status banners ──────────────────────────────── */}
-      {igConnected && (
-        <div className="flex items-start gap-3 rounded-2xl border border-success/30 bg-success/5 p-4">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-success">
-              {t('igConnectedTitle')}
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-success/80">
-              {t('igConnectedBody')}
-            </p>
-            <Link
-              href="/instagram"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-success hover:underline"
-            >
-              {t('igManage')}
-              <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {igError && (
-        <div className="flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger/5 p-4">
-          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-danger">{t('igFailedTitle')}</p>
-            <p className="mt-0.5 text-xs leading-relaxed text-danger/80">
-              {t('igFailedBody')}{' '}
-              {igError === 'denied' && t('igErrorDenied')}
-              {igError === 'exchange' && t('igErrorExchange')}
-              {igError === 'state' && t('igErrorState')}
-              {igError === 'channel_limit' && t('igErrorChannelLimit')}
-              {igError === 'audience_limit' && t('igErrorAudienceLimit')}
-            </p>
-            {igError === 'audience_limit' && (
-              <a href="/billing#vigent-plans" className="mt-2 me-4 inline-flex items-center gap-1 text-xs font-bold text-danger hover:underline">
-                {t('igUpgradePlan')}
-                <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-              </a>
-            )}
-            <a
-              href="/docs/instagram-connection"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-danger hover:underline"
-            >
-              {t('igGuide')}
-              <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-            </a>
-          </div>
-        </div>
-      )}
+      {initialOpen !== 'INSTAGRAM' && instagramFeedback}
 
       {/* «اتصال‌ها» in the menu lands here; Instagram's scenarios are its second tab. */}
       {agent.channels.some((c) => c.type === 'INSTAGRAM') && <ChannelsTabs active="channels" fa={locale === 'fa'} />}

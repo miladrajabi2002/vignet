@@ -1,3 +1,4 @@
+import { extraInstagramAccounts, hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
 import { prisma, type Tx } from '@/lib/prisma'
 import { getRedis } from '@/lib/redis'
 import { getEffectivePlanDefs, isUnlimitedPlanLimit, PERIOD_DAYS, type PaidPlan } from '@/lib/billing/plans'
@@ -111,16 +112,16 @@ export async function assertWorkspaceResourceCapacity(
 
 /** Canonical workspace usage shared by enforcement and reporting surfaces. */
 export async function getActiveChannelConnectionCount(workspaceId: string): Promise<number> {
+  // ChatLink owns public links. A private Instagram add-on has its own fee
+  // and uses only the one standard Instagram slot of the base plan.
+  const where = { active: true, type: { not: 'CHAT_LINK' as const }, agent: { workspaceId } }
   const [agentChannels, chatLinks] = await Promise.all([
-    prisma.agentChannel.count({
-      // CHAT_LINK uses the canonical ChatLink model below. Excluding any
-      // historical AgentChannel rows prevents one public link counting twice.
-      where: {
-        active: true,
-        type: { not: 'CHAT_LINK' },
-        agent: { workspaceId },
-      },
-    }),
+    hasMultipleInstagramAccounts(workspaceId)
+      ? prisma.agentChannel.groupBy({ by: ['type'], where, _count: { _all: true } })
+          .then((groups) => groups.reduce((total, { type, _count }) =>
+            total + (type === 'INSTAGRAM' ? _count._all - extraInstagramAccounts(_count._all) : _count._all),
+          0))
+      : prisma.agentChannel.count({ where }),
     prisma.chatLink.count({ where: { workspaceId, enabled: true } }),
   ])
   return agentChannels + chatLinks
@@ -222,7 +223,7 @@ export async function checkChannelConnectAllowed(
         select: { enabled: true },
       }).then((link) => link?.enabled === true)
     : await prisma.agentChannel.findUnique({
-        where: { agentId_type: { agentId: target.agentId, type: target.type } },
+        where: { agentId_type_accountKey: { agentId: target.agentId, type: target.type, accountKey: 'primary' } },
         select: { active: true },
       }).then((channel) => channel?.active === true)
 
@@ -337,6 +338,13 @@ async function resendStoreCatalog(workspaceId: string): Promise<void> {
   try {
     const { requestWooProductResync } = await import('@/lib/integrations/woo-resync')
     await requestWooProductResync(workspaceId)
+    // Sites read from their own pages (CUSTOM_URL) keep how they were read
+    // (the recipe); marking them due lets the scheduler's next store pass
+    // (every 30 minutes) add the products the trial had no room for.
+    await prisma.storeIntegration.updateMany({
+      where: { workspaceId, type: 'CUSTOM_URL', productResyncNeededAt: { not: null } },
+      data: { active: true, lastSyncAt: null },
+    })
   } catch (e) {
     captureError('billing:store-resync', e, { workspaceId })
   }

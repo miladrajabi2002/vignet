@@ -14,7 +14,6 @@ import { useUnsavedChangesGuard } from '@/lib/hooks/use-unsaved-changes-guard'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import {
-        Loader2,
         X,
         Plus,
         Bot,
@@ -48,6 +47,8 @@ import {
         MousePointerClick,
         type LucideIcon,
 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
 import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-button'
@@ -96,11 +97,11 @@ import {
 // Keep them out of the initial form chunk without removing any capability.
 const MediaUploader = dynamic(
         () => import('@/components/instagram/media-uploader').then((module) => module.MediaUploader),
-        { loading: () => <div className="h-24 animate-pulse rounded-2xl bg-[var(--bg-muted)]" /> },
+        { loading: () => <Skeleton className="h-24 rounded-2xl" /> },
 )
 const VoiceRecorder = dynamic(
         () => import('@/components/instagram/voice-recorder').then((module) => module.VoiceRecorder),
-        { loading: () => <div className="h-12 animate-pulse rounded-xl bg-[var(--bg-muted)]" /> },
+        { loading: () => <Skeleton className="h-12 rounded-xl" /> },
 )
 
 // ── Internal flat form state ────────────────────────────────────────────
@@ -376,6 +377,8 @@ const TYPE_TABS: Array<{ key: AutomationType; label: string; Icon: LucideIcon }>
 
 export function AutomationForm({
         agentId,
+        channelId,
+        multiAccount = false,
         accountUsername,
         accountAvatarUrl,
         type: propType,
@@ -384,6 +387,7 @@ export function AutomationForm({
 }: {
         agentId: string
         channelId: string
+        multiAccount?: boolean
         accountUsername: string
         accountAvatarUrl?: string
         type: AutomationType
@@ -397,6 +401,9 @@ export function AutomationForm({
         // the stored type fixed — switching would mix incompatible fields.
         const [activeType, setActiveType] = useState<AutomationType>(propType)
         const type = mode === 'create' ? activeType : propType
+        const accountParam = multiAccount ? '&account=' + encodeURIComponent(channelId) : ''
+        const instagramHref = `/instagram?tab=${type}${accountParam}`
+        const channelQuery = '?channelId=' + encodeURIComponent(channelId)
         const [form, setForm] = useState<FormState>(() => toFormState(initial, type))
         const [initialForm] = useState<FormState>(() => toFormState(initial, type))
         const formDirty = useMemo(
@@ -464,7 +471,7 @@ export function AutomationForm({
 
                 setPostReferenceFeedback(null)
                 try {
-                        const response = await fetch(`/api/agents/${agentId}/instagram/media/resolve`, {
+                        const response = await fetch(`/api/agents/${agentId}/instagram/media/resolve${channelQuery}`, {
                                 method: 'POST',
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ references: form.postIdsText }),
@@ -940,7 +947,7 @@ export function AutomationForm({
                                 action,
                         }
                         if (mode === 'create') {
-                                const res = await fetch(base, {
+                                const res = await fetch(base + channelQuery, {
                                         method: 'POST',
                                         headers: { 'Content-Type': 'application/json' },
                                         body: JSON.stringify(body),
@@ -982,7 +989,7 @@ export function AutomationForm({
                                 // drop the operator on the دایرکت tab).
                                 saveState.done()
                                 window.setTimeout(
-                                        () => router.push(`/instagram?tab=${type}`),
+                                        () => router.push(instagramHref),
                                         SAVED_BEAT_MS,
                                 )
                         } else {
@@ -1065,7 +1072,7 @@ export function AutomationForm({
                 // the comment screen shows the post, the story screen the story.
                 selectedMedia: [...form.postSnapshots, ...form.storySnapshots]
                         .slice(0, 10)
-                        .map((s) => ({ url: s.kind === 'POST' ? igPickedPostSrc(agentId, s) : s.mediaUrl, kind: s.kind, expiresAt: s.expiresAt })),
+                        .map((s) => ({ url: s.kind === 'POST' ? igPickedPostSrc(agentId, s, channelId) : s.mediaUrl, kind: s.kind, expiresAt: s.expiresAt })),
                 dmOnComment: form.dmOnComment,
                 commentAckEnabled: form.commentAckEnabled,
                 commentAckText: form.commentAckTexts.find((t) => t.trim()) ?? '',
@@ -1147,7 +1154,7 @@ export function AutomationForm({
                                         : type === 'COMMENT' ? 'پاسخ خودکار به کامنت پست‌ها'
                                         : 'پاسخ خودکار به استوری‌ها'
                                 }
-                                back={{ href: `/instagram?tab=${type}`, label: 'اینستاگرام' }}
+                                back={{ href: instagramHref, label: 'اینستاگرام' }}
                         />
 
                         {/* Scenario family switcher — create mode only. One tap
@@ -1224,6 +1231,7 @@ export function AutomationForm({
                                                                 {form.postSnapshots.length > 0 || form.storySnapshots.length > 0 ? (
                                                                         <MediaPickStrip
                                                                                 agentId={agentId}
+                                                                                channelId={channelId}
                                                                                 type={type}
                                                                                 posts={form.postSnapshots}
                                                                                 stories={form.storySnapshots}
@@ -1689,7 +1697,7 @@ export function AutomationForm({
                                                                         </p>
                                                                 )}
                                                                 <Link
-                                                                        href={`/instagram?tab=${type}`}
+                                                                        href={instagramHref}
                                                                         className="hidden min-h-11 shrink-0 items-center rounded-control border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] sm:inline-flex"
                                                                 >
                                                                         انصراف
@@ -1737,6 +1745,7 @@ export function AutomationForm({
                                         open={mediaPickerOpen}
                                         onClose={() => setMediaPickerOpen(false)}
                                         agentId={agentId}
+                                        channelId={channelId}
                                         kind={isStory ? 'stories' : 'posts'}
                                         accountUsername={accountUsername}
                                         selectedIds={[
@@ -1758,6 +1767,7 @@ export function AutomationForm({
  *  warning (expired stories stay visible so they can be re-picked later). */
 function MediaPickStrip({
         agentId,
+        channelId,
         type,
         posts,
         stories,
@@ -1767,6 +1777,7 @@ function MediaPickStrip({
         onClearAll,
 }: {
         agentId: string
+        channelId: string
         type: AutomationType
         posts: MediaSnapshot[]
         stories: MediaSnapshot[]
@@ -1834,7 +1845,7 @@ function MediaPickStrip({
                                         )
                                 })}
                                 {posts.map((snap) => {
-                                        const src = igPickedPostSrc(agentId, snap)
+                                        const src = igPickedPostSrc(agentId, snap, channelId)
                                         return (
                                         <div
                                                 key={snap.id}
@@ -2967,7 +2978,7 @@ function MessageCard({
                                                         />
                                                         {voiceUploading && (
                                                                 <p className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
-                                                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                                                        <Spinner size={12} />
                                                                         در حال آپلود…
                                                                 </p>
                                                         )}
@@ -3541,7 +3552,7 @@ function PickerListFooter({ loadingMore, hasMore, shown, total, onMore }: { load
                 <div className="flex items-center justify-center gap-2 border-t border-[var(--border-subtle)] px-3 py-2 text-[12px] text-[var(--text-muted)]">
                         {loadingMore ? (
                                 <>
-                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                        <Spinner size={12} />
                                         در حال بارگذاری…
                                 </>
                         ) : hasMore ? (
@@ -3651,7 +3662,7 @@ function ProductPicker({
                                         <div className="max-h-56 overflow-y-auto" onScroll={handleListScroll}>
                                                 {loading && (
                                                         <div className="flex items-center justify-center gap-2 py-6 text-xs text-[var(--text-muted)]">
-                                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                <Spinner size={14} />
                                                                 در حال بارگذاری…
                                                         </div>
                                                 )}
@@ -3807,7 +3818,7 @@ function MultiProductPicker({
                                                                 className="flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-2"
                                                         >
                                                                 {p ? <ProductThumb product={p} /> : (
-                                                                        <div className="h-9 w-9 shrink-0 animate-pulse rounded-lg bg-[var(--bg-muted)]" />
+                                                                        <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
                                                                 )}
                                                                 <div className="min-w-0 flex-1">
                                                                         <p className="truncate text-xs font-medium text-[var(--text-primary)]">
@@ -3890,7 +3901,7 @@ function MultiProductPicker({
                                         <div className="max-h-56 overflow-y-auto" onScroll={handleListScroll}>
                                                 {loading && (
                                                         <div className="flex items-center justify-center gap-2 py-6 text-xs text-[var(--text-muted)]">
-                                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                <Spinner size={14} />
                                                                 در حال بارگذاری…
                                                         </div>
                                                 )}

@@ -1,4 +1,5 @@
 import { checkoutButtonLabel, checkoutCardText, type CheckoutCard } from '@/lib/commerce/checkout-link'
+import { cardPayInvoiceText, cardPayLinkLabel, type CardPayView } from '@/lib/payments/card/pay-card'
 import type { MessengerAdapter, InboundMessage, ProductCard } from '@/lib/channels/types'
 import { normalizeMessengerText, splitOutboundText } from '@/lib/channels/text-chunks'
 import { createThrottledTextStream } from '@/lib/channels/text-stream'
@@ -190,6 +191,14 @@ export function rubikaAdapter(token: string): MessengerAdapter {
         chat_id: chatId,
         text: checkoutCardText(card).slice(0, 4096),
         reply_markup: { rows: [{ buttons: [{ text: checkoutButtonLabel(card), url: card.url }] }] },
+      })
+    },
+
+    async sendCardPayLink(chatId: string, card: CardPayView): Promise<void> {
+      await call('sendMessage', {
+        chat_id: chatId,
+        text: cardPayInvoiceText(card).slice(0, 4096),
+        reply_markup: { rows: [{ buttons: [{ text: cardPayLinkLabel(card), url: card.url }] }] },
       })
     },
   }

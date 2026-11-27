@@ -58,11 +58,11 @@ export default async function ProductsPage(
     : savedView === 'cards' ? 'cards' : 'table'
   const page = Math.max(1, Number(searchParams.page) || 1)
 
-  const stockAlert = await prisma.workspace.findUnique({
+  const workspaceStock = await prisma.workspace.findUnique({
     where: { id: user.workspaceId },
     select: { lowStockThreshold: true },
   })
-  const lowStockThreshold = stockAlert?.lowStockThreshold ?? 3
+  const lowStockThreshold = workspaceStock?.lowStockThreshold ?? 3
 
   const orderBy: Prisma.ProductOrderByWithRelationInput =
     sort === 'price_asc'
@@ -205,16 +205,14 @@ export default async function ProductsPage(
   }
   const statusTabs: { key: StockFilter; label: string; count: number; dot: string | null; hint: string; separated?: boolean }[] = [
     { key: '', label: fa ? 'همه' : 'All', count: allCount, dot: null, hint: fa ? 'همه محصولات، از جمله ناموجود و پنهان' : 'Every product, including out-of-stock and hidden ones' },
-    { key: 'in_stock', label: t('inStock'), count: inStockCount, dot: 'bg-success', hint: fa ? 'موجودی نامحدود یا بیشتر از حد هشدار' : 'Unlimited, or above the alert level' },
+    { key: 'in_stock', label: t('inStock'), count: inStockCount, dot: 'bg-success', hint: fa ? 'موجودی نامحدود یا بالاتر از حد موجودی کم' : 'Unlimited stock or above the low-stock threshold' },
     ...(trackedStockCount > 0
       ? [{
           key: 'low_stock' as const,
           label: t('lowStock'),
           count: lowStockCount,
           dot: 'bg-warning',
-          hint: lowStockThreshold > 0
-            ? (fa ? `موجودی بین ۱ تا ${nf(lowStockThreshold)} عدد` : `1 to ${lowStockThreshold} in stock`)
-            : (fa ? 'هشدار موجودی کم خاموش است' : 'Low-stock alerts are off'),
+          hint: fa ? 'موجودی مثبت در حد موجودی کم یا کمتر' : 'Positive stock at or below the low-stock threshold',
         }]
       : []),
     { key: 'out_of_stock', label: t('outOfStock'), count: outOfStockCount, dot: 'bg-danger', hint: fa ? 'موجودی صفر' : 'Stock at zero' },
@@ -282,6 +280,7 @@ export default async function ProductsPage(
   return (
     <div className="mx-auto max-w-none space-y-6">
       <PageHeader
+        collapse
         icon={Package}
         title={t('title')}
         subtitle={t('subtitle')}
@@ -365,13 +364,11 @@ export default async function ProductsPage(
             statusTabs={statusTabsNode}
           />
 
-          {/* The alert level lives with the products it is about. */}
           {stock === 'low_stock' && (
             <LowStockCard
               fa={fa}
               lowCount={lowStockCount}
               threshold={lowStockThreshold}
-              filtering
             />
           )}
 

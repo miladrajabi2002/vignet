@@ -9,6 +9,7 @@ const schema = z.object({
   enabled: z.boolean().optional(),
   manualClaim: z.boolean().optional(),
   showHolderName: z.boolean().optional(),
+  dmDelivery: z.enum(['link', 'card']).optional(),
   // How one agent takes payment for a chat order: both false = the operator arranges it.
   agent: z.object({ id: z.string().min(1), cardPayEnabled: z.boolean().optional(), payLinkEnabled: z.boolean().optional() }).optional(),
 })

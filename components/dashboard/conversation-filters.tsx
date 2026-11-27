@@ -213,7 +213,7 @@ export function ConversationFilters({
                                 </form>
 
                                 {activeItems.length > 0 && (
-                                <div className="mt-2 flex flex-wrap gap-2">
+                                <div className="flex flex-wrap gap-2 pt-2">
                                         {activeItems.map((item) => (
                                                         <ActiveFilterChip
                                                                 key={item.key}

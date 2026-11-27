@@ -41,6 +41,7 @@ export type AuxPurpose =
   | 'sms_keyword'
   | 'product_judge'
   | 'site_reader'
+  | 'business_intake'
 
 export interface AuxCallRecord {
   purpose: AuxPurpose

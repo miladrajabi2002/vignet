@@ -1,6 +1,6 @@
 import { getLocale } from 'next-intl/server'
 import type { ChannelType, Prisma } from '@prisma/client'
-import { ChevronDown, Users, UserPlus, GitMerge, Tag } from 'lucide-react'
+import { Users, UserPlus, GitMerge, Tag } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { contactBuyerScore, EMPTY_OUTCOMES, outcomesFromDrafts } from '@/lib/crm/buyer-score'
@@ -8,12 +8,6 @@ import { conversationPreviewText } from '@/lib/conversations/preview'
 import { ContactsView, type ContactRow } from '@/components/crm/contacts-view'
 import { MetricsExplainer } from '@/components/dashboard/metrics-explainer'
 import { Pagination } from '@/components/ui/pagination'
-import { DashboardPanel } from '@/components/dashboard/panel'
-import { DashboardDonut } from '@/components/dashboard/donut'
-import { ConversationChart } from '@/components/dashboard/charts/lazy'
-import type { TrendPoint } from '@/components/dashboard/charts/conversation-chart'
-import { contactsDailyByWorkspace } from '@/lib/dashboard/charts'
-import { dateLocaleTag } from '@/lib/localized-date'
 import { contactLiveVersion } from '@/lib/crm/live-version'
 import { contactPhoneLookupVariants } from '@/lib/phone'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
@@ -40,19 +34,6 @@ const CHANNEL_FILTER_WHERE: Partial<Record<ChannelType, Prisma.ContactWhereInput
   RUBIKA: { rubikaId: { not: null } },
 }
 
-const STAGE_LABELS_FA: Record<string, string> = {
-  lead: 'مشتری احتمالی',
-  qualified: 'مشتری جدی',
-  customer: 'مشتری',
-  lost: 'از دست‌رفته',
-}
-const STAGE_LABELS_EN: Record<string, string> = {
-  lead: 'Lead',
-  qualified: 'Qualified',
-  customer: 'Customer',
-  lost: 'Lost',
-}
-
 export default async function ContactsPage(
   props: {
     searchParams: Promise<{
@@ -69,7 +50,6 @@ export default async function ContactsPage(
   const searchParams = await props.searchParams;
   const user = await requireUser()
   const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
-  const isFa = locale === 'fa'
   const page = Math.max(1, Number(searchParams.page) || 1)
   const query = searchParams.q?.trim().slice(0, 120) || ''
   const stage = FILTER_STAGES.includes(searchParams.stage as FilterStage)
@@ -108,7 +88,7 @@ export default async function ContactsPage(
       : {}),
   }
 
-  const [contacts, totalCount, matchedCount, stageGroups, contactTrend, latestContact, customerCapacity, planDefs, otherListCount] = await Promise.all([
+  const [contacts, totalCount, matchedCount, latestContact, customerCapacity, planDefs, otherListCount] = await Promise.all([
     prisma.contact.findMany({
       where,
       // Order by denormalized "last activity" first (bumped on every inbound/
@@ -159,12 +139,6 @@ export default async function ContactsPage(
     }),
     prisma.contact.count({ where: { workspaceId: user.workspaceId, ...listScope } }),
     prisma.contact.count({ where }),
-    prisma.contact.groupBy({
-      by: ['stage'],
-      where: { workspaceId: user.workspaceId, ...listScope },
-      _count: { _all: true },
-    }),
-    contactsDailyByWorkspace(user.workspaceId, 14),
     prisma.contact.findFirst({
       where: { workspaceId: user.workspaceId },
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
@@ -239,13 +213,6 @@ export default async function ContactsPage(
     ? `/contacts?${listParams.toString()}`
     : '/contacts'
 
-  // Build 14-day TrendPoint[] for the ConversationChart (matches /overview).
-  const trendFormatter = new Intl.DateTimeFormat(dateLocaleTag(locale), { month: 'short', day: 'numeric' })
-  const contactTrendPoints: TrendPoint[] = contactTrend.series.map((value, i) => {
-    const d = new Date(Date.now() - (contactTrend.series.length - 1 - i) * 86_400_000)
-    return { label: trendFormatter.format(d), value }
-  })
-
   const rows: ContactRow[] = pageContacts.map((c) => {
     const channels: ChannelType[] = []
     if (c.telegramId) channels.push('TELEGRAM')
@@ -314,16 +281,6 @@ export default async function ContactsPage(
     }
   })
 
-  // Stage donut data.
-  const stageLabels = isFa ? STAGE_LABELS_FA : STAGE_LABELS_EN
-  const stageDonut = stageGroups
-    .map((g) => ({
-      label: stageLabels[g.stage] ?? g.stage,
-      value: g._count._all,
-    }))
-    .sort((a, b) => b.value - a.value)
-  const activeStages = stageDonut.filter((item) => item.value > 0)
-
   return (
     <div className="mx-auto max-w-none space-y-6">
       <ContactsView
@@ -349,41 +306,6 @@ export default async function ContactsPage(
         limitNotice={!customerCapacity.allowed
           ? <PlanLimitNotice limit={customerLimit} locale={locale} />
           : null}
-        insights={
-          <details className="group">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-xl px-2 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] [&::-webkit-details-marker]:hidden">
-              <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
-              {isFa ? 'نمودار قیف فروش و مشتریان جدید' : 'Pipeline and new-customer charts'}
-            </summary>
-          <div className="mt-2 grid gap-4 lg:grid-cols-2">
-            <DashboardPanel
-              title={isFa ? 'قیف فروش' : 'Sales Pipeline'}
-              subtitle={isFa ? 'توزیع مشتریان بر اساس مرحله' : 'Customers by pipeline stage'}
-            >
-              {activeStages.length === 1 ? (
-                // One stage holds everyone: a ring with a single slice says nothing a sentence can't.
-                <p className="py-6 text-sm leading-7 text-[var(--text-secondary)]">
-                  {isFa
-                    ? `همهٔ ${totalCount.toLocaleString('fa-IR')} مشتری در مرحلهٔ «${activeStages[0].label}» هستند. مشتری‌ها را بین مرحله‌ها جابه‌جا کنید تا قیف فروش اینجا شکل بگیرد.`
-                    : `All ${totalCount} customers are in the “${activeStages[0].label}” stage. Move customers between stages and the pipeline takes shape here.`}
-                </p>
-              ) : (
-                <DashboardDonut
-                  data={stageDonut}
-                  centerValue={totalCount}
-                  centerLabel={isFa ? 'مشتری' : 'customers'}
-                />
-              )}
-            </DashboardPanel>
-            <DashboardPanel
-              title={isFa ? 'مشتریان جدید ۱۴ روز اخیر' : 'New customers, last 14 days'}
-              subtitle={isFa ? `${contactTrend.total.toLocaleString('fa-IR')} مشتری جدید در این دوره` : `${contactTrend.total} new customers in this period`}
-            >
-              <ConversationChart data={contactTrendPoints} />
-            </DashboardPanel>
-          </div>
-          </details>
-        }
         footer={
           <Pagination
             page={page}

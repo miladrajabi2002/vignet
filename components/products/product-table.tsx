@@ -1,11 +1,16 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, MoreVertical, Package, Pencil, Store, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2, MoreVertical, Package, Pencil, Store, Trash2 } from 'lucide-react'
+import { ActionSheet } from '@/components/ui/action-sheet'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { SelectAllCheckbox, SelectCheckbox, SelectableRow, SelectionBar, type SelectionAction } from '@/components/ui/selection-bar'
+import { runEach, sendJson } from '@/lib/bulk-each'
+import { useSelection } from '@/lib/hooks/use-selection'
+import { notify } from '@/lib/notify'
 import { Switch } from '@/components/ui/switch'
 import { queueUndo } from '@/lib/undo-queue'
 import { cn } from '@/lib/utils'
@@ -70,6 +75,67 @@ export function ProductTable({
 
   useEffect(() => setRows(products), [products])
 
+  // ── Multi-select: hover checkbox on the image (desktop), long-press (phone).
+  const rowIds = useMemo(() => rows.map((row) => row.id), [rows])
+  const selection = useSelection(rowIds)
+  const [bulkBusy, setBulkBusy] = useState<'show' | 'hide' | 'delete' | null>(null)
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+
+  async function bulkVisibility(active: boolean) {
+    // Only rows that actually change; undo then flips exactly those back.
+    const ids = rows.filter((row) => selection.isSelected(row.id) && row.active !== active).map((row) => row.id)
+    if (!ids.length) {
+      selection.clear()
+      return
+    }
+    setBulkBusy(active ? 'show' : 'hide')
+    setRows((current) => current.map((row) => (ids.includes(row.id) ? { ...row, active } : row)))
+    const { ok, failed } = await runEach(ids, (id) => sendJson(`/api/products/${id}`, 'PATCH', { active }))
+    setBulkBusy(null)
+    selection.clear()
+    router.refresh()
+    if (failed.length) notify.error(fa ? `${nf.format(failed.length)} محصول تغییر نکرد.` : `${failed.length} products did not change.`)
+    if (ok.length) {
+      notify.undo({
+        title: fa
+          ? `${nf.format(ok.length)} محصول ${active ? 'نمایش داده می‌شود' : 'پنهان شد'}`
+          : `${ok.length} products ${active ? 'shown' : 'hidden'}`,
+        onUndo: async () => {
+          await runEach(ok, (id) => sendJson(`/api/products/${id}`, 'PATCH', { active: !active }))
+          router.refresh()
+        },
+      })
+    }
+  }
+
+  async function bulkDelete() {
+    const ids = selection.ids
+    setBulkBusy('delete')
+    try {
+      const res = await fetch('/api/products/bulk', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      })
+      if (!res.ok) throw new Error('DELETE_FAILED')
+      const body = (await res.json().catch(() => ({}))) as { ids?: string[] }
+      setBulkDeleteOpen(false)
+      selection.clear()
+      router.refresh()
+      if (body.ids?.length) queueUndo('product', body.ids, fa ? 'محصول' : 'products')
+    } catch {
+      notify.error(t('deleteFailed'))
+    } finally {
+      setBulkBusy(null)
+    }
+  }
+
+  const bulkActions: SelectionAction[] = [
+    { key: 'show', label: fa ? 'نمایش' : 'Show', icon: <Eye aria-hidden />, busy: bulkBusy === 'show', disabled: bulkBusy !== null, onSelect: () => void bulkVisibility(true) },
+    { key: 'hide', label: fa ? 'پنهان' : 'Hide', icon: <EyeOff aria-hidden />, busy: bulkBusy === 'hide', disabled: bulkBusy !== null, onSelect: () => void bulkVisibility(false) },
+    { key: 'delete', label: fa ? 'حذف' : 'Delete', icon: <Trash2 aria-hidden />, tone: 'danger', disabled: bulkBusy !== null, onSelect: () => setBulkDeleteOpen(true) },
+  ]
+
   async function patch(id: string, data: Partial<Pick<ProductRow, 'price' | 'stock' | 'active'>>) {
     const before = rows
     setFailedId(null)
@@ -110,8 +176,15 @@ export function ProductTable({
   return (
     <>
       <div className="ui-ptable rounded-card border border-[var(--border-subtle)] bg-white shadow-[var(--elev-1)]">
-        <div className="ui-ptable-row ui-ptable-head border-b border-[var(--border-subtle)] px-3 py-2.5 text-[12px] font-medium text-[var(--text-muted)] sm:px-4" aria-hidden="true">
-          <span />
+        <div className="ui-ptable-row ui-ptable-head border-b border-[var(--border-subtle)] px-3 py-2.5 text-[12px] font-medium text-[var(--text-muted)] sm:px-4">
+          <span className="flex items-center gap-3">
+            <SelectAllCheckbox
+              selection={selection}
+              label={fa ? 'انتخاب همهٔ محصولات این صفحه' : 'Select every product on this page'}
+              className={selection.size > 0 ? 'max-md:h-6 max-md:w-6 max-md:rounded-full' : 'max-md:hidden'}
+            />
+            <span className="w-11" />
+          </span>
           <span>{fa ? 'محصول' : 'Product'}</span>
           <span>{fa ? 'قیمت (تومان)' : 'Price (Toman)'}</span>
           <span>{fa ? 'موجودی' : 'Stock'}</span>
@@ -128,7 +201,13 @@ export function ProductTable({
             const locked = storeSynced && Boolean(product.externalId)
             const lockedTitle = fa ? 'قیمت و موجودی این محصول از فروشگاه همگام می‌شود.' : 'Price and stock of this product sync from the store.'
             return (
-              <li key={product.id} className={cn('ui-ptable-row px-3 py-2 sm:px-4', !product.active && 'bg-[var(--bg-base)]')}>
+              <SelectableRow as="li" selection={selection} id={product.id} key={product.id} className={cn('ui-ptable-row px-3 py-2 sm:px-4', !product.active && 'bg-[var(--bg-base)]')}>
+                <span className="flex items-center gap-3">
+                <SelectCheckbox
+                  selection={selection}
+                  id={product.id}
+                  label={fa ? `انتخاب ${product.name}` : `Select ${product.name}`}
+                />
                 <span className={cn('grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--bg-muted)] text-[var(--text-muted)]', !product.active && 'opacity-60')}>
                   {product.images[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -136,6 +215,7 @@ export function ProductTable({
                   ) : (
                     <Package className="h-5 w-5" aria-hidden="true" />
                   )}
+                </span>
                 </span>
 
                 <div className="ui-ptable-name min-w-0">
@@ -153,7 +233,7 @@ export function ProductTable({
                   </p>
                 </div>
 
-                <div className="ui-ptable-price min-w-0">
+                <div data-select-ignore className="ui-ptable-price min-w-0">
                   <InlineNumber
                     value={product.price}
                     display={product.price != null ? nf.format(product.price) : '—'}
@@ -168,7 +248,7 @@ export function ProductTable({
                   />
                 </div>
 
-                <div className="ui-ptable-stock min-w-0">
+                <div data-select-ignore className="ui-ptable-stock min-w-0">
                   <InlineNumber
                     value={product.stock}
                     display={product.stock === null ? t('unlimited') : out ? t('outOfStock') : (fa ? `${nf.format(product.stock)} عدد` : `${product.stock} units`)}
@@ -189,7 +269,7 @@ export function ProductTable({
                   <span className="w-7 shrink-0 text-end text-[12px] tabular-nums text-[var(--text-secondary)]">{nf.format(product.queryCount)}</span>
                 </div>
 
-                <div className="ui-ptable-switch flex justify-center">
+                <div data-select-ignore className="ui-ptable-switch flex justify-center">
                   <Switch
                     checked={product.active}
                     onChange={(value) => void patch(product.id, { active: value })}
@@ -199,6 +279,7 @@ export function ProductTable({
 
                 <RowMenu
                   fa={fa}
+                  title={product.name}
                   editHref={`/products/${product.id}/edit`}
                   editLabel={t('edit')}
                   deleteLabel={t('delete')}
@@ -207,12 +288,26 @@ export function ProductTable({
                     setDeleteTarget(product)
                   }}
                 />
-              </li>
+              </SelectableRow>
             )
           })}
         </ul>
       </div>
 
+      <SelectionBar selection={selection} actions={bulkActions} fa={fa} noun={fa ? 'محصول' : 'selected'} />
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        title={fa ? `حذف ${nf.format(selection.size)} محصول؟` : `Delete ${selection.size} products?`}
+        description={fa ? 'این محصولات از کاتالوگ و پاسخ‌های ایجنت حذف می‌شوند.' : 'They leave the catalog and the agent’s answers.'}
+        undoNote={fa ? 'تا چند ثانیه بعد از حذف، «بازگردانی» همه را برمی‌گرداند.' : 'For a few seconds after deleting, Undo brings them all back.'}
+        confirmLabel={bulkBusy === 'delete' ? (fa ? 'در حال حذف…' : 'Deleting…') : fa ? `حذف ${nf.format(selection.size)} محصول` : `Delete ${selection.size}`}
+        cancelLabel={fa ? 'انصراف' : 'Cancel'}
+        busy={bulkBusy === 'delete'}
+        onConfirm={() => void bulkDelete()}
+        onClose={() => {
+          if (bulkBusy !== 'delete') setBulkDeleteOpen(false)
+        }}
+      />
       <ConfirmDialog
         open={deleteTarget !== null}
         title={t('deleteTitle')}
@@ -349,17 +444,22 @@ function RowMenu({
   editLabel,
   deleteLabel,
   onDelete,
+  title,
 }: {
   fa: boolean
   editHref: string
   editLabel: string
   deleteLabel: string
   onDelete: () => void
+  /** The product's name, shown at the top of the phone sheet. */
+  title?: string
 }) {
   const [open, setOpen] = useState(false)
+  const moreRef = useRef<HTMLButtonElement>(null)
+  const router = useRouter()
   const iconButton = 'grid h-10 w-10 place-items-center rounded-control text-[var(--text-muted)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
   return (
-    <div className="ui-ptable-menu">
+    <div data-select-ignore className="ui-ptable-menu">
       {/* Wide tables: the two actions as plain icons, no menu to open first. */}
       <div className="ui-ptable-actions">
         <Link href={editHref} aria-label={editLabel} title={editLabel} className={cn(iconButton, 'hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]')}>
@@ -369,9 +469,11 @@ function RowMenu({
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      {/* Phones: the row is tight, so the same two actions sit behind ⋮. */}
-      <div className="ui-ptable-more relative" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}>
+      {/* Phones: the row is tight, so the same two actions sit behind ⋮ — an
+          action sheet on a phone, an anchored menu on a narrow desktop table. */}
+      <div className="ui-ptable-more relative">
         <button
+          ref={moreRef}
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-haspopup="menu"
@@ -381,26 +483,17 @@ function RowMenu({
         >
           <MoreVertical className="h-4 w-4" aria-hidden="true" />
         </button>
-        {open && (
-          <div role="menu" className="absolute end-0 top-full z-20 mt-1 w-44 overflow-hidden rounded-xl border border-[var(--border-default)] bg-white py-1 shadow-[var(--elev-2)]">
-            <Link href={editHref} role="menuitem" className="flex min-h-11 w-full items-center gap-2 px-3 text-start text-[13px] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]">
-              <Pencil className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
-              {editLabel}
-            </Link>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false)
-                onDelete()
-              }}
-              className="flex min-h-11 w-full items-center gap-2 px-3 text-start text-[13px] text-red-700 hover:bg-red-50"
-            >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-              {deleteLabel}
-            </button>
-          </div>
-        )}
+        <ActionSheet
+          open={open}
+          onClose={() => setOpen(false)}
+          anchorRef={moreRef}
+          title={title}
+          cancelLabel={fa ? 'لغو' : 'Cancel'}
+          actions={[
+            { key: 'edit', label: editLabel, icon: <Pencil aria-hidden="true" />, onSelect: () => router.push(editHref) },
+            { key: 'delete', label: deleteLabel, icon: <Trash2 aria-hidden="true" />, tone: 'danger', separated: true, onSelect: onDelete },
+          ]}
+        />
       </div>
     </div>
   )

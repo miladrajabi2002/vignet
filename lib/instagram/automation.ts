@@ -1,5 +1,7 @@
+import { hasMultipleInstagramAccounts, instagramChannelFilter, instagramThreadRef, PRIMARY_CHANNEL_ACCOUNT } from '@/lib/instagram/accounts'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { normalizeMatchText } from '@/lib/instagram/match-text'
 import type { InboundMessage, MessengerAdapter } from '@/lib/channels/types'
 import type { ChatAgent } from '@/lib/ai/chat-engine'
 import { generateReply } from '@/lib/ai/chat-engine'
@@ -394,24 +396,7 @@ function readAction(a: Prisma.JsonValue): AutomationAction {
   }
 }
 
-/**
- * Fold the spellings of one Persian word into a single form before keyword
- * matching. Customers type «قيمت» with the Arabic yeh, «می خوام» / «می‌خوام» /
- * «میخوام», Persian or Latin digits and stray diacritics; the operator typed
- * the keyword once. Emoji and punctuation are kept — a keyword may be «🔥».
- */
-export function normalizeMatchText(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[\u064A\u0649]/g, '\u06CC') // Arabic yeh / alef maksura → Persian yeh
-    .replace(/\u0643/g, '\u06A9') // Arabic kaf → Persian kaf
-    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0)) // Persian digits
-    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)) // Arabic digits
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '') // harakat + tatweel
-    .replace(/[\u200c-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '') // ZWNJ + direction marks
-    .replace(/\s+/g, ' ')
-    .trim()
-}
+export { normalizeMatchText } from '@/lib/instagram/match-text'
 
 /** Does `text` match the trigger's keyword set under its match mode? */
 function matchKeywords(
@@ -538,13 +523,14 @@ export async function willInstagramAutomationHandle(args: {
   msg: InboundMessage
 }): Promise<boolean> {
   if (args.msg.kind === 'DM' || args.msg.kind === undefined) {
-    if (await findConfirmableGate(args.agentId, args.msg.senderId, args.msg.text)) return true
+    if (await findConfirmableGate(args.agentId, args.channelId, args.msg.senderId, args.msg.text)) return true
   }
 
   if (args.msg.kind === 'STORY_MENTION') {
     const gate = await prisma.instagramFollowGate.findFirst({
       where: {
         agentId: args.agentId,
+        automation: { channelId: args.channelId },
         igSenderId: args.msg.senderId,
         status: 'PENDING',
         expiresAt: { gt: new Date() },
@@ -605,13 +591,14 @@ export async function willInstagramAutomationSilentlyIgnore(args: {
   msg: InboundMessage
 }): Promise<boolean> {
   if (args.msg.kind === 'DM' || args.msg.kind === undefined) {
-    if (await findConfirmableGate(args.agentId, args.msg.senderId, args.msg.text)) return false
+    if (await findConfirmableGate(args.agentId, args.channelId, args.msg.senderId, args.msg.text)) return false
   }
 
   if (args.msg.kind === 'STORY_MENTION') {
     const gate = await prisma.instagramFollowGate.findFirst({
       where: {
         agentId: args.agentId,
+        automation: { channelId: args.channelId },
         igSenderId: args.msg.senderId,
         status: 'PENDING',
         expiresAt: { gt: new Date() },
@@ -709,11 +696,12 @@ function readGatePayload(payload: Prisma.JsonValue | null | undefined): Record<s
  * reply from another), each with its own button — looking only at the newest
  * gate left the older buttons dead.
  */
-async function findConfirmableGate(agentId: string, senderId: string, text: string) {
+async function findConfirmableGate(agentId: string, channelId: string, senderId: string, text: string) {
   if (!senderId || !text?.trim()) return null
   const gates = await prisma.instagramFollowGate.findMany({
     where: {
       agentId,
+      automation: { channelId },
       igSenderId: senderId,
       status: 'PENDING',
       expiresAt: { gt: new Date() },
@@ -741,6 +729,7 @@ export interface AutomationContext {
    *  scenario step that answers with the AI is skipped (no reply, no credit). */
   aiOff?: boolean
   channelId: string
+  accountKey?: string
   /** Raw channel config — used by the media helpers to resolve the IG token. */
   channelConfig?: Prisma.JsonValue
   adapter: MessengerAdapter
@@ -843,6 +832,7 @@ async function justFulfilledGate(ctx: AutomationContext) {
   return Promise.resolve().then(() => prisma.instagramFollowGate.findFirst({
     where: {
       agentId: ctx.agent.id,
+      automation: { channelId: ctx.channelId },
       igSenderId: ctx.msg.senderId,
       status: 'FULFILLED',
       fulfilledAt: { gte: new Date(Date.now() - 60_000) },
@@ -1407,7 +1397,7 @@ async function deliverToCommenter(
   }
   if (entries.length === 0) return
 
-  if (await isMessagingWindowOpen(ctx.agent.id, ctx.msg.senderId)) {
+  if (await isMessagingWindowOpen(ctx.agent.id, instagramThreadRef(ctx.accountKey, ctx.channelId, ctx.msg.senderId))) {
     const [first, ...rest] = entries
     let windowClosed = false
     try {
@@ -1505,7 +1495,7 @@ async function executeAction(
   // shouldAgentReply() reads this flag and refuses to invoke the AI engine
   // until the operator resumes it (clears the flag) from the inbox.
   if (action.replyMode === 'STOP_AI') {
-    await pauseAiForConversation(agent.id, msg.chatId)
+    await pauseAiForConversation(agent.id, instagramThreadRef(ctx.accountKey, ctx.channelId, msg.chatId))
     if (action.replyText) {
       await adapter.sendText(msg.chatId, action.replyText, {
         quickReplies: isComment ? undefined : quickReplies,
@@ -1757,7 +1747,7 @@ async function executeAction(
           contactId: contactId ?? undefined,
           contactName: contactName ?? undefined,
           conversationId: ctx.conversationId,
-          externalId: msg.chatId,
+          externalId: instagramThreadRef(ctx.accountKey, ctx.channelId, msg.chatId),
           inboundEventId: ctx.inboundEventId,
           inboundAlreadyPersisted: !!ctx.inboundEventId,
         },
@@ -1822,11 +1812,18 @@ function scheduleFollowUp(
     try {
       const access = await checkWorkspaceActive(agent.workspaceId)
       if (!access.allowed) return
-      await adapter.sendText(target, action.followUpMessage!, {
+      if (hasMultipleInstagramAccounts(agent.workspaceId)) {
+        const active = await prisma.agentChannel.findFirst({
+          where: { id: ctx.channelId, agentId: agent.id, type: 'INSTAGRAM', active: true },
+          select: { config: true },
+        })
+        if (!active) return
+        await sendInstagramText(active.config, target, action.followUpMessage!)
+      } else await adapter.sendText(target, action.followUpMessage!, {
         quickReplies: undefined,
       })
       await prisma.conversation.updateMany({
-        where: { agentId: agent.id, externalId: target },
+        where: { agentId: agent.id, externalId: instagramThreadRef(ctx.accountKey, ctx.channelId, target) },
         data: { lastMessageAt: new Date() },
       })
     } catch (e) {
@@ -1907,7 +1904,7 @@ async function tryFulfillFollowGate(
   const text = msg.text?.trim().toLowerCase()
   if (!text || !msg.senderId) return false
 
-  const match = await findConfirmableGate(agent.id, msg.senderId, text)
+  const match = await findConfirmableGate(agent.id, ctx.channelId, msg.senderId, text)
   if (!match) return false
   const { gate, payload } = match
   const gateMode = typeof payload.gateMode === 'string' ? payload.gateMode : 'SOFT'
@@ -2012,6 +2009,7 @@ async function tryFulfillGateByMention(
   const gate = await prisma.instagramFollowGate.findFirst({
     where: {
       agentId: agent.id,
+      automation: { channelId: ctx.channelId },
       igSenderId: msg.senderId,
       status: 'PENDING',
       expiresAt: { gt: new Date() },
@@ -2117,7 +2115,7 @@ export async function sweepInstagramFollowGates(): Promise<number> {
       chatId: true,
       createdAt: true,
       payload: true,
-      automation: { select: { type: true, active: true, name: true } },
+      automation: { select: { type: true, active: true, name: true, channelId: true } },
     },
   })
 
@@ -2148,31 +2146,32 @@ export async function sweepInstagramFollowGates(): Promise<number> {
     .sort((x, y) => x.lastCheck - y.lastCheck)
     .slice(0, GATE_SWEEP_CHECKS_PER_CYCLE)
 
-  // One agent/channel/entitlement lookup per agent, not per gate.
-  const routes = new Map<string, { workspaceId: string; config: Prisma.JsonValue } | null>()
-  const routeFor = async (agentId: string) => {
-    if (routes.has(agentId)) return routes.get(agentId) ?? null
+  // Gates from the same account share its credentials and entitlement lookup.
+  const routes = new Map<string, { workspaceId: string; config: Prisma.JsonValue; accountKey: string } | null>()
+  const routeFor = async (agentId: string, channelId?: string) => {
+    const key = channelId ?? agentId
+    if (routes.has(key)) return routes.get(key) ?? null
     const agent = await prisma.agent.findUnique({
       where: { id: agentId },
       select: { workspaceId: true },
     })
     const channel = agent
       ? await prisma.agentChannel.findFirst({
-          where: { agentId, type: 'INSTAGRAM', active: true },
-          select: { config: true },
+          where: { agentId, ...instagramChannelFilter(channelId), active: true },
+          select: { config: true, accountKey: true },
         })
       : null
     const access = agent && channel ? await checkWorkspaceActive(agent.workspaceId) : null
     const route = agent && channel && access?.allowed
-      ? { workspaceId: agent.workspaceId, config: channel.config }
+      ? { workspaceId: agent.workspaceId, config: channel.config, accountKey: channel.accountKey }
       : null
-    routes.set(agentId, route)
+    routes.set(key, route)
     return route
   }
 
   let fulfilledCount = 0
   for (const { gate, payload, failures } of due) {
-    const route = await routeFor(gate.agentId)
+    const route = await routeFor(gate.agentId, gate.automation?.channelId)
     if (!route) continue
 
     const follows = await checkUserFollows(route.config, gate.igSenderId)
@@ -2266,7 +2265,7 @@ export async function sweepInstagramFollowGates(): Promise<number> {
     const automation = gate.automation as { type?: OutboundScenario['type']; name?: string } | null
     const conversationId = await persistSweepReceipt(
       gate.agentId,
-      gate.chatId,
+      instagramThreadRef(route.accountKey, gate.automation?.channelId ?? '', gate.chatId),
       bag,
       automation?.type && automation.name
         ? { id: gate.automationId, name: automation.name, type: automation.type }
@@ -2403,9 +2402,10 @@ function isReplyPolicy(v: unknown): v is InstagramReplyPolicy {
 export async function loadAutomationPolicy(
   agentId: string,
   channelConfig?: Prisma.JsonValue,
+  accountKey = PRIMARY_CHANNEL_ACCOUNT,
 ): Promise<AutomationPolicy> {
   const row = await prisma.instagramAutomationSettings.findUnique({
-    where: { agentId },
+    where: { agentId_accountKey: { agentId, accountKey } },
     select: {
       replyPolicy: true,
       dmReplyPolicy: true,

@@ -1,10 +1,10 @@
 /**
- * G-5: ask Vigent's own site agent the forty reference questions in
+ * G-5: ask Vigent's own site agent the reference questions in
  * evals/vigent-capabilities.json and check each answer. Runs as a playground
  * conversation (kept out of the inbox and stats); each answer costs one
  * normal AI reply on the owner's workspace.
  *
- *   npx tsx scripts/vigent-knowledge-eval.ts            # all 40
+ *   npx tsx scripts/vigent-knowledge-eval.ts            # all questions
  *   npx tsx scripts/vigent-knowledge-eval.ts plan-pro   # one id
  *
  * Exits 1 when fewer than VIGENT_EVAL_MIN_PASS (default 0.9) pass, so a

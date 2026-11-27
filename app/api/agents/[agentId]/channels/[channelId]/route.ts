@@ -7,6 +7,7 @@ import { syncOnboarding } from '@/lib/onboarding'
 import { invalidateWidgetConfig } from '@/lib/widget/cache'
 import { normalizeMessengerSettings } from '@/lib/channels/config'
 import { isMessengerType } from '@/lib/channels/registry'
+import { disconnectedInstagramConfig, hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
 import { readIgUserId, readUserToken } from '@/lib/instagram/config'
 import { unsubscribeIgUserFromWebhook } from '@/lib/instagram/oauth'
 import { captureError } from '@/lib/errors/capture'
@@ -74,6 +75,7 @@ export async function DELETE(_req: Request, props: Params) {
                         id: true,
                         type: true,
                         config: true,
+                        active: true,
                         agent: { select: { workspaceId: true } },
                 },
         })
@@ -85,7 +87,25 @@ export async function DELETE(_req: Request, props: Params) {
     // order awaited an untimed fetch to graph.instagram.com before the delete;
     // when that call hung, the row stayed and the account still showed as
     // connected («قطع اتصال می‌کنیم، بازم وصله»).
-    await prisma.agentChannel.delete({ where: { id: channel.id } })
+    if (channel.type === 'INSTAGRAM' && hasMultipleInstagramAccounts(user.workspaceId)) {
+        const disconnected = await prisma.agentChannel.updateMany({
+            where: { id: channel.id, active: channel.active, config: { equals: channel.config as Prisma.InputJsonValue } },
+            data: {
+                active: false,
+                config: disconnectedInstagramConfig(channel.config) as Prisma.InputJsonObject,
+                healthStatus: 'unknown',
+                healthError: null,
+                healthCheckedAt: null,
+            },
+        })
+        if (!disconnected.count) {
+            const current = await prisma.agentChannel.findUnique({ where: { id: channel.id }, select: { active: true } })
+            if (current) return NextResponse.json({ error: 'CONNECTION_CHANGED' }, { status: 409 })
+            return NextResponse.json({ ok: true })
+        }
+    } else {
+        await prisma.agentChannel.delete({ where: { id: channel.id } })
+    }
     await syncOnboarding(user.workspaceId)
 
     // Bust widget cache if we just removed a WEB_WIDGET channel.
@@ -104,6 +124,8 @@ export async function DELETE(_req: Request, props: Params) {
                         const token = readUserToken(channel.config)
                         if (igUserId && token) {
                                 after(async () => {
+                                        const current = await prisma.agentChannel.findUnique({ where: { id: channel.id }, select: { active: true } })
+                                        if (current?.active) return
                                         const removed = await unsubscribeIgUserFromWebhook(igUserId, token)
                                         if (!removed) {
                                                 captureError(

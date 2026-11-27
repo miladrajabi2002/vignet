@@ -198,6 +198,23 @@ export async function readDeviceStatus(): Promise<DeviceStatus & { kind: GuideKi
   return { ...status, kind: chooseGuide(status) }
 }
 
+/**
+ * Mirror the bell's unread count on the installed app's home-screen icon.
+ * A push sets the icon badge from the service worker, but nothing cleared it
+ * when the alerts were read in the panel, so the icon kept a stale «1».
+ * Silent where the Badging API is missing (iOS before 16.4, desktop Firefox).
+ */
+export function syncAppBadge(count: number): void {
+  if (typeof navigator === 'undefined') return
+  const badging = navigator as Navigator & {
+    setAppBadge?: (contents?: number) => Promise<void>
+    clearAppBadge?: () => Promise<void>
+  }
+  if (!badging.setAppBadge || !badging.clearAppBadge) return
+  const pending = count > 0 ? badging.setAppBadge(count) : badging.clearAppBadge()
+  void pending.catch(() => undefined)
+}
+
 /** Fired on window after this device's notification state changed (enabled, blocked …). */
 export const PUSH_STATE_EVENT = 'vigent:push-state'
 

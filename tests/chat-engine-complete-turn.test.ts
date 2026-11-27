@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => {
   const tx = {
+    $queryRaw: vi.fn(async () => [{ status: 'OPEN', handedOff: false, metadata: null }]),
     message: {
       create: vi.fn(async () => ({ id: 'msg-1', createdAt: new Date('2026-10-02T10:00:00Z') })),
     },
@@ -15,6 +16,8 @@ const mocks = vi.hoisted(() => {
     stream: vi.fn(),
     completion: vi.fn(),
     notifyWorkspace: vi.fn(),
+    findNotificationConversation: vi.fn(),
+    resolveConversation: vi.fn(async () => ({ id: 'conv-1', status: 'HANDED_OFF', handedOff: true })),
   }
 })
 
@@ -22,15 +25,17 @@ vi.mock('@/lib/prisma', () => ({
   prisma: {
     $transaction: vi.fn(async (operation: (tx: unknown) => unknown) => operation(mocks.tx)),
     conversation: {
-      findFirst: vi.fn(async () => ({ id: 'conv-1', status: 'HANDED_OFF', handedOff: true })),
+      findFirst: mocks.resolveConversation,
+      findUnique: mocks.findNotificationConversation,
       update: vi.fn(async () => ({})),
     },
     handoffAlert: { findFirst: vi.fn(async () => null) },
     message: { findFirst: vi.fn(async () => null) },
-    workspace: { findUnique: vi.fn(async () => ({ operatorMessageNotifications: true, language: 'en' })) },
+    agent: { findUnique: vi.fn(async () => ({ name: 'Test Agent' })) },
   },
 }))
-vi.mock('@/lib/ai/handoff', () => ({
+vi.mock('@/lib/ai/handoff', async (original) => ({
+  ...await original<typeof import('@/lib/ai/handoff')>(),
   shouldHandoff: mocks.shouldHandoff,
   handoffReplyText: () => 'به همکارم وصلتون می‌کنم.',
   notifyHandoff: vi.fn(async () => {}),
@@ -52,7 +57,8 @@ vi.mock('@/lib/ai/conversation-state', async (importOriginal) => ({
 }))
 vi.mock('@/lib/crm/contact-activity', () => ({ bumpContactActivity: vi.fn() }))
 vi.mock('@/lib/onboarding', () => ({ syncOnboarding: vi.fn(async () => {}) }))
-vi.mock('@/lib/ai/sales-intelligence', () => ({
+vi.mock('@/lib/ai/sales-intelligence', async (original) => ({
+  ...await original<typeof import('@/lib/ai/sales-intelligence')>(),
   refreshConversationSalesInsight: vi.fn(async () => {}),
   salesGuidanceForModel: () => '',
 }))
@@ -130,11 +136,12 @@ function streamOf(deltas: string[], failAfter = false) {
 
 describe('messages in operator-owned web chats', () => {
   it.each([
-    { channel: 'WEB_WIDGET', playground: false, alerts: 1 },
-    { channel: 'CHAT_LINK', playground: false, alerts: 1 },
-    { channel: 'API', playground: true, alerts: 0 },
-  ] as const)('sends $alerts message alert(s) for $channel', async ({ channel, playground, alerts }) => {
+    { channel: 'WEB_WIDGET', playground: false, contact: { name: 'Sara' }, title: 'Sara', body: 'New message via Widget' },
+    { channel: 'CHAT_LINK', playground: false, contact: null, title: 'New message', body: 'Link' },
+    { channel: 'API', playground: true, contact: null, title: null, body: null },
+  ] as const)('uses the expected message alert for $channel', async ({ channel, playground, contact, title, body }) => {
     vi.clearAllMocks()
+    mocks.findNotificationConversation.mockResolvedValue({ channel, contact, workspace: { language: 'en' } })
     const result = await startChat({
       workspaceId: 'ws-1',
       agent,
@@ -147,12 +154,13 @@ describe('messages in operator-owned web chats', () => {
 
     expect(result).toEqual({ error: 'OPERATOR_ACTIVE', conversationId: 'conv-1' })
     expect(mocks.tx.message.create).toHaveBeenCalledOnce()
-    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(alerts)
-    if (alerts) {
+    expect(mocks.notifyWorkspace).toHaveBeenCalledTimes(title ? 1 : 0)
+    if (title) {
       expect(mocks.notifyWorkspace).toHaveBeenCalledWith({
         workspaceId: 'ws-1',
         type: 'NEW_MESSAGE',
-        title: 'New message in a handed-off chat',
+        title,
+        body,
         link: '/conversations/conv-1',
       })
     }
@@ -234,6 +242,10 @@ describe('completeTurn', () => {
 
   it('starts typing only once the model will really answer', async () => {
     mocks.shouldHandoff.mockResolvedValue({ handoff: true, recommended: true, reasonCodes: ['MANUAL'], reason: 'x', salesInsight: null })
+    mocks.resolveConversation.mockResolvedValueOnce({
+      id: 'conv-1', status: 'HANDED_OFF', handedOff: true,
+      contact: { id: 'contact-1', name: 'Sara', phone: '09000000000' },
+    } as Awaited<ReturnType<typeof mocks.resolveConversation>>)
     const { params, prep } = turn('اپراتور')
     const onGenerationStart = vi.fn()
 
@@ -242,5 +254,18 @@ describe('completeTurn', () => {
     expect(result.reply).toBe('به همکارم وصلتون می‌کنم.')
     expect(onGenerationStart).not.toHaveBeenCalled()
     expect(mocks.stream).not.toHaveBeenCalled()
+  })
+
+  it('discards a model-generated follow-up after a known integration answer', async () => {
+    const { params, prep } = turn('میشه به ملی پیامک وصل کرد که بعد از ثبت سفارش پیام بره؟')
+    mocks.completion.mockResolvedValue({
+      content: 'فعلاً اتصال مستقیم به ملی‌پیامک در دسترس نیست. این مورد را برای همکارم می‌فرستم تا دقیق بررسی کند\n[[st:m=neu;b=1;a=y;t=info;c=-;f=y]]',
+      usage: null,
+    })
+    const result = await completeTurn(params, prep, { stream: false })
+    expect(result.reply).toContain('فعلاً اتصال مستقیم به ملی‌پیامک در دسترس نیست')
+    expect(result.reply).not.toContain('همکارم')
+    expect(mocks.shouldHandoff).toHaveBeenCalledOnce()
+    expect(mocks.notifyWorkspace).not.toHaveBeenCalled()
   })
 })

@@ -1,3 +1,4 @@
+import { instagramChannelFilter, instagramRecipient } from '@/lib/instagram/accounts'
 /**
  * Give Instagram DM conversations their customer's name and avatar.
  *
@@ -56,22 +57,24 @@ async function main() {
   })
   console.log(`${conversations.length} Instagram conversation(s) to look at${APPLY ? '' : ' (dry run — pass --apply to write)'}`)
 
-  const configsByAgent = new Map<string, Prisma.JsonValue[]>()
+  const configsByAccount = new Map<string, Prisma.JsonValue[]>()
   let filed = 0
   let stamped = 0
   let noProfile = 0
   for (const conversation of conversations) {
-    const senderId = conversation.externalId!
-    if (senderId.startsWith('comment:')) continue
-    if (!configsByAgent.has(conversation.agentId)) {
+    const storedSenderId = conversation.externalId!
+    const { channelId, recipient: senderId } = instagramRecipient(storedSenderId)
+    if (!senderId || senderId.startsWith('comment:')) continue
+    const key = channelId ?? conversation.agentId
+    if (!configsByAccount.has(key)) {
       const channels = await prisma.agentChannel.findMany({
-        where: { agentId: conversation.agentId, type: 'INSTAGRAM', active: true },
+        where: { agentId: conversation.agentId, ...instagramChannelFilter(channelId), active: true },
         orderBy: { createdAt: 'desc' },
         select: { config: true },
       })
-      configsByAgent.set(conversation.agentId, channels.map((channel) => channel.config))
+      configsByAccount.set(key, channels.map((channel) => channel.config))
     }
-    const profile = await senderProfile(configsByAgent.get(conversation.agentId)!, senderId)
+    const profile = await senderProfile(configsByAccount.get(key)!, senderId)
 
     if (!conversation.contactId) {
       const name = cleanContactName(profile?.name) ?? cleanContactName(profile?.username)
@@ -85,7 +88,7 @@ async function main() {
       const contactId = await resolveInboundContact({
         workspaceId: conversation.workspaceId,
         channel: 'INSTAGRAM',
-        senderId,
+        senderId: storedSenderId,
         senderName: name,
         senderUsername: profile?.username,
         senderAvatarUrl: profile?.avatarUrl,
@@ -103,7 +106,7 @@ async function main() {
     }
 
     const holder = await prisma.contact.findFirst({
-      where: { workspaceId: conversation.workspaceId, instagramId: senderId },
+      where: { workspaceId: conversation.workspaceId, instagramId: storedSenderId },
       select: { id: true },
     })
     if (holder) {
@@ -115,7 +118,7 @@ async function main() {
     await prisma.contact.updateMany({
       where: { id: conversation.contactId, instagramId: null },
       data: {
-        instagramId: senderId,
+        instagramId: storedSenderId,
         ...(!conversation.contact?.instagramUsername && profile?.username
           ? { instagramUsername: profile.username }
           : {}),

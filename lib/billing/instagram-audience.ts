@@ -1,3 +1,4 @@
+import { hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
 /**
  * Plans by Instagram audience: a big page brings a big stream of comments and
  * DMs, so each paid plan serves pages up to a follower count — استارتر تا
@@ -57,7 +58,7 @@ async function refreshFollowers(channelId: string, config: Parameters<typeof rea
  */
 export async function getInstagramAudience(workspaceId: string): Promise<InstagramAudience | null> {
   const channels = await prisma.agentChannel.findMany({
-    where: { type: 'INSTAGRAM', agent: { workspaceId } },
+    where: { type: 'INSTAGRAM', ...(hasMultipleInstagramAccounts(workspaceId) ? { active: true } : {}), agent: { workspaceId } },
     select: { id: true, config: true },
   })
   if (!channels.length) return null

@@ -1,10 +1,8 @@
 import {
   AlertTriangle,
-  ArrowUpRight,
   CircleDot,
   Frown,
   Gauge,
-  Lightbulb,
   ShoppingBag,
   Smile,
   Sparkles,
@@ -33,9 +31,7 @@ export interface SalesInsightView {
   objections: string[]
   riskFlags: string[]
   signalCodes: string[]
-  recommendedAction: string | null
   explanation: string | null
-  handoffRecommended: boolean
   analyzedAt: Date | string
   /** 0–100; null or absent when the thread shows no evidence either way. */
   satisfaction?: number | null
@@ -439,22 +435,6 @@ export function SalesInsightCard({
             {objections.map((objection) => <li key={objection}>• {objectionLabel(objection, locale)}</li>)}
             {risks.map((risk) => <li key={risk}>• {riskLabel(risk, locale)}</li>)}
           </ul>
-        </div>
-      )}
-
-      {insight.recommendedAction && (
-        <div className="mt-3 rounded-xl border border-[color:color-mix(in_srgb,var(--signal)_20%,transparent)] bg-[var(--signal-soft)] p-3">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--signal-strong)]">
-            <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-            {locale === 'fa' ? 'بهترین اقدام بعدی' : 'Recommended next action'}
-          </p>
-          <p className="mt-1 text-xs leading-5 text-[var(--text-primary)]">{insight.recommendedAction}</p>
-          {insight.handoffRecommended && (
-            <p className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium text-amber-700">
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              {locale === 'fa' ? 'بهتر است خودتان وارد گفتگو شوید' : 'Human operator involvement is recommended'}
-            </p>
-          )}
         </div>
       )}
 

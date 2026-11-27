@@ -1,4 +1,5 @@
 import { checkoutCardText, type CheckoutCard } from '@/lib/commerce/checkout-link'
+import { cardPayInvoiceText, cardPayLinkLabel, type CardPayView } from '@/lib/payments/card/pay-card'
 import type { InboundMessage, MessengerAdapter, SendOptions } from '@/lib/channels/types'
 import { IG_SINGLE_TEXT_LIMIT } from '@/lib/instagram/comment-opener'
 import { isEmojiOnly } from '@/lib/instagram/emoji'
@@ -697,6 +698,39 @@ export function instagramAdapter(token: string): MessengerAdapter {
                                                         const detail = await res.text().catch(() => '')
                                                         if (is24hWindowError(detail)) throw new Instagram24hWindowError(detail.slice(0, 300))
                                                         throw new Error(`INSTAGRAM sendCheckoutCard failed (${res.status}): ${detail.slice(0, 300)}`)
+                                                }
+                                },
+
+                                /**
+                                 * Payment-gateway invoice + a web_url button to the hosted
+                                 * payment page (link delivery). Same limits as above.
+                                 */
+                                async sendCardPayLink(chatId: string, card: CardPayView): Promise<void> {
+                                                if (!token) throw new Error('INSTAGRAM invalid credentials')
+                                                const h = await host()
+                                                if (!h) throw new Error('INSTAGRAM invalid credentials (token rejected by both Meta Graph hosts)')
+                                                const res = await fetch(`${h.base}/me/messages`, {
+                                                        method: 'POST',
+                                                        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                                        body: JSON.stringify({
+                                                                recipient: { id: chatId },
+                                                                messaging_type: 'RESPONSE',
+                                                                message: {
+                                                                        attachment: {
+                                                                                type: 'template',
+                                                                                payload: {
+                                                                                        template_type: 'button',
+                                                                                        text: cardPayInvoiceText(card).slice(0, 640),
+                                                                                        buttons: [{ type: 'web_url', url: card.url, title: cardPayLinkLabel(card).slice(0, 20) }],
+                                                                                },
+                                                                        },
+                                                                },
+                                                        }),
+                                                })
+                                                if (!res.ok) {
+                                                        const detail = await res.text().catch(() => '')
+                                                        if (is24hWindowError(detail)) throw new Instagram24hWindowError(detail.slice(0, 300))
+                                                        throw new Error(`INSTAGRAM sendCardPayLink failed (${res.status}): ${detail.slice(0, 300)}`)
                                                 }
                                 },
 

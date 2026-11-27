@@ -636,13 +636,14 @@ export async function resolveConversation(
         customerInfoState: string
         status: 'OPEN' | 'RESOLVED' | 'HANDED_OFF'
         handedOff: boolean
+        metadata: Prisma.JsonValue
 }> {
         const { workspaceId, agent } = params
 
         if (params.conversationId) {
                 const found = await prisma.conversation.findFirst({
                         where: { id: params.conversationId, workspaceId, agentId: agent.id, isPlayground: params.playground === true },
-                        select: { id: true, customerInfoState: true, status: true, handedOff: true },
+                        select: { id: true, customerInfoState: true, status: true, handedOff: true, metadata: true },
                 })
                 if (found) {
                         // Same resume rule as the externalId branch below: a resolved
@@ -660,6 +661,7 @@ export async function resolveConversation(
                                 customerInfoState: found.customerInfoState,
                                 status: found.status === 'RESOLVED' && !found.handedOff ? 'OPEN' : found.status,
                                 handedOff: found.handedOff,
+                                metadata: found.metadata,
                         }
                 }
         }
@@ -673,7 +675,7 @@ export async function resolveConversation(
                                 externalId: params.externalId,
                         },
                         orderBy: { createdAt: 'desc' },
-                        select: { id: true, status: true, handedOff: true, customerInfoState: true },
+                        select: { id: true, status: true, handedOff: true, customerInfoState: true, metadata: true },
                 })
                 if (found) {
                         // A resolved thread may resume when the customer returns. A human
@@ -690,6 +692,7 @@ export async function resolveConversation(
                                 customerInfoState: found.customerInfoState,
                                 status: found.status === 'RESOLVED' && !found.handedOff ? 'OPEN' : found.status,
                                 handedOff: found.handedOff,
+                                metadata: found.metadata,
                         }
                 }
         }
@@ -721,6 +724,7 @@ export async function resolveConversation(
                         customerInfoState: initialState,
                         status: 'OPEN',
                         handedOff: false,
+                        metadata: null,
                 }
         } catch (e) {
                 // Unique-constraint race: a concurrent delivery created the row first.
@@ -739,7 +743,7 @@ export async function resolveConversation(
                                         externalId: params.externalId,
                                 },
                                 orderBy: { createdAt: 'desc' },
-                                select: { id: true, customerInfoState: true, status: true, handedOff: true },
+                                select: { id: true, customerInfoState: true, status: true, handedOff: true, metadata: true },
                         })
                         if (winner)
                                 return {
@@ -747,6 +751,7 @@ export async function resolveConversation(
                                         customerInfoState: winner.customerInfoState,
                                         status: winner.status,
                                         handedOff: winner.handedOff,
+                                        metadata: winner.metadata,
                                 }
                 }
                 throw e

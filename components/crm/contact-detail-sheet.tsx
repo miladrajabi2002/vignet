@@ -10,7 +10,6 @@ import {
   ClipboardList,
   Copy,
   ExternalLink,
-  Loader2,
   MessageSquare,
   Phone,
   Plus,
@@ -19,6 +18,7 @@ import {
   ShieldX,
   ShoppingBag,
 } from 'lucide-react'
+import { LoadingBlock } from '@/components/ui/spinner'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { ChannelBadge, ChannelGlyph, SourceTagBadges, isSourceTag } from '@/components/crm/channel-badge'
@@ -346,7 +346,7 @@ export function ContactDetailSheet({
       title={displayName}
       description={t('detail.sheetTitle')}
       closeLabel={t('detail.close')}
-      size="large"
+      size="page"
       motionPreset="detail"
       triggerRef={triggerRef}
       onClose={onClose}
@@ -436,14 +436,7 @@ export function ContactDetailSheet({
       </div>
 
       {loading && (
-        <div className="mt-4 space-y-3" aria-live="polite">
-          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-            <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            {t('detail.loading')}
-          </div>
-          <div className="h-24 animate-pulse rounded-2xl bg-black/[0.045] motion-reduce:animate-none" />
-          <div className="h-32 animate-pulse rounded-2xl bg-black/[0.045] motion-reduce:animate-none" />
-        </div>
+        <LoadingBlock className="mt-4" minHeight={260} label={t('detail.loading')} />
       )}
 
       {error && !loading && (

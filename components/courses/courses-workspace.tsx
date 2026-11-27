@@ -123,7 +123,7 @@ export function CoursesWorkspace({
               <Kpi label={fa ? 'در حال ثبت‌نام' : 'Enrolling'} value={totals.open} fa={fa} />
               <Kpi label={fa ? 'ثبت‌نامی' : 'Enrolled'} value={totals.enrolled} fa={fa} />
               <Kpi label={fa ? 'جای خالی' : 'Seats left'} value={totals.seatsLeft} fa={fa} />
-              <Kpi label={fa ? 'در انتظار' : 'Waitlist'} value={totals.waitlisted} fa={fa} tone={totals.waitlisted ? 'signal' : undefined} />
+              <Kpi label={fa ? 'در انتظار' : 'Waitlist'} value={totals.waitlisted} fa={fa} tone={totals.waitlisted ? 'warn' : undefined} />
             </dl>
           </div>
 
@@ -180,11 +180,11 @@ export function CoursesWorkspace({
   )
 }
 
-function Kpi({ label, value, fa, tone }: { label: string; value: number; fa: boolean; tone?: 'signal' }) {
+function Kpi({ label, value, fa, tone }: { label: string; value: number; fa: boolean; tone?: 'warn' }) {
   return (
     <div className="px-3 py-2.5 text-center">
       <dt className="text-[12px] text-[var(--text-muted)]">{label}</dt>
-      <dd className={cn('mt-0.5 text-lg font-bold tabular-nums', tone === 'signal' ? 'text-[var(--signal-strong)]' : 'text-[var(--text-primary)]')}>{num(value, fa)}</dd>
+      <dd className={cn('mt-0.5 text-lg font-bold tabular-nums', tone === 'warn' ? 'text-[var(--warn-ink)]' : 'text-[var(--text-primary)]')}>{num(value, fa)}</dd>
     </div>
   )
 }
@@ -222,7 +222,7 @@ function CourseCard({ course, fa, onEdit, onRoster }: { course: CourseRow; fa: b
           <span className="inline-flex items-center gap-1 text-[var(--text-secondary)]"><Users className="h-3.5 w-3.5" />{fa ? `${num(course.seats.taken, true)} از ${num(course.capacity, true)} نفر` : `${course.seats.taken} of ${course.capacity}`}</span>
           <span className={cn('font-semibold tabular-nums', full ? 'text-amber-700' : 'text-emerald-700')}>
             {full ? (fa ? 'ظرفیت تکمیل' : 'Full') : (fa ? `${num(course.seats.left, true)} جای خالی` : `${course.seats.left} left`)}
-            {course.seats.waitlisted > 0 && <span className="ms-1.5 text-[var(--signal-strong)]">{fa ? `· ${num(course.seats.waitlisted, true)} در انتظار` : `· ${course.seats.waitlisted} waiting`}</span>}
+            {course.seats.waitlisted > 0 && <span className="ms-1.5 text-[var(--warn-ink)]">{fa ? `· ${num(course.seats.waitlisted, true)} در انتظار` : `· ${course.seats.waitlisted} waiting`}</span>}
           </span>
         </div>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/[0.06]" role="progressbar" aria-valuemin={0} aria-valuemax={course.capacity} aria-valuenow={course.seats.taken} aria-label={fa ? 'ظرفیت پرشده' : 'Seats taken'}>

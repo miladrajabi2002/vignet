@@ -1,3 +1,4 @@
+import { hasMultipleInstagramAccounts, instagramThreadRef, PRIMARY_CHANNEL_ACCOUNT } from '@/lib/instagram/accounts'
 import { composeCheckoutFallback, parseCheckoutDirective } from '@/lib/commerce/checkout-link'
 import { parseCardPayDirective } from '@/lib/payments/card/pay-card'
 import { sendCardPay } from '@/lib/channels/card-pay-delivery'
@@ -78,6 +79,8 @@ import { checkWorkspaceActive } from '@/lib/billing/entitlements'
 import { notifyWorkspace } from '@/lib/notifications/create'
 import { notifyOperatorMessage } from '@/lib/notifications/operator-message'
 import { remindOwnerIfStillWaiting, waitingRoomStatus } from '@/lib/agent/turn/waiting-room'
+import { beginContactHandoff, continueContactHandoff } from '@/lib/agent/turn/handoff-contact'
+import { readHandoffContact, type HandoffContactRequest } from '@/lib/agent/turn/handoff-contact-state'
 
 const AGENT_SELECT = {
         id: true,
@@ -108,6 +111,7 @@ const AGENT_SELECT = {
 
 interface ResolvedChannel {
         channelId: string
+        accountKey?: string
         config: Prisma.JsonValue
         agent: {
                 id: string
@@ -155,6 +159,7 @@ async function resolveChannel(
                 select: {
                         id: true,
                         config: true,
+                        accountKey: true,
                         agent: { select: { ...AGENT_SELECT, workspaceId: true } },
                 },
         })
@@ -168,6 +173,7 @@ async function resolveChannel(
 
         return {
                 channelId: channel.id,
+                accountKey: channel.accountKey,
                 config: channel.config,
                 agent: channel.agent,
                 adapter: getAdapter(type, token),
@@ -207,6 +213,7 @@ async function resolveInstagramChannelById(
                 select: {
                         id: true,
                         config: true,
+                        accountKey: true,
                         agent: { select: { ...AGENT_SELECT, workspaceId: true } },
                 },
         })
@@ -222,6 +229,7 @@ async function resolveInstagramChannelById(
                         select: {
                                 id: true,
                                 config: true,
+                                accountKey: true,
                                 agent: { select: { ...AGENT_SELECT, workspaceId: true } },
                         },
                 })
@@ -250,6 +258,7 @@ async function resolveInstagramChannelById(
 
         return {
                 channelId: channel.id,
+                accountKey: channel.accountKey,
                 config: channel.config,
                 agent: channel.agent,
                 adapter: getAdapter('INSTAGRAM', token),
@@ -349,6 +358,7 @@ async function resolveText(
         adapter: MessengerAdapter,
         msg: InboundMessage,
         idempotencyKey: string,
+        threadId: string,
 ): Promise<ResolvedInboundText> {
         const caption = msg.text.trim()
         if (!isInboundAudio(msg)) return { text: caption, audioTranscribed: false }
@@ -370,7 +380,7 @@ async function resolveText(
                         where: {
                                 agentId,
                                 channel,
-                                externalId: msg.chatId,
+                                externalId: threadId,
                         },
                         select: {
                                 messages: {
@@ -461,6 +471,7 @@ async function instagramCommentThreadId(args: {
         channelId: string
         msg: InboundMessage
         inboundEventId: string
+        threadRef: (chatId: string) => string
 }): Promise<string> {
         const prior = await prisma.message.findUnique({
                 where: { inboundEventId: args.inboundEventId },
@@ -468,13 +479,13 @@ async function instagramCommentThreadId(args: {
         })
         if (prior?.conversation.externalId) return prior.conversation.externalId
         const dmThreadId = await instagramCommentDmThread(args)
-        if (!dmThreadId) return args.msg.chatId
+        if (!dmThreadId) return args.threadRef(args.msg.chatId)
         const dmThread = await prisma.conversation.findFirst({
-                where: { agentId: args.agentId, channel: 'INSTAGRAM', externalId: dmThreadId },
+                where: { agentId: args.agentId, channel: 'INSTAGRAM', externalId: args.threadRef(dmThreadId) },
                 select: { handedOff: true, status: true },
         })
-        if (dmThread && (dmThread.handedOff || dmThread.status === 'HANDED_OFF')) return args.msg.chatId
-        return dmThreadId
+        if (dmThread && (dmThread.handedOff || dmThread.status === 'HANDED_OFF')) return args.threadRef(args.msg.chatId)
+        return args.threadRef(dmThreadId)
 }
 
 /** Persist an inbound without invoking retrieval, handoff checks, or the AI. */
@@ -492,6 +503,7 @@ async function persistInboundOnly(args: {
         messageId: string
         humanOwned: boolean
         created: boolean
+        contactRequest?: HandoffContactRequest | null
 }> {
         const persisted = await prisma.$transaction(async (tx) => {
                 // Soft-delete-aware get-or-create (plain `upsert` cannot use the
@@ -507,7 +519,7 @@ async function persistInboundOnly(args: {
                                 channel: args.channel,
                                 externalId: args.externalId,
                         },
-                        select: { id: true, status: true, handedOff: true },
+                        select: { id: true, status: true, handedOff: true, metadata: true },
                 })
                 if (!conversation) {
                         try {
@@ -520,7 +532,7 @@ async function persistInboundOnly(args: {
                                                 externalId: args.externalId,
                                                 customerInfoState: 'skipped',
                                         },
-                                        select: { id: true, status: true, handedOff: true },
+                                        select: { id: true, status: true, handedOff: true, metadata: true },
                                 })
                         } catch (error) {
                                 const code = (error as { code?: string }).code
@@ -531,7 +543,7 @@ async function persistInboundOnly(args: {
                                                 channel: args.channel,
                                                 externalId: args.externalId,
                                         },
-                                        select: { id: true, status: true, handedOff: true },
+                                        select: { id: true, status: true, handedOff: true, metadata: true },
                                 })
                                 if (!existing) throw error
                                 conversation = existing
@@ -605,6 +617,7 @@ async function persistInboundOnly(args: {
                         messageId,
                         humanOwned: conversation.handedOff || conversation.status === 'HANDED_OFF',
                         created,
+                        contactRequest: readHandoffContact(conversation.metadata),
                 }
         })
         if (persisted.created && persisted.humanOwned) {
@@ -636,6 +649,7 @@ async function persistInstagramReaction(args: {
         messageId: string
         humanOwned: boolean
         created: boolean
+        contactRequest?: HandoffContactRequest | null
 }> {
         return prisma.$transaction(async (tx) => {
                 // Reactions are annotations on an existing thread, never thread
@@ -814,7 +828,11 @@ async function processChannelInbound(
         resolved: ResolvedChannel,
         body: unknown,
 ): Promise<void> {
-        const { channelId, agent, adapter, settings } = resolved
+        const { channelId, agent, adapter, settings, accountKey } = resolved
+        const threadRef = (chatId: string) => type === 'INSTAGRAM'
+                ? instagramThreadRef(accountKey, channelId, chatId)
+                : chatId
+        const privateInstagram = type === 'INSTAGRAM' && hasMultipleInstagramAccounts(agent.workspaceId)
 
         // Stamp the channel's last-inbound time so the dashboard can surface webhook
         // health ("last message 2m ago" vs. a silent/broken hook). Fire-and-forget.
@@ -830,7 +848,7 @@ async function processChannelInbound(
         for (const seen of adapter.parseSeen?.(body) ?? []) {
                 await prisma.conversation
                         .findFirst({
-                                where: { agentId: agent.id, channel: adapter.channel, externalId: seen.chatId, deletedAt: null },
+                                where: { agentId: agent.id, channel: adapter.channel, externalId: threadRef(seen.chatId), deletedAt: null },
                                 select: { id: true },
                         })
                         .then((conversation) => conversation && markCustomerSeen(conversation.id, seen.at))
@@ -847,6 +865,7 @@ async function processChannelInbound(
         // claim and are skipped, while a failed message released its claim.
         let deferredError: unknown = null
         for (const msg of messages) {
+                const threadId = threadRef(msg.chatId)
                 // Idempotency: platforms redeliver webhooks and BullMQ re-runs
                 // stalled jobs. Claim the platform message id before any work so a
                 // redelivery can never double-persist or double-reply. The kind is
@@ -870,7 +889,7 @@ async function processChannelInbound(
                         // user-requested disconnect as a terminal skip, not a queue
                         // failure that will retry and spam the error dashboard.
                         const routeStillExists = await prisma.agentChannel
-                                .count({ where: { id: channelId } })
+                                .count({ where: { id: channelId, ...(privateInstagram ? { active: true } : {}) } })
                                 .catch(() => 1)
                         if (routeStillExists === 0) continue
                         deferredError ??= error
@@ -902,8 +921,6 @@ async function processChannelInbound(
                 // the conversation/contact are resolved deep inside nested
                 // callbacks, so mirrors are kept at loop scope for the handler.
                 let escalationConversationId: string | null = null
-                let escalationContactId: string | null = null
-                let escalationContactName: string | null = null
                 try {
                         // Serialize turns per conversation: rapid consecutive messages
                         // arrive as independent webhooks/jobs and would otherwise race —
@@ -931,6 +948,9 @@ async function processChannelInbound(
                         let contactName: string | null = null
                         let persistedInbound: Awaited<ReturnType<typeof persistInboundOnly>> | null = null
                         const ensureDispatchStarted = async () => {
+                                if (privateInstagram && !await prisma.agentChannel.count({ where: { id: channelId, active: true } })) {
+                                        throw new Error('Instagram account disconnected before delivery')
+                                }
                                 if (deliveryStartedThisAttempt) return
                                 const maySend = await beginInboundEventDispatch(eventLease)
                                 if (!maySend) {
@@ -981,7 +1001,7 @@ async function processChannelInbound(
                         // restores the owner's own policy untouched.
                         const agentOff = type === 'INSTAGRAM' && !agent.active
                         const loadedInstagramPolicy = type === 'INSTAGRAM'
-                                ? await loadAutomationPolicy(agent.id, resolved.config)
+                                ? await loadAutomationPolicy(agent.id, resolved.config, accountKey)
                                 : null
                         const instagramPolicy = loadedInstagramPolicy && agentOff
                                 ? {
@@ -1016,7 +1036,7 @@ async function processChannelInbound(
                         // Automation-only routing uses the received message, never AI transcription.
                         const resolvedText = voiceInputDisabled || automationOnly || instagramSubscriptionBlocked
                                 ? { text: msg.text.trim(), audioTranscribed: false }
-                                : await resolveText(agent.workspaceId, agent.id, type, adapter, msg, eventLease.id)
+                                : await resolveText(agent.workspaceId, agent.id, type, adapter, msg, eventLease.id, threadId)
                         let text = resolvedText.text
                         // ─ A14: inbound photo understanding. Download the attached
                         // photo and describe it with the platform vision model, then
@@ -1114,7 +1134,7 @@ async function processChannelInbound(
                                                         where: {
                                                                 agentId: agent.id,
                                                                 channel: 'INSTAGRAM',
-                                                                externalId: msg.chatId,
+                                                                externalId: threadId,
                                                         },
                                                         select: { id: true },
                                                 })
@@ -1137,7 +1157,7 @@ async function processChannelInbound(
                                         where: {
                                                 agentId: agent.id,
                                                 channel: 'INSTAGRAM',
-                                                externalId: msg.chatId,
+                                                externalId: threadId,
                                         },
                                         select: { id: true },
                                 })
@@ -1150,7 +1170,7 @@ async function processChannelInbound(
                         const resolvedContactId = await resolveInboundContact({
                                 workspaceId: agent.workspaceId,
                                 channel: type,
-                                senderId: msg.senderId,
+                                senderId: msg.senderId?.startsWith('comment:') ? msg.senderId : threadRef(msg.senderId),
                                 senderName: msg.senderName,
                                 senderPhone: msg.senderPhone,
                                 senderUsername: msg.senderUsername,
@@ -1164,7 +1184,7 @@ async function processChannelInbound(
                         // the sender id so later messages resolve directly.
                         if (!contactId && msg.senderId && !msg.senderId.startsWith('comment:')) {
                                 const linked = await prisma.conversation.findFirst({
-                                        where: { agentId: agent.id, channel: type, externalId: msg.chatId, contactId: { not: null } },
+                                        where: { agentId: agent.id, channel: type, externalId: threadId, contactId: { not: null } },
                                         select: { contactId: true },
                                 })
                                 if (linked?.contactId) {
@@ -1172,7 +1192,7 @@ async function processChannelInbound(
                                         const { idField } = profileFields(type)
                                         await prisma.contact.updateMany({
                                                 where: { id: contactId, [idField]: null },
-                                                data: { [idField]: msg.senderId },
+                                                data: { [idField]: threadRef(msg.senderId) },
                                         })
                                 }
                         }
@@ -1192,8 +1212,6 @@ async function processChannelInbound(
                                 )
                         }
                         contactName = await getContactName(contactId)
-                        escalationContactId = contactId
-                        escalationContactName = contactName
 
                         // Persist ordinary inbound messages before automation. A
                         // native reaction is instead folded into its target message
@@ -1204,7 +1222,7 @@ async function processChannelInbound(
                                         workspaceId: agent.workspaceId,
                                         agentId: agent.id,
                                         contactId,
-                                        externalId: msg.chatId,
+                                        externalId: threadId,
                                         emoji: text,
                                         metadata: inboundMetadata,
                                         inboundEventId: eventLease.id,
@@ -1225,8 +1243,9 @@ async function processChannelInbound(
                                                         channelId,
                                                         msg,
                                                         inboundEventId: eventLease.id,
+                                                        threadRef,
                                                 })
-                                                : msg.chatId,
+                                                : threadId,
                                         text,
                                         channel: type,
                                         metadata: inboundMetadata,
@@ -1283,7 +1302,7 @@ async function processChannelInbound(
                                                         const filedId = await resolveInboundContact({
                                                                 workspaceId: agent.workspaceId,
                                                                 channel: type,
-                                                                senderId: msg.senderId,
+                                                                senderId: threadRef(msg.senderId),
                                                                 senderName: name,
                                                                 senderUsername: profile.username,
                                                                 senderAvatarUrl: profile.avatarUrl,
@@ -1366,6 +1385,36 @@ async function processChannelInbound(
                                         })
                                 }
                         }
+                        const conversationId = persistedInbound.conversationId
+                        const contactTurnInput = (): StartChatParams => ({
+                                workspaceId: agent.workspaceId, agent: chatAgent, channel: type, message: text,
+                                conversationId, contactId: contactId ?? undefined, contactName, externalId: threadId,
+                                inboundMetadata, inboundMediaKind, inboundEventId: eventLease.id, inboundAlreadyPersisted: true,
+                        })
+                        const deliverContactTurn = async (
+                                result: Awaited<ReturnType<typeof beginContactHandoff>>,
+                                settledOutcome: string,
+                        ) => {
+                                resultMessageId = result.messageId ?? null
+                                outcome = result.awaitingContact ? 'AWAITING_HANDOFF_CONTACT' : settledOutcome
+                                if (!result.reply) return
+                                if (eventLease.deliveryStartedAt) {
+                                        deliveryUncertain = !eventLease.deliveryCompletedAt
+                                        outcome = deliveryUncertain ? 'DELIVERY_UNCERTAIN' : 'DELIVERY_ALREADY_COMPLETED'
+                                        return
+                                }
+                                await deliveryAdapter.sendText(msg.chatId, result.reply)
+                        }
+                        const contactRequest = persistedInbound.contactRequest
+                        if (contactRequest && !automationOnly && !reactionClassInput && !voiceInputDisabled &&
+                                !mediaOnlyInbound && !isMarketingOptOutMessage(text)) {
+                                const result = await continueContactHandoff(contactTurnInput(), conversationId, contactRequest,
+                                        persistedInbound.humanOwned, !persistedInbound.humanOwned || waitingRoomTurn)
+                                if (result) {
+                                        await deliverContactTurn(result, 'HANDOFF_CONTACT_REPLIED')
+                                        return
+                                }
+                        }
                         if (persistedInbound.humanOwned && !waitingRoomTurn) {
                                 // ─ Waiting message after handoff: the customer is never
                                 // left hanging while the operator has not answered yet.
@@ -1431,6 +1480,13 @@ async function processChannelInbound(
                         // conversation off merely because voice understanding is off;
                         // only the explicit per-agent opt-in below does, without a reply.
                         if (voiceSilentHandoff) {
+                                if (chatAgent.promptConfig?.requireHandoffContact && !persistedInbound.humanOwned) {
+                                        await deliverContactTurn(await beginContactHandoff(contactTurnInput(), conversationId, {
+                                                reason: 'مشتری پیام صوتی فرستاده و باید اپراتور پاسخ دهد',
+                                                replyText: 'گفتگو و پیام صوتی‌تون رو برای همکارم فرستادم تا پیگیری کنه.',
+                                        }, { silent: true }), 'VOICE_HANDED_OFF')
+                                        return
+                                }
                                 await prisma.conversation.updateMany({
                                         where: { id: persistedInbound.conversationId },
                                         data: { handedOff: true, status: 'HANDED_OFF' },
@@ -1475,124 +1531,22 @@ async function processChannelInbound(
                         // STT has its own duration-based wallet charge. Treat an
                         // exhausted wallet exactly like the chat-credit gate so a
                         // voice message never turns into a misleading media error.
-                        if (resolvedText.sttError === 'NO_CREDIT') {
-                                const quotaText = await fixedReplyForWorkspace(
-                                        'quotaExhaustedMessage',
-                                        agent.workspaceId,
-                                )
-                                resultMessageId = await persistFixedAssistantReply(
-                                        persistedInbound.conversationId,
-                                        quotaText,
-                                        eventLease.id,
-                                )
-                                await prisma.conversation.updateMany({
-                                        where: { id: persistedInbound.conversationId },
-                                        data: { handedOff: true, status: 'HANDED_OFF' },
-                                }).catch(() => {})
-                                await notifyHandoff({
-                                        workspaceId: agent.workspaceId,
-                                        conversationId: persistedInbound.conversationId,
-                                        agentId: agent.id,
-                                        agentName: agent.name,
-                                        channel: type,
-                                        contactId,
-                                        contactName,
-                                        contactPhone: null,
-                                        reason: 'اعتبار تبدیل پیام صوتی به متن تمام شده است',
-                                        summary: text,
-                                }).catch(() => {})
-                                if (eventLease.deliveryStartedAt) {
-                                        deliveryUncertain = !eventLease.deliveryCompletedAt
-                                        outcome = deliveryUncertain
-                                                ? 'DELIVERY_UNCERTAIN'
-                                                : 'DELIVERY_ALREADY_COMPLETED'
-                                        return
-                                }
-                                await deliveryAdapter.sendText(msg.chatId, quotaText)
-                                outcome = 'STT_NO_CREDIT'
+                        if (resolvedText.sttError === 'NO_CREDIT' || visionNoCredit) {
+                                const quotaText = await fixedReplyForWorkspace('quotaExhaustedMessage', agent.workspaceId)
+                                await deliverContactTurn(await beginContactHandoff(contactTurnInput(), conversationId, {
+                                        reason: visionNoCredit ? 'اعتبار تحلیل تصویر تمام شده است' : 'اعتبار تبدیل پیام صوتی به متن تمام شده است',
+                                        replyText: quotaText,
+                                }), visionNoCredit ? 'VISION_NO_CREDIT' : 'STT_NO_CREDIT')
                                 return
                         }
 
-                        // ─ A14: photo understanding has its own per-image wallet
-                        // charge; an exhausted wallet mirrors the STT quota path so
-                        // a customer photo never turns into a misleading media error.
-                        if (visionNoCredit) {
-                                const quotaText = await fixedReplyForWorkspace(
-                                        'quotaExhaustedMessage',
-                                        agent.workspaceId,
-                                )
-                                resultMessageId = await persistFixedAssistantReply(
-                                        persistedInbound.conversationId,
-                                        quotaText,
-                                        eventLease.id,
-                                )
-                                await prisma.conversation.updateMany({
-                                        where: { id: persistedInbound.conversationId },
-                                        data: { handedOff: true, status: 'HANDED_OFF' },
-                                }).catch(() => {})
-                                await notifyHandoff({
-                                        workspaceId: agent.workspaceId,
-                                        conversationId: persistedInbound.conversationId,
-                                        agentId: agent.id,
-                                        agentName: agent.name,
-                                        channel: type,
-                                        contactId,
-                                        contactName,
-                                        contactPhone: null,
-                                        reason: 'اعتبار تحلیل تصویر تمام شده است',
-                                        summary: text,
-                                }).catch(() => {})
-                                if (eventLease.deliveryStartedAt) {
-                                        deliveryUncertain = !eventLease.deliveryCompletedAt
-                                        outcome = deliveryUncertain
-                                                ? 'DELIVERY_UNCERTAIN'
-                                                : 'DELIVERY_ALREADY_COMPLETED'
-                                        return
-                                }
-                                await deliveryAdapter.sendText(msg.chatId, quotaText)
-                                outcome = 'VISION_NO_CREDIT'
-                                return
-                        }
-
-                        // ─ A13: media-only inbound. The model cannot inspect the
-                        // attachment URL on every channel, so this is an operational
-                        // handoff rather than a promise in generated prose. It is free
-                        // (no model call), durable and visible to the operator.
+                        // Media without usable text goes directly through the same operator policy.
                         if (mediaOnlyInbound && !automationOnly) {
-                                const mediaText = await fixedReplyForWorkspace(
-                                        'mediaUnsupportedMessage',
-                                        agent.workspaceId,
-                                )
-                                resultMessageId = await persistFixedAssistantReply(
-                                        persistedInbound.conversationId,
-                                        mediaText,
-                                        eventLease.id,
-                                )
-                                await prisma.conversation.updateMany({
-                                        where: { id: persistedInbound.conversationId },
-                                        data: { handedOff: true, status: 'HANDED_OFF' },
-                                })
-                                await notifyHandoff({
-                                        workspaceId: agent.workspaceId,
-                                        conversationId: persistedInbound.conversationId,
-                                        agentId: agent.id,
-                                        agentName: agent.name,
-                                        channel: type,
-                                        contactId,
-                                        contactName,
-                                        contactPhone: null,
-                                        reason: `پیوست ${msg.mediaKind ?? 'رسانه'} نیازمند بررسی اپراتور است`,
-                                        summary: text,
-                                })
-                                if (eventLease.deliveryStartedAt) {
-                                        deliveryUncertain = !eventLease.deliveryCompletedAt
-                                        outcome = deliveryUncertain
-                                                ? 'DELIVERY_UNCERTAIN'
-                                                : 'DELIVERY_ALREADY_COMPLETED'
-                                        return
-                                }
-                                await deliveryAdapter.sendText(msg.chatId, mediaText)
-                                outcome = 'MEDIA_HANDED_OFF'
+                                const mediaText = await fixedReplyForWorkspace('mediaUnsupportedMessage', agent.workspaceId)
+                                await deliverContactTurn(await beginContactHandoff(contactTurnInput(), conversationId, {
+                                        reason: 'پیوست ' + (msg.mediaKind ?? 'رسانه') + ' نیازمند بررسی اپراتور است',
+                                        replyText: mediaText,
+                                }), 'MEDIA_HANDED_OFF')
                                 return
                         }
 
@@ -1634,7 +1588,7 @@ async function processChannelInbound(
                         // replies run here. When a scenario handles the message, we skip the
                         // default AI turn entirely.
                         if (type === 'INSTAGRAM' && !waitingRoomTurn) {
-                                const policy = instagramPolicy ?? await loadAutomationPolicy(agent.id, resolved.config)
+                                const policy = instagramPolicy ?? await loadAutomationPolicy(agent.id, resolved.config, accountKey)
                                 // A configured fixed reply has precedence over scenarios. When
                                                                 // disabled we still let scenarios match, but never fall through to AI.
                                 if (reactionClassInput) {
@@ -1671,6 +1625,7 @@ async function processChannelInbound(
                                         conversationId: persistedInbound.conversationId,
                                         inboundEventId: eventLease.id,
                                         beforeDispatch: ensureDispatchStarted,
+                                        accountKey,
                                 })
                                 scenarioHandled = auto.handled
                                 if (scenarioHandled) {
@@ -1715,7 +1670,7 @@ async function processChannelInbound(
                         // from InstagramAutomationSettings (with a fallback to the inline
                         // snapshot in AgentChannel.config.automationSettings).
                         if (type === 'INSTAGRAM') {
-                                const policy = instagramPolicy ?? await loadAutomationPolicy(agent.id, resolved.config)
+                                const policy = instagramPolicy ?? await loadAutomationPolicy(agent.id, resolved.config, accountKey)
                                 // Look up the conversation's pause flag (best-effort; the
                                 // conversation may not exist yet — that's fine, the
                                 // metadata just isn't set).
@@ -1723,7 +1678,7 @@ async function processChannelInbound(
                                         where: {
                                                 agentId: agent.id,
                                                 channel: 'INSTAGRAM',
-                                                externalId: msg.chatId,
+                                                externalId: threadId,
                                         },
                                         orderBy: { createdAt: 'desc' },
                                         select: { id: true, metadata: true, status: true },
@@ -1787,7 +1742,7 @@ async function processChannelInbound(
                                                                 workspaceId: agent.workspaceId,
                                                                 agentId: agent.id,
                                                                 contactId,
-                                                                externalId: msg.chatId,
+                                                                externalId: threadId,
                                                                 text: absorbedText,
                                                                 channel: type,
                                                                 metadata: {
@@ -1833,7 +1788,7 @@ async function processChannelInbound(
                                 const [igWelcomeRow, workspaceProfile] = await Promise.all([
                                         type === 'INSTAGRAM'
                                                 ? prisma.instagramAutomationSettings.findUnique({
-                                                        where: { agentId: agent.id },
+                                                        where: { agentId_accountKey: { agentId: agent.id, accountKey: accountKey ?? PRIMARY_CHANNEL_ACCOUNT } },
                                                         select: { welcomeMessage: true },
                                                 })
                                                 : Promise.resolve(null),
@@ -1898,20 +1853,7 @@ async function processChannelInbound(
                         let result: Awaited<ReturnType<typeof generateReply>>
                         try {
                                 result = await generateReply(
-                                        {
-                                                workspaceId: agent.workspaceId,
-                                                agent: chatAgent,
-                                                message: text,
-                                                channel: type,
-                                                contactId: contactId ?? undefined,
-                                                contactName,
-                                                conversationId: persistedInbound.conversationId,
-                                                externalId: msg.chatId,
-                                                inboundMetadata,
-                                                inboundMediaKind,
-                                                inboundEventId: eventLease.id,
-                                                inboundAlreadyPersisted: true,
-                                        },
+                                        contactTurnInput(),
                                         {
                                                 // The engine invokes this only after operator ownership,
                                                 // policy and smart-handoff gates allow an AI generation.
@@ -1977,6 +1919,14 @@ async function processChannelInbound(
                                         const gateText = isQuotaGate
                                                 ? await fixedReplyForWorkspace('quotaExhaustedMessage', agent.workspaceId)
                                                 : 'یه مشکل فنی پیش اومده، لطفاً چند لحظه بعد دوباره پیام بده'
+                                        if (isQuotaGate) {
+                                                void processTrialQuotaAlert({ workspaceId: agent.workspaceId, exhausted: true })
+                                                await deliverContactTurn(await beginContactHandoff(contactTurnInput(), gatedConversationId, {
+                                                        reason: 'ظرفیت پاسخگویی رایگان/پلن این مجموعه تکمیل شده است',
+                                                        replyText: gateText,
+                                                }), 'QUOTA_EXHAUSTED_REPLIED')
+                                                return
+                                        }
                                         try {
                                                 resultMessageId = await persistFixedAssistantReply(
                                                         gatedConversationId,
@@ -1985,28 +1935,6 @@ async function processChannelInbound(
                                                 )
                                         } catch (e) {
                                                 console.error('[handler] gate reply persist failed:', e)
-                                        }
-                                        if (isQuotaGate) {
-                                                // Flag the thread for the operator + alert the owner.
-                                                await prisma.conversation.updateMany({
-                                                        where: { id: gatedConversationId },
-                                                        data: { handedOff: true, status: 'HANDED_OFF' },
-                                                }).catch(() => {})
-                                                await notifyHandoff({
-                                                        workspaceId: agent.workspaceId,
-                                                        conversationId: gatedConversationId,
-                                                        agentId: agent.id,
-                                                        agentName: agent.name,
-                                                        channel: type,
-                                                        contactId,
-                                                        contactName,
-                                                        contactPhone: null,
-                                                        reason: 'ظرفیت پاسخگویی رایگان/پلن این مجموعه تکمیل شده است',
-                                                }).catch(() => {})
-                                                void processTrialQuotaAlert({
-                                                        workspaceId: agent.workspaceId,
-                                                        exhausted: true,
-                                                })
                                         }
                                         if (eventLease.deliveryStartedAt) {
                                                 deliveryUncertain = !eventLease.deliveryCompletedAt
@@ -2018,7 +1946,7 @@ async function processChannelInbound(
                                         await deliveryAdapter.sendText(msg.chatId, gateText).catch((e) => {
                                                 console.error(`[handler] ${type} quota gate delivery failed:`, e)
                                         })
-                                        outcome = isQuotaGate ? 'QUOTA_EXHAUSTED_REPLIED' : `AI_${gateError}_REPLIED`
+                                                outcome = `AI_${gateError}_REPLIED`
                                         return
                                 }
                                 outcome = `AI_${result.error}`
@@ -2154,7 +2082,7 @@ async function processChannelInbound(
                         }
                         await markAssistantDelivery(resultMessageId, 'sent')
                         if (type === 'INSTAGRAM') {
-                                const policy = instagramPolicy ?? await loadAutomationPolicy(agent.id, resolved.config)
+                                const policy = instagramPolicy ?? await loadAutomationPolicy(agent.id, resolved.config, accountKey)
                                 const likeEnabled = msg.kind === 'COMMENT'
                                         ? policy.likeCommentAfterReply
                                         : msg.kind === 'STORY_REPLY' || msg.kind === 'STORY_MENTION'
@@ -2211,23 +2139,25 @@ async function processChannelInbound(
                         // stopped.
                         if (e instanceof Error && (e.name === 'Instagram24hWindowError' || /INSTAGRAM_24H_WINDOW_CLOSED/.test(e.message))) {
                                 const convId = escalationConversationId
+                                let awaitingContact = false
                                 if (convId) {
-                                        await prisma.conversation.updateMany({
-                                                where: { id: convId },
-                                                data: { handedOff: true, status: 'HANDED_OFF' },
-                                        }).catch(() => {})
-                                        await notifyHandoff({
+                                        const handoff = await beginContactHandoff({
                                                 workspaceId: agent.workspaceId,
-                                                conversationId: convId,
-                                                agentId: agent.id,
-                                                agentName: agent.name,
+                                                agent: chatAgent,
                                                 channel: 'INSTAGRAM',
-                                                contactId: escalationContactId,
-                                                contactName: escalationContactName,
-                                                contactPhone: null,
-                                                reason: 'پنجره ۲۴ ساعته پاسخ‌دهی اینستاگرام بسته شده است؛ ارسال خودکار ممکن نیست و گفتگو به اپراتور ارجاع شد',
-                                        }).catch(() => {})
-                                        await notifyWorkspace({
+                                                message: '',
+                                                inboundAlreadyPersisted: true,
+                                        }, convId, {
+                                                reason: 'پنجرهٔ ۲۴ ساعتهٔ پاسخ‌دهی اینستاگرام بسته است',
+                                                replyText: 'گفتگو رو برای همکارم فرستادم تا پیگیری کنه.',
+                                        }, { silent: true }).catch((error) => {
+                                                captureError('webhook:instagram:window-handoff', error, {
+                                                        workspaceId: agent.workspaceId, metadata: { conversationId: convId },
+                                                })
+                                                return null
+                                        })
+                                        awaitingContact = handoff?.awaitingContact ?? (chatAgent.promptConfig?.requireHandoffContact === true)
+                                        if (!awaitingContact) await notifyWorkspace({
                                                 workspaceId: agent.workspaceId,
                                                 type: 'HANDOFF',
                                                 title: 'پنجره ۲۴ ساعته اینستاگرام بسته است',
@@ -2247,7 +2177,7 @@ async function processChannelInbound(
                                                 state: 'COMPLETED',
                                                 completedAt: new Date(),
                                                 lastError: null,
-                                                result: { outcome: 'IG_WINDOW_CLOSED_ESCALATED' },
+                                                result: { outcome: awaitingContact ? 'AWAITING_HANDOFF_CONTACT' : 'IG_WINDOW_CLOSED_ESCALATED' },
                                         },
                                 }).catch(() => {})
                                 continue
@@ -2407,12 +2337,13 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                                                 select: {
                                                         id: true,
                                                         config: true,
+                                                        accountKey: true,
                                                         agent: { select: { ...AGENT_SELECT, workspaceId: true } },
                                                 },
                                         })
                                 : []
 
-                if (totalIgChannels === 1 && allIgChannels.length === 1) {
+                if (allIgChannels.length === 1 && !hasMultipleInstagramAccounts(allIgChannels[0].agent.workspaceId)) {
                         const only = allIgChannels[0]
                         const onlyConfig = (only.config as Record<string, unknown> | null) ?? {}
                         const ignoredWebhookIds = Array.isArray(onlyConfig.ignoredWebhookIds)
@@ -2426,6 +2357,7 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                                 if (!token) continue
                                 const resolved: ResolvedChannel = {
                                         channelId: only.id,
+                                        accountKey: only.accountKey,
                                         config: only.config,
                                         agent: only.agent,
                                         adapter: getAdapter('INSTAGRAM', token),

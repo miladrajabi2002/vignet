@@ -86,9 +86,10 @@ export function igProxySrc(url: string | undefined | null): string | undefined {
 export function igPickedPostSrc(
   agentId: string | undefined,
   snap: { id: string; kind: 'POST' | 'STORY'; mediaUrl?: string },
+  channelId?: string,
 ): string | undefined {
   if (agentId && snap.kind === 'POST' && /^\d{1,30}$/.test(snap.id)) {
-    return `/api/agents/${encodeURIComponent(agentId)}/instagram/media/${snap.id}/thumbnail`
+    return `/api/agents/${encodeURIComponent(agentId)}/instagram/media/${snap.id}/thumbnail${channelId ? '?channelId=' + encodeURIComponent(channelId) : ''}`
   }
   return igProxySrc(snap.mediaUrl)
 }

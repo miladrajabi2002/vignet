@@ -1,0 +1,1 @@
+ALTER TYPE "InstagramAccessStatus" ADD VALUE 'NEEDS_CORRECTION';

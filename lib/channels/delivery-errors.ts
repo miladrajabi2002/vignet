@@ -3,11 +3,13 @@
  * can act on. Provider errors arrive as adapter exceptions whose message holds
  * the raw API body (Meta Graph JSON, Telegram/Bale/Rubika Bot API JSON); this
  * module turns them into a small set of stable reasons and the copy shown for
- * each. It is pure and import-free so both the API route and the dashboard can
+ * each. It is pure so both the API route and the dashboard can
  * use it.
  */
 
 /** Delivery problems with a known cause and a known operator action. */
+import { instagramRecipient } from '@/lib/instagram/accounts'
+
 export type ProviderFailureReason =
   | 'comment_unavailable'
   | 'reply_window_closed'
@@ -23,7 +25,7 @@ export type ProviderFailureReason =
 export const INSTAGRAM_COMMENT_THREAD_PREFIX = 'comment:'
 
 export function isInstagramCommentThread(externalId: string | null | undefined): boolean {
-  return Boolean(externalId?.startsWith(INSTAGRAM_COMMENT_THREAD_PREFIX))
+  return Boolean(instagramRecipient(externalId ?? null).recipient?.startsWith(INSTAGRAM_COMMENT_THREAD_PREFIX))
 }
 
 function metaErrorCodes(detail: string): { code: number | null; subcode: number | null } {

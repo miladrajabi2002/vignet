@@ -1,3 +1,5 @@
+import { instagramAccountCharge, instagramChargeInUsd } from '@/lib/instagram/accounts'
+import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentUser } from '@/lib/session'
@@ -65,9 +67,19 @@ export async function POST(req: Request) {
     }
   }
   const def = plan ? (await getEffectivePlanDefs())[plan] : null
-  const rialAmount = parsed.data.kind === 'AI_CREDIT' ? parsed.data.amountIRR : def!.priceIRR
+  const instagramCharge = plan ? instagramAccountCharge(user.workspaceId) : 0
+  const surchargeUsd = gateway === 'NOWPAYMENTS' && instagramCharge
+    ? instagramChargeInUsd(instagramCharge, (await getPlatformCommercialConfig()).financeUsdToIRR)
+    : 0
+  if (surchargeUsd === null) {
+    return NextResponse.json({
+      error: 'INSTAGRAM_CHARGE_RIAL_REQUIRED',
+      message: 'برای تمدید اشتراک با پیج‌های اضافه، پرداخت تومانی را انتخاب کنید.',
+    }, { status: 400 })
+  }
+  const rialAmount = parsed.data.kind === 'AI_CREDIT' ? parsed.data.amountIRR : def!.priceIRR + instagramCharge
   const amount = gateway === 'NOWPAYMENTS'
-    ? def!.priceUSD
+    ? (surchargeUsd ? Math.round((def!.priceUSD + surchargeUsd) * 100) / 100 : def!.priceUSD)
     // The card gateway takes whole tomans only.
     : Math.ceil(rialAmount / 10) * 10
 

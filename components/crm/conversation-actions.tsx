@@ -17,6 +17,8 @@ import {
 import Link from 'next/link'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Switch } from '@/components/ui/switch'
+import { IconSwap } from '@/components/ui/icon-swap'
+import { OPERATOR_TAKEOVER_EVENT, type OperatorTakeoverDetail } from '@/lib/conversations/takeover-event'
 import { SatisfactionText } from '@/components/crm/sales-insight'
 import { satisfactionBucket } from '@/lib/ai/turn-signal'
 import { queueUndo } from '@/lib/undo-queue'
@@ -129,18 +131,28 @@ export function ConversationDeleteAction({
   variant = 'icon',
   onDeleted,
   disabled,
+  open,
+  onOpenChange,
 }: {
   conversationId: string
-  variant?: 'icon' | 'sheet' | 'inbox'
+  /** `menu` renders no trigger: the confirmation opens from `open` (a ⋯ menu row). */
+  variant?: 'icon' | 'sheet' | 'inbox' | 'menu'
   /** Replaces the default «back to /conversations» navigation. */
   onDeleted?: () => void
   disabled?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }) {
   const t = useTranslations('conversations')
   const locale = useLocale()
   const fa = locale !== 'en'
   const router = useRouter()
-  const [showDelete, setShowDelete] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const showDelete = open ?? ownOpen
+  const setShowDelete = (next: boolean) => {
+    setOwnOpen(next)
+    onOpenChange?.(next)
+  }
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
@@ -159,7 +171,7 @@ export function ConversationDeleteAction({
         queueUndo('conversation', [conversationId], fa ? 'گفتگو' : 'conversation')
         if (onDeleted) {
           onDeleted()
-        } else if (variant !== 'inbox') {
+        } else if (variant !== 'inbox' && variant !== 'menu') {
           router.replace('/conversations')
         }
         router.refresh()
@@ -180,7 +192,7 @@ export function ConversationDeleteAction({
 
   return (
     <>
-      {variant === 'sheet' ? (
+      {variant === 'menu' ? null : variant === 'sheet' ? (
         <button
           type="button"
           disabled={disabled}
@@ -249,14 +261,36 @@ export function ConversationActions({
   const [aiMode, setAiMode] = useState(initialStatus !== 'HANDED_OFF')
   const [togglingAi, setTogglingAi] = useState(false)
   const [modeError, setModeError] = useState(false)
+  // Brief highlight when an operator reply (not this switch) took the chat over.
+  const [tookOver, setTookOver] = useState(false)
 
   useEffect(() => {
     setStatus(initialStatus)
     setAiMode(initialStatus !== 'HANDED_OFF')
   }, [initialStatus])
 
+  useEffect(() => {
+    function onTakeover(event: Event) {
+      const detail = (event as CustomEvent<OperatorTakeoverDetail>).detail
+      if (detail?.conversationId !== conversationId) return
+      setStatus('HANDED_OFF')
+      setAiMode(false)
+      setModeError(false)
+      setTookOver(true)
+    }
+    window.addEventListener(OPERATOR_TAKEOVER_EVENT, onTakeover)
+    return () => window.removeEventListener(OPERATOR_TAKEOVER_EVENT, onTakeover)
+  }, [conversationId])
+
+  useEffect(() => {
+    if (!tookOver) return
+    const timer = window.setTimeout(() => setTookOver(false), 2400)
+    return () => window.clearTimeout(timer)
+  }, [tookOver])
+
   async function toggleAi(next: boolean) {
     if (togglingAi || status === 'RESOLVED') return
+    setTookOver(false)
     setTogglingAi(true)
     setModeError(false)
     const previousMode = aiMode
@@ -287,11 +321,15 @@ export function ConversationActions({
   const automaticReplies = !resolved && aiMode
 
   return (
-    <div className="divide-y divide-[var(--border-subtle)] rounded-card border border-[var(--border-subtle)] bg-white">
-      <div className="p-3.5">
+    <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card border border-[var(--border-subtle)] bg-white">
+      <div className="ai-control p-3.5" data-took-over={tookOver ? 'true' : undefined}>
         <div className="flex items-center gap-3">
-          <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl', automaticReplies ? 'bg-[var(--signal-soft)] text-[var(--signal-strong)]' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]')}>
-            {automaticReplies ? <Bot className="h-4 w-4" aria-hidden="true" /> : <Headset className="h-4 w-4" aria-hidden="true" />}
+          <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors duration-300', automaticReplies ? 'bg-[var(--signal-soft)] text-[var(--signal-strong)]' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]')}>
+            <IconSwap
+              active={!automaticReplies}
+              idle={<Bot className="h-4 w-4" />}
+              done={<Headset className="h-4 w-4" />}
+            />
           </span>
           <p className="min-w-0 flex-1 text-[13px] font-bold text-[var(--text-primary)]">{t('aiControlTitle')}</p>
           <Switch
@@ -301,12 +339,14 @@ export function ConversationActions({
             aria-label={t('aiControlTitle')}
           />
         </div>
-        <p className="mt-2 text-[12px] leading-5 text-[var(--text-secondary)]">
+        <p key={tookOver ? 'took-over' : 'steady'} role={tookOver ? 'status' : undefined} className={cn('mt-2 text-[12px] leading-5', tookOver ? 'ai-control-note font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)]')}>
           {resolved
             ? t('aiControlClosed')
-            : automaticReplies
-              ? t('aiControlAutomatic')
-              : t('aiControlOperatorOnly')}
+            : tookOver
+              ? t('aiControlTookOver')
+              : automaticReplies
+                ? t('aiControlAutomatic')
+                : t('aiControlOperatorOnly')}
         </p>
         {modeError && (
           <p role="alert" className="mt-1.5 text-[12px] text-[var(--red)]">

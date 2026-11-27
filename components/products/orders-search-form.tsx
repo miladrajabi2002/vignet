@@ -135,7 +135,7 @@ export function OrdersSearchForm({
         action={basePath}
         method="get"
         onSubmit={(event) => event.preventDefault()}
-        className="sticky top-[5.35rem] z-20 md:static md:z-auto"
+        className="sticky-under-header z-20 md:static md:z-auto"
       >
         <div className="ui-fbar spatial-surface rounded-card !bg-white p-2.5 shadow-[var(--elev-1)] md:rounded-card md:p-4 md:shadow-[var(--shadow-card)]">
           <div className="ui-fbar-compact flex items-center gap-2">

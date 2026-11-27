@@ -285,10 +285,15 @@ const TERMS = {
                 'today', 'tomorrow', 'soon', 'this week',
         ],
         humanRequest: [
-                'اپراتور', 'پشتیبانی انسانی', 'با یک انسان', 'با مسئول صحبت',
+                'اپراتور لطفا', 'لطفا اپراتور', 'به اپراتور وصل', 'به اپراتور منتقل',
+                'اپراتور انسانی وصل', 'با اپراتور صحبت', 'با اپراتور حرف',
+                'پشتیبانی انسانی', 'با یک انسان', 'با مسئول صحبت',
                 'با مدیر صحبت', 'وصل کن به پشتیبانی', 'کارشناس انسانی',
                 'human agent', 'real person', 'live agent', 'representative',
                 'speak to someone', 'talk to a manager', 'human support',
+                'speak to a human', 'talk to a human', 'call me back', 'please call me',
+                'با من تماس بگیرید', 'باهام تماس بگیرید', 'باهام تماس می گیرید',
+                'باهام تماس میگیرید', 'بهم زنگ بزنید', 'زنگ بزنید',
                 // A9 — explicit anti-bot phrasing observed in real threads:
                 'آدم واقعی', 'ادم واقعی', 'انسان واقعی', 'با ادم صحبت',
                 'با آدم صحبت', 'با انسان صحبت', 'با ربات حرف نمی‌زنم',
@@ -417,13 +422,20 @@ function includesTerm(text: string, rawTerm: string): boolean {
         const term = normalizeSalesText(rawTerm)
         if (!term) return false
         if (/^[a-z0-9 ]+$/.test(term)) {
-                return (` ${text} `).includes(` ${term} `)
+                const words = text.replaceAll('؟', ' ').replace(/[?!]+/g, ' ').replace(/ +/g, ' ')
+                return (` ${words} `).includes(` ${term} `)
         }
         return text.includes(term)
 }
 
 function firstMatch(text: string, terms: SignalGroup): string | null {
         return terms.find((term) => includesTerm(text, term)) ?? null
+}
+
+function humanRequestTerm(text: string): string | null {
+        return text.replaceAll('؟', '').replace(/[?!]+/g, '').trim() === 'اپراتور'
+                ? 'اپراتور'
+                : firstMatch(text, TERMS.humanRequest)
 }
 
 function isGreetingOnly(text: string): boolean {
@@ -474,7 +486,7 @@ export function keywordTurnSignal(
         const cues: TurnCue[] = []
         if (thanked) cues.push('thanks')
         if (distress || orderProblem) cues.push('complaint')
-        if (firstMatch(text, TERMS.humanRequest)) cues.push('human')
+        if (humanRequestTerm(text)) cues.push('human')
         if (infoOnly) cues.push('decline')
         if (firstMatch(text, OBJECTION_TERMS.PRICE)) cues.push('pricey')
 
@@ -843,7 +855,7 @@ export function analyzeSalesConversation(input: {
                 const orderProblemMatch = firstMatch(text, TERMS.orderProblem)
                 const urgent = firstMatch(text, TERMS.urgentHigh)
                 const timeBound = firstMatch(text, TERMS.urgentMedium)
-                const human = firstMatch(text, TERMS.humanRequest)
+                const human = humanRequestTerm(text)
                 const authority = firstMatch(text, TERMS.authority)
 
                 if (buyCommitment) {
@@ -918,7 +930,7 @@ export function analyzeSalesConversation(input: {
                 }
                 if (human) {
                         record('HUMAN_REQUEST', 0, message, age)
-                        explicitHumanRequest = true
+                        if (age === 0) explicitHumanRequest = true
                 }
                 if (orderProblemMatch) {
                         // A9 — weight the complaint by recency (a fresh problem matters

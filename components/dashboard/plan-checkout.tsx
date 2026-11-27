@@ -17,7 +17,7 @@ export function PlanCheckout({
   emphasis,
 }: {
   plan: 'STARTER' | 'PRO' | 'BUSINESS'
-  labels: { rial: string; crypto: string; error: string }
+  labels: { rial: string; crypto: string | null; error: string }
   disabled?: boolean
   /** Solid primary button — used for the current and the recommended plan. */
   emphasis?: boolean
@@ -66,7 +66,7 @@ export function PlanCheckout({
         )}
         {labels.rial}
       </button>
-      <button
+      {labels.crypto && <button
         type="button"
         onClick={() => checkout('NOWPAYMENTS')}
         disabled={disabled || loading !== null}
@@ -78,7 +78,7 @@ export function PlanCheckout({
           <Coins className="h-3.5 w-3.5" />
         )}
         {labels.crypto}
-      </button>
+      </button>}
       {error && (
         <p className="text-center text-xs text-red-500">{error}</p>
       )}

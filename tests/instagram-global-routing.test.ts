@@ -186,6 +186,33 @@ describe('Instagram global webhook routing', () => {
     expect(mocks.captureError).not.toHaveBeenCalled()
   })
 
+  it('routes two pages on the same agent by the page receiving each event', async () => {
+    const primary = channelRow('primary-page', '111', 'one-workspace')
+    const extra = { ...channelRow('extra-page', '222', 'one-workspace'), agent: primary.agent, accountKey: '222' }
+    mocks.findFirst.mockImplementation(async ({ where }: { where: { OR: Array<{ config: { equals: string } }> } }) =>
+      [primary, extra].find((row) => row.config.igUserId === where.OR[0].config.equals) ?? null,
+    )
+
+    await handleInstagramGlobalInbound({ entry: [{ id: '111', messaging: [] }, { id: '222', messaging: [] }] })
+
+    expect(mocks.update.mock.calls.map(([update]) => update.where.id).sort())
+      .toEqual(['extra-page', 'primary-page'])
+  })
+
+  it('refuses to attach an unknown webhook identity to a private account', async () => {
+    vi.stubEnv('INSTAGRAM_MULTI_ACCOUNT_WORKSPACE_ID', 'private-workspace')
+    try {
+      mocks.count.mockResolvedValue(1)
+      mocks.findMany.mockImplementation(async ({ where }: { where: { active?: boolean } }) =>
+        where.active === true ? [channelRow('primary-page', '111', 'private-workspace')] : [],
+      )
+      await handleInstagramGlobalInbound(payload)
+      expect(mocks.update).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('never routes by the commenter id (changes[].value.from.id) of another tenant', async () => {
     const channelA = channelRow('ch-a', '111', 'ws-a')
     const channelB = channelRow('ch-b', '222', 'ws-b')

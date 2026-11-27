@@ -36,7 +36,7 @@ export async function GET(_req: Request, props: Params) {
 		select: {
 			id: true,
 			channels: {
-				where: { type: 'INSTAGRAM' },
+				where: { type: 'INSTAGRAM', accountKey: 'primary' },
 				select: { id: true, config: true, lastInboundAt: true },
 			},
 		},
@@ -144,7 +144,7 @@ export async function POST(_req: Request, props: Params) {
 		where: { id: params.agentId, workspaceId: user.workspaceId },
 		select: {
 			id: true,
-			channels: { where: { type: 'INSTAGRAM' }, select: { id: true, config: true } },
+			channels: { where: { type: 'INSTAGRAM', accountKey: 'primary' }, select: { id: true, config: true } },
 		},
 	})
 	if (!agent) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
@@ -197,7 +197,7 @@ export async function PUT(req: Request, props: Params) {
 		where: { id: params.agentId, workspaceId: user.workspaceId },
 		select: {
 			id: true,
-			channels: { where: { type: 'INSTAGRAM' }, select: { id: true, config: true } },
+			channels: { where: { type: 'INSTAGRAM', accountKey: 'primary' }, select: { id: true, config: true } },
 		},
 	})
 	if (!agent) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })

@@ -1,3 +1,4 @@
+import { dashboardInstagramChannelFilter, hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
 import { notFound, redirect } from 'next/navigation'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
@@ -28,37 +29,21 @@ export default async function EditAutomationPage(
 	const params = await props.params
 	const user = await requireUser()
 
-	const agent = await prisma.agent.findFirst({
-		where: { id: params.agentId, workspaceId: user.workspaceId },
-		select: {
-			id: true,
-			name: true,
-			channels: {
-				where: { type: 'INSTAGRAM' },
-				select: { id: true, config: true },
-			},
-		},
-	})
-	if (!agent) notFound()
-
-	const igChannel = agent.channels[0]
-	if (!igChannel) redirect(`/agents/${agent.id}/instagram`)
-
-	// Load the automation row — must belong to this agent's IG channel.
 	const row = await prisma.instagramAutomation.findFirst({
-		where: {
-			id: params.automationId,
-			agentId: agent.id,
-			channelId: igChannel.id,
-		},
+		where: { id: params.automationId, agentId: params.agentId, agent: { workspaceId: user.workspaceId } },
 	})
 	if (!row) notFound()
+	const igChannel = await prisma.agentChannel.findFirst({
+		where: { ...dashboardInstagramChannelFilter(user.workspaceId, row.channelId), id: row.channelId, agentId: row.agentId },
+		select: { id: true, config: true },
+	})
+	if (!igChannel) redirect(`/agents/${row.agentId}/instagram`)
 
 	const cfg = (igChannel.config ?? {}) as {
 		botUsername?: string
 	}
 	const accountUsername = cfg.botUsername ?? 'vigent.bot'
-	const accountAvatarUrl = `/api/agents/${agent.id}/channels/${igChannel.id}/avatar`
+	const accountAvatarUrl = `/api/agents/${row.agentId}/channels/${igChannel.id}/avatar`
 
 	const automation: Automation = {
 		id: row.id,
@@ -76,8 +61,9 @@ export default async function EditAutomationPage(
 
 	return (
 		<AutomationForm
-			agentId={agent.id}
+			agentId={row.agentId}
 			channelId={igChannel.id}
+			multiAccount={hasMultipleInstagramAccounts(user.workspaceId)}
 			accountUsername={accountUsername}
 			accountAvatarUrl={accountAvatarUrl}
 			type={automation.type}

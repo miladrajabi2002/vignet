@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
 import type { InstagramDemoAccount, InstagramDemoMode } from '@/components/marketing/home-variants/shared/mocks'
+import { Skeleton } from '@/components/ui/skeleton'
 
 /**
  * The marketing iPhone demo, pinned to one scenario, for the dashboard's
@@ -30,7 +31,7 @@ const Player = dynamic(
         },
         {
                 ssr: false,
-                loading: () => <div aria-hidden className="aspect-[393/852] w-full animate-pulse rounded-[2.4rem] bg-black/[0.05] motion-reduce:animate-none" />,
+                loading: () => <Skeleton className="aspect-[393/852] w-full rounded-[2.4rem]" />,
         },
 )
 

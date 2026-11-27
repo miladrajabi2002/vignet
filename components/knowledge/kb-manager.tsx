@@ -17,6 +17,7 @@ import {
   MessageSquareText,
   X,
 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/format'
 import { knowledgeRequestErrorMessageKey } from '@/lib/knowledge/request-error'
@@ -800,7 +801,7 @@ function StatusChip({ status, label }: { status: KbStatus; label: string }) {
         (status === 'PENDING' || status === 'PROCESSING') && 'bg-black/[0.05] text-[var(--text-secondary)]',
       )}
     >
-      {status === 'PROCESSING' && <Loader2 className="h-3 w-3 animate-spin" />}
+      {status === 'PROCESSING' && <Spinner size={12} />}
       {label}
     </span>
   )

@@ -43,9 +43,12 @@ export function ContactQuickAdd({
   const [error, setError] = useState<CreateError | null>(null)
   const [stage, setStage] = useState<ContactStage>('lead')
   const [marketingOptIn, setMarketingOptIn] = useState(false)
+  // Something typed or picked: an accidental dismiss (drag, backdrop, Esc) asks first.
+  const [dirty, setDirty] = useState(false)
 
   function resetForm(form: HTMLFormElement) {
     form.reset()
+    setDirty(false)
     setStage('lead')
     setMarketingOptIn(false)
     setError(null)
@@ -104,6 +107,7 @@ export function ContactQuickAdd({
       resetForm(form)
       setSaved(true)
       setOpen(false)
+      setDirty(false)
       router.refresh()
       window.setTimeout(() => setSaved(false), 2200)
     } catch {
@@ -138,7 +142,8 @@ export function ContactQuickAdd({
       <AnimatePresence>
       {open && (
       <SideSheet
-        onClose={() => { if (!submitting) setOpen(false) }}
+        onClose={() => { if (!submitting) { setOpen(false); setDirty(false) } }}
+        dirty={dirty && !submitting}
         title={t('quickAdd.title')}
         subtitle={t('quickAdd.description')}
         closeLabel={t('quickAdd.close')}
@@ -160,7 +165,7 @@ export function ContactQuickAdd({
             </button>
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => { setOpen(false); setDirty(false) }}
               disabled={submitting}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-5 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
             >
@@ -169,7 +174,7 @@ export function ContactQuickAdd({
           </div>
         }
       >
-        <form id={formId} onSubmit={createContact} className="space-y-4">
+        <form id={formId} onSubmit={createContact} onInput={() => setDirty(true)} onClickCapture={(event) => { if ((event.target as HTMLElement).closest('button[type="button"]')) setDirty(true) }} className="space-y-4">
           {errorLabel && (
             <div
               role="alert"

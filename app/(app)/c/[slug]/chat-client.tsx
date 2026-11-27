@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, CheckCheck, Clock3, Globe, MapPin, MessageCircle, Plus, RotateCcw, Sparkles, User, Phone } from 'lucide-react'
+import { ArrowRight, Check, CheckCheck, ChevronLeft, Globe, History, MapPin, MessageCircle, Plus, RotateCcw, Sparkles, User, Phone } from 'lucide-react'
 import { InstagramIcon } from '@/components/marketing/social-links'
 import { contrastOn } from '@/lib/widget/config'
 import type { ChatLinkSettings } from '@/lib/chat-link/config'
@@ -57,6 +57,15 @@ function mergeRecentChats(chats: RecentChat[], chat: RecentChat): RecentChat[] {
 	return [chat, ...chats.filter((saved) => saved.id !== chat.id)]
 		.sort((a, b) => b.ts - a.ts)
 		.slice(0, RECENT_CHAT_LIMIT)
+}
+
+/** «۱۴:۳۰» today, «دیروز», then a short date — enough to tell chats apart. */
+function recentWhen(ts: number): string {
+	const now = new Date()
+	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+	if (ts >= today) return new Date(ts).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+	if (ts >= today - 864e5) return 'دیروز'
+	return new Date(ts).toLocaleDateString('fa-IR', { month: 'short', day: 'numeric' })
 }
 
 function restoreMessages(history: ChatHistory): Msg[] {
@@ -169,7 +178,7 @@ export function ChatLinkClient({
 	const leadRef = useRef<{ name: string; phone: string } | null>(null)
 	const rootRef = useRef<HTMLDivElement>(null)
 	const scrollerRef = useRef<HTMLDivElement>(null)
-	const chatTabRef = useRef<HTMLButtonElement>(null)
+	const historyBtnRef = useRef<HTMLButtonElement>(null)
 
 	const saveRecent = useCallback((chat: RecentChat) => {
 		const chats = mergeRecentChats(recentRef.current, chat)
@@ -575,7 +584,7 @@ export function ChatLinkClient({
 		setUntickedIds(new Set())
 		setLeadPending(settings.leadCaptureRequired && !leadRef.current)
 		setView('chat')
-		if (view === 'recent') requestAnimationFrame(() => chatTabRef.current?.focus())
+		if (view === 'recent') requestAnimationFrame(() => historyBtnRef.current?.focus())
 		try {
 			localStorage.removeItem(convKey)
 			localStorage.removeItem(`${convKey}:token`)
@@ -583,12 +592,24 @@ export function ChatLinkClient({
 		} catch {}
 	}
 
+	// Esc steps back from the recent list to the chat.
+	useEffect(() => {
+		if (view !== 'recent') return
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== 'Escape' || openingId) return
+			setView('chat')
+			requestAnimationFrame(() => historyBtnRef.current?.focus())
+		}
+		window.addEventListener('keydown', onKey)
+		return () => window.removeEventListener('keydown', onKey)
+	}, [view, openingId])
+
 	async function reopen(chat: RecentChat) {
 		if (openingId || streaming) return
 		if (chat.id === convIdRef.current && !leadPending && messages.length) {
 			setView('chat')
 			scrollDown(false)
-			requestAnimationFrame(() => chatTabRef.current?.focus())
+			requestAnimationFrame(() => historyBtnRef.current?.focus())
 			return
 		}
 		setOpeningId(chat.id)
@@ -620,7 +641,7 @@ export function ChatLinkClient({
 				localStorage.setItem(msgsKey, JSON.stringify(transcript))
 			} catch {}
 			scrollDown(false)
-			requestAnimationFrame(() => chatTabRef.current?.focus())
+			requestAnimationFrame(() => historyBtnRef.current?.focus())
 		} catch {
 			setHistoryError('گفتگو باز نشد. دوباره تلاش کنید.')
 		} finally {
@@ -742,68 +763,88 @@ export function ChatLinkClient({
 								: 'آنلاین — پاسخ فوری'}
 						</p>
 					</div>
-					{view === 'chat' && !empty && (
+					{/* Recent chats ↔ back to the chat: one quiet icon, shown once this
+					    browser has a chat, instead of a permanent tab strip. «گفتگوی جدید»
+					    lives in that list. */}
+					{hydrated && (recent.length > 0 || view === 'recent' || messages.length > 0) && (
 						<button
+							ref={historyBtnRef}
 							type="button"
-							disabled={streaming}
-							onClick={reset}
-							aria-label="شروع گفتگوی جدید"
-							className="flex h-11 w-11 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40"
+							aria-pressed={view === 'recent'}
+							aria-label={view === 'recent' ? 'بازگشت به گفتگو' : 'گفتگوهای اخیر'}
+							title={view === 'recent' ? 'بازگشت به گفتگو' : 'گفتگوهای اخیر'}
+							disabled={Boolean(openingId) || (view === 'chat' && streaming)}
+							onClick={() => {
+								setHistoryError('')
+								if (view === 'recent') {
+									setView('chat')
+									scrollDown(false)
+								} else setView('recent')
+							}}
+							className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40 aria-pressed:bg-black/[0.05] aria-pressed:text-neutral-900"
 						>
-							<RotateCcw className="h-4 w-4" />
+							{view === 'recent' ? <ArrowRight className="h-[18px] w-[18px]" aria-hidden /> : <History className="h-[18px] w-[18px]" aria-hidden />}
 						</button>
 					)}
 				</header>
 
-				<nav aria-label="نمای گفتگو" className="grid shrink-0 grid-cols-2 border-b border-black/[0.06] bg-white">
-					{([
-						['chat', 'گفتگو', MessageCircle],
-						['recent', 'گفت‌وگوهای اخیر', Clock3],
-					] as const).map(([key, label, Icon]) => (
-						<button
-							key={key}
-							ref={key === 'chat' ? chatTabRef : undefined}
-							type="button"
-							aria-pressed={view === key}
-							disabled={Boolean(openingId) || (key === 'recent' && (!hydrated || streaming))}
-							onClick={() => {
-								setView(key)
-								setHistoryError('')
-								if (key === 'chat') scrollDown(false)
-							}}
-							className="flex min-h-11 items-center justify-center gap-2 border-b-2 border-transparent px-2 text-sm font-medium text-neutral-600 aria-pressed:border-neutral-900 aria-pressed:text-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-45"
-						>
-							<Icon className="h-4 w-4" aria-hidden />
-							{label}
-						</button>
-					))}
-				</nav>
-
 				{view === 'recent' && (
-					<section aria-label="گفت‌وگوهای اخیر" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-						<button type="button" onClick={reset} disabled={Boolean(openingId)} className="mb-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-sm font-semibold hover:bg-neutral-50 disabled:opacity-45">
-							<Plus className="h-4 w-4" aria-hidden />
+					<motion.section
+						aria-labelledby="recent-chats-heading"
+						initial={reduce ? false : { opacity: 0, y: 6 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+						className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 md:px-5"
+					>
+						<h2 id="recent-chats-heading" className="mx-1 mb-3 text-xs font-semibold text-neutral-500">گفتگوهای اخیر</h2>
+						<button
+							type="button"
+							onClick={reset}
+							disabled={Boolean(openingId)}
+							className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 text-start text-[13.5px] font-semibold transition-colors hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-45"
+						>
+							<span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-neutral-900" style={{ background: `color-mix(in srgb, ${accent} 14%, white)` }}>
+								<Plus className="h-4 w-4" aria-hidden />
+							</span>
 							گفتگوی جدید
 						</button>
-						{historyError && <p role="alert" className="mb-3 text-sm text-red-700">{historyError}</p>}
+						{historyError && <p role="alert" className="mx-1 mt-3 text-center text-[12.5px] text-red-700">{historyError}</p>}
 						{recent.length ? (
-							<ul className="space-y-2">
-								{recent.map((chat) => (
-									<li key={chat.id}>
-										<button type="button" disabled={Boolean(openingId)} onClick={() => void reopen(chat)} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-black/10 bg-white px-3 py-2 text-start hover:bg-neutral-50 disabled:opacity-50">
-											<MessageCircle className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden />
-											<span className="min-w-0 flex-1">
-												<bdi className="block truncate text-sm font-semibold">{chat.title || 'گفتگو'}</bdi>
-												<time className="text-xs text-neutral-500" dateTime={new Date(chat.ts).toISOString()}>
-													{openingId === chat.id ? 'در حال باز کردن…' : new Date(chat.ts).toLocaleDateString('fa-IR')}
-												</time>
-											</span>
-										</button>
-									</li>
-								))}
+							<ul className="mt-4 space-y-0.5">
+								{recent.map((chat) => {
+									const current = chat.id === convIdRef.current
+									return (
+										<li key={chat.id}>
+											<button
+												type="button"
+												disabled={Boolean(openingId)}
+												aria-current={current || undefined}
+												onClick={() => void reopen(chat)}
+												className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3 py-2 text-start transition-colors hover:bg-black/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-[current=true]:bg-black/[0.035]"
+											>
+												<span
+													className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-black/[0.05] text-neutral-500"
+													style={current ? { background: `color-mix(in srgb, ${accent} 14%, white)`, color: '#1a1a1e' } : undefined}
+												>
+													<MessageCircle className="h-4 w-4" aria-hidden />
+												</span>
+												<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+													<bdi className="block truncate text-[13.5px] font-semibold text-neutral-900">{chat.title || 'گفتگو'}</bdi>
+													<span className="flex items-center gap-1.5 text-xs text-neutral-500">
+														<time dateTime={new Date(chat.ts).toISOString()}>
+															{openingId === chat.id ? 'در حال باز کردن…' : recentWhen(chat.ts)}
+														</time>
+														{current && <><span aria-hidden>·</span><span className="font-semibold text-neutral-800">گفتگوی فعلی</span></>}
+													</span>
+												</span>
+												<ChevronLeft className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />
+											</button>
+										</li>
+									)
+								})}
 							</ul>
-						) : <p className="px-2 py-6 text-center text-sm text-neutral-600">هنوز گفتگویی در این مرورگر ذخیره نشده است.</p>}
-					</section>
+						) : <p className="mx-1 mt-4 text-center text-[12.5px] leading-6 text-neutral-500">گفتگوهای این مرورگر اینجا می‌مانند.</p>}
+					</motion.section>
 				)}
 
 				{/* Messages / intro */}

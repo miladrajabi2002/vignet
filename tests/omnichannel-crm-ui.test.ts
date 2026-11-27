@@ -30,9 +30,9 @@ describe('omnichannel CRM user-visible contract', () => {
     const createRoute = source('app/api/contacts/route.ts')
     const exportRoute = source('app/api/contacts/export/route.ts')
 
-    expect(view).toContain('sticky top-[5.35rem]')
+    expect(view).toContain('sticky-under-header')
     expect(view).toContain('md:hidden')
-    expect(view).toContain('spatial-surface hidden divide-y')
+    expect(view).toMatch(/hidden divide-y[^"']*md:block/)
     expect(view).toContain('params.set(\'contact\', id)')
     expect(view).toContain('<MobileBottomSheet')
     expect(view).toContain('<ContactDetailSheet')
@@ -51,7 +51,7 @@ describe('omnichannel CRM user-visible contract', () => {
     expect(exportRoute).toContain('ReadableStream<Uint8Array>')
     expect(exportRoute).toContain('Content-Disposition')
     expect(exportRoute).toContain('spreadsheet applications')
-    expect(mobileNav).toContain("['overview', 'conversations', 'contacts']")
+    expect(mobileNav).toContain("['overview', 'conversations', hasAgents ? 'agents' : 'contacts']")
     expect(mobileNav).toContain('env(safe-area-inset-bottom)')
     expect(mobileNav).toContain("aria-current={active ? 'page' : undefined}")
     expect(route).toContain('export async function GET')
@@ -87,7 +87,7 @@ describe('omnichannel CRM user-visible contract', () => {
     const detailLayout = source('components/crm/conversation-mobile-layout.tsx')
     const mobileNav = source('components/dashboard/mobile-nav.tsx')
 
-    expect(list).toContain('sticky top-[5.35rem]')
+    expect(list).toContain('sticky-under-header')
     expect(list).toContain('key={`mobile-${c.id}`}')
     expect(list).toContain('key={`desktop-${c.id}`}')
     // From the tablet breakpoint up it is a full-width list; each row opens the conversation page.
@@ -97,7 +97,7 @@ describe('omnichannel CRM user-visible contract', () => {
     expect(list).toContain("<ConversationStatusDot attention={attention} open={displayStatus === 'OPEN'}")
     const dot = source('components/crm/conversation-status-dot.tsx')
     expect(dot).toContain('animate-ping')
-    expect(dot).toContain("attention ? 'bg-amber-500' : open ? 'bg-[var(--signal)]'")
+    expect(dot).toContain("attention ? 'bg-amber-500' : open ? 'bg-[var(--text-primary)]'")
     expect(list).not.toContain('InboxConversationPane')
     expect(list).toContain('prisma.conversation.count({ where })')
     expect(filters).toContain('<MobileBottomSheet')
@@ -146,12 +146,12 @@ describe('CRM avatar and customer deletion contract', () => {
 
   it('targets selected customers from the bulk-delete action', () => {
     const view = source('components/crm/contacts-view.tsx')
-    const bulkAction = source('components/ui/bulk-delete-menu.tsx')
     const route = source('app/api/contacts/bulk/route.ts')
 
-    expect(view).toContain('`حذف ${selected.size.toLocaleString(\'fa-IR\')} مشتری انتخاب‌شده`')
-    expect(view).toContain('ids: [...selected],')
-    expect(bulkAction).toContain("body: JSON.stringify({ ids: selection?.ids ?? [] })")
+    expect(view).toContain('`حذف ${nfBulk.format(selection.size)} مشتری؟`')
+    expect(view).toMatch(/async function bulkDelete\(\) \{\s+const ids = selection.ids/)
+    expect(view).toContain("fetch('/api/contacts/bulk'")
+    expect(view).toContain('body: JSON.stringify({ ids })')
     expect(route).toContain('workspaceId: user.workspaceId')
     expect(route).toContain('id: { in: parsed.data.ids }')
   })

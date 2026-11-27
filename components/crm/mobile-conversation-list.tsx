@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Loader2, RotateCcw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { LiveArrivalItem } from '@/components/crm/live-arrivals'
+import { SWIPE_RESTORED, SwipeUndoStrip, swipeRestoreMotion } from '@/components/ui/swipe-row'
 import { UNDO_PICKUP_TTL_MS, UNDO_RESTORE_ENDPOINTS } from '@/lib/undo-queue'
 
 type InboxRow = { id: string; content: ReactNode }
@@ -67,8 +68,8 @@ export function MobileConversationList({ rows, empty }: { rows: InboxRow[]; empt
 
   return (
     <InlineUndoContext.Provider value={offerUndo}>
-      <div className="space-y-3 md:hidden md:[@media(hover:none)_and_(pointer:coarse)]:block">
-        {visible.length === 0 ? empty : visible.map((row) => {
+      <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-b-card md:hidden md:[@media(hover:none)_and_(pointer:coarse)]:block">
+        {visible.length === 0 ? <div className="p-3">{empty}</div> : visible.map((row) => {
           const item = retained.get(row.id)
           return (
             <LiveArrivalItem key={row.id} itemId={row.id}>
@@ -79,14 +80,17 @@ export function MobileConversationList({ rows, empty }: { rows: InboxRow[]; empt
                   onRestore={() => finishUndo(row.id, 'restored')}
                 />
               ) : (
-                <motion.div
-                  key="conversation"
-                  initial={item?.phase === 'restored' && !reduceMotion ? { opacity: 0, y: 8 } : false}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.23, 1, 0.32, 1] }}
-                >
-                  {row.content}
-                </motion.div>
+                // Clipped sideways only, so a restored row can slide back in
+                // from the edge it was swiped to without widening the page.
+                <div className="overflow-x-clip">
+                  <motion.div
+                    key="conversation"
+                    {...(item?.phase === 'restored' ? swipeRestoreMotion(reduceMotion) : { initial: false })}
+                    animate={SWIPE_RESTORED}
+                  >
+                    {row.content}
+                  </motion.div>
+                </div>
               )}
             </LiveArrivalItem>
           )
@@ -98,7 +102,6 @@ export function MobileConversationList({ rows, empty }: { rows: InboxRow[]; empt
 
 function ConversationUndoRow({ item, onExpire, onRestore }: { item: DeletedRow; onExpire: () => void; onRestore: () => void }) {
   const t = useTranslations('conversations')
-  const reduceMotion = useReducedMotion()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const restoring = useRef(false)
@@ -138,34 +141,16 @@ function ConversationUndoRow({ item, onExpire, onRestore }: { item: DeletedRow; 
   }
 
   return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, scale: 0.985 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.23, 1, 0.32, 1] }}
-      className="relative flex min-h-14 items-center gap-2 overflow-hidden rounded-card border border-[var(--border-subtle)] bg-white ps-3 pe-1.5"
-    >
-      <p role={failed ? 'alert' : 'status'} className="min-w-0 flex-1 truncate text-xs font-medium text-[var(--text-secondary)]" title={item.who}>
-        {failed ? t('inlineUndoFailed') : t('inlineDeleted', { name: item.who })}
-      </p>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void restore()}
-        aria-label={t('inlineUndoFor', { name: item.who })}
-        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-xs font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60"
-      >
-        {busy ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RotateCcw className="size-4 rtl:-scale-x-100" aria-hidden="true" />}
-        {t('inlineUndo')}
-      </button>
-      {!reduceMotion && (
-        <motion.span
-          aria-hidden="true"
-          initial={{ scaleX: 1 }}
-          animate={{ scaleX: 0 }}
-          transition={{ duration: Math.max(0, item.expiresAt - Date.now()) / 1000, ease: 'linear' }}
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-[var(--border-strong)] rtl:origin-right"
-        />
-      )}
-    </motion.div>
+    <SwipeUndoStrip
+      message={failed ? t('inlineUndoFailed') : t('inlineDeleted', { name: item.who })}
+      undoLabel={t('inlineUndo')}
+      undoAriaLabel={t('inlineUndoFor', { name: item.who })}
+      expiresAt={item.expiresAt}
+      busy={busy}
+      failed={failed}
+      icon={RotateCcw}
+      busyIcon={Loader2}
+      onUndo={() => void restore()}
+    />
   )
 }

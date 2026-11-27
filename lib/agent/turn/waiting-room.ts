@@ -12,6 +12,7 @@
  */
 import { prisma } from '@/lib/prisma'
 import { notifyWorkspace } from '@/lib/notifications/create'
+import { cleanContactName } from '@/lib/crm/display'
 
 /** Reminders to the owner after the transfer, while the customer keeps writing. */
 const REMINDER_AFTER_MS = [10 * 60_000, 30 * 60_000] as const
@@ -95,13 +96,12 @@ export async function remindOwnerIfStillWaiting(params: {
       where: { id: params.conversationId },
       data: { metadata: { ...metadata, waitingReminderFor: sinceKey, waitingReminders: sent + 1 } },
     })
-    const minutes = Math.round(waitedMs / 60_000)
-    const who = params.contactName?.trim() || 'یک مشتری'
+    const minutes = Math.round(waitedMs / 60_000).toLocaleString('fa-IR')
     await notifyWorkspace({
       workspaceId: params.workspaceId,
       type: 'HANDOFF',
-      title: `${who} ${minutes} دقیقه است منتظر جواب همکار است`,
-      body: 'گفتگو به اپراتور سپرده شده و هنوز کسی جواب نداده. تا آن موقع دستیار فقط به سؤال‌های اطلاعاتی جواب می‌دهد.',
+      title: cleanContactName(params.contactName) ?? 'مشتری',
+      body: `${minutes} دقیقه منتظر پاسخ`,
       link: `/conversations/${params.conversationId}`,
     })
   } catch (error) {

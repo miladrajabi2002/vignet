@@ -100,6 +100,7 @@
         function saveRecentChats(chats) {
                 recentChats = chats.slice(0, 10)
                 try { localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(recentChats)) } catch (e) {}
+                updateChatTabs()
         }
         function rememberConversation(id, token, title, timestamp) {
                 if (!token) return
@@ -303,6 +304,9 @@
         // ---- Icons ----
         var ICONS = {
                 clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+                // Recent chats (lucide history) and new chat (lucide plus).
+                history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+                plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
                 tick: '<path d="M20 6 9 17l-5-5"/>',
                 ticks: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
                 chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
@@ -515,22 +519,49 @@
                         '.vgt-head.vgt-head-grad .vgt-ava-dot{border-color:var(--vgt-accent);}' +
                         '.vgt-head.vgt-head-grad .vgt-close{color:var(--vgt-on-accent);opacity:.75;z-index:1;}' +
                         '.vgt-head.vgt-head-grad .vgt-close:hover{background:rgba(255,255,255,.15);opacity:1;}' +
-                        '.vgt-chat-nav{display:grid;grid-template-columns:1fr 1fr;flex:none;background:var(--vgt-head-bg);border-bottom:1px solid var(--vgt-border);}' +
-                        '.vgt-chat-tab,.vgt-recent-action{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;}' +
-                        '.vgt-chat-tab{padding:0 8px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--vgt-muted);}' +
-                        '.vgt-chat-tab[aria-pressed="true"]{color:var(--vgt-text);border-bottom-color:var(--vgt-accent-ink);}' +
-                        '.vgt-chat-tab svg,.vgt-recent-action svg{width:16px;height:16px;flex:none;}' +
-                        '.vgt-chat-tab:focus-visible,.vgt-recent-action:focus-visible{outline:2px solid var(--vgt-focus);outline-offset:-2px;}' +
-                        '.vgt-chat-tab:disabled,.vgt-recent-action:disabled{opacity:.55;cursor:default;}' +
-                        '.vgt-recent{display:none;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px;}' +
-                        '.vgt-panel.vgt-recent-active>.vgt-recent{display:block;}' +
+                        // Recent chats: one quiet icon in the header (only once this browser
+                        // has a saved chat) instead of a permanent tab strip.
+                        '.vgt-hbtn{background:transparent;border:none;color:var(--vgt-muted);cursor:pointer;padding:0;border-radius:50%;' +
+                        'min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s;}' +
+                        '.vgt-hbtn[hidden]{display:none;}' +
+                        '.vgt-hbtn:not([hidden])+.vgt-close{margin-inline-start:-8px;}' +
+                        '.vgt-hbtn:hover,.vgt-hbtn[aria-pressed="true"]{background:var(--vgt-surface);color:var(--vgt-text);}' +
+                        '.vgt-hbtn svg{width:19px;height:19px;}' +
+                        '.vgt-hbtn .vgt-i-back,.vgt-hbtn[aria-pressed="true"] .vgt-i-hist{display:none;}' +
+                        '.vgt-hbtn[aria-pressed="true"] .vgt-i-back{display:block;}' +
+                        '.vgt-panel[dir="ltr"] .vgt-i-back{transform:scaleX(-1);}' +
+                        '.vgt-hbtn:disabled{opacity:.45;cursor:default;}' +
+                        '.vgt-hbtn:focus-visible,.vgt-close:focus-visible{outline:2px solid var(--vgt-focus);outline-offset:1px;}' +
+                        '.vgt-head.vgt-head-grad .vgt-hbtn{color:var(--vgt-on-accent);opacity:.75;}' +
+                        '.vgt-head.vgt-head-grad .vgt-hbtn:hover,.vgt-head.vgt-head-grad .vgt-hbtn[aria-pressed="true"]{background:rgba(255,255,255,.15);opacity:1;}' +
+                        '.vgt-recent{display:none;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 16px 22px;background:var(--vgt-bg);}' +
+                        '.vgt-panel.vgt-recent-active>.vgt-recent{display:block;animation:vgt-recent-in .2s cubic-bezier(.2,.8,.2,1);}' +
+                        '@keyframes vgt-recent-in{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}' +
+                        '@media (prefers-reduced-motion:reduce){.vgt-panel.vgt-recent-active>.vgt-recent{animation:none;}}' +
                         '.vgt-panel.vgt-recent-active>.vgt-body,.vgt-panel.vgt-recent-active>.vgt-foot{display:none!important;}' +
-                        '.vgt-recent-action{width:100%;padding:8px 12px;border:1px solid var(--vgt-border);border-radius:var(--vgt-r-input);background:var(--vgt-surface);color:var(--vgt-text);}' +
-                        '.vgt-recent-list{display:grid;gap:8px;margin:12px 0 0;padding:0;list-style:none;}' +
-                        '.vgt-recent-row{justify-content:flex-start;min-height:54px;text-align:start;}' +
-                        '.vgt-recent-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
-                        '.vgt-recent-date,.vgt-recent-empty{color:var(--vgt-muted);font-size:12px;font-weight:400;}' +
-                        '.vgt-recent-empty,.vgt-recent-error{margin:12px 0;text-align:center;}' +
+                        '.vgt-recent-h{margin:0 4px 12px;font-size:12px;font-weight:600;color:var(--vgt-muted);}' +
+                        '.vgt-recent-new,.vgt-recent-row{width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;' +
+                        'color:var(--vgt-text);font:inherit;text-align:start;cursor:pointer;transition:background .15s;}' +
+                        '.vgt-recent-new{min-height:52px;padding:0 12px;border:1px solid var(--vgt-border);border-radius:var(--vgt-r-input);font-size:13.5px;font-weight:600;}' +
+                        '.vgt-recent-new:hover{background:var(--vgt-surface);}' +
+                        '.vgt-recent-ic{width:34px;height:34px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;' +
+                        'background:var(--vgt-surface);color:var(--vgt-muted);}' +
+                        '.vgt-recent-new .vgt-recent-ic{background:var(--vgt-accent-soft);color:var(--vgt-accent-ink);}' +
+                        '.vgt-recent-ic svg{width:17px;height:17px;}' +
+                        '.vgt-recent-list{display:grid;gap:2px;margin:16px 0 0;padding:0;list-style:none;}' +
+                        '.vgt-recent-row{min-height:60px;padding:8px 12px;border-radius:var(--vgt-r-input);}' +
+                        '.vgt-recent-row:hover,.vgt-recent-row[aria-current="true"]{background:var(--vgt-surface);}' +
+                        '.vgt-recent-row[aria-current="true"] .vgt-recent-ic{background:var(--vgt-accent-soft);color:var(--vgt-accent-ink);}' +
+                        '.vgt-recent-copy{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;}' +
+                        '.vgt-recent-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600;line-height:1.35;}' +
+                        '.vgt-recent-meta{display:flex;align-items:center;gap:6px;color:var(--vgt-muted);font-size:12px;line-height:1.3;}' +
+                        '.vgt-recent-now{color:var(--vgt-accent-ink);font-weight:600;}' +
+                        '.vgt-recent-go{width:16px;height:16px;flex:none;color:var(--vgt-muted);opacity:.6;}' +
+                        '.vgt-recent-new:focus-visible,.vgt-recent-row:focus-visible{outline:2px solid var(--vgt-focus);outline-offset:-2px;}' +
+                        '.vgt-recent-new:disabled,.vgt-recent-row:disabled{opacity:.55;cursor:default;}' +
+                        '.vgt-recent-empty,.vgt-recent-error{margin:14px 4px;font-size:12.5px;line-height:1.7;text-align:center;}' +
+                        '.vgt-recent-empty{color:var(--vgt-muted);}' +
+                        '.vgt-recent-error{color:#b42318;}' +
                         // body
                         '.vgt-body{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;background:var(--vgt-bg);' +
                         // Contain scroll so reaching the top/bottom of the thread never
@@ -929,6 +960,7 @@
                         '.vgt-close{padding:10px!important;min-width:44px!important;min-height:44px!important;' +
                         'display:flex!important;align-items:center!important;justify-content:center!important;}' +
                         '.vgt-close svg{width:22px!important;height:22px!important;}' +
+                        '.vgt-hbtn svg{width:21px;height:21px;}' +
                         // Slightly larger touch targets for action chips.
                         '.vgt-action{padding:12px 18px!important;font-size:13px!important;}' +
                         // Product-rail controls follow the same touch-target rule.
@@ -1064,20 +1096,16 @@
         headMeta.appendChild(headSub)
         var closeBtn = el('button', 'vgt-close', svg('close'))
         closeBtn.setAttribute('aria-label', 'close')
+        // Recent chats ↔ back to the chat. Hidden until this browser has a
+        // saved chat, so a first-time visitor sees only the conversation.
+        var historyBtn = el('button', 'vgt-hbtn', svg('history', 'vgt-i-hist') + svg('arrow', 'vgt-i-back'))
+        historyBtn.type = 'button'
+        historyBtn.hidden = true
         head.appendChild(ava)
         head.appendChild(headMeta)
+        head.appendChild(historyBtn)
         head.appendChild(closeBtn)
 
-        var chatNav = el('nav', 'vgt-chat-nav')
-        var chatTab = el('button', 'vgt-chat-tab', svg('chat'))
-        var recentTab = el('button', 'vgt-chat-tab', svg('clock'))
-        chatTab.type = recentTab.type = 'button'
-        var chatTabLabel = el('span')
-        var recentTabLabel = el('span')
-        chatTab.appendChild(chatTabLabel)
-        recentTab.appendChild(recentTabLabel)
-        chatNav.appendChild(chatTab)
-        chatNav.appendChild(recentTab)
         var recentPanel = el('section', 'vgt-recent')
 
         var body = el('div', 'vgt-body')
@@ -1121,7 +1149,6 @@
         )
 
         panel.appendChild(head)
-        panel.appendChild(chatNav)
         panel.appendChild(recentPanel)
         panel.appendChild(body)
         panel.appendChild(foot)
@@ -1261,10 +1288,7 @@
                         'aria-label',
                         t('گفتگو با ' + (config.name || 'Vigent'), 'Chat with ' + (config.name || 'Vigent')),
                 )
-                chatNav.setAttribute('aria-label', t('نمای گفتگو', 'Chat view'))
-                chatTabLabel.textContent = t('گفتگو', 'Chat')
-                recentTabLabel.textContent = t('گفت‌وگوهای اخیر', 'Recent chats')
-                recentPanel.setAttribute('aria-label', recentTabLabel.textContent)
+                recentPanel.setAttribute('aria-label', t('گفتگوهای اخیر', 'Recent chats'))
                 updateChatTabs()
                 if (recentView) renderRecentChats()
                 injectFont()
@@ -2152,6 +2176,8 @@
                                                         claim: c.claim === true,
                                                         status: typeof c.status === 'string' ? c.status : 'PENDING',
                                                         lang: c.lang === 'en' ? 'en' : 'fa',
+                                                        // Pay first: the shipping details are asked right after.
+                                                        needsDetails: c.needsDetails === true,
                                                 }
                                         }
                                 } catch (e) {
@@ -2264,6 +2290,16 @@
                 var state = el('div', 'vgt-cp-state')
                 state.setAttribute('role', 'status')
                 box.appendChild(state)
+                // Pay first: once paid, the address is the next message in this chat.
+                var after = null
+                if (c.needsDetails) {
+                        after = el('div', 'vgt-cp-note')
+                        after.style.textAlign = 'center'
+                        after.textContent = fa
+                                ? 'حالا نام، شماره و آدرس ارسال رو همین‌جا بفرستید.'
+                                : 'Now send your name, phone and shipping address right here.'
+                        box.appendChild(after)
+                }
                 var claim = null
                 if (c.claim) {
                         claim = el('button', 'vgt-cp-claim')
@@ -2287,6 +2323,7 @@
                         if (open || status === 'PAID') face.removeAttribute('data-off')
                         else face.setAttribute('data-off', '1')
                         if (claim) claim.style.display = status === 'PENDING' ? '' : 'none'
+                        if (after) after.style.display = status === 'PAID' ? '' : 'none'
                 }
                 function poll() {
                         // The card left the page (conversation cleared): stop asking.
@@ -3082,10 +3119,16 @@
         }
 
         function updateChatTabs() {
-                chatTab.setAttribute('aria-pressed', recentView ? 'false' : 'true')
-                recentTab.setAttribute('aria-pressed', recentView ? 'true' : 'false')
-                chatTab.disabled = !!openingRecent
-                recentTab.disabled = !!openingRecent || streaming || !!recorder
+                // Also runs while the script is still starting up, before the header exists.
+                if (!historyBtn) return
+                var label = recentView ? t('بازگشت به گفتگو', 'Back to chat') : t('گفتگوهای اخیر', 'Recent chats')
+                // Also whenever a chat is on screen: the list is where «گفتگوی جدید» lives.
+                historyBtn.hidden = !recentView && !recentChats.length && !conversationId &&
+                        !(body && body.querySelector('.vgt-msg'))
+                historyBtn.setAttribute('aria-pressed', recentView ? 'true' : 'false')
+                historyBtn.setAttribute('aria-label', label)
+                historyBtn.title = label
+                historyBtn.disabled = !!openingRecent || (!recentView && (streaming || !!recorder))
         }
 
         function showRecentChats(show) {
@@ -3096,6 +3139,7 @@
                         closeLive()
                         recentError = ''
                         renderRecentChats()
+                        recentPanel.scrollTop = 0
                 } else {
                         autoGrow()
                         scrollDown(true)
@@ -3103,11 +3147,28 @@
                 }
         }
 
+        // «۱۴:۳۰» today, «دیروز», then a short date — enough to tell chats apart.
+        function recentWhen(ts) {
+                var locale = t('fa-IR', 'en-US')
+                var now = new Date()
+                var today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+                try {
+                        if (ts >= today) return new Date(ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+                        if (ts >= today - 864e5) return t('دیروز', 'Yesterday')
+                        return new Date(ts).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+                } catch (e) {
+                        return new Date(ts).toLocaleDateString()
+                }
+        }
+
         function renderRecentChats() {
                 recentPanel.replaceChildren()
-                var start = el('button', 'vgt-recent-action')
+                var heading = el('h2', 'vgt-recent-h')
+                heading.textContent = t('گفتگوهای اخیر', 'Recent chats')
+                recentPanel.appendChild(heading)
+                var start = el('button', 'vgt-recent-new', '<span class="vgt-recent-ic">' + svg('plus') + '</span>')
                 start.type = 'button'
-                start.textContent = t('گفتگوی جدید', 'New chat')
+                start.appendChild(document.createTextNode(t('گفتگوی جدید', 'New chat')))
                 start.disabled = !!openingRecent
                 start.addEventListener('click', startNewChat)
                 recentPanel.appendChild(start)
@@ -3120,28 +3181,34 @@
                 var chats = recentChats.filter(function (chat) { return Date.now() - chat.ts < CONVERSATION_MAX_AGE })
                 if (!chats.length) {
                         var empty = el('p', 'vgt-recent-empty')
-                        empty.textContent = t('هنوز گفتگویی در این مرورگر ذخیره نشده است.', 'No chats saved in this browser yet.')
+                        empty.textContent = t('گفتگوهای این مرورگر تا ۷ روز اینجا می‌مانند.', 'Chats from this browser stay here for 7 days.')
                         recentPanel.appendChild(empty)
                         return
                 }
                 var list = el('ul', 'vgt-recent-list')
                 chats.forEach(function (chat) {
                         var row = el('li')
-                        var button = el('button', 'vgt-recent-action vgt-recent-row', svg('chat'))
+                        var current = chat.id === conversationId
+                        var button = el('button', 'vgt-recent-row', '<span class="vgt-recent-ic">' + svg('chat') + '</span>')
                         button.type = 'button'
                         button.disabled = !!openingRecent
-                        var copy = el('span')
-                        copy.style.minWidth = '0'
+                        if (current) button.setAttribute('aria-current', 'true')
+                        var copy = el('span', 'vgt-recent-copy')
                         var title = el('bdi', 'vgt-recent-title')
                         title.textContent = chat.title || t('گفتگو', 'Chat')
-                        var date = el('time', 'vgt-recent-date')
+                        var meta = el('span', 'vgt-recent-meta')
+                        var date = el('time')
                         date.dateTime = new Date(chat.ts).toISOString()
-                        date.textContent = openingRecent === chat.id
-                                ? t('در حال باز کردن…', 'Opening…')
-                                : new Date(chat.ts).toLocaleDateString(t('fa-IR', 'en-US'))
+                        date.textContent = openingRecent === chat.id ? t('در حال باز کردن…', 'Opening…') : recentWhen(chat.ts)
+                        meta.appendChild(date)
+                        if (current) {
+                                meta.appendChild(document.createTextNode('·'))
+                                meta.appendChild(el('span', 'vgt-recent-now', t('گفتگوی فعلی', 'Current')))
+                        }
                         copy.appendChild(title)
-                        copy.appendChild(date)
+                        copy.appendChild(meta)
                         button.appendChild(copy)
+                        button.insertAdjacentHTML('beforeend', svg(isRtl() ? 'chevronL' : 'chevronR', 'vgt-recent-go'))
                         button.addEventListener('click', function () { reopenChat(chat) })
                         row.appendChild(button)
                         list.appendChild(row)
@@ -3174,11 +3241,17 @@
                 welcomeShown = true
                 if (config.leadCaptureRequired && !visitorName && !visitorPhone) leadCaptured = false
                 if (!renderLeadCapture()) renderIntro()
-                chatTab.focus()
+                if (isOpen) historyBtn.focus({ preventScroll: true })
         }
 
         function reopenChat(chat) {
                 if (streaming || recorder || openingRecent) return
+                // The chat on screen is already loaded: just go back to it.
+                if (chat.id === conversationId && body.querySelector('.vgt-msg')) {
+                        showRecentChats(false)
+                        if (isOpen) historyBtn.focus({ preventScroll: true })
+                        return
+                }
                 openingRecent = chat.id
                 recentError = ''
                 updateChatTabs()
@@ -3209,10 +3282,8 @@
                         .finally(function () {
                                 openingRecent = null
                                 updateChatTabs()
-                                if (recentView) {
-                                        renderRecentChats()
-                                        if (isOpen) recentTab.focus()
-                                } else if (isOpen) chatTab.focus()
+                                if (recentView) renderRecentChats()
+                                if (isOpen && !historyBtn.hidden) historyBtn.focus({ preventScroll: true })
                         })
         }
 
@@ -3573,13 +3644,17 @@
         launcher.addEventListener('click', function () {
                 toggle()
         })
-        chatTab.addEventListener('click', function () { if (recentView) showRecentChats(false) })
-        recentTab.addEventListener('click', function () { if (!recentView) showRecentChats(true) })
+        historyBtn.addEventListener('click', function () { showRecentChats(!recentView) })
         closeBtn.addEventListener('click', function () {
                 toggle(false)
         })
         document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && isOpen) toggle(false)
+                if (e.key !== 'Escape' || !isOpen) return
+                // Esc steps back from the recent list first, then closes.
+                if (recentView && !openingRecent) {
+                        showRecentChats(false)
+                        historyBtn.focus({ preventScroll: true })
+                } else toggle(false)
         })
 
         // ---- Mobile keyboard / viewport handling ----

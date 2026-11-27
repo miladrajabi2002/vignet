@@ -1,3 +1,5 @@
+import { instagramAccountCharge, instagramChargeInUsd } from '@/lib/instagram/accounts'
+import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
 import { getTranslations, getLocale } from 'next-intl/server'
 import { Cpu, Wallet, Check, Sparkles, CircleAlert, RefreshCw } from 'lucide-react'
 import { requireUser } from '@/lib/session'
@@ -79,6 +81,10 @@ export default async function BillingPage(
       getInstagramAudience(ws),
     ])
 
+  const instagramCharge = instagramAccountCharge(ws)
+  const surchargeUsd = instagramCharge
+    ? instagramChargeInUsd(instagramCharge, (await getPlatformCommercialConfig()).financeUsdToIRR)
+    : 0
   const nf = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
   const plan = workspace?.plan ?? 'TRIAL'
   const chargedIRR = usage._sum.chargedIRR ?? 0
@@ -381,12 +387,13 @@ export default async function BillingPage(
             const def = defs[p]
             const isRecommended = requestedPlan === p
             const isCurrent = plan === p && subscriptionLive
+            const priceUsd = surchargeUsd ? Math.round((def.priceUSD + surchargeUsd) * 100) / 100 : def.priceUSD
             const change = planChange(subscription, p, now)
             // A smaller plan waits for the current period to end (lib/billing/plan-change.ts).
             const downgradeLocked = change === 'downgrade'
             const blocked = !planFitsAudience(p, audience) || downgradeLocked
             const carryMs = change === 'upgrade'
-              ? carryOverMs(subscription, { plan: p, monthlyPrice: def.priceIRR, currency: 'IRR' }, defs[plan].priceIRR / def.priceIRR, now)
+              ? carryOverMs(subscription, { plan: p, monthlyPrice: def.priceIRR + instagramCharge, currency: 'IRR' }, defs[plan].priceIRR / def.priceIRR, now)
               : 0
             const followerCap = PLAN_MAX_IG_FOLLOWERS[p]
             const limits = [
@@ -407,7 +414,6 @@ export default async function BillingPage(
                   'spatial-surface relative flex scroll-mt-24 flex-col rounded-card p-5',
                   blocked && 'opacity-70',
                   isCurrent && 'border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]',
-                  isRecommended && 'border-amber-400 ring-2 ring-amber-300/60',
                 )}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -416,12 +422,12 @@ export default async function BillingPage(
                   </h3>
                   {isCurrent && <StatusPill tone="ok">{t('currentPlanBadge')}</StatusPill>}
                   {isRecommended && !isCurrent && (
-                    <StatusPill tone="warn">{locale === 'fa' ? 'پیشنهاد ما برای حجم کار شما' : 'Recommended for your capacity'}</StatusPill>
+                    <StatusPill tone="signal">{locale === 'fa' ? 'پیشنهاد ما برای حجم کار شما' : 'Recommended for your capacity'}</StatusPill>
                   )}
                 </div>
                 <div className="mt-2">
                   <span className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-                    {nf.format(def.priceIRR / 10)}
+                    {nf.format((def.priceIRR + instagramCharge) / 10)}
                   </span>
                   <span className="ms-1 text-xs text-[var(--text-muted)]">
                     {t('tomanPerMonth')}
@@ -438,6 +444,13 @@ export default async function BillingPage(
                 {!planFitsAudience(p, audience) && audience && !supportQuote && (
                   <p className="mt-3 rounded-xl bg-[var(--bg-muted)] px-3 py-2 text-xs leading-6 text-[var(--text-secondary)]">
                     {audienceBlockMessage(p, audience, locale)}
+                  </p>
+                )}
+                {instagramCharge > 0 && (
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                    {locale === 'fa'
+                      ? `شامل ${nf.format(instagramCharge / 10)} تومان هزینهٔ ثابت سه جای اضافهٔ اینستاگرام`
+                      : `Includes a fixed ${nf.format(instagramCharge / 10)} toman for three extra Instagram slots`}
                   </p>
                 )}
                 {downgradeLocked && planFitsAudience(p, audience) && subscription && (
@@ -470,7 +483,7 @@ export default async function BillingPage(
                         : change === 'upgrade'
                           ? (locale === 'fa' ? `ارتقا به ${t(PLAN_KEY[p])}` : `Upgrade to ${t(PLAN_KEY[p])}`)
                           : checkoutLabels.rial,
-                      crypto: `${checkoutLabels.crypto} · ≈ $${def.priceUSD}`,
+                      crypto: surchargeUsd === null ? null : `${checkoutLabels.crypto} · ≈ $${priceUsd}`,
                     }}
                   />
                 </div>
@@ -482,7 +495,7 @@ export default async function BillingPage(
           <strong className="font-bold text-[var(--text-primary)]">{locale === 'fa' ? 'در همهٔ پلن‌ها: ' : 'In every plan: '}</strong>
           {[
             t('featChannels'),
-            t('featUnlimitedAgents'),
+            t('featOneAgent'),
             locale === 'fa' ? 'تعرفهٔ ثابت پاسخ' : 'Same reply price',
             locale === 'fa' ? 'بدون بسته یا تعهد تعداد پیام' : 'No message packs or volume commitment',
           ].join(' · ')}
@@ -577,7 +590,7 @@ export default async function BillingPage(
   )
 }
 
-type Tone = 'ok' | 'warn' | 'danger' | 'neutral'
+type Tone = 'ok' | 'warn' | 'danger' | 'neutral' | 'signal'
 
 const PAYMENT_STATUS: Record<string, { fa: string; en: string; tone: Tone }> = {
   PAID: { fa: 'موفق', en: 'Paid', tone: 'ok' },
@@ -590,6 +603,7 @@ const TONE_CLASS: Record<Tone, string> = {
   warn: 'bg-[var(--warn-soft)] text-[var(--warn-ink)]',
   danger: 'bg-[var(--danger-soft)] text-[var(--danger-ink)]',
   neutral: 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
+  signal: 'bg-[var(--signal)] text-white',
 }
 
 function StatusPill({ tone, children }: { tone: Tone; children: React.ReactNode }) {

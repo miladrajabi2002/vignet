@@ -34,8 +34,10 @@ function toPayload(key: Key, value: AgentEditable[Key]): unknown {
       return (value as string).replaceAll('\u060c', ',').split(',').map((s) => s.trim()).filter(Boolean)
     case 'model':
       return value || null
-    case 'promptConfig':
-      return hasMeaningfulPromptConfig(value as NormalizedPromptConfig) ? value : null
+    case 'promptConfig': {
+      const config = value as NormalizedPromptConfig
+      return config.requireHandoffContact || hasMeaningfulPromptConfig(config) ? config : null
+    }
     default:
       return value
   }

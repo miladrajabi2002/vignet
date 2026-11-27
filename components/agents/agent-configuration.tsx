@@ -37,7 +37,7 @@ export async function loadAgentSettings(agentId: string) {
     getPlatformCommercialConfig(),
     prisma.pushSubscription.count({ where: { workspaceId: user.workspaceId } }),
     prisma.agentChannel.findUnique({
-      where: { agentId_type: { agentId, type: 'WEB_WIDGET' } },
+      where: { agentId_type_accountKey: { agentId, type: 'WEB_WIDGET', accountKey: 'primary' } },
       select: { config: true, active: true },
     }),
     prisma.chatLink.findUnique({ where: { agentId }, select: { settings: true } }),

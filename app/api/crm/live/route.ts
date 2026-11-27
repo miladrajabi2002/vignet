@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { contactLiveVersion, conversationLiveVersion } from '@/lib/crm/live-version'
+import { PAGE_LIVE_RESOURCES, pageLiveVersion, type PageLiveResource } from '@/lib/live/page-version'
 
-type LiveResource = 'conversations' | 'contacts'
+type LiveResource = 'conversations' | 'contacts' | PageLiveResource
 
 /**
  * A deliberately tiny change detector for the CRM list pages. It returns only
@@ -18,6 +19,12 @@ export async function GET(request: Request) {
   const resource = new URL(request.url).searchParams.get(
     'resource',
   ) as LiveResource | null
+  if (resource && (PAGE_LIVE_RESOURCES as readonly string[]).includes(resource)) {
+    return NextResponse.json(
+      { version: await pageLiveVersion(resource as PageLiveResource, user.workspaceId) },
+      { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
+    )
+  }
   if (resource !== 'conversations' && resource !== 'contacts') {
     return NextResponse.json({ error: 'INVALID_RESOURCE' }, { status: 400 })
   }

@@ -1,3 +1,4 @@
+import { dashboardInstagramChannelFilter } from '@/lib/instagram/accounts'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getCurrentUser } from '@/lib/session'
@@ -62,7 +63,7 @@ function defaultSettings(agentId: string, channelId: string) {
 }
 
 /** Return the channel-level Instagram automation settings (or defaults). */
-export async function GET(_req: Request, props: Params) {
+export async function GET(req: Request, props: Params) {
 	const params = await props.params
 	const user = await getCurrentUser()
 	if (!user)
@@ -73,8 +74,8 @@ export async function GET(_req: Request, props: Params) {
 		select: {
 			id: true,
 			channels: {
-				where: { type: 'INSTAGRAM' },
-				select: { id: true },
+				where: dashboardInstagramChannelFilter(user.workspaceId, new URL(req.url).searchParams.get('channelId')),
+				select: { id: true, accountKey: true },
 			},
 		},
 	})
@@ -86,7 +87,7 @@ export async function GET(_req: Request, props: Params) {
 		)
 
 	const row = await prisma.instagramAutomationSettings.findUnique({
-		where: { agentId: agent.id },
+		where: { agentId_accountKey: { agentId: agent.id, accountKey: igChannel.accountKey } },
 	})
 	if (!row) {
 		return NextResponse.json({
@@ -117,8 +118,8 @@ export async function PATCH(req: Request, props: Params) {
 		select: {
 			id: true,
 			channels: {
-				where: { type: 'INSTAGRAM' },
-				select: { id: true },
+				where: dashboardInstagramChannelFilter(user.workspaceId, new URL(req.url).searchParams.get('channelId')),
+				select: { id: true, accountKey: true },
 			},
 		},
 	})
@@ -140,7 +141,7 @@ export async function PATCH(req: Request, props: Params) {
 	const data: Record<string, unknown> = {}
 	const d = parsed.data
 	const currentFixedReplies = await prisma.instagramAutomationSettings.findUnique({
-		where: { agentId: agent.id },
+		where: { agentId_accountKey: { agentId: agent.id, accountKey: igChannel.accountKey } },
 		select: {
 			storyReactionReplyEnabled: true,
 			storyReactionReplyText: true,
@@ -189,10 +190,11 @@ export async function PATCH(req: Request, props: Params) {
 	}
 
 	const upserted = await prisma.instagramAutomationSettings.upsert({
-		where: { agentId: agent.id },
+		where: { agentId_accountKey: { agentId: agent.id, accountKey: igChannel.accountKey } },
 		create: {
 			agentId: agent.id,
 			channelId: igChannel.id,
+			accountKey: igChannel.accountKey,
 			replyPolicy:
 				(data.replyPolicy as string | undefined) ?? 'AGENT_EXCEPT_SCENARIOS',
 			dmReplyPolicy: (data.dmReplyPolicy as string | undefined) ?? (data.replyPolicy as string | undefined) ?? 'AGENT_EXCEPT_SCENARIOS',
@@ -213,7 +215,7 @@ export async function PATCH(req: Request, props: Params) {
 			likeStoryReactionAfterReply: (data.likeStoryReactionAfterReply as boolean | undefined) ?? false,
 			likeCommentAfterReply: (data.likeCommentAfterReply as boolean | undefined) ?? false,
 		},
-		update: data,
+		update: { ...data, channelId: igChannel.id },
 	})
 	return NextResponse.json({ settings: upserted })
 }

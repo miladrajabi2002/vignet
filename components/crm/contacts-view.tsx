@@ -5,17 +5,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ChannelType } from '@prisma/client'
-import { ChevronLeft, Columns3, Download, Filter, GripVertical, LayoutList, MoreVertical, Phone, SlidersHorizontal, Users, X } from 'lucide-react'
+import { Columns3, Download, Filter, GripVertical, LayoutList, MoreVertical, Phone, SlidersHorizontal, Trash2, Users, X } from 'lucide-react'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
-import { ChannelBadge, ChannelGlyph, SourceTagBadges, isSourceTag } from '@/components/crm/channel-badge'
+import { ChannelBadge, ChannelGlyph, SourceTagBadges } from '@/components/crm/channel-badge'
 import { smartTime, formatDateTime } from '@/lib/format'
 import { contactDisplayName } from '@/lib/crm/display'
 import { displayPhone } from '@/lib/phone'
 import { cn } from '@/lib/utils'
-import type { CampaignAudienceInput } from '@/lib/campaigns/audience'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { PageHeader } from '@/components/dashboard/page-header'
-import { CampaignLaunchButton } from '@/components/crm/campaign-launch-button'
 import {
         LiveArrivalItem,
         LiveArrivalProvider,
@@ -24,7 +22,13 @@ import {
 } from '@/components/crm/live-arrivals'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { BulkDeleteMenu } from '@/components/ui/bulk-delete-menu'
-import { UNDO_RESTORED_EVENT } from '@/lib/undo-queue'
+import { UNDO_RESTORED_EVENT, queueUndo } from '@/lib/undo-queue'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { SelectAllCheckbox, SelectCheckbox, SelectableRow, SelectionBar, type SelectionAction } from '@/components/ui/selection-bar'
+import { useSelection, type Selection } from '@/lib/hooks/use-selection'
+import { runEach, sendJson } from '@/lib/bulk-each'
+import { notify } from '@/lib/notify'
+import { ActionSheet } from '@/components/ui/action-sheet'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { SwipeRow } from '@/components/ui/swipe-row'
 import { ContactDetailSheet } from '@/components/crm/contact-detail-sheet'
@@ -117,7 +121,6 @@ export function ContactsView({
         totalResults,
         detailContactId,
         detailReturnTo,
-        insights,
         limitNotice,
         customerLimitReached = false,
         footer,
@@ -135,7 +138,6 @@ export function ContactsView({
         totalResults: number
         detailContactId?: string
         detailReturnTo: string
-        insights?: React.ReactNode
         limitNotice?: React.ReactNode
         customerLimitReached?: boolean
         footer?: React.ReactNode
@@ -152,7 +154,6 @@ export function ContactsView({
         const [channelFilter, setChannelFilter] = useState<ChannelType | ''>(initialChannelFilter)
         const [tagFilter, setTagFilter] = useState(initialTagFilter)
         const [filterSheetOpen, setFilterSheetOpen] = useState(false)
-        const [selected, setSelected] = useState<Set<string>>(() => new Set())
         const filterTriggerRef = useRef<HTMLButtonElement>(null)
         const detailTriggerRef = useRef<HTMLElement | null>(null)
         const detailOpenedLocallyRef = useRef(false)
@@ -165,7 +166,7 @@ export function ContactsView({
         // row ids are stale — drop the local selection.
         useEffect(() => {
                 function onRestored() {
-                        setSelected(new Set())
+                        selectionRef.current?.clear()
                 }
                 window.addEventListener(UNDO_RESTORED_EVENT, onRestored)
                 return () => window.removeEventListener(UNDO_RESTORED_EVENT, onRestored)
@@ -231,9 +232,81 @@ export function ContactsView({
                 })
         }, [rows, stageFilter, channelFilter, tagFilter])
 
-        // ── Row selection: simple Set — plain checkboxes, no shift/ranges.
-        // (Reverted from the tri-state experiment per user request.)
-
+        // ── Row selection: plain checkboxes, no shift/ranges (reverted from the
+        // tri-state experiment per user request). Phones also start it with a
+        // long-press, and the shared SelectionBar carries the bulk actions.
+        const filteredIds = useMemo(() => filtered.map((row) => row.id), [filtered])
+        const selection = useSelection(filteredIds)
+        const selectionRef = useRef(selection)
+        selectionRef.current = selection
+        const [bulkStageOpen, setBulkStageOpen] = useState(false)
+        const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
+        const [bulkBusy, setBulkBusy] = useState<'stage' | 'delete' | null>(null)
+        const fa = locale === 'fa'
+        const nfBulk = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
+        async function bulkStage(stage: Stage) {
+                const ids = selection.ids
+                setBulkBusy('stage')
+                setRows((prev) => prev.map((r) => (ids.includes(r.id) ? { ...r, stage } : r)))
+                const { ok, failed } = await runEach(ids, (id) => sendJson(`/api/contacts/${id}`, 'PATCH', { stage }))
+                setBulkBusy(null)
+                selection.clear()
+                if (failed.length) {
+                        notify.error(fa ? `مرحلهٔ ${nfBulk.format(failed.length)} مشتری عوض نشد.` : `${failed.length} customers did not move.`)
+                        router.refresh()
+                }
+                if (ok.length) notify.success(fa ? `${nfBulk.format(ok.length)} مشتری به «${t(STAGE_KEY[stage])}» رفت` : `${ok.length} customers moved to ${t(STAGE_KEY[stage])}`)
+        }
+        async function bulkDelete() {
+                const ids = selection.ids
+                setBulkBusy('delete')
+                try {
+                        const response = await fetch('/api/contacts/bulk', {
+                                method: 'DELETE',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ ids }),
+                        })
+                        if (!response.ok) throw new Error('DELETE_FAILED')
+                        const body = (await response.json().catch(() => ({}))) as { ids?: string[] }
+                        setBulkDeleteOpen(false)
+                        selection.clear()
+                        router.refresh()
+                        if (body.ids?.length) queueUndo('contact', body.ids, fa ? 'مشتری' : 'customers')
+                } catch {
+                        notify.error(fa ? 'حذف نشد؛ اینترنت را چک کنید و دوباره امتحان کنید.' : 'Delete failed. Check your connection and try again.')
+                } finally {
+                        setBulkBusy(null)
+                }
+        }
+        const bulkActions: SelectionAction[] = [
+                {
+                        key: 'stage',
+                        label: fa ? 'تغییر مرحله' : 'Move stage',
+                        shortLabel: fa ? 'مرحله' : 'Stage',
+                        icon: <Columns3 aria-hidden />,
+                        busy: bulkBusy === 'stage',
+                        disabled: bulkBusy !== null,
+                        onSelect: () => setBulkStageOpen(true),
+                },
+                {
+                        key: 'export',
+                        label: fa ? 'خروجی اکسل' : 'Export',
+                        shortLabel: fa ? 'خروجی' : 'Export',
+                        icon: <Download aria-hidden />,
+                        disabled: bulkBusy !== null,
+                        onSelect: () => {
+                                window.location.href = `/api/contacts/export?ids=${encodeURIComponent(selection.ids.join(','))}`
+                        },
+                },
+                {
+                        key: 'delete',
+                        label: fa ? 'حذف' : 'Delete',
+                        icon: <Trash2 aria-hidden />,
+                        tone: 'danger',
+                        disabled: bulkBusy !== null,
+                        onSelect: () => setBulkDeleteOpen(true),
+                },
+        ]
         const selectedPreview = detailContactId
                 ? rows.find((row) => row.id === detailContactId)
                 : undefined
@@ -248,21 +321,6 @@ export function ContactsView({
                 channelFilter === initialChannelFilter &&
                 tagFilter === initialTagFilter
         const visibleResultCount = filtersMatchServer ? totalResults : filtered.length
-
-        const campaignAudience = useMemo<CampaignAudienceInput>(() => {
-                if (selected.size > 0) return { selectedContactIds: [...selected] }
-                return {
-                        filters: {
-                                ...(audience ? { view: audience.active ? 'audience' as const : 'customers' as const } : {}),
-                                ...(stageFilter ? { stage: stageFilter } : {}),
-                                ...(channelFilter && ['TELEGRAM', 'INSTAGRAM', 'RUBIKA', 'BALE'].includes(channelFilter)
-                                        ? { channel: channelFilter as 'TELEGRAM' | 'INSTAGRAM' | 'RUBIKA' | 'BALE' }
-                                        : {}),
-                                ...(tagFilter ? { tag: tagFilter } : {}),
-                                ...(query.trim() ? { query: query.trim() } : {}),
-                        },
-                }
-        }, [selected, stageFilter, channelFilter, tagFilter, query, audience])
 
         // Export asks which list to download (customers, audience or both) and
         // whether the search and filters on screen apply to it.
@@ -285,21 +343,12 @@ export function ContactsView({
 
         const hasFilters = Boolean(query || stageFilter || channelFilter || tagFilter)
 
-        function toggleSelected(id: string) {
-                setSelected((current) => {
-                        const next = new Set(current)
-                        if (next.has(id)) next.delete(id)
-                        else next.add(id)
-                        return next
-                })
-        }
-
         function clearFilters() {
                 setQuery('')
                 setStageFilter('')
                 setChannelFilter('')
                 setTagFilter('')
-                setSelected(new Set())
+                selection.clear()
                 router.push(audience?.active ? '/contacts?view=audience' : '/contacts')
         }
 
@@ -374,9 +423,11 @@ export function ContactsView({
                         resource="contacts"
                         initialVersion={liveVersion}
                         enabled={liveEnabled}
+                        deferLabel={locale === 'fa' ? 'مشتری تازه' : 'New customers'}
                 />
-                <div className="space-y-6">
+                <div className="space-y-3">
                         <PageHeader
+                                collapse
                                 icon={Users}
                                 title={t('title')}
                                 subtitle={t('subtitle')}
@@ -384,31 +435,14 @@ export function ContactsView({
                                         <>
                                                 {/* At the limit the notice below carries the upgrade; no second button for it here. */}
                                                 {!customerLimitReached && <ContactQuickAdd locale={locale} />}
-                                                <CampaignLaunchButton
-                                                        audience={campaignAudience}
-                                                        locale={locale}
-                                                        disabled={filtered.length === 0}
-                                                        compactOnMobile
-                                                        label={selected.size > 0
-                                                                ? locale === 'fa'
-                                                                        ? `ارسال پیام به ${selected.size.toLocaleString('fa-IR')} مشتری`
-                                                                        : `Message ${selected.size} customers`
-                                                                : undefined}
-                                                />
                                                 {exportLink}
+                                                {/* Rule-based clean-ups only; the selection's own actions
+                                                    (stage, export, delete) live in the SelectionBar. */}
                                                 <BulkDeleteMenu
                                                         endpoint="/api/contacts/bulk"
                                                         undoKind="contact"
                                                         entityLabel={locale === 'fa' ? 'مشتری' : 'customers'}
                                                         compactOnMobile
-                                                        selection={selected.size > 0
-                                                                ? {
-                                                                        ids: [...selected],
-                                                                        label: locale === 'fa'
-                                                                                ? `حذف ${selected.size.toLocaleString('fa-IR')} مشتری انتخاب‌شده`
-                                                                                : `Delete ${selected.size} selected customers`,
-                                                                }
-                                                                : undefined}
                                                         options={[
                                                                 { scope: 'no_conversations', label: locale === 'fa' ? 'حذف مشتریان بدون گفتگو' : 'Delete customers with no conversation', hint: locale === 'fa' ? 'هیچ گفتگوی فعالی با آن‌ها نمانده' : 'No live conversation left with them' },
                                                                 { scope: 'anonymous', label: locale === 'fa' ? 'حذف مشتریان بی‌نام و بی‌شماره' : 'Delete customers with no name or phone', hint: locale === 'fa' ? 'نه نامی ثبت شده نه شماره‌ای' : 'Neither a name nor a phone number' },
@@ -418,7 +452,7 @@ export function ContactsView({
                                                         extraWarning={locale === 'fa'
                                                                 ? 'گفتگوهای مشتریان حفظ می‌شوند؛ با بازگردانی، لینک گفتگوها هم به همان شکل برمی‌گردد'
                                                                 : 'Conversations are preserved; restoring also brings their links back'}
-                                                        onDeleted={() => setSelected(new Set())}
+                                                        onDeleted={() => selection.clear()}
                                                 />
                                         </>
                                 }
@@ -468,8 +502,9 @@ export function ContactsView({
                                 </div>
                         </div>
 
-                        <div className="sticky top-[5.35rem] z-20 md:static md:z-auto">
-                                <div className="ui-fbar spatial-surface rounded-card p-2.5 shadow-[var(--elev-1)] md:rounded-card md:p-4 md:shadow-[var(--shadow-card)]">
+                        <div className="spatial-surface min-w-0 rounded-card md:overflow-hidden">
+                        <div className="sticky-under-header z-20 rounded-t-card border-b border-[var(--border-subtle)] bg-white p-2.5 md:static md:z-auto md:rounded-none md:p-3">
+                                <div className="ui-fbar">
                                         <div className="ui-fbar-compact flex items-center gap-2">
                                                 <ContactSearchField
                                                         value={query}
@@ -503,7 +538,7 @@ export function ContactsView({
                                         </div>
 
                                         {activeFacetCount > 0 && (
-                                                <div className="ui-fbar-compact mt-2 flex flex-wrap gap-2" aria-label={t('filters')}>
+                                                <div className="ui-fbar-compact flex flex-wrap gap-2 pt-2" aria-label={t('filters')}>
                                                         {stageFilter && (
                                                                 <ActiveFilterChip label={stageLabel} onRemove={() => setStageFilter('')} />
                                                         )}
@@ -534,6 +569,36 @@ export function ContactsView({
                                                 )}
                                         </div>
                                 </div>
+                        </div>
+
+                                <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-[var(--text-muted)] md:min-h-9 md:border-b md:border-[var(--border-subtle)] md:px-5">
+                                        <span className="inline-flex items-center gap-3">
+                                                {view === 'list' && filtered.length > 0 && (
+                                                        <span className="hidden md:inline-flex">
+                                                                <SelectAllCheckbox selection={selection} label={locale === 'fa' ? 'انتخاب همهٔ مشتریان این صفحه' : 'Select every customer on this page'} />
+                                                        </span>
+                                                )}
+                                                <span className="inline-flex items-center gap-1.5" aria-live="polite"><Filter className="h-3.5 w-3.5" />{locale === 'fa' ? `${visibleResultCount.toLocaleString('fa-IR')} نتیجه` : `${visibleResultCount} results`}</span>
+                                        </span>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                                <LiveArrivalStatus resource="contacts" locale={locale} />
+                                        </div>
+                                </div>
+
+                                {filtered.length === 0 ? (
+                                        <div className="border-t border-[var(--border-subtle)] p-3 md:border-t-0 md:p-4">
+                                                <LiveEmptyState
+                                                icon={Users}
+                                                preview={rows.length === 0 && !serverQuery ? 'people' : 'none'}
+                                                title={t('empty')}
+                                                description={rows.length === 0 && !serverQuery
+                                                ? (locale === 'fa' ? 'از اولین پیام هر مشتری، پرونده‌اش خودکار این‌جا ساخته می‌شود.' : 'Each customer’s record builds itself here from their first message.')
+                                                : (locale === 'fa' ? 'فیلترها یا جستجو را تغییر دهید.' : 'Change the filters or search.')}
+                                                />
+                                        </div>
+                                ) : view === 'list' ? (
+                                        <ListView rows={filtered} locale={locale} onMove={move} selection={selection} onOpenContact={openContactDetails} />
+                                ) : null}
                         </div>
 
                         {audience && (
@@ -620,34 +685,36 @@ export function ContactsView({
                                 </div>
                         </MobileBottomSheet>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                                <span className="inline-flex items-center gap-1.5" aria-live="polite"><Filter className="h-3.5 w-3.5" />{locale === 'fa' ? `${visibleResultCount.toLocaleString('fa-IR')} نتیجه` : `${visibleResultCount} results`}</span>
-                                <div className="flex flex-wrap items-center gap-2">
-                                        <LiveArrivalStatus resource="contacts" locale={locale} />
-                                        {view === 'list' && filtered.length > 0 && <button type="button" onClick={() => setSelected(new Set(filtered.map((row) => row.id)))} className="min-h-11 rounded-xl px-2.5 hover:bg-[var(--bg-hover)]">{locale === 'fa' ? 'انتخاب همه نتایج این صفحه' : 'Select all results on this page'}</button>}
-                                </div>
-                        </div>
-
-                        {filtered.length === 0 ? (
-                                <LiveEmptyState
-                                icon={Users}
-                                preview={rows.length === 0 && !serverQuery ? 'people' : 'none'}
-                                title={t('empty')}
-                                description={rows.length === 0 && !serverQuery
-                                ? (locale === 'fa' ? 'از اولین پیام هر مشتری، پرونده‌اش خودکار این‌جا ساخته می‌شود.' : 'Each customer’s record builds itself here from their first message.')
-                                : (locale === 'fa' ? 'فیلترها یا جستجو را تغییر دهید.' : 'Change the filters or search.')}
-                                />
-                        ) : view === 'list' ? (
-                                        <ListView rows={filtered} locale={locale} onMove={move} selected={selected} onToggleSelected={toggleSelected} onOpenContact={openContactDetails} />
-                        ) : (
-                                <PipelineView rows={filtered} onMove={move} />
-                        )}
+                        {/* The pipeline board is its own wide surface, under the shared toolbar card. */}
+                        {filtered.length > 0 && view === 'pipeline' && <PipelineView rows={filtered} onMove={move} />}
 
                         {footer && view === 'list' ? footer : null}
 
-                        {/* Charts sit under the list: people come here for the customers, not the summary. */}
-                        {insights}
-
+                        <SelectionBar selection={selection} actions={bulkActions} fa={fa} noun={fa ? 'مشتری' : 'selected'} />
+                        <ActionSheet
+                                open={bulkStageOpen}
+                                onClose={() => setBulkStageOpen(false)}
+                                title={fa ? `مرحلهٔ ${nfBulk.format(selection.size)} مشتری` : `Stage for ${selection.size} customers`}
+                                cancelLabel={fa ? 'لغو' : 'Cancel'}
+                                actions={STAGES.map((stage) => ({
+                                        key: stage,
+                                        label: t(STAGE_KEY[stage]),
+                                        onSelect: () => void bulkStage(stage),
+                                }))}
+                        />
+                        <ConfirmDialog
+                                open={bulkDeleteOpen}
+                                title={fa ? `حذف ${nfBulk.format(selection.size)} مشتری؟` : `Delete ${selection.size} customers?`}
+                                description={fa ? 'گفتگوهای مشتریان حفظ می‌شوند؛ با بازگردانی، لینک گفتگوها هم به همان شکل برمی‌گردد.' : 'Conversations are preserved; restoring also brings their links back.'}
+                                undoNote={fa ? 'تا چند ثانیه بعد از حذف، «بازگردانی» همه را برمی‌گرداند.' : 'For a few seconds after deleting, Undo brings them all back.'}
+                                confirmLabel={bulkBusy === 'delete' ? (fa ? 'در حال حذف…' : 'Deleting…') : fa ? `حذف ${nfBulk.format(selection.size)} مشتری` : `Delete ${selection.size}`}
+                                cancelLabel={fa ? 'انصراف' : 'Cancel'}
+                                busy={bulkBusy === 'delete'}
+                                onConfirm={() => void bulkDelete()}
+                                onClose={() => {
+                                        if (bulkBusy !== 'delete') setBulkDeleteOpen(false)
+                                }}
+                        />
                         <ContactDetailSheet
                                 contactId={detailContactId ?? null}
                                 preview={selectedPreview}
@@ -777,40 +844,31 @@ function ListView({
         rows,
         locale,
         onMove,
-        selected,
-        onToggleSelected,
+        selection,
         onOpenContact,
 }: {
         rows: ContactRow[]
         locale: 'fa' | 'en'
         onMove: (id: string, s: Stage) => void
-        selected: Set<string>
-        onToggleSelected: (id: string) => void
+        selection: Selection
         onOpenContact: (id: string, trigger: HTMLElement) => void
 }) {
         const t = useTranslations('contacts')
         const nf = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
         return (
                 <div>
-                        <div className="space-y-3 md:hidden">
-                                <div className="flex items-end justify-between gap-3 px-1">
-                                        <div className="min-w-0">
-                                                <h2 className="text-base font-bold tracking-tight text-[var(--text-primary)]">{locale === 'fa' ? 'فهرست مشتریان' : 'Customer list'}</h2>
-                                                <p className="mt-1 text-xs text-[var(--text-muted)]">{t('customersOnPage', { count: nf.format(rows.length) })}</p>
-                                        </div>
-                                        <span className="shrink-0 text-[12px] font-medium text-[var(--text-muted)]">{t('latestActivity')}</span>
-                                </div>
-
+                        <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-b-card border-t border-[var(--border-subtle)] md:hidden">
                                 {rows.map((c) => {
                                         const name = rowDisplayName(c, t('anonymous'))
                                         const normalizedStage = STAGES.includes(c.stage as Stage) ? c.stage as Stage : 'lead'
+                                        const [firstChannel, ...otherChannels] = c.channels
                                         return (
                                                 <LiveArrivalItem key={`mobile-${c.id}`} itemId={c.id}>
-                                                        {/* Swipe to call: the number is also on the card and in the detail sheet. */}
+                                                        <SelectableRow selection={selection} id={c.id} className="ui-select-card">
+                                                        <SelectCheckbox selection={selection} id={c.id} label={`${t('selectCustomer')}: ${name}`} className="absolute start-2 top-2 z-10 shadow-[0_0_0_2px_#fff]" />
                                                         <SwipeRow
-                                                                className="rounded-card"
                                                                 hint
-                                                                leading={c.phone ? [{
+                                                                actions={c.phone ? [{
                                                                         key: 'call',
                                                                         label: locale === 'fa' ? 'تماس' : 'Call',
                                                                         icon: Phone,
@@ -818,113 +876,51 @@ function ListView({
                                                                         onAction: () => { window.location.href = `tel:${c.phone}` },
                                                                 }] : []}
                                                         >
-                                                        <article
-                                                                className={cn(
-                                                                        'spatial-surface overflow-hidden rounded-card transition-[border-color,box-shadow] duration-150',
-                                                                        selected.has(c.id) && 'border-black/25 shadow-[var(--elev-1)]',
-                                                                )}
-                                                        >
                                                                 <button
                                                                         type="button"
                                                                         onClick={(event) => onOpenContact(c.id, event.currentTarget)}
                                                                         aria-haspopup="dialog"
                                                                         aria-label={`${t('openDetails')}: ${name}`}
-                                                                        className="spatial-press spatial-press--surface block w-full p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                                                                        className="spatial-press spatial-press--surface flex w-full min-w-0 items-center gap-3 bg-white px-3.5 py-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
                                                                 >
-                                                                        <div className="flex min-w-0 items-start gap-3">
-                                                                                <ContactAvatar
-                                                                                        src={c.avatarUrl}
-                                                                                        fallbackSrc={c.avatarFallbackUrl}
-                                                                                        alt={name}
-                                                                                        size="md"
-                                                                                />
-                                                                                <div className="min-w-0 flex-1">
-                                                                                        <div className="flex min-w-0 items-start justify-between gap-2">
-                                                                                                <span className="min-w-0 truncate text-[15px] font-bold text-[var(--text-primary)]">{name}</span>
-                                                                                                <ContactStageBadge stage={c.stage} label={t(STAGE_KEY[normalizedStage])} />
-                                                                                        </div>
-                                                                                        {c.phone && (
-                                                                                                <span dir="ltr" className="mt-1 block truncate text-start text-xs text-[var(--text-secondary)]">{displayPhone(c.phone)}</span>
-                                                                                        )}
-                                                                                </div>
-                                                                                <ChevronLeft className="mt-1 h-4 w-4 shrink-0 text-[var(--text-hint)] ltr:rotate-180" aria-hidden="true" />
-                                                                        </div>
-
-                                                                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                                                                                {c.channels.map((channel) => <ChannelBadge key={channel} type={channel} />)}
-                                                                                <SourceTagBadges tags={c.tags} />
-                                                                                {c.tags.filter((tag) => !isSourceTag(tag)).slice(0, 2).map((tag) => (
-                                                                                        <span key={tag} className="rounded-full bg-black/[0.04] px-2 py-0.5 text-[12px] text-[var(--text-secondary)]">{tag}</span>
-                                                                                ))}
-                                                                        </div>
-
-                                                                        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-black/[0.025] p-3 text-xs">
-                                                                                <div>
-                                                                                        <span className="block text-[12px] text-[var(--text-muted)]">{t('conversations')}</span>
-                                                                                        <span className="mt-1 block font-semibold tabular-nums text-[var(--text-primary)]">{nf.format(c.conversationCount)}</span>
-                                                                                </div>
-                                                                                <div>
-                                                                                        <span className="block text-[12px] text-[var(--text-muted)]">{t('latestActivity')}</span>
-                                                                                        <span className="mt-1 block truncate font-semibold tabular-nums text-[var(--text-primary)]" title={formatDateTime(c.lastActivity, locale)}>{smartTime(c.lastActivity, locale)}</span>
-                                                                                </div>
-                                                                        </div>
-
-                                                                        {c.marketingOptIn && (
-                                                                                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-medium text-emerald-700">
-                                                                                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                                                                                        {t('marketingConsent')}
+                                                                        <ContactAvatar
+                                                                                src={c.avatarUrl}
+                                                                                fallbackSrc={c.avatarFallbackUrl}
+                                                                                alt=""
+                                                                                size="md"
+                                                                        />
+                                                                        <span className="min-w-0 flex-1">
+                                                                                <span className="flex min-w-0 items-baseline justify-between gap-3">
+                                                                                        <span dir="auto" className="min-w-0 truncate text-[15px] font-bold leading-6 text-[var(--text-primary)]">{name}</span>
+                                                                                        <span className="shrink-0 text-[12px] tabular-nums text-[var(--text-muted)]" title={formatDateTime(c.lastActivity, locale)}>{smartTime(c.lastActivity, locale)}</span>
                                                                                 </span>
-                                                                        )}
+                                                                                <span className="mt-1 flex min-w-0 items-center gap-1.5">
+                                                                                        <ContactStageBadge stage={c.stage} label={t(STAGE_KEY[normalizedStage])} className="min-h-5 shrink-0 px-2 py-0 text-[11.5px]" />
+                                                                                        {firstChannel && <ChannelBadge type={firstChannel} />}
+                                                                                        {otherChannels.length > 0 && (
+                                                                                                <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--text-muted)]">+{nf.format(otherChannels.length)}</span>
+                                                                                        )}
+                                                                                        {c.phone && (
+                                                                                                <span dir="ltr" className="min-w-0 truncate text-[12px] tabular-nums text-[var(--text-secondary)]">{displayPhone(c.phone)}</span>
+                                                                                        )}
+                                                                                </span>
+                                                                        </span>
                                                                 </button>
-
-                                                                <div className="flex items-center gap-2 border-t border-[var(--border-subtle)] bg-black/[0.012] p-2.5">
-                                                                        <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-2 text-[12px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">
-                                                                                <input
-                                                                                        type="checkbox"
-                                                                                        checked={selected.has(c.id)}
-                                                                                        onChange={() => onToggleSelected(c.id)}
-                                                                                        onClick={(event) => event.stopPropagation()}
-                                                                                        className="h-4 w-4 accent-black"
-                                                                                        aria-label={`${t('selectCustomer')}: ${name}`}
-                                                                                />
-                                                                                {t('selectCustomer')}
-                                                                        </label>
-                                                                        <div className="min-w-0 flex-1">
-                                                                                <StageSelect value={c.stage} onChange={(nextStage) => onMove(c.id, nextStage)} />
-                                                                        </div>
-                                                                </div>
-                                                        </article>
                                                         </SwipeRow>
+                                                        </SelectableRow>
                                                 </LiveArrivalItem>
                                         )
                                 })}
                         </div>
 
-                        <div className="spatial-surface hidden divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card md:block">
-                                <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5">
-                                        <div className="min-w-0">
-                                                <h2 className="text-base font-bold tracking-tight text-[var(--text-primary)]">{locale === 'fa' ? 'فهرست مشتریان' : 'Customer list'}</h2>
-                                                <p className="mt-1 text-xs text-[var(--text-muted)]">{t('customersOnPage', { count: nf.format(rows.length) })}</p>
-                                        </div>
-                                        <span className="shrink-0 rounded-full bg-[var(--bg-muted)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-secondary)]">{t('latestActivity')}</span>
-                                </div>
+                        {/* Desktop rows sit inside the shared toolbar card; select-all lives in its count strip. */}
+                        <div className="hidden divide-y divide-[var(--border-subtle)] md:block">
                                 {rows.map((c) => {
                                         const name = rowDisplayName(c, t('anonymous'))
                                         return (
-                                                <LiveArrivalItem
-                                                        key={`desktop-${c.id}`}
-                                                        itemId={c.id}
-                                                        className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--bg-hover)]"
-                                                >
-                                                        <label className="grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors hover:bg-[var(--bg-hover)]">
-                                                                <input
-                                                                        type="checkbox"
-                                                                        checked={selected.has(c.id)}
-                                                                        onChange={() => onToggleSelected(c.id)}
-                                                                        className="h-4 w-4 accent-black"
-                                                                        aria-label={`${t('selectCustomer')}: ${name}`}
-                                                                />
-                                                        </label>
+                                                <LiveArrivalItem key={`desktop-${c.id}`} itemId={c.id} className="transition-colors hover:bg-[var(--bg-hover)]">
+                                                        <SelectableRow selection={selection} id={c.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                                                        <SelectCheckbox selection={selection} id={c.id} label={`${t('selectCustomer')}: ${name}`} />
                                                         <Link
                                                                 href={`/contacts/${c.id}`}
                                                                 className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
@@ -955,9 +951,10 @@ function ListView({
                                                                         {c.marketingOptIn && <span className="mt-1 inline-flex rounded-full bg-emerald-500/10 px-2 py-0.5 text-[12px] text-emerald-600">{t('marketingConsent')}</span>}
                                                                 </div>
                                                         </Link>
-                                                        <div onClick={(event) => event.stopPropagation()} className="shrink-0">
+                                                        <div data-select-ignore onClick={(event) => event.stopPropagation()} className="shrink-0">
                                                                 <StageSelect value={c.stage} onChange={(nextStage) => onMove(c.id, nextStage)} />
                                                         </div>
+                                                        </SelectableRow>
                                                 </LiveArrivalItem>
                                         )
                                 })}
@@ -1060,17 +1057,13 @@ function PipelineView({
                                                                                         {/* Dragging needs a mouse; this is the same move for touch and keyboard.
                                                                                             With a mouse the ⋮ is not drawn (drag does it), but it opens out
                                                                                             when a keyboard user tabs onto it. */}
-                                                                                        <label className="relative ms-auto grid h-8 w-8 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg text-[var(--text-muted)] hover:bg-black/[0.05] hover:text-[var(--text-primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)] [@media(pointer:fine)]:w-0 [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:focus-within:w-8 [@media(pointer:fine)]:focus-within:opacity-100">
-                                                                                                <MoreVertical className="h-4 w-4" aria-hidden="true" />
-                                                                                                <select
-                                                                                                        value={stageOf(c)}
-                                                                                                        onChange={(e) => onMove(c.id, e.target.value as Stage)}
-                                                                                                        aria-label={`${t('stage')}: ${rowDisplayName(c, t('anonymous'))}`}
-                                                                                                        className="absolute inset-0 cursor-pointer opacity-0"
-                                                                                                >
-                                                                                                        {STAGES.map((option) => <option key={option} value={option}>{t(STAGE_KEY[option])}</option>)}
-                                                                                                </select>
-                                                                                        </label>
+<StageMoveButton
+                                                                                                label={`${t('stage')}: ${rowDisplayName(c, t('anonymous'))}`}
+                                                                                                current={stageOf(c)}
+                                                                                                options={STAGES.map((option) => ({ value: option, label: t(STAGE_KEY[option]) }))}
+                                                                                                onMove={(next) => onMove(c.id, next)}
+                                                                                                fa={locale === 'fa'}
+                                                                                        />
                                                                                 </div>
                                                                                 <Link href={`/contacts/${c.id}`} tabIndex={-1} aria-hidden="true" className="mt-1 block">
                                                                                         <p className="line-clamp-2 min-h-5 text-[12px] leading-5 text-[var(--text-secondary)]">
@@ -1099,5 +1092,54 @@ function PipelineView({
                                 )
                         })}
                 </div>
+        )
+}
+
+/** The board card's ⋮: moves a contact to another stage without dragging
+ *  (touch and keyboard). An action sheet on a phone, a menu on desktop. */
+function StageMoveButton({
+        label,
+        current,
+        options,
+        onMove,
+        fa,
+}: {
+        label: string
+        current: Stage
+        options: { value: Stage; label: string }[]
+        onMove: (next: Stage) => void
+        fa: boolean
+}) {
+        const [open, setOpen] = useState(false)
+        const ref = useRef<HTMLButtonElement>(null)
+        return (
+                <>
+                        <button
+                                ref={ref}
+                                type="button"
+                                aria-haspopup="menu"
+                                aria-expanded={open}
+                                aria-label={label}
+                                onClick={() => setOpen(true)}
+                                className="ms-auto grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg text-[var(--text-muted)] hover:bg-black/[0.05] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] [@media(pointer:fine)]:w-0 [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:focus-visible:w-8 [@media(pointer:fine)]:focus-visible:opacity-100"
+                        >
+                                <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <ActionSheet
+                                open={open}
+                                onClose={() => setOpen(false)}
+                                anchorRef={ref}
+                                title={label}
+                                cancelLabel={fa ? 'لغو' : 'Cancel'}
+                                actions={options.map((option) => ({
+                                        key: option.value,
+                                        label: option.label,
+                                        checked: option.value === current,
+                                        onSelect: () => {
+                                                if (option.value !== current) onMove(option.value)
+                                        },
+                                }))}
+                        />
+                </>
         )
 }

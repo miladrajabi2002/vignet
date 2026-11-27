@@ -1,3 +1,4 @@
+import type { InstagramConnectChoice } from '@/lib/instagram/accounts'
 import crypto from 'crypto'
 
 /**
@@ -94,6 +95,7 @@ export interface OAuthState {
   nonce: string
   /** Optional: where to send the user after a successful connect. */
   returnTo?: string
+  account?: InstagramConnectChoice
 }
 
 function stateSecret(): string {
@@ -152,7 +154,9 @@ export function verifyState(raw: string): OAuthState | null {
       !state.agentId ||
       !state.workspaceId ||
       !/^[A-Za-z0-9_-]{16,128}$/.test(state.nonce) ||
-      (state.returnTo !== undefined && typeof state.returnTo !== 'string')
+      (state.returnTo !== undefined && typeof state.returnTo !== 'string') ||
+      (state.account !== undefined && state.account?.mode !== 'add' &&
+        (state.account?.mode !== 'reconnect' || typeof state.account.channelId !== 'string'))
     ) {
       return null
     }
@@ -203,7 +207,7 @@ function instagramAppSecret(): string {
  * Build the Instagram Login authorization URL — the direct Instagram consent
  * screen. This is NOT Facebook; the user sees Instagram's UI.
  */
-export function buildInstagramAuthUrl(state: string): string {
+export function buildInstagramAuthUrl(state: string, chooseAccount = false): string {
   const clientId = instagramAppId()
   const params = new URLSearchParams({
     client_id: clientId,
@@ -212,6 +216,7 @@ export function buildInstagramAuthUrl(state: string): string {
     scope: INSTAGRAM_OAUTH_SCOPES.join(','),
     state,
   })
+  if (chooseAccount) params.set('force_authentication', '1')
   return `${OAUTH_DIALOG}?${params.toString()}`
 }
 

@@ -475,7 +475,7 @@ export function ProductsToolbar({
 
   return (
     <>
-      <div className="sticky top-[5.35rem] z-20 md:static md:z-auto">
+      <div className="sticky-under-header z-20 md:static md:z-auto">
         <div className="spatial-surface rounded-card p-2.5 shadow-[var(--elev-1)] md:rounded-card md:p-4 md:shadow-[var(--shadow-card)]">
           {statusTabs && (
             <div className="-mx-4 -mt-4 mb-4 hidden items-center gap-4 border-b border-[var(--border-subtle)] pe-4 ps-1 md:flex">

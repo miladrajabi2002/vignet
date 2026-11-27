@@ -167,7 +167,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 		<div className="space-y-4">
 			<section className="spatial-surface rounded-card p-4 sm:p-5">
 				<div className="flex flex-wrap items-start gap-3">
-					<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8]"><Code2 className="size-5" /></span>
+					<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><Code2 className="size-5" /></span>
 					<div className="min-w-0 flex-1 basis-64">
 						<h2 className="text-[15.5px] font-bold text-[var(--text-primary)]">{fa ? 'پرداخت از سایت، ربات یا اپ خودتان' : 'Payments from your own site, bot or app'}</h2>
 						<p className="mt-0.5 max-w-3xl text-[13px] leading-7 text-[var(--text-secondary)]">
@@ -317,7 +317,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 					onClose={() => setOpen(false)}
 					closeLabel={fa ? 'بستن' : 'Close'}
 					className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8]"><KeyRound className="size-5" /></span>}
+					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><KeyRound className="size-5" /></span>}
 					footer={(
 						<div className="flex flex-wrap items-center gap-2">
 							<Button type="submit" form="pay-site-new" loading={busy === 'create'} disabled={!name.trim()}><KeyRound className="size-4" aria-hidden />{fa ? 'ساخت کلید' : 'Create key'}</Button>

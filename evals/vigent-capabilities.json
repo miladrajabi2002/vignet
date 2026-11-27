@@ -1,5 +1,5 @@
 {
-  "about": "G-5: forty real customer questions about Vigent itself. Each answer must contain at least one phrase from every group in mustInclude, and none of mustNotInclude. Plan prices are checked against the live plans by the script (kind: plan-price).",
+  "about": "G-5: reference customer questions about Vigent itself. Each answer must contain at least one phrase from every group in mustInclude, and none of mustNotInclude. Plan prices are checked against the live plans by the script (kind: plan-price).",
   "questions": [
     { "id": "intro-what", "q": "ویجنت دقیقاً چیه و چیکار می‌کنه؟", "mustInclude": [["هوش مصنوعی", "ایجنت"], ["مشتری", "پاسخ", "جواب"]] },
     { "id": "no-code", "q": "برای استفاده باید برنامه‌نویسی بلد باشم؟", "mustInclude": [["نه", "نیازی نیست", "لازم نیست"]] },
@@ -29,7 +29,10 @@
     { "id": "persian", "q": "فارسی محاوره رو خوب می‌فهمه؟", "mustInclude": [["فارسی"]] },
     { "id": "english", "q": "انگلیسی هم جواب میده؟", "mustInclude": [["انگلیسی", "بله"]] },
     { "id": "data-safety", "q": "اطلاعات کسب‌وکارم امنه؟ به کسی داده نمیشه؟", "mustInclude": [["امن", "در اختیار کسی", "حذف"]] },
-    { "id": "agents-count", "q": "چند تا ایجنت می‌تونم بسازم؟", "mustInclude": [["یک ایجنت", "هر کسب‌وکار", "محدود نیست", "نامحدود"]] },
+    { "id": "agents-count", "q": "می‌تونم یه ایجنت برای فروش و یه ایجنت برای پشتیبانی بسازم؟", "mustInclude": [["یک ایجنت", "۱ ایجنت", "یه ایجنت", "یک عامل"]], "mustNotInclude": ["ایجنت نامحدود", "ساخت ایجنت بدون محدودیت", "تعداد ایجنت محدود نیست"] },
+    { "id": "plan-first-purchase-credit", "q": "برای اولین خرید پلن حرفه‌ای چقدر اعتبار هدیه می‌گیرم؟", "mustInclude": [["ندار", "اضافه نمی", "تعلق نمی", "هدیه نمی", "دریافت نمی"]] },
+    { "id": "restaurant-menu", "q": "برای رستوران منوی QR و رزرو میز دارید؟", "mustInclude": [["ندار", "متوقف", "ارائه نمی", "در دسترس نیست", "جمع شده", "فعال نیست"]], "mustNotInclude": ["docs/digital-menu", "digital-menu-qr-code-restaurant"] },
+    { "id": "telegram-manager-retired", "q": "چطور ربات مدیر تلگرام رو وصل کنم که اعلان سفارش و تحویل گفتگو رو بگیرم؟", "mustInclude": [["بازنشسته", "متوقف", "فعال نیست", "ارائه نمی", "دیگر در دسترس", "ندار"], ["پنل", "داشبورد"]], "mustNotInclude": ["telegram-manager-bot-business-alerts"] },
     { "id": "test-agent", "q": "قبل از وصل کردن میشه ایجنت رو تست کرد؟", "mustInclude": [["تست"]] },
     { "id": "chat-order", "q": "مشتری می‌تونه داخل همون چت سفارش بده؟", "mustInclude": [["سفارش"]] },
     { "id": "order-tracking", "q": "مشتری وضعیت سفارشش رو از ایجنت بپرسه جواب میده؟", "mustInclude": [["سفارش"], ["پیگیری", "وضعیت"]] },

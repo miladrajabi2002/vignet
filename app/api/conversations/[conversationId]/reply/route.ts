@@ -64,6 +64,7 @@ export async function POST(req: Request, props: Params) {
       agentId: true,
       channel: true,
       externalId: true,
+      status: true,
     },
   })
   if (!conversation) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
@@ -171,6 +172,24 @@ export async function POST(req: Request, props: Params) {
       lastMessageAt: new Date(),
     },
   })
+  // Someone answered: the «به شما سپرده شد» and «پیام جدید» alerts for this
+  // chat are handled, so they leave the bell's unread count.
+  await prisma.notification
+    .updateMany({
+      where: {
+        workspaceId: user.workspaceId,
+        type: { in: ['HANDOFF', 'NEW_MESSAGE'] },
+        link: `/conversations/${conversation.id}`,
+        read: false,
+      },
+      data: { read: true },
+    })
+    .catch((error) =>
+      captureError('conversation:operator-reply:notifications', error, {
+        workspaceId: user.workspaceId,
+        metadata: { conversationId: conversation.id },
+      }),
+    )
   // Keep the contact's denormalized last-activity fresh for the CRM list.
   bumpContactActivity(conversation.id)
   // A human answer changes how the conversation stands (a complaint someone
@@ -183,5 +202,8 @@ export async function POST(req: Request, props: Params) {
     message,
     delivered: delivery.status === 'sent' || delivery.status === 'stored',
     delivery: { status: delivery.status, reason: delivery.reason },
+    // True when this reply is what took the conversation away from the agent,
+    // so the panel can show the switch flipping instead of a silent change.
+    tookOver: conversation.status !== 'HANDED_OFF',
   })
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Bot, CheckCircle2, Loader2, MessagesSquare, Phone, Trash2, UserPlus, XCircle } from 'lucide-react'
+import { LoadingBlock } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { displayPhone } from '@/lib/phone'
 import { SideSheet } from '@/components/ui/side-sheet'
@@ -145,7 +146,7 @@ export function CourseRoster({
         {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2.5 text-xs font-medium text-red-700">{error}</p>}
 
         {rows === null ? (
-          <p className="flex items-center gap-2 text-sm text-[var(--text-muted)]"><Loader2 className="h-4 w-4 animate-spin" />{fa ? 'در حال بارگذاری…' : 'Loading…'}</p>
+          <LoadingBlock minHeight={112} label={fa ? 'در حال بارگذاری ثبت‌نام‌ها…' : 'Loading sign-ups…'} />
         ) : rows.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-[var(--border-default)] p-6 text-center text-sm leading-7 text-[var(--text-muted)]">
             {fa ? 'هنوز کسی ثبت‌نام نکرده. وقتی مشتری در گفتگو ثبت‌نام کند، اینجا می‌بینید و اعلانش به گوشی‌تان می‌رسد.' : 'No sign-ups yet. When someone enrols in chat, you see it here and get a phone notification.'}
@@ -163,7 +164,7 @@ export function CourseRoster({
                 return (
                   <li key={row.id} className={cn('rounded-2xl border border-[var(--border-default)] bg-white p-3', row.status === 'CANCELLED' && 'bg-[var(--bg-base)]')}>
                     <div className="flex items-start gap-2.5">
-                      {row.status === 'WAITLISTED' && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--signal-soft)] text-[12px] font-bold tabular-nums text-[var(--signal-strong)]">{num(index + 1, fa)}</span>}
+                      {row.status === 'WAITLISTED' && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--warn-soft)] text-[12px] font-bold tabular-nums text-[var(--warn-ink)]">{num(index + 1, fa)}</span>}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {row.contactId

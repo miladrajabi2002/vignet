@@ -83,7 +83,7 @@ async function main() {
 
   // Web widget embedded on the demo store itself (and the chat link above).
   await prisma.agentChannel.upsert({
-    where: { agentId_type: { agentId: agent.id, type: 'WEB_WIDGET' } },
+    where: { agentId_type_accountKey: { agentId: agent.id, type: 'WEB_WIDGET', accountKey: 'primary' } },
     update: { active: true },
     create: { agentId: agent.id, type: 'WEB_WIDGET', active: true, config: { allowedDomains: ['vigent.ir'], title: 'مشاور فروش' } },
   })

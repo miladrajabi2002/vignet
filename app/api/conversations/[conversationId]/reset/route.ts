@@ -68,6 +68,7 @@ export async function POST(req: Request, props: Params) {
     controlMode: _m,
     controlChangedAt: _c,
     controlChangedBy: _u,
+    handoffContact: _h,
     ...restMeta
   } = prevMeta
   void _p
@@ -76,6 +77,7 @@ export async function POST(req: Request, props: Params) {
   void _m
   void _c
   void _u
+  void _h
 
   const changedAt = new Date()
   const controlMetadata: Prisma.InputJsonValue = mode === 'AI'
@@ -86,7 +88,7 @@ export async function POST(req: Request, props: Params) {
         controlChangedBy: user.id,
       }
     : {
-        ...prevMeta,
+        ...restMeta,
         aiPaused: true,
         pausedAt: changedAt.toISOString(),
         pausedBy: user.id,

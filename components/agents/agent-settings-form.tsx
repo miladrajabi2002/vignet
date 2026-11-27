@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -31,6 +31,7 @@ import {
 } from '@/lib/ai/prompt-builder'
 import { PROMPT_SCOPE_RULE_LIMIT } from '@/lib/agents/prompt-config-limits'
 import { cn } from '@/lib/utils'
+import { useEdgeFade } from '@/lib/hooks/use-edge-fade'
 import { useAgentSettings, type AgentEditable } from '@/components/agents/use-agent-settings'
 import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
 
@@ -150,9 +151,26 @@ export function AgentSettingsForm({
                 { key: 'examples', label: fa ? 'نمونه پاسخ' : 'Sample replies', filled: config.qaPairs.some((pair) => pair.enabled !== false) },
                 { key: 'inputs', label: fa ? 'صدا و عکس' : 'Voice & images' },
         ]
-        const current = useActiveSection(sections.map((section) => section.key))
+        const followed = useActiveSection(sections.map((section) => section.key))
+        // A tapped section holds the marker while the page glides to it, so it
+        // doesn't stop at every section on the way.
+        const [pinned, setPinned] = useState<string | null>(null)
+        const current = pinned ?? followed
+        useEffect(() => {
+                if (!pinned) return
+                const release = () => setPinned(null)
+                const timer = window.setTimeout(release, 1000)
+                window.addEventListener('scrollend', release, { once: true })
+                return () => {
+                        window.clearTimeout(timer)
+                        window.removeEventListener('scrollend', release)
+                }
+        }, [pinned])
 
         const sectionList = useRef<HTMLOListElement>(null)
+        const marker = useRef<HTMLLIElement>(null)
+        useEdgeFade(sectionList)
+        useSectionMarker(sectionList, marker, current)
 
         useEffect(() => {
                 const list = sectionList.current
@@ -172,18 +190,20 @@ export function AgentSettingsForm({
                         {/* Phones: one row of section chips. Desktop: a side list. */}
                         <nav
                                 aria-label={fa ? 'بخش‌های رفتار و پاسخ' : 'Behavior sections'}
-                                className="sticky top-[calc(max(0.75rem,env(safe-area-inset-top))+4.75rem)] z-20 -mx-1 lg:top-24 lg:mx-0"
+                                className="sticky-under-header z-20 -mx-1 rounded-2xl border border-[var(--border-subtle)] bg-white/95 backdrop-blur-xl lg:top-24 lg:mx-0"
                         >
-                                <ol ref={sectionList} className="scrollbar-none flex gap-1.5 overflow-x-auto rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-1.5 backdrop-blur-xl lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2">
+                                <ol ref={sectionList} className="scrollbar-none relative flex gap-1.5 overflow-x-auto p-1.5 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2">
+                                        <li ref={marker} aria-hidden="true" data-instant="" className="section-marker" />
                                         {sections.map((section) => (
                                                 <li key={section.key} className="shrink-0">
                                                         <a
                                                                 href={`#${section.key}`}
                                                                 aria-current={current === section.key ? 'location' : undefined}
+                                                                onClick={() => setPinned(section.key)}
                                                                 className={cn(
-                                                                        'flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                                                                        'relative z-[1] flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
                                                                         current === section.key
-                                                                                ? 'bg-[var(--text-primary)] font-bold text-[var(--bg-base)]'
+                                                                                ? 'font-bold text-[var(--bg-base)]'
                                                                                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
                                                                 )}
                                                         >
@@ -296,6 +316,18 @@ export function AgentSettingsForm({
 
                                 <Section id="handoff" title={fa ? 'سپردن گفتگو به شما' : 'Handing a chat over to you'} hint={tf('handoffDesc')}>
                                         <HandoffDestinationRow destination={handoff} />
+                                        <div>
+                                                <SwitchRow
+                                                        label={fa ? 'نام و شمارهٔ تماس قبل از ارجاع الزامی باشد' : 'Require a name and phone number before handoff'}
+                                                        checked={config.requireHandoffContact === true}
+                                                        onChange={(required) => setConfig({ ...config, requireHandoffContact: required })}
+                                                />
+                                                <p className="text-xs leading-6 text-[var(--text-secondary)]">
+                                                        {fa
+                                                                ? 'با سوییچ روشن، ایجنت بعد از دریافت نام و شماره گفتگو رو می‌سپاره. با سوییچ خاموش، همون لحظه ارجاع می‌ده و اطلاعات تماس رو اختیاری می‌پرسه.'
+                                                                : 'When on, the agent hands over after collecting both details. When off, it hands over right away and asks for missing details optionally.'}
+                                                </p>
+                                        </div>
                                         <TextField
                                                 id="handoff-keywords"
                                                 label={fa ? 'کلمه‌هایی که گفتگو را به شما می‌سپارند' : 'Words that hand the chat to you'}
@@ -334,6 +366,39 @@ export function AgentSettingsForm({
 
                 </div>
         )
+}
+
+/**
+ * The ink marker behind the current section's link slides to it (240ms) in
+ * the phone's horizontal row and in the desktop's vertical list alike. It
+ * lives inside the scrolling list, so it scrolls with the links.
+ */
+function useSectionMarker(
+        list: RefObject<HTMLOListElement | null>,
+        marker: RefObject<HTMLLIElement | null>,
+        current: string,
+) {
+        useLayoutEffect(() => {
+                const ol = list.current
+                const el = marker.current
+                if (!ol || !el) return
+                const place = () => {
+                        const link = ol.querySelector<HTMLAnchorElement>(`a[href="#${current}"]`)
+                        if (!link) return
+                        el.style.width = `${link.offsetWidth}px`
+                        el.style.height = `${link.offsetHeight}px`
+                        el.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`
+                }
+                place()
+                // The first placement lands without travelling.
+                const frame = requestAnimationFrame(() => el.removeAttribute('data-instant'))
+                const resize = new ResizeObserver(place)
+                resize.observe(ol)
+                return () => {
+                        cancelAnimationFrame(frame)
+                        resize.disconnect()
+                }
+        }, [list, marker, current])
 }
 
 /** Follow the last section whose heading has reached the upper viewport. */

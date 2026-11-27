@@ -63,7 +63,7 @@ const TONE_TILE: Record<FlowOutput['tone'], string> = {
 	signal: 'bg-[var(--signal-soft)] text-[var(--signal-strong)]',
 	ink: 'bg-[var(--text-primary)] text-white',
 }
-const TONE_COLOR: Record<FlowOutput['tone'], string> = { ok: '#16a34a', warn: '#f59e0b', signal: '#5b3de8', ink: '#111111' }
+const TONE_COLOR: Record<FlowOutput['tone'], string> = { ok: '#16a34a', warn: '#f59e0b', signal: '#8a6300', ink: '#111111' }
 const OTHER_COLOR = '#8a8580'
 const GHOSTS: ChannelKey[] = ['INSTAGRAM', 'TELEGRAM', 'WEB_WIDGET']
 const SVG_NS = 'http://www.w3.org/2000/svg'

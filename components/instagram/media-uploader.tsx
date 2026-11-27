@@ -7,10 +7,10 @@ import {
         X,
         UploadCloud,
         AlertCircle,
-        Loader2,
         RotateCcw,
         type LucideIcon,
 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { IG_MEDIA_MAX_BYTES } from '@/lib/instagram/limits'
 
@@ -535,7 +535,7 @@ export function MediaUploader({
                                                                 {/* Upload progress overlay */}
                                                                 {!item.uploaded && !item.error && (
                                                                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/55 text-white backdrop-blur-sm">
-                                                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                                                                <Spinner size={16} />
                                                                                 <span className="text-[12px] font-medium">
                                                                                         {item.progress > 0
                                                                                                 ? `${item.progress.toLocaleString('fa-IR')}٪`

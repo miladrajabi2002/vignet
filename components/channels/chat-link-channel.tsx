@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import QRCode from 'qrcode'
-import { BarChart3, Check, Download, ExternalLink, Link2, Loader2, Plus, QrCode, Share2, X } from 'lucide-react'
+import { BarChart3, Check, Download, ExternalLink, Link2, Plus, QrCode, Share2, X } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -36,7 +37,7 @@ const COLOR_PRESETS = [
 ]
 
 const INPUT =
-        'w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)] disabled:cursor-not-allowed disabled:opacity-70'
+        'w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)] disabled:cursor-not-allowed disabled:opacity-70'
 
 const TABS = ['link', 'look', 'content', 'behavior', 'stats'] as const
 type Tab = (typeof TABS)[number]
@@ -339,7 +340,7 @@ export function ChatLinkChannel({
                                 >
                                         <div>
                                                 <label htmlFor="chat-link-new-slug" className="ui-field-label">{t('yourLink')}</label>
-                                                <div dir="ltr" className="flex items-stretch overflow-hidden rounded-xl border border-[var(--border-default)] bg-white transition-shadow focus-within:border-[var(--border-strong)] focus-within:shadow-[0_0_0_3px_rgba(91,61,232,0.22)]">
+                                                <div dir="ltr" className="flex items-stretch overflow-hidden rounded-xl border border-[var(--border-default)] bg-white transition-shadow focus-within:border-[var(--border-strong)] focus-within:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]">
                                                         <span className="flex items-center whitespace-nowrap border-e border-[var(--border-default)] bg-[var(--bg-muted)] px-3 text-xs text-[var(--text-muted)]">
                                                                 {host}/c/
                                                         </span>
@@ -485,7 +486,7 @@ export function ChatLinkChannel({
                                                                                         <img src={qr} alt="QR" width={112} height={112} decoding="async" className="h-28 w-28 rounded-lg bg-white p-1" />
                                                                                 ) : (
                                                                                         <div className="flex h-28 w-28 items-center justify-center rounded-lg bg-[var(--bg-muted)]">
-                                                                                                <Loader2 className="h-5 w-5 animate-spin text-[var(--text-muted)]" />
+                                                                                                <Spinner size={20} className="text-[var(--text-muted)]" />
                                                                                         </div>
                                                                                 )}
                                                                                 <div className="min-w-0 flex-1">

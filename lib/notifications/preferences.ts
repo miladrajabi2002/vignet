@@ -6,7 +6,6 @@ export const notificationPreferenceSelect = {
   orderNotifications: true,
   paymentNotifications: true,
   bookingNotifications: true,
-  lowStockNotifications: true,
   billingNotifications: true,
   connectionNotifications: true,
 } as const satisfies Prisma.WorkspaceSelect

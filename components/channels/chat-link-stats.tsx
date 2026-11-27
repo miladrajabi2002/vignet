@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2 } from 'lucide-react'
+import { LoadingBlock } from '@/components/ui/spinner'
 import type { ChatLinkStats } from '@/lib/chat-link/stats'
 
 const STEPS = [
@@ -38,9 +38,7 @@ export function ChatLinkStatsPanel({ agentId }: { agentId: string }) {
         if (failed) return <p role="alert" className="text-sm text-danger">{t('statsError')}</p>
         if (!stats) {
                 return (
-                        <div className="flex min-h-40 items-center justify-center text-[var(--text-muted)]">
-                                <Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" />
-                        </div>
+                        <LoadingBlock minHeight={160} />
                 )
         }
 

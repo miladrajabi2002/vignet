@@ -1,3 +1,4 @@
+import { dashboardInstagramChannelFilter, hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
 import { notFound, redirect } from 'next/navigation'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
@@ -36,7 +37,7 @@ export default async function EditInstagramAutomationPage({
     select: {
       id: true,
       channels: {
-        where: { type: 'INSTAGRAM', id: row.channelId },
+        where: { ...dashboardInstagramChannelFilter(user.workspaceId, row.channelId), id: row.channelId },
         select: { id: true, config: true },
       },
     },
@@ -67,6 +68,7 @@ export default async function EditInstagramAutomationPage({
     <AutomationForm
       agentId={agent.id}
       channelId={igChannel.id}
+      multiAccount={hasMultipleInstagramAccounts(user.workspaceId)}
       accountUsername={config.botUsername ?? 'vigent.bot'}
       accountAvatarUrl={`/api/agents/${agent.id}/channels/${igChannel.id}/avatar`}
       type={automation.type}

@@ -96,7 +96,7 @@ function FromChip({ conversation }: { conversation: NonNullable<PaymentRowData['
 function StoreOrderChip({ order }: { order: PaymentRowData['storeOrder'] }) {
 	const { fa } = useFormat()
 	if (!order) return null
-	if (order.number) return <span className="inline-flex items-center gap-1 rounded-full bg-[#f1eeff] px-2 py-0.5 text-[12px] font-medium text-[#4c2fd0]"><PackageCheck className="size-3.5" aria-hidden />{fa ? 'ووکامرس' : 'WooCommerce'} #{order.number}</span>
+	if (order.number) return <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[12px] font-medium text-[var(--text-primary)]"><PackageCheck className="size-3.5" aria-hidden />{fa ? 'ووکامرس' : 'WooCommerce'} #{order.number}</span>
 	if (order.queued) return <span title={order.error ?? undefined} className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[12px] text-[var(--text-secondary)]"><PackageCheck className="size-3.5" aria-hidden />{fa ? 'در صف ووکامرس' : 'Queued for WooCommerce'}</span>
 	if (order.error) return <span title={order.error} className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[12px] font-medium text-red-700"><PackageX className="size-3.5" aria-hidden />{fa ? 'در ووکامرس ثبت نشد' : 'Not on WooCommerce'}</span>
 	return null

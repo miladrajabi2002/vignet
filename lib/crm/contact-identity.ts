@@ -366,18 +366,26 @@ export async function applyContactIdentity(params: {
   if (!params.name?.trim() && !canonicalPhone) return params.contactId
   const variants = contactPhoneLookupVariants(canonicalPhone)
   const identities = [
-    params.contactId ? `contact:${params.contactId}` : `conversation:${params.conversationId}`,
+    `conversation:${params.conversationId}`,
+    ...(params.contactId ? [`contact:${params.contactId}`] : []),
     ...(canonicalPhone ? [`phone:${canonicalPhone}`] : []),
   ]
 
   const { limit } = await getWorkspaceResourceLimit(params.workspaceId, 'customers')
   try {
     return await withContactIdentityLocks(params.workspaceId, identities, async (tx) => {
+    // A name and number can arrive together on two requests. Use the contact
+    // the preceding request attached while this turn was waiting for the lock.
+    const linked = await tx.conversation.findFirst({
+      where: { id: params.conversationId, workspaceId: params.workspaceId },
+      select: { contactId: true },
+    })
+    const attachedContactId = linked?.contactId ?? params.contactId
     const candidates = await tx.contact.findMany({
       where: {
         workspaceId: params.workspaceId,
         OR: [
-          ...(params.contactId ? [{ id: params.contactId }] : []),
+          ...(attachedContactId ? [{ id: attachedContactId }] : []),
           ...(variants.length ? [{ phone: { in: variants } }] : []),
         ],
       },

@@ -1,7 +1,7 @@
 import { checkoutButtonLabel, checkoutCardText, type CheckoutCard } from '@/lib/commerce/checkout-link'
 import { groupDigits } from '@/lib/payments/card/amount'
 import { bankByKey } from '@/lib/payments/card/bins'
-import { cardPayHeading, minutesLeft, type CardPayView } from '@/lib/payments/card/pay-card'
+import { cardPayHeading, cardPayInvoiceText, cardPayLinkLabel, minutesLeft, type CardPayView } from '@/lib/payments/card/pay-card'
 import type { ChannelType } from '@prisma/client'
 import type {
   InboundMessage,
@@ -439,6 +439,18 @@ export function createTelegramLikeAdapter(opts: {
         }
       }
       await call('sendMessage', { ...base, reply_markup: JSON.stringify({ inline_keyboard: [pageButton] }) })
+    },
+
+    /** Link delivery: the invoice and one button to the hosted payment page. */
+    async sendCardPayLink(chatId: string, card: CardPayView): Promise<void> {
+      const body = cardPayInvoiceText(card)
+      const payload: Record<string, unknown> = {
+        chat_id: chatId,
+        text: channel === 'TELEGRAM' ? escapeHtml(body) : body,
+        reply_markup: JSON.stringify({ inline_keyboard: [[{ text: cardPayLinkLabel(card), url: card.url }]] }),
+      }
+      if (channel === 'TELEGRAM') payload.parse_mode = 'HTML'
+      await call('sendMessage', payload)
     },
 
     async getVoiceUrl(fileId: string): Promise<string | null> {

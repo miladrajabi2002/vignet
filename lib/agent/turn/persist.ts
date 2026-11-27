@@ -6,7 +6,7 @@
  */
 import { turnSources } from '@/lib/conversations/sources'
 import type { Prisma } from '@prisma/client'
-import { prisma } from '@/lib/prisma'
+import { prisma, type Tx } from '@/lib/prisma'
 import type { StartChatParams, ChatAgent } from '@/lib/ai/chat-types'
 import { notifyHandoff, detectUnanswered } from '@/lib/ai/handoff'
 import { syncOnboarding } from '@/lib/onboarding'
@@ -28,6 +28,7 @@ import {
         type PendingState,
 } from '@/lib/ai/conversation-state'
 import type { TurnCostSummary } from '@/lib/ai/llm/aux'
+import { handoffContactMetadata, lockHandoffContact, type HandoffContactRequest } from '@/lib/agent/turn/handoff-contact-state'
 
 /** What the assistant turn adds to the conversation state. */
 export interface AssistantTurnObservation {
@@ -113,6 +114,99 @@ export async function persistInboundTurnMessage(
         return inbound
 }
 
+/** Store a deterministic reply once per durable inbound event. */
+async function writeShortReply(
+        tx: Tx,
+        params: {
+                conversationId: string
+                replyText: string
+                inboundEventId?: string
+        },
+        metadata?: Prisma.InputJsonObject,
+): Promise<{ messageId: string; created: boolean }> {
+        const data = {
+                conversationId: params.conversationId,
+                role: 'ASSISTANT' as const,
+                content: params.replyText,
+                metadata,
+        }
+        if (!params.inboundEventId) {
+                const row = await tx.message.create({ data, select: { id: true } })
+                return { messageId: row.id, created: true }
+        }
+        const inserted = await tx.message.createMany({
+                data: [{ ...data, resultForInboundEventId: params.inboundEventId }],
+                skipDuplicates: true,
+        })
+        const row = await tx.message.findUniqueOrThrow({
+                where: { resultForInboundEventId: params.inboundEventId },
+                select: { id: true, conversationId: true },
+        })
+        if (row.conversationId !== params.conversationId) {
+                throw new Error('Inbound event result is linked to a different conversation')
+        }
+        return { messageId: row.id, created: inserted.count === 1 }
+}
+
+export async function persistHandoffContactReply(params: {
+        workspaceId: string
+        agentId: string
+        conversationId: string
+        expected: HandoffContactRequest | null
+        next: HandoffContactRequest | null
+        replyText: string
+        inboundEventId?: string
+        inboundAlreadyPersisted: boolean
+        contact?: { name: string | null; phone: string | null }
+}): Promise<{ messageId?: string } | null> {
+        const saved = await prisma.$transaction(async (tx) => {
+                const optional = params.expected?.mode === 'optional' ? params.expected : null
+                const locked = await lockHandoffContact(tx, params, params.expected?.id ?? null, Boolean(optional))
+                if (!locked) return null
+                if (optional) {
+                        const since = new Date(optional.startedAt)
+                        const operator = await tx.message.findFirst({
+                                where: {
+                                        conversationId: params.conversationId,
+                                        role: 'ASSISTANT',
+                                        createdAt: { gte: since },
+                                        metadata: { path: ['operator'], equals: true },
+                                },
+                                select: { id: true },
+                        })
+                        const activeAlert = await tx.handoffAlert.findFirst({
+                                where: {
+                                        conversationId: params.conversationId,
+                                        workspaceId: params.workspaceId,
+                                        agentId: params.agentId,
+                                        createdAt: { gte: since },
+                                },
+                                orderBy: { createdAt: 'desc' },
+                                select: { id: true, state: true, claimedBy: true },
+                        })
+                        if (operator || (activeAlert && (activeAlert.state !== 'open' || activeAlert.claimedBy))) return null
+                        if (activeAlert && params.contact) {
+                                await tx.handoffAlert.updateMany({
+                                        where: { id: activeAlert.id, state: 'open', claimedBy: null },
+                                        data: { contactName: params.contact.name, contactPhone: params.contact.phone },
+                                })
+                        }
+                }
+                const reply = params.replyText ? await writeShortReply(tx, params, { handoffContactPrompt: true }) : null
+                const increment = Number(!params.inboundAlreadyPersisted) + Number(reply?.created ?? false)
+                await tx.conversation.update({
+                        where: { id: params.conversationId },
+                        data: {
+                                metadata: handoffContactMetadata(locked.metadata, params.next),
+                                ...(increment ? { messageCount: { increment }, lastMessageAt: new Date() } : {}),
+                        },
+                })
+                return { messageId: reply?.messageId }
+        })
+        if (saved) bumpContactActivity(params.conversationId)
+        return saved
+}
+
 /** Persist a handoff turn: assistant notice + conversation flip + owner alert. */
 export async function persistHandoff(params: {
         workspaceId: string
@@ -124,7 +218,7 @@ export async function persistHandoff(params: {
         contactPhone: string | null
         reason: string
         replyText: string
-        skillPlan: AgentSkillPlan
+        skillPlan?: AgentSkillPlan
         inboundEventId?: string
         inboundAlreadyPersisted?: boolean
         /** Operator-facing detail (e.g. the confirmed pre-order card). */
@@ -132,67 +226,43 @@ export async function persistHandoff(params: {
         kind?: 'handoff' | 'order'
         /** Auxiliary calls (understanding) already paid for on this turn. */
         turnCost?: TurnCostSummary | null
-}): Promise<{ messageId: string; alertId: string | null } | null> {
+        contactTransition?: { expected: HandoffContactRequest | null; next: HandoffContactRequest | null }
+}): Promise<{ messageId?: string; alertId: string | null } | null> {
         try {
                 const metadata = {
-                        agentSkillTrace: agentSkillTrace(params.skillPlan),
+                        ...(params.skillPlan ? { agentSkillTrace: agentSkillTrace(params.skillPlan) } : {}),
                         ...(params.turnCost ? { turnCost: params.turnCost } : {}),
                         // The handoff summary skips the transfer line by this
                         // marker; an order's confirmation card is real content.
                         ...(params.kind === 'order' ? {} : { handoffNotice: true }),
                 } as unknown as Prisma.InputJsonObject
                 const saved = await prisma.$transaction(async (tx) => {
-                        let created = true
-                        let messageId: string
-                        if (params.inboundEventId) {
-                                const inserted = await tx.message.createMany({
-                                        data: [{
-                                                conversationId: params.conversationId,
-                                                role: 'ASSISTANT',
-                                                content: params.replyText,
-                                                metadata,
-                                                resultForInboundEventId: params.inboundEventId,
-                                        }],
-                                        skipDuplicates: true,
-                                })
-                                created = inserted.count === 1
-                                const row = await tx.message.findUniqueOrThrow({
-                                        where: { resultForInboundEventId: params.inboundEventId },
-                                        select: { id: true, conversationId: true },
-                                })
-                                if (row.conversationId !== params.conversationId) {
-                                        throw new Error('Inbound event result is linked to a different conversation')
-                                }
-                                messageId = row.id
-                        } else {
-                                const row = await tx.message.create({
-                                        data: {
-                                                conversationId: params.conversationId,
-                                                role: 'ASSISTANT',
-                                                content: params.replyText,
-                                                metadata,
-                                        },
-                                        select: { id: true },
-                                })
-                                messageId = row.id
-                        }
+                        const transition = params.contactTransition
+                        const locked = transition
+                                ? await lockHandoffContact(tx, { ...params, agentId: params.agent.id }, transition.expected?.id ?? null, false)
+                                : null
+                        if (transition && !locked) return null
+                        const reply = params.replyText ? await writeShortReply(tx, params, metadata) : null
+                        const created = reply?.created ?? true
+                        const increment = Number(!params.inboundAlreadyPersisted) + Number(Boolean(reply))
                         await tx.conversation.update({
                                 where: { id: params.conversationId },
                                 data: {
                                         status: 'HANDED_OFF',
                                         handedOff: true,
+                                        ...(transition && locked ? { metadata: handoffContactMetadata(locked.metadata, transition.next) } : {}),
                                         ...(created
                                                 ? {
-                                                        messageCount: {
-                                                                increment: params.inboundAlreadyPersisted ? 1 : 2,
-                                                        },
+                                                        ...(increment ? { messageCount: { increment } } : {}),
                                                         lastMessageAt: new Date(),
                                                 }
                                                 : {}),
                                 },
                         })
-                        return { messageId, created }
+                        return { messageId: reply?.messageId, created }
                 })
+                if (!saved) return null
+                if (!saved.created) return { messageId: saved.messageId, alertId: null }
                 // Keep the contact's denormalized last-activity fresh for the CRM list.
                 bumpContactActivity(params.conversationId)
                 // Load agent name for the handoff alert snapshot.

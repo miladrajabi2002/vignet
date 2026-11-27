@@ -207,4 +207,10 @@ export interface MessengerAdapter {
    * (lib/channels/card-pay-delivery.ts) when absent or failing.
    */
   sendCardPayCard?(chatId: string, card: CardPayView): Promise<void>
+  /**
+   * Send a payment-gateway invoice whose button opens the hosted payment
+   * page (the business chose link delivery). Optional; callers fall back to
+   * the invoice text with the URL.
+   */
+  sendCardPayLink?(chatId: string, card: CardPayView): Promise<void>
 }

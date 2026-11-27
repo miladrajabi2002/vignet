@@ -25,8 +25,10 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { ActionSheet } from '@/components/ui/action-sheet'
 import { BulkDeleteMenu } from '@/components/ui/bulk-delete-menu'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { StatusChip } from '@/components/ui/status-chip'
@@ -41,6 +43,7 @@ import { ServicesBoard } from '@/components/bookings/services-board'
 import { DeleteServiceDialog } from '@/components/bookings/delete-service'
 import { ReminderSettingsCard, ReminderStatusLine } from '@/components/bookings/reminder-settings'
 import { progressStyle } from '@/lib/motion'
+import { LiveRefreshProbe } from '@/components/crm/live-arrivals'
 import {
   DAY_PARTS,
   STATUS_META,
@@ -69,6 +72,7 @@ export function AppointmentsWorkspace({
   initialDate,
   initialServices,
   initialAppointments,
+  liveVersion,
   initialEditId,
   remindersEnabled = true,
   bookingCapability = true,
@@ -85,6 +89,8 @@ export function AppointmentsWorkspace({
   initialDate: string
   initialServices: ServiceRow[]
   initialAppointments: AppointmentRow[]
+  /** Change stamp for the live probe (lib/live/page-version.ts). */
+  liveVersion?: string
 }) {
   const fa = locale === 'fa'
   const todayKey = useMemo(() => dateKeyInTimeZone(new Date(), TZ), [])
@@ -158,6 +164,21 @@ export function AppointmentsWorkspace({
       if (request === dayRequest.current) setLoadingDay(false)
     }
   }, [fa])
+
+  // Live updates: a booking the agent just made appears without a spinner or
+  // a reload; the selected day, the week strip and the stats refetch quietly.
+  const quietReload = useCallback(async () => {
+    const request = ++dayRequest.current
+    try {
+      const query = new URLSearchParams({ date: selectedDate })
+      if (serviceFilter) query.set('serviceId', serviceFilter)
+      const response = await fetch(`/api/appointments?${query}`)
+      const data = await response.json() as { appointments?: Array<Record<string, unknown>> }
+      if (response.ok && data.appointments && request === dayRequest.current) setAppointments(data.appointments.map(appointmentFromApi))
+    } catch { /* the next poll tries again */ }
+    void loadWeek(weekStart, serviceFilter)
+    void loadStats()
+  }, [loadStats, loadWeek, selectedDate, serviceFilter, weekStart])
 
   const refreshAll = useCallback(async (date = selectedDate) => {
     await Promise.all([loadDay(date, serviceFilter), loadWeek(weekStart, serviceFilter), loadStats()])
@@ -280,8 +301,11 @@ export function AppointmentsWorkspace({
   return (
     <div className="mx-auto max-w-none space-y-5">
       {/* ── Header ── */}
+      {liveVersion !== undefined && <LiveRefreshProbe resource="appointments" initialVersion={liveVersion} onChange={() => void quietReload()} />}
       <PageHeader
+        collapse
         icon={CalendarCheck2}
+        live={liveVersion !== undefined ? (fa ? 'به‌روزرسانی زنده' : 'Live updates') : undefined}
         title={title}
         stackActions
         subtitle={fa
@@ -470,7 +494,7 @@ export function AppointmentsWorkspace({
                 <div className="relative mt-4 min-h-40" aria-busy={loadingDay}>
                   {loadingDay && (
                     <div className="absolute inset-0 z-10 grid place-items-center rounded-2xl bg-white/70 backdrop-blur-[2px]">
-                      <Loader2 className="h-5 w-5 animate-spin text-[var(--text-muted)]" />
+                      <Spinner size={20} className="text-[var(--text-muted)]" />
                     </div>
                   )}
                   <DayTimeline
@@ -689,26 +713,12 @@ function AppointmentItem({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const timeFmt = useMemo(() => new Intl.DateTimeFormat(dateLocaleTag(locale), { timeZone: appointment.timezone, hour: '2-digit', minute: '2-digit' }), [appointment.timezone, locale])
   const terminal = appointment.status === 'CANCELLED' || appointment.status === 'COMPLETED' || appointment.status === 'NO_SHOW'
   const meta = STATUS_META[appointment.status]
   const accent = serviceAccent(appointment.serviceId)
   const past = new Date(appointment.endsAt).getTime() < Date.now()
-
-  useEffect(() => {
-    if (!menu) return
-    const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent) { if (event.key === 'Escape') setMenu(false); return }
-      if (!menuRef.current?.contains(event.target as Node)) setMenu(false)
-    }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [menu])
 
   async function run(status: AppointmentStatus, cancelReason?: string) {
     setBusy(true)
@@ -768,23 +778,28 @@ function AppointmentItem({
               <ArrowLeftRight className="h-3.5 w-3.5" /><span className="hidden sm:inline">{fa ? 'جابه‌جایی' : 'Move'}</span>
             </button>
           )}
-          <div className="relative" ref={menuRef}>
-            <button type="button" onClick={() => setMenu((value) => !value)} aria-haspopup="menu" aria-expanded={menu} aria-label={fa ? 'گزینه‌های بیشتر' : 'More actions'} className="grid h-10 w-10 place-items-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
+          <div className="relative">
+            <button ref={menuTriggerRef} type="button" onClick={() => setMenu((value) => !value)} aria-haspopup="menu" aria-expanded={menu} aria-label={fa ? 'گزینه‌های بیشتر' : 'More actions'} className="grid h-10 w-10 place-items-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
               {busy && !primary ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
             </button>
-            {menu && (
-              <div role="menu" className="absolute end-0 top-11 z-20 w-48 overflow-hidden rounded-2xl border border-[var(--border-default)] bg-white p-1 shadow-[var(--elev-1)]">
-                {!terminal && (<>
-                  {appointment.status === 'CONFIRMED' && !past && (
-                    <MenuItem onClick={() => void run('COMPLETED')} Icon={Check}>{fa ? 'انجام شد' : 'Mark done'}</MenuItem>
-                  )}
-                  <MenuItem onClick={() => void run('NO_SHOW')} Icon={UserX}>{fa ? 'مشتری حاضر نشد' : 'No-show'}</MenuItem>
-                  <MenuItem danger onClick={() => { setMenu(false); setCancelling(true) }} Icon={XCircle}>{fa ? 'لغو نوبت' : 'Cancel'}</MenuItem>
-                  <div className="my-1 h-px bg-[var(--border-subtle)]" role="separator" />
-                </>)}
-                <MenuItem danger onClick={() => { setMenu(false); setConfirmingDelete(true) }} Icon={Trash2}>{fa ? 'حذف نوبت' : 'Delete'}</MenuItem>
-              </div>
-            )}
+            <ActionSheet
+              open={menu}
+              onClose={() => setMenu(false)}
+              anchorRef={menuTriggerRef}
+              title={appointment.customerName}
+              actions={[
+                ...(!terminal && appointment.status === 'CONFIRMED' && !past
+                  ? [{ key: 'done', label: fa ? 'انجام شد' : 'Mark done', icon: <Check />, onSelect: () => void run('COMPLETED') }]
+                  : []),
+                ...(!terminal
+                  ? [
+                      { key: 'no-show', label: fa ? 'مشتری حاضر نشد' : 'No-show', icon: <UserX />, onSelect: () => void run('NO_SHOW') },
+                      { key: 'cancel', label: fa ? 'لغو نوبت' : 'Cancel', icon: <XCircle />, tone: 'danger' as const, onSelect: () => setCancelling(true) },
+                    ]
+                  : []),
+                { key: 'delete', label: fa ? 'حذف نوبت' : 'Delete', icon: <Trash2 />, tone: 'danger' as const, separated: !terminal, onSelect: () => setConfirmingDelete(true) },
+              ]}
+            />
           </div>
         </div>
       )}
@@ -830,14 +845,6 @@ function AppointmentItem({
         </div>
       )}
     </article>
-  )
-}
-
-function MenuItem({ onClick, Icon, danger = false, children }: { onClick: () => void; Icon: typeof Check; danger?: boolean; children: React.ReactNode }) {
-  return (
-    <button type="button" role="menuitem" onClick={onClick} className={cn('flex min-h-11 w-full items-center gap-2 rounded-xl px-2.5 text-start text-[13px] font-medium transition-colors', danger ? 'text-red-600 hover:bg-red-50' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]')}>
-      <Icon className="h-4 w-4" />{children}
-    </button>
   )
 }
 

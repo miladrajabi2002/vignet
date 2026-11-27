@@ -1,3 +1,5 @@
+import { disconnectedInstagramConfig, hasMultipleInstagramAccounts, PRIMARY_CHANNEL_ACCOUNT } from '@/lib/instagram/accounts'
+import type { Prisma } from '@prisma/client'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { persistLog } from '@/lib/errors/capture'
@@ -72,13 +74,13 @@ async function channelsForInstagramUser(userId: string) {
 			type: 'INSTAGRAM',
 			OR: ID_FIELDS.map((field) => ({ config: { path: [field], equals: userId } })),
 		},
-		select: { id: true, agentId: true, config: true, agent: { select: { workspaceId: true } } },
+		select: { id: true, agentId: true, accountKey: true, config: true, agent: { select: { workspaceId: true } } },
 	})
 	if (channels.length) return channels
 	// JSON `equals` is type-sensitive (a number stored vs a string sent): compare as strings.
 	const all = await prisma.agentChannel.findMany({
 		where: { type: 'INSTAGRAM' },
-		select: { id: true, agentId: true, config: true, agent: { select: { workspaceId: true } } },
+		select: { id: true, agentId: true, accountKey: true, config: true, agent: { select: { workspaceId: true } } },
 	})
 	return all.filter((channel) => {
 		const config = (channel.config ?? {}) as Record<string, unknown>
@@ -89,8 +91,19 @@ async function channelsForInstagramUser(userId: string) {
 /** Deauthorize: drop the connection and its stored tokens. Conversations stay with the business. */
 export async function deauthorizeInstagramUser(userId: string): Promise<number> {
 	const channels = await channelsForInstagramUser(userId)
-	if (channels.length) await prisma.agentChannel.deleteMany({ where: { id: { in: channels.map((c) => c.id) } } })
-	await persistLog('info', 'instagram:deauthorize', 'Instagram user removed the app; connection deleted', {
+	const removeIds: string[] = []
+	for (const channel of channels) {
+		if (!hasMultipleInstagramAccounts(channel.agent.workspaceId)) {
+			removeIds.push(channel.id)
+			continue
+		}
+		await prisma.agentChannel.updateMany({
+			where: { id: channel.id, config: { equals: channel.config as Prisma.InputJsonValue } },
+			data: { active: false, config: disconnectedInstagramConfig(channel.config) as Prisma.InputJsonObject },
+		})
+	}
+	if (removeIds.length) await prisma.agentChannel.deleteMany({ where: { id: { in: removeIds } } })
+	await persistLog('info', 'instagram:deauthorize', 'Instagram user removed the app; connection removed', {
 		metadata: { igUserId: userId, channels: channels.length },
 	})
 	return channels.length
@@ -105,9 +118,13 @@ export async function deleteInstagramUserData(userId: string): Promise<{ confirm
 	const channels = await channelsForInstagramUser(userId)
 	let conversations = 0
 	for (const channel of channels) {
-		// One Instagram channel per agent (@@unique agentId+type), so the
-		// agent's Instagram conversations are exactly this account's.
-		const deleted = await prisma.conversation.deleteMany({ where: { agentId: channel.agentId, channel: 'INSTAGRAM' } })
+		const extraAccount = channel.accountKey && channel.accountKey !== PRIMARY_CHANNEL_ACCOUNT
+		const threadFilter = extraAccount
+			? { externalId: { startsWith: `ig:${channel.id}:` } }
+			: { OR: [{ externalId: null }, { NOT: { externalId: { startsWith: 'ig:' } } }] }
+		const deleted = await prisma.conversation.deleteMany({
+			where: { agentId: channel.agentId, channel: 'INSTAGRAM', ...threadFilter },
+		})
 		conversations += deleted.count
 	}
 	if (channels.length) await prisma.agentChannel.deleteMany({ where: { id: { in: channels.map((c) => c.id) } } })

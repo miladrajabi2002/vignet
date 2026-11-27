@@ -31,6 +31,14 @@ export interface CardPayView {
   lang: 'fa' | 'en'
   /** What it pays for when it is not a cart («بیعانهٔ نوبت کوتاهی مو»); the heading otherwise reads «سفارش <code>». */
   title?: string | null
+  /**
+   * Messengers only: 'link' sends a short invoice with a button to the hosted
+   * page, 'card' the card number and amount in the chat. Missing = 'card'
+   * (cards issued before the setting existed).
+   */
+  delivery?: 'link' | 'card'
+  /** Pay first: the shipping details are asked after the payment (chat or the hosted page). */
+  needsDetails?: boolean
   /** For the embeddable widget, which has no bank table: name, face colours, whether a logo exists. */
   bank?: { name: string; deep: string; light: string; logo: boolean }
 }
@@ -62,6 +70,8 @@ function asCardPay(value: unknown): CardPayView | null {
     status: STATUSES.includes(row.status as CardPayStatus) ? (row.status as CardPayStatus) : 'PENDING',
     lang: row.lang === 'en' ? 'en' : 'fa',
     ...(typeof row.title === 'string' && row.title.trim() ? { title: row.title.trim().slice(0, 80) } : {}),
+    ...(row.delivery === 'link' || row.delivery === 'card' ? { delivery: row.delivery } : {}),
+    ...(row.needsDetails === true ? { needsDetails: true } : {}),
   }
 }
 
@@ -150,11 +160,52 @@ export function cardPaySplitMessages(card: CardPayView, now = new Date()): strin
   return [head, card.pan, String(tomanToRial(card.amount)), tail]
 }
 
+/**
+ * Link delivery on messengers: a short invoice whose button opens the hosted
+ * payment page (card, exact amount, live status, then the address form).
+ * No card number travels in the chat.
+ */
+export function cardPayInvoiceText(card: CardPayView, now = new Date()): string {
+  const fa = card.lang !== 'en'
+  const left = minutesLeft(card.expiresAt, now)
+  const lines = fa
+    ? [
+        `🧾 ${cardPayHeading(card)}`,
+        `💰 مبلغ: ${payToman(card.amount, 'fa')}`,
+        left ? `⏳ مهلت پرداخت: ${left.toLocaleString('fa-IR')} دقیقه` : '',
+        card.needsDetails
+          ? 'کارت و مبلغ دقیق توی صفحهٔ پرداخته؛ بعد از واریز، آدرس و مشخصات ارسال رو همون‌جا ثبت می‌کنید.'
+          : 'کارت و مبلغ دقیق توی صفحهٔ پرداخته و واریز همون‌جا خودکار تأیید می‌شه.',
+      ]
+    : [
+        `🧾 ${cardPayHeading(card)}`,
+        `💰 Amount: ${payToman(card.amount, 'en')}`,
+        left ? `⏳ Pay within ${left} minutes` : '',
+        card.needsDetails
+          ? 'The card and the exact amount are on the payment page; after the transfer you enter your shipping details right there.'
+          : 'The card and the exact amount are on the payment page, and the transfer is confirmed there automatically.',
+      ]
+  return lines.filter(Boolean).join('\n')
+}
+
+/** The button of a link invoice (Instagram allows 20 characters). */
+export function cardPayLinkLabel(card: Pick<CardPayView, 'lang' | 'title'>): string {
+  if (card.lang === 'en') return card.title ? 'Pay now' : 'Complete order'
+  return card.title ? 'پرداخت' : 'تکمیل سفارش'
+}
+
+/** A link invoice where the channel has no buttons. */
+export function cardPayLinkFallback(card: CardPayView, now = new Date()): string {
+  return `${cardPayInvoiceText(card, now)}\n${card.lang === 'en' ? 'Pay here' : '👈 پرداخت'}: ${card.url}`
+}
+
 /** The message that carries a fresh card. */
 export function composeCardPayMessage(card: CardPayView): string {
+  // Channel-neutral: below it comes the card itself (web, «card» delivery)
+  // or an invoice with a button to the payment page («link» delivery).
   const intro = card.lang === 'en'
-    ? `Order ${card.code} is registered ✅ Transfer exactly this amount to the card below; it is confirmed here automatically as soon as it arrives.`
-    : `سفارش ${card.code} ثبت شد ✅ لطفاً دقیقاً همین مبلغ رو به کارت زیر واریز کنید؛ به محض رسیدن، همین‌جا خودکار تأیید می‌شه.`
+    ? `Order ${card.code} is ready to pay ✅ Pay exactly this amount and it is confirmed here automatically.${card.needsDetails ? ' I’ll take your address after the payment.' : ''}`
+    : `سفارش ${card.code} آمادهٔ پرداخته ✅ دقیقاً همین مبلغ رو واریز کنید تا همین‌جا خودکار تأیید بشه.${card.needsDetails ? ' آدرس رو بعد از پرداخت می‌گیرم.' : ''}`
   return `${intro}\n${cardPayMarker(card)}`
 }
 
@@ -190,6 +241,8 @@ export function composeCardPayNotice(params: {
   subject?: string | null
   /** Tomans sent beyond the amount (PAID only). */
   extra?: number | null
+  /** Pay first: the shipping details are asked next, so the order is not «being prepared» yet. */
+  detailsPending?: boolean
 }): string | null {
   const { status, code, lang } = params
   const subject = params.subject?.trim()
@@ -228,6 +281,11 @@ export function composeCardPayNotice(params: {
     return null
   }
   if (status === 'PAID') {
+    if (params.detailsPending) {
+      return (lang === 'en'
+        ? `Your payment arrived ✅ Order ${code} (${payToman(params.amount, 'en')}) is confirmed.`
+        : `پرداختتون رسید ✅ سفارش ${code} (${payToman(params.amount, 'fa')}) تأیید شد.`) + extra
+    }
     return (lang === 'en'
       ? `Your payment arrived ✅ Order ${code} (${payToman(params.amount, 'en')}) is confirmed and being prepared.`
       : `پرداختتون رسید ✅ سفارش ${code} (${payToman(params.amount, 'fa')}) تأیید شد و در حال آماده‌سازیه.`) + extra

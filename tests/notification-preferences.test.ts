@@ -27,7 +27,7 @@ vi.mock('next-intl', () => ({ useLocale: () => 'fa' }))
 import { PATCH } from '@/app/api/workspace/notification-settings/route'
 import { NotificationSettings } from '@/components/settings/notification-settings'
 import { notifyWorkspace } from '@/lib/notifications/create'
-import { notificationPreferenceSelect } from '@/lib/notifications/preferences'
+import { notificationPreferenceSelect, type NotificationPreference } from '@/lib/notifications/preferences'
 import { sendWorkspacePush } from '@/lib/notifications/web-push'
 
 const workspaceId = 'workspace-1'
@@ -61,10 +61,25 @@ describe('workspace notification preferences', () => {
     }))
     const switches = markup.match(/<button[^>]*role="switch"[^>]*>.*?<\/button>/g) ?? []
 
-    expect(switches).toHaveLength(8)
+    expect(switches).toHaveLength(7)
+    expect(markup).not.toContain('موجودی کم محصول')
     expect(switches.filter((button) => button.includes('aria-checked="false"'))).toEqual([
       expect.stringContaining('سفارش و پیش‌سفارش'),
     ])
+  })
+
+  it('shows only the topics passed for this business', () => {
+    const markup = renderToStaticMarkup(createElement(NotificationSettings, {
+      fa: true,
+      devices: [],
+      pushConfigured: true,
+      preferences: notificationPreferenceSelect,
+      topics: ['handoffNotifications', 'bookingNotifications'],
+    }))
+    const switches = markup.match(/<button[^>]*role="switch"[^>]*>.*?<\/button>/g) ?? []
+
+    expect(switches).toHaveLength(2)
+    expect(markup).not.toContain('سفارش و پیش‌سفارش')
   })
 
   it('updates only the selected preference on the current workspace', async () => {
@@ -82,6 +97,28 @@ describe('workspace notification preferences', () => {
     expect((await PATCH(request({ preference: 'name', enabled: false }))).status).toBe(400)
     expect((await PATCH(request({ preference: 'orderNotifications', enabled: 'false' }))).status).toBe(400)
     expect(mocks.updateWorkspace).not.toHaveBeenCalled()
+  })
+
+  it('cannot re-enable the retired low-stock topic or send its queued push', async () => {
+    const retiredPreference = 'lowStockNotifications'
+    expect((await PATCH(request({ preference: retiredPreference, enabled: true }))).status).toBe(400)
+    expect(mocks.updateWorkspace).not.toHaveBeenCalled()
+
+    // Redis can still have jobs written by a release that accepted the old key.
+    const result = await sendWorkspacePush({
+      workspaceId, type: 'SYSTEM', title: 'موجودی ۹ محصول کم شده', preference: retiredPreference as NotificationPreference,
+    })
+    expect(result).toEqual({ sent: 0, removed: 0 })
+    expect(mocks.findSubscriptions).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { title: 'موجودی ۹ محصول کم شده', body: '• ماگ: ۱ عدد مانده', link: '/products?stock=low_stock' },
+    { title: '«ماگ» تمام شد', body: '• ماگ: ناموجود', link: '/products/p1' },
+  ])('skips old low-stock jobs queued without a preference', async (message) => {
+    const result = await sendWorkspacePush({ workspaceId, type: 'SYSTEM', ...message })
+    expect(result).toEqual({ sent: 0, removed: 0 })
+    expect(mocks.findSubscriptions).not.toHaveBeenCalled()
   })
 
   it('keeps orders independent from handoff alerts even if they share a notification type', async () => {

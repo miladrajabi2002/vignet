@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildFallbackSummary, extractSummaryContact, isHandoffNotice } from '@/lib/conversations/summary'
 import { buildLiveSummary } from '@/lib/conversations/live-summary'
+import { summaryFields } from '@/lib/conversations/summary-view'
 import { bareReplyKind } from '@/lib/conversations/short-replies'
 import { BUILT_IN_HANDOFF_NOTICES } from '@/lib/ai/handoff-replies'
 import {
@@ -62,6 +63,29 @@ describe('conversation summaries', () => {
     expect(summary).toContain('نقش و نگار')
     expect(summary).toContain('آخرین پاسخ ایجنت')
   })
+
+  it('summarizes an agent question without generating a next-step section', () => {
+    const summary = buildFallbackSummary([
+      { role: 'USER', content: 'کاناپه راحتی می‌خوام' },
+      { role: 'ASSISTANT', content: 'چه رنگی می‌خواهید؟' },
+    ], 'fa')
+
+    expect(summary).toContain('آخرین پاسخ ایجنت: چه رنگی می‌خواهید؟')
+    expect(summary).not.toContain('قدم بعدی')
+  })
+
+  it.each([
+    'قدم بعدی: منتظر پاسخ مشتری بمانید.',
+    '**قدم بعدی حل‌نشده**: تماس بگیرید.',
+    'Unresolved next step: Ask for a delivery address.',
+    '**Recommended next action:** Ask for a delivery address.',
+    'No explicit unresolved next step was recorded.',
+  ])('hides a legacy recommendation while retaining conversation facts', (legacy) => {
+    expect(summaryFields(`درخواست مشتری: پیگیری سفارش | ${legacy} | وضعیت فعلی: مشتری هنوز جوابی نگرفته`)).toEqual([
+      { label: 'درخواست مشتری', value: 'پیگیری سفارش' },
+      { label: 'وضعیت فعلی', value: 'مشتری هنوز جوابی نگرفته' },
+    ])
+  })
 })
 
 // The real handed-off Instagram freight inquiry whose summary read
@@ -118,7 +142,7 @@ describe('handoff summary of a short, fact-heavy chat', () => {
     expect(state.slots.color).toBeUndefined()
   })
 
-  it('names every detail, the contact and the real next step', () => {
+  it('names every detail, the contact and the unanswered message', () => {
     const contact = extractSummaryContact(transcript)
     expect(contact).toEqual({ name: 'ناصر', phone: '09033977377' })
     const structured = buildLiveSummary({ state: freightState(), draft: null, language: 'fa', contact })

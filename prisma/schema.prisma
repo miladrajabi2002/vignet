@@ -31,7 +31,8 @@ model Workspace {
   orderNotifications            Boolean      @default(true)
   paymentNotifications          Boolean      @default(true)
   bookingNotifications          Boolean      @default(true)
-  lowStockNotifications         Boolean      @default(true)
+  // Retired. Kept for workers running the previous release during deployment.
+  lowStockNotifications         Boolean      @default(false) @ignore
   billingNotifications          Boolean      @default(true)
   connectionNotifications       Boolean      @default(true)
   // Last chat order number handed out (OrderDraft.number): the next confirmed
@@ -64,9 +65,7 @@ model Workspace {
   // Retired with the digital menu; no code reads it. Kept until a cleanup
   // migration drops the column.
   menuSettings                  Json?
-  // Low-stock alert to the owner (panel bell + push) when a tracked
-  // product's stock falls to this many units. 0 turns the alert off; a
-  // product can override it (Product.lowStockThreshold).
+  // Default threshold for the catalog's low-stock filter. 0 means no default.
   lowStockThreshold             Int          @default(3)
   // Remind customers of an upcoming booking in their own conversation
   // (24 hours and 2 hours before).
@@ -124,6 +123,7 @@ model Workspace {
   cardPayments             CardPayment[]
   bankSmsMessages          BankSms[]
   paySites                 PaySite[]
+  instagramAccessRequest   InstagramAccessRequest?
 
   @@index([slug])
   @@index([excludeFromAdminReports])
@@ -324,7 +324,7 @@ model Agent {
   chatLink                    ChatLink?
   instagramAutomations        InstagramAutomation[]
   instagramFollowGates        InstagramFollowGate[]
-  instagramAutomationSettings InstagramAutomationSettings?
+  instagramAutomationSettings InstagramAutomationSettings[]
   knowledgeApprovals          KnowledgeApproval[]
   improvementSettings         Json?
   improvementRuns             ImprovementRun[]
@@ -399,6 +399,8 @@ model AgentChannel {
   id              String      @id @default(cuid())
   agentId         String
   type            ChannelType
+  // The primary slot is used by all existing integrations; extra Instagram slots use the Meta account ID.
+  accountKey      String      @default("primary")
   config          Json // encrypted token/config
   active          Boolean     @default(true)
   webhookUrl      String?
@@ -415,7 +417,7 @@ model AgentChannel {
   inboundEvents          InboundEvent[]
   conversationTurnLeases ConversationTurnLease[]
 
-  @@unique([agentId, type])
+  @@unique([agentId, type, accountKey])
 }
 
 enum ChannelType {
@@ -552,9 +554,8 @@ model Product {
   stock               Int? // null = unlimited
   // Per-product low-stock level; null = the workspace default.
   lowStockThreshold   Int?
-  // Set when the low-stock alert fired; cleared once stock is back above the
-  // level, so each drop alerts exactly once.
-  lowStockAlertedAt   DateTime?
+  // Retired. Kept for workers running the previous release during deployment.
+  lowStockAlertedAt   DateTime? @ignore
   images              String[] // Supabase Storage URLs
   attributes          Json? // {"color": "blue", "size": "XL"}
   tags                String[]
@@ -1488,6 +1489,33 @@ enum CampaignRecipientStatus {
 }
 
 // ─── NOTIFICATION (in-app bell; may also fan out to email/SMS) ────────
+// While Meta's app review is pending, only pages added to the app's
+// Instagram testers can connect. The owner sends the page's username, the
+// platform owner adds it in App Roles and approves it in /admin/instagram;
+// until then the connect button stays closed (lib/instagram/access.ts).
+// One row per workspace: a new username replaces the old one and goes back
+// to PENDING.
+model InstagramAccessRequest {
+  id          String                @id @default(cuid())
+  workspaceId String                @unique
+  username    String
+  status      InstagramAccessStatus @default(PENDING)
+  requestedAt DateTime              @default(now())
+  approvedAt  DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([status, requestedAt])
+}
+
+enum InstagramAccessStatus {
+  PENDING
+  APPROVED
+  NEEDS_CORRECTION
+}
+
 model Notification {
   id          String           @id @default(cuid())
   workspaceId String
@@ -2163,7 +2191,8 @@ model InstagramFollowGate {
 //   Vardast sends from the operator's account.
 model InstagramAutomationSettings {
   id                          String   @id @default(cuid())
-  agentId                     String   @unique
+  agentId                     String
+  accountKey                  String   @default("primary")
   channelId                   String   @unique
   replyPolicy                 String   @default("AGENT_EXCEPT_SCENARIOS") // ALL_AGENT | AGENT_EXCEPT_SCENARIOS | AUTOMATION_ONLY
   dmReplyPolicy               String   @default("AGENT_EXCEPT_SCENARIOS")
@@ -2188,6 +2217,7 @@ model InstagramAutomationSettings {
 
   agent Agent @relation(fields: [agentId], references: [id], onDelete: Cascade)
 
+  @@unique([agentId, accountKey])
   @@index([agentId])
 }
 

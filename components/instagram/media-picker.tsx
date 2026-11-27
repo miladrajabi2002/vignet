@@ -387,6 +387,7 @@ export function InstagramMediaPicker({
         open,
         onClose,
         agentId,
+        channelId,
         kind,
         selectedIds,
         multiple = true,
@@ -396,6 +397,7 @@ export function InstagramMediaPicker({
         open: boolean
         onClose: () => void
         agentId: string
+        channelId?: string
         /** `posts` for COMMENT scenarios, `stories` for STORY scenarios, `all` only if a caller ever needs both. */
         kind: MediaPickerKind
         /** Ids already chosen (pre-checked when the popup opens). */
@@ -438,7 +440,7 @@ export function InstagramMediaPicker({
                                 const results = await Promise.all(
                                         kinds.map(async (k) => {
                                                 const response = await fetch(
-                                                        `/api/agents/${agentId}/instagram/media/list?kind=${k}&pages=${pages}`,
+                                                        `/api/agents/${agentId}/instagram/media/list?kind=${k}&pages=${pages}${channelId ? '&channelId=' + encodeURIComponent(channelId) : ''}`,
                                                         { cache: 'no-store' },
                                                 )
                                                 const data = (await response.json().catch(() => ({}))) as {
@@ -489,7 +491,7 @@ export function InstagramMediaPicker({
                                 }
                         }
                 },
-                [agentId, kind],
+                [agentId, channelId, kind],
         )
 
         // Fetch whenever the popup opens (cheap: the Graph call is no-store but

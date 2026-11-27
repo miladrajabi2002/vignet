@@ -41,7 +41,10 @@ import {
   formatOrderForOperator,
   matchShippingChoice,
   mentionsShippingMethod,
+  missingDeliverySlots,
   missingOrderSlots,
+  composeDetailsAfterPayment,
+  composeDetailsComplete,
   newDraftCode,
   normalizeOrderText,
   orderInProgressInstruction,
@@ -241,12 +244,17 @@ export async function loadCartForUnderstanding(conversationId: string): Promise<
     orderBy: { updatedAt: 'desc' },
     select: { status: true, expecting: true, items: true },
   }).catch(() => null)
-  return open ? { status: open.status, expecting: open.expecting, items: parseItems(open.items), openCheckout: true } : null
+  if (open) return { status: open.status, expecting: open.expecting, items: parseItems(open.items), openCheckout: true }
+  // Pay first: a paid order whose name, phone or address is the next answer.
+  const paid = await import('@/lib/payments/card/paid-details').then((details) => details.loadPaidDraftAwaitingDetails(conversationId)).catch(() => null)
+  return paid ? { status: paid.status, expecting: paid.expecting, items: parseItems(paid.items), openCheckout: true } : null
 }
 
 /** Cheap pre-check so a closing/short message can be routed to the order flow. */
 export async function hasActiveOrderDraft(conversationId: string): Promise<boolean> {
-  return Boolean(await loadActiveOrderDraft(conversationId).catch(() => null))
+  if (await loadActiveOrderDraft(conversationId).catch(() => null)) return true
+  const details = await import('@/lib/payments/card/paid-details')
+  return Boolean(await details.loadPaidDraftAwaitingDetails(conversationId).catch(() => null))
 }
 
 /** The conversation's latest cart with an unpaid payment link, if any. */
@@ -905,7 +913,7 @@ async function openCheckoutTurn(params: OrderCaptureTurnParams, open: OpenChecko
   // The customer would rather pay by card-to-card: the unpaid store order is
   // cancelled and the same cart gets the business's card instead.
   if (params.cardPay && !closed && !cue && signals.cardTransfer) {
-    const text = await issueCardPay(params, open.id, orderRef(open), draftPayable(open), { name: open.customerName, phone: open.customerPhone })
+    const text = await issueCardPay(params, open.id, orderRef(open), draftPayable(open), { name: open.customerName, phone: open.customerPhone }, rowNeedsDetails(open))
     if (text) {
       await svc.cancelCheckoutOnStore(open.id)
       return { kind: 'reply', text, draftId: open.id }
@@ -994,8 +1002,13 @@ function draftPayable(row: Pick<OpenCheckoutRow, 'grandTotal' | 'items'>): numbe
   return total != null && total > 0 ? Math.round(total) : null
 }
 
+/** A draft whose shipping details are still to come (pay first). */
+function rowNeedsDetails(row: Pick<OpenCheckoutRow, 'items' | 'customerName' | 'customerPhone' | 'city' | 'address'>): boolean {
+  return missingDeliverySlots({ items: parseItems(row.items), customerName: row.customerName, customerPhone: row.customerPhone, city: row.city, address: row.address }).length > 0
+}
+
 /** Send the business's card for a confirmed cart; null when the gateway cannot take it. */
-async function issueCardPay(params: OrderCaptureTurnParams, draftId: string, code: string, total: number | null, customer: { name: string | null; phone: string | null }): Promise<string | null> {
+async function issueCardPay(params: OrderCaptureTurnParams, draftId: string, code: string, total: number | null, customer: { name: string | null; phone: string | null }, needsDetails = false): Promise<string | null> {
   const ctx = params.cardPay
   if (!ctx || total == null || total > ctx.maxAmount) return null
   const svc = await cardPayService()
@@ -1008,6 +1021,7 @@ async function issueCardPay(params: OrderCaptureTurnParams, draftId: string, cod
     customerName: customer.name,
     customerPhone: customer.phone,
     lang: params.lang,
+    needsDetails,
   })
   return 'text' in issued ? issued.text : null
 }
@@ -1027,7 +1041,7 @@ async function openCardPayTurn(params: OrderCaptureTurnParams, open: OpenCheckou
   if (closed && !asksCard && !signals.orderIntent && !cue && !claims) return null
   const payment = await svc.openCardPaymentOfDraft(open.id)
   const settings = params.cardPay?.settings
-  const view = payment && settings ? svc.cardPayView(payment, payment.card, settings, lang) : null
+  const view = payment && settings ? { ...svc.cardPayView(payment, payment.card, settings, lang), ...(rowNeedsDetails(open) ? { needsDetails: true } : {}) } : null
   const live = payment?.status === 'PENDING' && payment.expiresAt.getTime() > Date.now()
 
   if (claims && payment) {
@@ -1068,14 +1082,14 @@ async function openCardPayTurn(params: OrderCaptureTurnParams, open: OpenCheckou
 
   if (asksCard && !cue && !claims) {
     if (live && view) {
-      const text = lang === 'en' ? `Here is the card for order ${orderRef(open)} again:` : `اینم دوباره کارت و مبلغ سفارش ${orderRef(open)}:`
+      const text = lang === 'en' ? `Here is the payment for order ${orderRef(open)} again:` : `اینم دوباره پرداخت سفارش ${orderRef(open)}:`
       return { kind: 'reply', text: `${text}\n${cardPayMarker(view)}`, draftId: open.id }
     }
     if (payment?.status === 'CLAIMED') {
       return { kind: 'reply', text: composeCardPayNotice({ status: 'CLAIMED', code: orderRef(open), amount: payment.baseAmount, lang }) ?? '', draftId: open.id }
     }
     // The deadline passed: a new amount on the same order.
-    const fresh = await issueCardPay(params, open.id, orderRef(open), draftPayable(open), { name: open.customerName, phone: open.customerPhone })
+    const fresh = await issueCardPay(params, open.id, orderRef(open), draftPayable(open), { name: open.customerName, phone: open.customerPhone }, rowNeedsDetails(open))
     if (fresh) return { kind: 'reply', text: fresh, draftId: open.id }
   }
 
@@ -1120,6 +1134,50 @@ async function openCardPayTurn(params: OrderCaptureTurnParams, open: OpenCheckou
   return { kind: 'instruct', instruction, draftId: open.id }
 }
 
+/**
+ * After a pay-first payment: the customer sends their name, phone and
+ * address here (or fills the payment page). Null when this turn is not about
+ * them (a new order, nothing paid and waiting).
+ */
+async function paidDetailsTurn(params: OrderCaptureTurnParams, signals: OrderTurnSignals): Promise<OrderCaptureOutcome | null> {
+  const details = await import('@/lib/payments/card/paid-details')
+  const paid = await details.loadPaidDraftAwaitingDetails(params.conversationId)
+  if (!paid) return null
+  // A new purchase goes ahead as a new cart; the details are asked again later.
+  if (signals.orderIntent || signals.startItems.length) return null
+  const lang = params.lang
+  const state = details.paidDraftState(paid)
+  const missing = missingDeliverySlots(state)
+  const parsed = extractOrderSlots(params.message, state.expecting, missing)
+  const certain = {
+    ...(parsed.phone ? { phone: parsed.phone } : {}),
+    ...(parsed.postalCode ? { postalCode: parsed.postalCode } : {}),
+  }
+  const slots: OrderSlotValues = signals.slots
+    ? { ...signals.slots, ...certain }
+    : signals.source === 'understanding' ? certain : parsed
+  const result = await details.applyPaidDetails(paid.id, slots, 'chat')
+  if (!result) return null
+  const code = orderRef(paid)
+  if (result.kind === 'complete') return { kind: 'reply', text: composeDetailsComplete(result.state, code, lang), draftId: paid.id }
+  if (result.kind === 'partial') return { kind: 'reply', text: composeDetailsAfterPayment(result.state, result.missing, lang), draftId: paid.id }
+  // Nothing usable: a question is answered by the model, which then asks again.
+  if (signals.question) {
+    const ask = composeDetailsAfterPayment(result.state, result.missing, lang, { first: true })
+    const instruction = lang === 'en'
+      ? `=== Paid order waiting for shipping details ===\nOrder ${code} is paid and confirmed. Answer the customer's question briefly from verified data only, then ask in one short sentence for what is still needed to ship it:\n${ask}`
+      : `=== سفارش پرداخت‌شده منتظر مشخصات ارسال ===\nسفارش ${code} پرداخت و تأیید شده است. اول کوتاه و فقط از دادهٔ معتبر به سؤال مشتری جواب بده، بعد در یک جملهٔ کوتاه چیزهایی را که برای ارسال لازم است بخواه:\n${ask}`
+    return { kind: 'instruct', instruction, draftId: paid.id }
+  }
+  // A thanks or a sticker: the order stays paid; the question is not repeated word for word.
+  if (signals.closing || signals.abandon) return null
+  const ask = composeDetailsAfterPayment(result.state, result.missing, lang, { first: true })
+  const asked = params.lastAssistantText
+    && (params.lastAssistantText.includes(ask.split('\n')[0]) || params.lastAssistantText.includes(composeDetailsAfterPayment(result.state, result.missing, lang)))
+  if (asked) return null
+  return { kind: 'reply', text: ask, draftId: paid.id }
+}
+
 // ─── Turn resolver ──────────────────────────────────────────────────────────
 
 export async function resolveOrderCaptureTurn(params: OrderCaptureTurnParams): Promise<OrderCaptureOutcome> {
@@ -1135,8 +1193,27 @@ async function resolveCartTurn(params: OrderCaptureTurnParams, signals: OrderTur
   if (!params.enabled) return { kind: 'none' }
   const checkout = params.checkout ?? null
   const payLink = Boolean(checkout)
+  // The Vigent gateway takes the money: only what sets the amount is asked
+  // first; name, phone and address come after the payment. A store link
+  // keeps the old order (the store's own checkout prices shipping by address).
+  // A cart the gateway cannot take (no price, over the limit) goes to the
+  // operator, who needs the details first.
+  const payFirstRoute = Boolean(params.cardPay) && (!checkout || Boolean(checkout.storeDisabled))
+  const payFirstFor = (draft: OrderDraftState): boolean => {
+    if (!payFirstRoute || !params.cardPay) return false
+    // The gateway could not take this cart: its details are being asked first.
+    if (draft.expecting === 'name' || draft.expecting === 'phone' || draft.expecting === 'address') return false
+    const total = orderTotal(draft)
+    return total != null && total > 0 && total <= params.cardPay.maxAmount
+  }
   let row = await loadActiveOrderDraft(params.conversationId)
   const lang = params.lang
+
+  // Pay first: a paid order still waiting for the customer's details.
+  if (!row && params.cardPay !== undefined) {
+    const outcome = await paidDetailsTurn(params, signals)
+    if (outcome) return outcome
+  }
 
   // `cardPay` undefined = a caller that predates the gateway; null = the
   // gateway is off now, but a card already sent must still be answered.
@@ -1192,12 +1269,12 @@ async function resolveCartTurn(params: OrderCaptureTurnParams, signals: OrderTur
       }
       state.expecting = null
       if (signals.decline && !cue && !signals.question) {
-        const missing = missingOrderSlots(state, false)
+        const missing = missingOrderSlots(state, false, payFirstFor(state))
         state.expecting = missing[0] ?? (state.status === 'AWAITING_CONFIRM' ? 'confirm' : null)
         draftId = await saveDraft(params, row.id, state)
         const next = missing.length
           ? composeOrderAsk({ draft: state, missing, lang, opening: false, unparsed: true })
-          : composeOrderSummary(state, lang, false, null, Boolean(checkout) && !checkout?.storeDisabled, Boolean(params.cardPay))
+          : composeOrderSummary(state, lang, false, null, Boolean(checkout) && !checkout?.storeDisabled, Boolean(params.cardPay), payFirstFor(state))
         return { kind: 'reply', text: `${composeCancelKept(lang)}\n${next}`, draftId }
       }
     }
@@ -1417,7 +1494,7 @@ async function resolveCartTurn(params: OrderCaptureTurnParams, signals: OrderTur
   }
 
   // ── Customer fields (+ coupon) ─────────────────────────────────────────
-  const missingBefore = missingOrderSlots(state, needsVariant)
+  const missingBefore = missingOrderSlots(state, needsVariant, payFirstFor(state))
   // Shape-certain values (Iranian mobile, 10-digit postal code) are always
   // parsed deterministically; names and addresses come from the verified
   // understanding when it read this turn.
@@ -1512,7 +1589,7 @@ async function resolveCartTurn(params: OrderCaptureTurnParams, signals: OrderTur
 
   // ── Confirmation step ──────────────────────────────────────────────────
   if (row && state.status === 'AWAITING_CONFIRM' && !slotChanged && !edited) {
-    if (signals.confirm && missingOrderSlots(state, needsVariant).length === 0) {
+    if (signals.confirm && missingOrderSlots(state, needsVariant, payFirstFor(state)).length === 0) {
       await syncOrderCustomer(params, row.id, state)
       if (checkout) {
         const svc = await checkoutService()
@@ -1556,8 +1633,17 @@ async function resolveCartTurn(params: OrderCaptureTurnParams, signals: OrderTur
       }
       state.number ??= await assignOrderNumber(params.workspaceId, row.id)
       if (params.cardPay) {
-        const text = await issueCardPay(params, row.id, orderRef(state), orderTotal(state), { name: state.customerName, phone: state.customerPhone })
+        const text = await issueCardPay(params, row.id, orderRef(state), orderTotal(state), { name: state.customerName, phone: state.customerPhone }, payFirstFor(state) && missingDeliverySlots(state).length > 0)
         if (text) return { kind: 'reply', text, draftId: row.id }
+        // Pay first, but the gateway refused the cart: the operator takes it,
+        // and an operator order needs the customer's details first.
+        const lacking = missingDeliverySlots(state)
+        if (lacking.length) {
+          state.status = 'COLLECTING'
+          state.expecting = lacking[0]
+          await saveDraft(params, row.id, state)
+          return { kind: 'reply', text: composeOrderAsk({ draft: state, missing: lacking, lang, opening: false, unparsed: true }), draftId: row.id }
+        }
       }
       state.status = 'SUBMITTED'
       state.expecting = null
@@ -1575,7 +1661,7 @@ async function resolveCartTurn(params: OrderCaptureTurnParams, signals: OrderTur
     }
   }
 
-  const missing = missingOrderSlots(state, needsVariant)
+  const missing = missingOrderSlots(state, needsVariant, payFirstFor(state))
   const prefix = [edited ? composeCartChange(change, lang) : '', ...notes].filter(Boolean).join('\n')
   const withPrefix = (text: string) => (prefix ? `${prefix}\n${text}` : text)
 
@@ -1635,7 +1721,7 @@ async function resolveCartTurn(params: OrderCaptureTurnParams, signals: OrderTur
       const ask = composeShippingQuestion(view.rates, lang, listedShipping && !anyChange)
       return { kind: 'reply', text: withPrefix(soldOut.length ? `${soldOutNote(soldOut, lang)}\n${ask}` : ask), draftId }
     }
-    const summary = composeOrderSummary(state, lang, corrected, quote, payLink && !checkout?.storeDisabled, Boolean(params.cardPay))
+    const summary = composeOrderSummary(state, lang, corrected, quote, payLink && !checkout?.storeDisabled, Boolean(params.cardPay), payFirstFor(state))
     return { kind: 'reply', text: withPrefix(soldOut.length ? `${soldOutNote(soldOut, lang)}\n${summary}` : summary), draftId }
   }
   const unparsed = !opening && !anyChange

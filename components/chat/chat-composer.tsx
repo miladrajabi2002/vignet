@@ -13,6 +13,7 @@ import {
 	type Ref,
 } from 'react'
 import { ArrowUp, ChevronRight, Loader2, Mic, Square, X } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { LOCK_PX, useHoldToRecord } from '@/components/vigento/use-hold-to-record'
 import { IconSwap } from '@/components/ui/icon-swap'
 import { cn } from '@/lib/utils'
@@ -314,7 +315,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 							dir="auto"
 							className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-2 text-[14px] text-[var(--text-secondary)]"
 						>
-							<Loader2 aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin text-[var(--signal)] motion-reduce:animate-none" />
+							<Spinner size={16} className="text-[var(--signal)]" />
 							<span className="vg-slide-hint truncate font-semibold">{voice.transcribingLabel}</span>
 						</div>
 					)}
@@ -371,7 +372,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						onContextMenu={voice ? (e) => e.preventDefault() : undefined}
 						className={cn(
 							voice && 'relative touch-none select-none [-webkit-touch-callout:none] data-[pressing]:scale-95',
-							holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(91,61,232,0.6)] hover:enabled:bg-[var(--signal)]',
+							holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(138, 99, 0,0.6)] hover:enabled:bg-[var(--signal)]',
 						)}
 						style={holding ? { translate: `${drag.x * drag.dir}px ${-Math.min(drag.y, LOCK_PX) * 0.4}px` } : undefined}
 					>

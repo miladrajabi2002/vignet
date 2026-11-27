@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useEdgeFade } from '@/lib/hooks/use-edge-fade'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { useLearningCount } from '@/components/agents/learning-count'
@@ -60,6 +61,8 @@ export function AgentTabs({ agentId, tabs }: { agentId: string; tabs: AgentTabIt
   const base = `/agents/${agentId}`
   const [moreOpen, setMoreOpen] = useState(false)
   const moreTriggerRef = useRef<HTMLButtonElement>(null)
+  const desktopRowRef = useRef<HTMLElement>(null)
+  useEdgeFade(desktopRowRef)
 
   const isActive = ({ href, also }: AgentTabItem) =>
     href === base ? pathname === base : [href, ...(also ?? [])].some((path) => pathname.startsWith(path))
@@ -185,9 +188,12 @@ export function AgentTabs({ agentId, tabs }: { agentId: string; tabs: AgentTabIt
         </button>
       </nav>
 
-      <nav className="scrollbar-none hidden gap-1 overflow-x-auto border-t border-black/[0.055] px-2.5 md:flex" aria-label={locale === 'fa' ? 'بخش‌های ایجنت' : 'Agent sections'}>
-        {tabs.map((tab) => renderTab(tab))}
-      </nav>
+      {/* The hairline sits on the wrapper: the row's edge fade would thin it out. */}
+      <div className="hidden border-t border-black/[0.055] md:block">
+        <nav ref={desktopRowRef} className="scrollbar-none flex gap-1 overflow-x-auto px-2.5" aria-label={locale === 'fa' ? 'بخش‌های ایجنت' : 'Agent sections'}>
+          {tabs.map((tab) => renderTab(tab))}
+        </nav>
+      </div>
 
       <MobileBottomSheet
         open={moreOpen}

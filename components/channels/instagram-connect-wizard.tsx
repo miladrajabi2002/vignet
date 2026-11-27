@@ -1,8 +1,11 @@
 'use client'
 
+import type { InstagramConnectChoice } from '@/lib/instagram/accounts'
+
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
+import { useLocale } from 'next-intl'
 import {
   Camera,
   ArrowRight,
@@ -41,6 +44,39 @@ const CONTACT_ACTION =
   'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-4 text-xs font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
 
 /**
+ * Ask the backend for the signed Instagram OAuth dialog URL. The backend
+ * verifies the user owns the agent, checks the plan's connection allowance,
+ * signs a state token (HMAC) and returns the URL to send the browser to.
+ * Shared by the channels/Instagram pages and the setup screen.
+ */
+export async function requestInstagramOAuth(
+  agentId: string,
+  returnTo?: string,
+  account?: InstagramConnectChoice,
+): Promise<{ url: string } | { error: string; code?: string }> {
+  try {
+    const res = await fetch('/api/instagram/oauth/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agentId, returnTo, account }),
+    })
+    const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string }
+    if (res.ok && data.url) return { url: data.url }
+    const code = data.error
+    if (code === 'UNAUTHORIZED') return { code, error: 'اول وارد حسابتان شوید.' }
+    if (code === 'NOT_FOUND') return { code, error: 'این ایجنت پیدا نشد.' }
+    if (code === 'INSTAGRAM_NOT_APPROVED') return { code, error: 'پیج شما هنوز به اپ ویجنت اضافه نشده؛ بعد از تأیید پشتیبانی خبرتان می‌کنیم.' }
+    if (code === 'INSTAGRAM_ACCOUNT_LIMIT') return { code, error: 'چهار پیج متصل است. برای اتصال پیج دیگری، اول یکی را قطع کنید.' }
+    if (code === 'CHANNEL_LIMIT') return { code, error: 'تعداد اتصال‌های پلن شما پر شده. یکی را حذف کنید یا پلن را بالاتر ببرید.' }
+    if (code === 'TRIAL_EXPIRED' || code === 'SUBSCRIPTION_EXPIRED') return { code, error: 'اشتراک فعالی ندارید؛ برای اتصال، پلن را تمدید کنید.' }
+    if (res.status >= 500) return { code, error: 'سرویس اتصال اینستاگرام موقتاً در دسترس نیست. چند دقیقه دیگر دوباره تلاش کنید.' }
+    return { code, error: 'اتصال شروع نشد. دوباره امتحان کنید.' }
+  } catch {
+    return { error: typeof navigator !== 'undefined' && !navigator.onLine ? 'اینترنت قطع است؛ دوباره امتحان کنید.' : 'اتصال شروع نشد. دوباره امتحان کنید.' }
+  }
+}
+
+/**
  * Instagram connection flow — platform-managed OAuth (the Vardast/ManyChat model).
  *
  * The operator never creates a Meta App, never pastes a token, never configures
@@ -63,6 +99,7 @@ export function InstagramConnectFlow({
   onClose,
   returnTo,
   embedded = false,
+  inlineActions = false,
 }: {
   agentId: string
   onClose?: () => void
@@ -71,6 +108,8 @@ export function InstagramConnectFlow({
    * sheet): no outer gap and no «back» link of its own.
    */
   embedded?: boolean
+  /** The Instagram tab shows preparation in the surrounding access card. */
+  inlineActions?: boolean
   /**
    * Internal path the OAuth callback should send the user back to after
    * connecting (e.g. "/instagram" when the flow starts from the Instagram
@@ -79,6 +118,7 @@ export function InstagramConnectFlow({
   returnTo?: string
 }) {
   const router = useRouter()
+  const fa = useLocale() !== 'en' || !inlineActions
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [vpnModalOpen, setVpnModalOpen] = useState(false)
@@ -137,9 +177,11 @@ export function InstagramConnectFlow({
     }
   }, [trustModalOpen, vpnModalOpen])
 
-  // Intercept the connect button so the temporary Meta role requirement is
-  // understood before we start the external OAuth redirect.
   function onConnectClick() {
+    if (inlineActions) {
+      void startOAuth()
+      return
+    }
     setVpnModalOpen(true)
   }
 
@@ -150,48 +192,21 @@ export function InstagramConnectFlow({
   }
 
   async function startOAuth() {
+    if (busy) return
     setBusy(true)
     setError(null)
-    try {
-      // Ask the backend for the signed Instagram OAuth dialog URL. The backend
-      // verifies the user owns the agent, signs a state token (HMAC), and
-      // returns the URL we should redirect the browser to.
-      const res = await fetch('/api/instagram/oauth/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agentId, returnTo }),
-      })
-      const data = (await res.json().catch(() => ({}))) as {
-        url?: string
-        error?: string
-      }
-      if (!res.ok || !data.url) {
-        if (data.error === 'UNAUTHORIZED') {
-          setError('اول وارد حسابتان شوید.')
-        } else if (data.error === 'NOT_FOUND') {
-          setError('این ایجنت پیدا نشد.')
-        } else if (data.error === 'CHANNEL_LIMIT') {
-          setError('تعداد اتصال‌های پلن شما پر شده. یکی را حذف کنید یا پلن را بالاتر ببرید.')
-        } else if (res.status >= 500) {
-          setError('سرویس اتصال اینستاگرام موقتاً در دسترس نیست. چند دقیقه دیگر دوباره تلاش کنید.')
-        } else {
-          setError('اتصال شروع نشد. دوباره امتحان کنید.')
-        }
-        return
-      }
+    const result = await requestInstagramOAuth(agentId, returnTo)
+    if ('url' in result) {
       // Full-page redirect to Instagram's OAuth dialog. After the user
       // authorizes, Meta redirects to /api/instagram/oauth/callback which
       // connects the channel immediately and redirects back to `returnTo`
       // (or the channels page) with ?ig_connected=1 (or ?ig_error=... on
-      // failure).
-      window.location.href = data.url
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      // Note: if the redirect succeeded, we never reach this — the browser
-      // has already navigated away. This only fires on error.
-      setBusy(false)
+      // failure). The busy state stays on while the browser leaves.
+      window.location.href = result.url
+      return
     }
+    setError(result.error)
+    setBusy(false)
   }
 
   function back() {
@@ -204,122 +219,142 @@ export function InstagramConnectFlow({
     router.refresh()
   }
 
+  const helpActions = (
+    <div className={inlineActions ? 'mt-3 grid gap-2 min-[360px]:grid-cols-2' : 'mt-4 grid gap-2 sm:grid-cols-2'}>
+      <button
+        type="button"
+        onClick={() => setTrustModalOpen(true)}
+        aria-haspopup="dialog"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3 py-2 text-center text-xs font-semibold text-[var(--text-primary)] transition-[transform,border-color,background-color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] active:scale-[0.97]"
+      >
+        <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
+        {fa ? 'چجوری بهتون اعتماد کنیم؟' : 'Is this connection safe?'}
+      </button>
+      <a
+        href="/docs/instagram-connection"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3 py-2 text-center text-xs font-semibold text-[var(--text-secondary)] transition-[transform,border-color,background-color,color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-[0.97]"
+      >
+        <BookOpen className="h-4 w-4 shrink-0" aria-hidden />
+        {fa ? 'راهنمای کامل اتصال' : 'Connection guide'}
+        {!inlineActions && <ArrowLeft className="h-3 w-3 shrink-0 rtl:rotate-180" aria-hidden />}
+      </a>
+    </div>
+  )
+
+  const connectActions = (
+    <>
+      {error && (
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-danger" role="alert">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span className="leading-relaxed">{error}</span>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={onConnectClick}
+        disabled={busy}
+        className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${inlineActions ? '' : 'mt-5'}`}
+      >
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+        {busy
+          ? (fa ? 'در حال انتقال به اینستاگرام…' : 'Opening Instagram…')
+          : (inlineActions ? (fa ? 'اتصال' : 'Connect') : 'بررسی شرایط و اتصال')}
+      </button>
+      <p className="mt-2 text-center text-[12px] leading-5 text-[var(--text-muted)]">
+        {inlineActions
+          ? (fa ? 'رمز عبور را فقط در صفحهٔ رسمی اینستاگرام وارد می‌کنید.' : 'Enter your password only on Instagram’s official page.')
+          : 'رمز عبور را فقط در صفحه Instagram وارد می‌کنید؛ ویجنت آن را دریافت یا ذخیره نمی‌کند.'}
+      </p>
+    </>
+  )
+
   return (
-    <div className={embedded ? 'space-y-3' : 'mt-4 space-y-3'}>
-      <div className="overflow-hidden rounded-card border border-[var(--border-default)] bg-white shadow-[var(--shadow-card)]">
-        <div className="border-b border-[var(--border-subtle)] bg-[linear-gradient(135deg,#fff_0%,#fff_58%,rgba(221,42,123,0.06)_100%)] p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white shadow-[0_10px_24px_-14px_rgba(221,42,123,0.85)]">
-              <Camera className="h-5 w-5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                  اتصال رسمی به اینستاگرام
-                </h3>
-                <span className="rounded-full border border-emerald-600/15 bg-emerald-50 px-2 py-0.5 text-[12px] font-bold text-emerald-700">
-                  بدون ساخت اپ متا
-                </span>
+    <div className={inlineActions ? 'mt-4' : embedded ? 'space-y-3' : 'mt-4 space-y-3'}>
+      {inlineActions ? (
+        <>
+          {connectActions}
+          {helpActions}
+        </>
+      ) : (
+        <div className="overflow-hidden rounded-card border border-[var(--border-default)] bg-white shadow-[var(--shadow-card)]">
+          <div className="border-b border-[var(--border-subtle)] bg-[linear-gradient(135deg,#fff_0%,#fff_58%,rgba(221,42,123,0.06)_100%)] p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white shadow-[0_10px_24px_-14px_rgba(221,42,123,0.85)]">
+                <Camera className="h-5 w-5" />
               </div>
-              <p className="mt-1 text-xs leading-6 text-[var(--text-secondary)]">
-                وارد صفحه رسمی Instagram می‌شوید، دسترسی‌ها را تأیید می‌کنید و خودکار به ویجنت برمی‌گردید.
-              </p>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                    اتصال رسمی به اینستاگرام
+                  </h3>
+                  <span className="rounded-full border border-emerald-600/15 bg-emerald-50 px-2 py-0.5 text-[12px] font-bold text-emerald-700">
+                    بدون ساخت اپ متا
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-6 text-[var(--text-secondary)]">
+                  وارد صفحه رسمی Instagram می‌شوید، دسترسی‌ها را تأیید می‌کنید و خودکار به ویجنت برمی‌گردید.
+                </p>
+              </div>
             </div>
+
+            <ol className="mt-5 grid gap-2 sm:grid-cols-3" aria-label="مراحل اتصال اینستاگرام">
+              {[
+                ['۱', 'ورود در Instagram'],
+                ['۲', 'تأیید پیام و کامنت'],
+                ['۳', 'بازگشت و شروع کار'],
+              ].map(([step, label]) => (
+                <li key={step} className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/80 px-3 py-2.5">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[var(--text-primary)] text-[12px] font-bold text-white">
+                    {step}
+                  </span>
+                  <span className="text-[12px] font-medium text-[var(--text-secondary)]">{label}</span>
+                </li>
+              ))}
+            </ol>
           </div>
 
-          <ol className="mt-5 grid gap-2 sm:grid-cols-3" aria-label="مراحل اتصال اینستاگرام">
-            {[
-              ['۱', 'ورود در Instagram'],
-              ['۲', 'تأیید پیام و کامنت'],
-              ['۳', 'بازگشت و شروع کار'],
-            ].map(([step, label]) => (
-              <li key={step} className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/80 px-3 py-2.5">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[var(--text-primary)] text-[12px] font-bold text-white">
-                  {step}
-                </span>
-                <span className="text-[12px] font-medium text-[var(--text-secondary)]">{label}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="p-5 sm:p-6">
-          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
-            <p className="text-xs font-semibold text-[var(--text-primary)]">قبل از اتصال</p>
-            <ul className="mt-3 space-y-2.5">
-              <PrereqItem icon={UserRoundPlus} tone="brand">
-                تا وقتی Meta بررسی اپ ویجنت را تمام نکرده، پشتیبانی باید یک بار نام کاربری پیج شما را در <b>App Roles</b> ثبت کند.
-              </PrereqItem>
-              <PrereqItem icon={CheckCircle2} tone="brand">
-                اکانت باید <b>Business یا Creator</b> باشد؛ اکانت شخصی را از بخش Account type and tools حرفه‌ای کنید.
-              </PrereqItem>
-              <PrereqItem icon={Smartphone}>
-                اتصال را در <b>مرورگر</b> انجام دهید؛ در موبایل لینک را با Chrome باز کنید.
-              </PrereqItem>
-              <PrereqItem icon={Monitor}>
-                با کامپیوتر راحت‌تر وصل می‌شود، ولی با موبایل هم می‌شود.
-              </PrereqItem>
-            </ul>
-          </div>
-
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setTrustModalOpen(true)}
-              aria-haspopup="dialog"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-primary)] transition-[transform,border-color,background-color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] active:scale-[0.97]"
-            >
-              <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              چجوری بهتون اعتماد کنیم؟
-            </button>
-            <a
-              href="/docs/instagram-connection"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] transition-[transform,border-color,background-color,color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-[0.97]"
-            >
-              <BookOpen className="h-4 w-4" />
-              راهنمای کامل اتصال
-              <ArrowLeft className="h-3 w-3 rtl:rotate-180" />
-            </a>
-          </div>
-
-          {error && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-danger" role="alert">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span className="leading-relaxed">{error}</span>
+          <div className="p-5 sm:p-6">
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">قبل از اتصال</p>
+              <ul className="mt-3 space-y-2.5">
+                <PrereqItem icon={UserRoundPlus} tone="brand">
+                  دعوت ویجنت را یک بار در اینستاگرام پذیرفته باشید: با کامپیوتر، Settings ← Website permissions ← Apps and websites ← تب <b>Tester invites</b>.
+                </PrereqItem>
+                <PrereqItem icon={CheckCircle2} tone="brand">
+                  اکانت باید <b>Business یا Creator</b> باشد؛ اکانت شخصی را از بخش Account type and tools حرفه‌ای کنید.
+                </PrereqItem>
+                <PrereqItem icon={Smartphone}>
+                  اتصال را در <b>مرورگر</b> انجام دهید؛ در موبایل لینک را با Chrome باز کنید.
+                </PrereqItem>
+                <PrereqItem icon={Monitor}>
+                  با کامپیوتر راحت‌تر وصل می‌شود، ولی با موبایل هم می‌شود.
+                </PrereqItem>
+              </ul>
             </div>
-          )}
 
-          <button
-            type="button"
-            onClick={onConnectClick}
-            disabled={busy}
-            className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-[transform,opacity] duration-150 hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-            {busy ? 'در حال انتقال به اینستاگرام…' : 'بررسی شرایط و اتصال'}
-          </button>
-          <p className="mt-2 text-center text-[12px] leading-5 text-[var(--text-muted)]">
-            رمز عبور را فقط در صفحه Instagram وارد می‌کنید؛ ویجنت آن را دریافت یا ذخیره نمی‌کند.
-          </p>
+            {helpActions}
+            {connectActions}
 
-          {!embedded && (
-            <button
-              type="button"
-              onClick={back}
-              disabled={busy}
-              className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
-            >
-              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-              بازگشت به اتصال‌ها
-            </button>
-          )}
+            {!embedded && (
+              <button
+                type="button"
+                onClick={back}
+                disabled={busy}
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
+              >
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                بازگشت به اتصال‌ها
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Temporary Meta-review notice + VPN reminder, shown before OAuth. */}
-      {vpnModalOpen && typeof document !== 'undefined'
+      {!inlineActions && vpnModalOpen && typeof document !== 'undefined'
         ? createPortal(
             <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4" role="presentation">
           <div
@@ -374,8 +409,8 @@ export function InstagramConnectFlow({
 
               <ol className="mt-4 space-y-2" aria-label="مراحل آماده‌سازی اتصال اینستاگرام">
                 {[
-                  ['۱', 'نام کاربری پیج را برای پشتیبانی بفرستید؛ در تلگرام یا با پیامک.'],
-                  ['۲', 'پشتیبانی پیج را در نقش مجاز اپ Meta اضافه می‌کند؛ اگر دعوت نمایش داده شد، آن را در Instagram بپذیرید.'],
+                  ['۱', 'پیج شما را پشتیبانی به اپ ویجنت اضافه کرده؛ وقتی ثبت شد برایتان اعلان آمده است.'],
+                  ['۲', 'با کامپیوتر وارد اینستاگرام شوید و در Settings ← Website permissions ← Apps and websites، تب Tester invites دعوت ویجنت را Accept کنید.'],
                   ['۳', 'VPN را روشن کنید، برگردید و دکمه «پیج اضافه شده؛ اتصال» را بزنید.'],
                 ].map(([step, text]) => (
                   <li key={step} className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">

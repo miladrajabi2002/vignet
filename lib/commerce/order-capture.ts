@@ -271,15 +271,52 @@ export function hasFullAddress(draft: Pick<OrderDraftState, 'city' | 'address'>)
   return Boolean(draft.address && (draft.city || findIranianCity(draft.address)))
 }
 
-/** Remaining fields in the order they are asked for. */
-export function missingOrderSlots(draft: OrderDraftState, needsVariant: boolean): OrderSlot[] {
+/**
+ * Remaining fields in the order they are asked for. `payFirst` (the Vigent
+ * gateway takes the money): only what sets the amount is asked before the
+ * payment; the shipping details come after it (missingDeliverySlots).
+ */
+export function missingOrderSlots(draft: OrderDraftState, needsVariant: boolean, payFirst = false): OrderSlot[] {
   const missing: OrderSlot[] = []
   if (!draft.items.length) missing.push('product')
   else if (needsVariant) missing.push('variant')
+  if (payFirst) return missing
+  return [...missing, ...missingDeliverySlots(draft)]
+}
+
+/** The customer's details a paid order still needs before it can be sent. */
+export function missingDeliverySlots(draft: Pick<OrderDraftState, 'items' | 'customerName' | 'customerPhone' | 'city' | 'address'>): OrderSlot[] {
+  const missing: OrderSlot[] = []
   if (!draft.customerName) missing.push('name')
   if (!draft.customerPhone) missing.push('phone')
   if (needsShippingAddress(draft) && !hasFullAddress(draft)) missing.push('address')
   return missing
+}
+
+/**
+ * After a pay-first payment: what is still needed to send the order. The
+ * hosted payment page offers the same form, so either place works.
+ */
+export function composeDetailsAfterPayment(draft: OrderDraftState, missing: OrderSlot[], lang: OrderLang, opts: { first?: boolean } = {}): string {
+  const labels = slotLabels(missing, draft, lang)
+  if (!labels.length) return ''
+  const shipped = needsShippingAddress(draft)
+  if (lang === 'en') {
+    return opts.first
+      ? `${shipped ? 'To ship it' : 'To complete it'} I just need:\n${labels.map((label) => `• ${label}`).join('\n')}\nSend them all in one message here, or fill them in on the payment page.`
+      : `Thanks! Just ${joinEn(labels)} left${shipped ? ' to ship your order' : ''}.`
+  }
+  return opts.first
+    ? `${shipped ? 'برای ارسال' : 'برای تکمیل سفارش'} فقط این‌ها لازمه:\n${labels.map((label) => `• ${label}`).join('\n')}\nهمه رو توی یه پیام همین‌جا بفرستید، یا از صفحهٔ پرداخت ثبت کنید.`
+    : `ممنون 🙏 فقط ${joinFa(labels)} رو هم بفرستید${shipped ? ' تا سفارش ارسال بشه' : ''}`
+}
+
+/** Every detail of a pay-first order is in: it goes to the business. */
+export function composeDetailsComplete(draft: OrderDraftState, code: string, lang: OrderLang): string {
+  const shipped = needsShippingAddress(draft)
+  return lang === 'en'
+    ? `Got it ✅ The details for order ${code} are saved${shipped ? ' and it is on its way to being packed' : ''}. I’ll keep you posted right here.`
+    : `ثبت شد ✅ مشخصات سفارش ${code} رسید${shipped ? ' و برای ارسال آماده می‌شه' : ''}. خبرهای بعدی رو همین‌جا بهتون می‌دم.`
 }
 
 /** Merge parsed values into the draft. Returns true when anything changed. */
@@ -443,6 +480,8 @@ export function composeOrderSummary(
   payLink = false,
   /** After «تأیید» the business's card and the exact amount are sent (payment gateway). */
   cardPay = false,
+  /** Pay first: the shipping details are asked after the payment. */
+  payFirst = false,
 ): string {
   const total = orderTotal(draft)
   const lines: string[] = []
@@ -462,12 +501,15 @@ export function composeOrderSummary(
       : '🚚 Shipping: the store did not calculate it without a postal code; send your postal code and I’ll give you the exact method and cost.')
     if (quote?.couponErrors.length) lines.push(`⚠️ Coupon not applied: ${couponErrorText(quote.couponErrors[0], 'en')}`)
     if (quote?.total != null) lines.push(`💳 To pay: ${quote.total.toLocaleString('en-US')} Toman`)
-    lines.push(`👤 ${draft.customerName} · ${displayPhone(draft.customerPhone) ?? draft.customerPhone}`)
+    const who = [draft.customerName, displayPhone(draft.customerPhone) ?? draft.customerPhone].filter(Boolean)
+    if (who.length) lines.push(`👤 ${who.join(' · ')}`)
     if (draft.city || draft.address) lines.push(`📍 ${[draft.city, draft.address].filter(Boolean).join(', ')}${draft.postalCode ? ` · postal code ${draft.postalCode}` : ''}`)
     if (payLink && quote?.gateways.length) lines.push(`Payment on the store's website: ${quote.gateways.join(', ')}`)
     else if (payLink && !quote) lines.push('Shipping is calculated on the store\'s payment page.')
     lines.push(payLink
       ? `If everything is correct, reply “confirm” and I’ll send the payment link; to change anything (quantity, color${quote?.shippingChangeable ? ', shipping method' : ''}, another item) just tell me.`
+      : cardPay && payFirst
+        ? 'If everything is correct, reply “confirm” and I’ll send the payment; your shipping details come right after you pay. To change anything, just tell me.'
       : cardPay
         ? 'If everything is correct, reply “confirm” and I’ll send the card number and the exact amount to transfer; if something needs changing, just tell me.'
         : 'If everything is correct, reply “confirm” and I’ll file it; if something needs changing, just send the correct value.')
@@ -483,7 +525,8 @@ export function composeOrderSummary(
     : '🚚 ارسال: سایت فروشگاه بدون کد پستی روش و هزینهٔ ارسال رو حساب نکرد؛ کد پستی رو بفرستید تا دقیقش رو بگم')
   if (quote?.couponErrors.length) lines.push(`⚠️ کد تخفیف اعمال نشد: ${couponErrorText(quote.couponErrors[0], 'fa')}`)
   if (quote?.total != null) lines.push(`💳 قابل پرداخت: ${faNumber(quote.total)} تومان`)
-  lines.push(`👤 ${draft.customerName} · ${displayPhone(draft.customerPhone) ?? draft.customerPhone}`)
+  const who = [draft.customerName, displayPhone(draft.customerPhone) ?? draft.customerPhone].filter(Boolean)
+  if (who.length) lines.push(`👤 ${who.join(' · ')}`)
   const address = draft.address && draft.city && normalizeOrderText(draft.address).includes(normalizeOrderText(draft.city))
     ? draft.address
     : [draft.city, draft.address].filter(Boolean).join('، ')
@@ -492,6 +535,8 @@ export function composeOrderSummary(
   else if (payLink && !quote) lines.push('هزینهٔ ارسال در صفحهٔ پرداخت سایت حساب می‌شه.')
   lines.push(payLink
     ? `اگه همه‌چیز درسته «تأیید» رو بفرستید تا لینک پرداخت رو بفرستم؛ اگه چیزی باید عوض بشه (تعداد، رنگ${quote?.shippingChangeable ? '، روش ارسال' : ''} یا کالای دیگه) همون رو بگید`
+    : cardPay && payFirst
+      ? 'اگه همه‌چیز درسته «تأیید» رو بفرستید تا پرداخت رو بفرستم؛ آدرس و مشخصات ارسال رو بعد از پرداخت می‌گیرم. اگه چیزی باید عوض بشه همون رو بگید'
     : cardPay
       ? 'اگه همه‌چیز درسته «تأیید» رو بفرستید تا شماره کارت و مبلغ دقیق واریز رو بفرستم؛ اگه چیزی باید عوض بشه همون رو بگید'
       : 'اگه همه‌چیز درسته «تأیید» رو بفرستید تا ثبتش کنم؛ اگه چیزی باید عوض بشه، همون رو درستش رو بفرستید')

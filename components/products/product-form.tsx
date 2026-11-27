@@ -56,7 +56,7 @@ export interface ProductFormData {
   comparePrice: string
   sku: string
   stock: string
-  /** Per-product low-stock alert level; blank = the workspace default. */
+  /** Per-product low-stock threshold; blank = the workspace default. */
   lowStockThreshold?: string
   categoryId: string
   tags: string

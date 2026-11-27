@@ -8,7 +8,10 @@ import {
   Webhook,
 } from 'lucide-react'
 import { useLocale } from 'next-intl'
+import { CHANNEL_LABELS } from '@/lib/channels/labels'
 import { cn } from '@/lib/utils'
+
+export { CHANNEL_LABELS, CHANNEL_LABELS_FA, channelLabel } from '@/lib/channels/labels'
 
 // Single-colour outline glyphs (Tabler brand set, MIT) so every channel badge
 // reads the same weight as the lucide icons beside it; the full-colour logos
@@ -81,34 +84,6 @@ const ICON_TONES: Record<ChannelType, string> = {
   WEB_WIDGET: 'text-violet-600',
   API: 'text-zinc-500',
   CHAT_LINK: 'text-zinc-500',
-}
-
-export const CHANNEL_LABELS: Record<ChannelType, string> = {
-  WEB_WIDGET: 'Widget',
-  TELEGRAM: 'Telegram',
-  BALE: 'Bale',
-  RUBIKA: 'Rubika',
-  WHATSAPP: 'WhatsApp',
-  INSTAGRAM: 'Instagram',
-  API: 'API',
-  CHAT_LINK: 'Link',
-}
-
-export const CHANNEL_LABELS_FA: Record<ChannelType, string> = {
-  WEB_WIDGET: 'ویجت سایت',
-  TELEGRAM: 'تلگرام',
-  BALE: 'بله',
-  RUBIKA: 'روبیکا',
-  WHATSAPP: 'واتساپ',
-  INSTAGRAM: 'اینستاگرام',
-  API: 'اتصال مستقیم',
-  CHAT_LINK: 'چت لینک',
-}
-
-/** Channel name in the panel's language; unknown values fall back to the raw key. */
-export function channelLabel(type: string, locale: string): string {
-  const labels: Record<string, string> = locale === 'en' ? CHANNEL_LABELS : CHANNEL_LABELS_FA
-  return labels[type] ?? type
 }
 
 /** The app as a bare icon, for dense rows where a labelled chip is noise. */

@@ -508,20 +508,27 @@ export function ServiceEditor({
             type="button"
             onClick={() => void goToBooking()}
             disabled={bookingBusy || saving}
-            className="group flex w-full items-center gap-3 rounded-2xl border border-[var(--signal-border)] bg-[var(--signal-soft)] p-4 text-start transition-colors hover:bg-[var(--signal-tint)] disabled:opacity-70"
+            className="group flex w-full items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-4 text-start transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-70"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-[var(--signal-strong)] shadow-[var(--shadow-sm)]">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]">
               {bookingBusy ? <Loader2 className="h-5 w-5 animate-spin" /> : <CalendarClock className="h-5 w-5" />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-bold text-[var(--signal-strong)]">{fa ? 'رزرو آنلاین هم می‌خواهید؟' : 'Want online booking too?'}</span>
-              <span className="block text-[12px] leading-6 text-[color:color-mix(in_srgb,var(--signal-strong)_80%,transparent)]">
+              <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] font-bold text-[var(--text-primary)]">
+                {fa ? 'رزرو آنلاین هم می‌خواهید؟' : 'Want online booking too?'}
+                {!bookingEnabled && (
+                  <span className="rounded-full bg-[var(--signal-soft)] px-1.5 text-[11px] leading-4 text-[var(--signal-strong)]">
+                    {fa ? 'پیشنهاد' : 'Suggested'}
+                  </span>
+                )}
+              </span>
+              <span className="block text-[12px] leading-6 text-[var(--text-secondary)]">
                 {bookingEnabled
                   ? (fa ? 'ساعت کاری و ظرفیت همین خدمت را تنظیم کنید تا ایجنت نوبت هم بدهد.' : 'Set this service’s hours and capacity so the agent can book it.')
                   : (fa ? 'با یک کلیک بخش «رزرو و نوبت‌دهی» به منوی پنل اضافه می‌شود و ساعت کاری همین خدمت را تنظیم می‌کنید.' : 'One click adds Bookings to your menu and opens this service’s hours.')}
               </span>
             </span>
-            <span className="hidden shrink-0 rounded-xl bg-[var(--signal-strong)] px-3 py-2 text-xs font-bold text-white sm:inline">
+            <span className="hidden shrink-0 rounded-xl bg-[var(--text-primary)] px-3 py-2 text-xs font-bold text-white sm:inline">
               {bookingEnabled ? (fa ? 'تنظیم ساعت' : 'Set hours') : (fa ? 'فعال‌سازی رزرو' : 'Turn on')}
             </span>
           </button>
@@ -584,22 +591,22 @@ export function ServiceEditor({
 
         {/* Live preview */}
         {preview && (
-          <section className="rounded-2xl border border-[var(--signal-border)] bg-[var(--signal-soft)] p-4">
-            <p className="flex items-center gap-1.5 text-[13px] font-bold text-[var(--signal-strong)]">
+          <section className="rounded-2xl border border-[var(--border-default)] bg-white p-4">
+            <p className="flex items-center gap-1.5 text-[13px] font-bold text-[var(--text-primary)]">
               <Eye className="h-4 w-4" />
               {fa ? `مشتری ${formatDateKey(preview.dateKey, locale, { weekday: 'long' })} این زمان‌ها را می‌بیند` : `On ${formatDateKey(preview.dateKey, locale, { weekday: 'long' })} customers can pick`}
             </p>
             {preview.slots.length ? (
               <div className="mt-3 flex flex-wrap gap-1.5" dir="ltr">
                 {preview.slots.slice(0, 14).map((slot) => (
-                  <span key={slot.startMinute} className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold tabular-nums text-[var(--text-primary)] ring-1 ring-[var(--signal-border)]">{formatClock(slot.startMinute, fa)}</span>
+                  <span key={slot.startMinute} className="rounded-lg bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-bold tabular-nums text-[var(--text-primary)] ring-1 ring-[var(--border-default)]">{formatClock(slot.startMinute, fa)}</span>
                 ))}
-                {preview.slots.length > 14 && <span className="px-1 py-1 text-xs font-medium text-[var(--signal-strong)]">+{num(preview.slots.length - 14, fa)}</span>}
+                {preview.slots.length > 14 && <span className="px-1 py-1 text-xs font-medium text-[var(--text-secondary)]">+{num(preview.slots.length - 14, fa)}</span>}
               </div>
             ) : (
-              <p className="mt-2 text-xs text-[var(--signal-strong)]">{fa ? 'با این تنظیمات زمانی ساخته نمی‌شود.' : 'No times can be offered with these settings.'}</p>
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">{fa ? 'با این تنظیمات زمانی ساخته نمی‌شود.' : 'No times can be offered with these settings.'}</p>
             )}
-            <p className="mt-2.5 text-[13px] text-[color:color-mix(in_srgb,var(--signal-strong)_80%,transparent)]">
+            <p className="mt-2.5 text-[13px] text-[var(--text-secondary)]">
               {fa
                 ? `${num(preview.slots.length, true)} نوبت در روز · هر نوبت تا ${num(capacity, true)} نفر`
                 : `${preview.slots.length} slots a day · up to ${capacity} per slot`}

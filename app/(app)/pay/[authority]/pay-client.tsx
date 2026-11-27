@@ -5,7 +5,7 @@ import { AlertTriangle, BadgeCheck, Banknote, Check, ChevronLeft, CircleHelp, Cl
 import { BankCardFace, ShetabArrow } from '@/components/payments/bank-card'
 import { copyText, useCardPayStatus } from '@/components/commerce/card-pay-view'
 import { groupDigits } from '@/lib/payments/card/amount'
-import { bankByKey, bankLogoUrl } from '@/lib/payments/card/bins'
+import { bankByKey, bankLogoUrl, UNKNOWN_BANK } from '@/lib/payments/card/bins'
 import type { PayItem } from '@/lib/payments/card/items'
 import type { CardPayStatus, CardPayView } from '@/lib/payments/card/pay-card'
 import { LATE_SMS_GRACE_MS } from '@/lib/payments/card/settings'
@@ -360,7 +360,7 @@ function confetti(root: HTMLElement, hold: HTMLElement) {
 	const oy = (card.top + card.height * 0.42 - box.top) / scale
 	const spread = (card.width / scale) * 0.42
 	const colors = ['#16b37d', '#0e9a69', '#f5c518', 'var(--bank-l)', '#38bdf8', '#a78bfa']
-	const bank = getComputedStyle(root).getPropertyValue('--bank-l').trim() || '#7b61ff'
+	const bank = getComputedStyle(root).getPropertyValue('--bank-l').trim() || UNKNOWN_BANK.colors[1]
 	const pieces = Array.from({ length: 120 }, (_, index) => {
 		const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3
 		const speed = 5 + Math.random() * 8
@@ -424,6 +424,7 @@ export function PayPageClient({
 	paidAt: initialPaidAt,
 	createdAt,
 	hasReturn,
+	details,
 }: {
 	card: CardPayView
 	business: string
@@ -434,6 +435,8 @@ export function PayPageClient({
 	paidAt: string | null
 	createdAt: string
 	hasReturn: boolean
+	/** Pay first: the shipping details this order still needs, asked once it is paid. */
+	details?: PaidDetails | null
 }) {
 	const [returnUrl, setReturnUrl] = useState<string | null>(null)
 	const [returning, setReturning] = useState<number | null>(null)
@@ -801,6 +804,7 @@ export function PayPageClient({
 				<div className={`${s.foot} ${s.rise}`} style={{ '--i': 4 } as CSSProperties} inert={closed}>
 					{live}
 					<div className={s.done}>
+						{details && phase === 'paid' ? <DetailsForm authority={card.authority} details={details} business={business} /> : null}
 						{returnUrl ? (
 							<a href={returnUrl} className={s.primary}>
 								{returning != null ? <span className={s.fill} style={{ '--fill-s': `${RETURN_SECONDS}s` } as CSSProperties} /> : null}
@@ -852,5 +856,113 @@ export function PayPageClient({
 				<GuideBody rial={rial} onClose={closeGuide} />
 			</Sheet>
 		</main>
+	)
+}
+
+type PaidDetails = {
+	missing: Array<'product' | 'variant' | 'name' | 'phone' | 'address' | 'shipping' | 'confirm' | 'confirm_cancel'>
+	shipped: boolean
+	values: { name: string; phone: string; city: string; address: string; postalCode: string }
+}
+
+const DETAIL_ERRORS: Record<string, string> = {
+	INVALID_PHONE: 'شمارهٔ موبایل درست نیست؛ مثل ۰۹۱۲۳۴۵۶۷۸۹ بنویسید.',
+	INVALID_POSTAL_CODE: 'کد پستی ۱۰ رقم است.',
+	RATE_LIMITED: 'چند بار پشت هم فرستادید؛ کمی بعد دوباره امتحان کنید.',
+}
+
+/**
+ * Pay first, details after: the shipping form under a paid chat order. The
+ * same details can be sent in the chat; whichever arrives first completes it.
+ */
+function DetailsForm({ authority, details, business }: { authority: string; details: PaidDetails; business: string }) {
+	const formId = useId()
+	const [values, setValues] = useState(details.values)
+	const [state, setState] = useState<'idle' | 'saving' | 'done'>('idle')
+	const [error, setError] = useState<string | null>(null)
+	const asks = (slot: 'name' | 'phone' | 'address') => details.missing.includes(slot)
+	const set = (key: keyof PaidDetails['values']) => (event: { target: { value: string } }) => setValues((current) => ({ ...current, [key]: event.target.value }))
+
+	async function submit(event: { preventDefault: () => void }) {
+		event.preventDefault()
+		setState('saving')
+		setError(null)
+		try {
+			const response = await fetch(`/api/pay/details/${authority}`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					...(asks('name') ? { name: values.name } : {}),
+					...(asks('phone') ? { phone: values.phone } : {}),
+					...(asks('address') ? { city: values.city, address: values.address, postalCode: values.postalCode } : {}),
+				}),
+			})
+			const data = (await response.json().catch(() => null)) as { complete?: boolean; error?: string } | null
+			if (!response.ok || !data) {
+				setState('idle')
+				setError(DETAIL_ERRORS[data?.error ?? ''] ?? 'ثبت نشد؛ دوباره امتحان کنید.')
+				return
+			}
+			if (!data.complete) {
+				setState('idle')
+				setError('چند مورد هنوز کامل نیست؛ همه را پر کنید.')
+				return
+			}
+			setState('done')
+		} catch {
+			setState('idle')
+			setError('ثبت نشد؛ اتصال را بررسی کنید و دوباره امتحان کنید.')
+		}
+	}
+
+	if (state === 'done') {
+		return (
+			<div className={s.detailsDone} role="status">
+				<BadgeCheck aria-hidden />
+				<span><b>مشخصات ارسال ثبت شد</b><span>{business} سفارش را آماده می‌کند و خبرها در همان گفتگو می‌آید.</span></span>
+			</div>
+		)
+	}
+	return (
+		<form className={s.details} onSubmit={submit} aria-labelledby={`${formId}-t`}>
+			<div className={s.detailsHead}>
+				<b id={`${formId}-t`}>{details.shipped ? 'یک قدم مانده: مشخصات ارسال' : 'یک قدم مانده: مشخصات شما'}</b>
+				<span>می‌توانید همین‌ها را در گفتگو هم بفرستید.</span>
+			</div>
+			{asks('name') ? (
+				<label className={s.field}>
+					<span>نام و نام خانوادگی</span>
+					<input required autoComplete="name" value={values.name} onChange={set('name')} maxLength={80} />
+				</label>
+			) : null}
+			{asks('phone') ? (
+				<label className={s.field}>
+					<span>شمارهٔ موبایل</span>
+					<input required inputMode="tel" autoComplete="tel" dir="ltr" placeholder="09xxxxxxxxx" value={values.phone} onChange={set('phone')} maxLength={24} />
+				</label>
+			) : null}
+			{asks('address') ? (
+				<>
+					<div className={s.fieldRow}>
+						<label className={s.field}>
+							<span>شهر</span>
+							<input required autoComplete="address-level2" value={values.city} onChange={set('city')} maxLength={60} />
+						</label>
+						<label className={s.field}>
+							<span>کد پستی <i>(اختیاری)</i></span>
+							<input inputMode="numeric" autoComplete="postal-code" dir="ltr" value={values.postalCode} onChange={set('postalCode')} maxLength={20} />
+						</label>
+					</div>
+					<label className={s.field}>
+						<span>آدرس کامل</span>
+						<textarea required rows={2} autoComplete="street-address" value={values.address} onChange={set('address')} maxLength={400} />
+					</label>
+				</>
+			) : null}
+			{error ? <p className={s.lateErr} role="alert">{error}</p> : null}
+			<button type="submit" className={s.primary} disabled={state === 'saving'}>
+				<Check aria-hidden /><span>{state === 'saving' ? 'در حال ثبت…' : 'ثبت مشخصات'}</span>
+			</button>
+		</form>
 	)
 }

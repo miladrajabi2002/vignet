@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { readTurnSources } from '@/lib/conversations/sources'
+import { withoutContextHeader } from '@/lib/knowledge/source-text'
 
 type Params = { params: Promise<{ conversationId: string; messageId: string }> }
 
@@ -36,7 +37,9 @@ export async function GET(_req: Request, props: Params) {
       kbId: row.kb.id,
       kbName: row.kb.name,
       kbType: row.kb.type,
-      excerpt: row.content.replace(/\s+/g, ' ').trim().slice(0, 220),
+      // The retrieval header (`[Source: … | Type: TEXT]`) repeats the KB name
+      // shown above the excerpt and, being Latin, flipped the excerpt to LTR.
+      excerpt: withoutContextHeader(row.content).replace(/\s+/g, ' ').trim().slice(0, 220),
     })),
   })
 }

@@ -1,10 +1,12 @@
-import { ChannelsTabs } from '@/components/integrations/channels-tabs'
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { InstagramAccessGate } from '@/components/channels/instagram-access-gate'
 import AgentInstagramPage from '@/app/(app)/(dashboard)/agents/[agentId]/instagram/page'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { readInstagramAccess } from '@/lib/instagram/access'
+import { hasMultipleInstagramAccounts, instagramChannelFilter } from '@/lib/instagram/accounts'
 
 export const generateMetadata = dashboardTitle('اینستاگرام', 'Instagram')
 
@@ -32,18 +34,43 @@ export default async function InstagramWorkspacePage({
     rawTab === 'STORY' || rawTab === 'COMMENT' || rawTab === 'DIRECT_MESSAGE'
       ? (rawTab as 'STORY' | 'COMMENT' | 'DIRECT_MESSAGE')
       : undefined
-  const agent = await prisma.agent.findFirst({
+  const account = typeof sp.account === 'string' ? sp.account : undefined
+  const instagramFilter = hasMultipleInstagramAccounts(user.workspaceId)
+    ? { type: 'INSTAGRAM' as const }
+    : instagramChannelFilter()
+  const defaultAgent = {
     where: { workspaceId: user.workspaceId },
-    orderBy: [{ active: 'desc' }, { createdAt: 'asc' }],
-    select: { id: true },
-  })
+    orderBy: [{ active: 'desc' as const }, { createdAt: 'asc' as const }],
+    select: { id: true as const },
+  }
+  const instagramAgent = {
+    ...defaultAgent,
+    where: { ...defaultAgent.where, channels: { some: instagramFilter } },
+  }
+  const selectedAgent = account ? await prisma.agent.findFirst({
+    ...instagramAgent,
+    where: { ...defaultAgent.where, channels: { some: { ...instagramFilter, id: account } } },
+  }) : null
+  const agent = selectedAgent ?? await prisma.agent.findFirst(instagramAgent) ?? await prisma.agent.findFirst(defaultAgent)
+  const access = agent ? null : await readInstagramAccess(user.workspaceId)
+  const createAgent = (
+    <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-secondary)]">
+      <p>
+        {locale === 'fa'
+          ? 'برای وصل کردن اینستاگرام، اول یک ایجنت بسازید.'
+          : 'Create an agent before connecting Instagram.'}
+      </p>
+      <Link
+        href="/agents/new?business=instagram"
+        className="mx-auto mt-4 flex min-h-11 w-fit items-center rounded-xl bg-black px-4 font-semibold text-white"
+      >
+        {locale === 'fa' ? 'ساخت ایجنت' : 'Create agent'}
+      </Link>
+    </div>
+  )
 
   return (
     <div className="mx-auto max-w-none">
-      {/* D-9: the scenarios are a tab of «کانال‌ها». */}
-      <div className="mb-4">
-        <ChannelsTabs active="instagram" fa={locale !== 'en'} />
-      </div>
       {agent ? (
         <AgentInstagramPage
           params={Promise.resolve({ agentId: agent.id })}
@@ -51,22 +78,11 @@ export default async function InstagramWorkspacePage({
           igConnected={sp.ig_connected === '1' || sp.ig_connected === 'true'}
           igError={typeof sp.ig_error === 'string' && sp.ig_error ? sp.ig_error : null}
           initialTab={initialTab}
+          searchParams={Promise.resolve(sp)}
         />
-      ) : (
-        <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-8 text-center text-sm text-[var(--text-secondary)]">
-          <p>
-            {locale === 'fa'
-              ? 'برای وصل کردن اینستاگرام، اول یک ایجنت بسازید.'
-              : 'Create an agent before connecting Instagram.'}
-          </p>
-          <Link
-            href="/agents/new?business=instagram"
-            className="mx-auto mt-4 flex min-h-11 w-fit items-center rounded-xl bg-black px-4 font-semibold text-white"
-          >
-            {locale === 'fa' ? 'ساخت ایجنت' : 'Create agent'}
-          </Link>
-        </div>
-      )}
+      ) : access?.status === 'needs_correction' || access?.status === 'pending' ? (
+        <InstagramAccessGate initialAccess={access}>{createAgent}</InstagramAccessGate>
+      ) : createAgent}
     </div>
   )
 }

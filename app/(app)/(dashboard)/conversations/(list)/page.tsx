@@ -2,12 +2,13 @@ import { PaymentReviewStrip } from '@/components/payments/payment-review'
 import Link from 'next/link'
 import { Suspense } from 'react'
 import { getTranslations, getLocale } from 'next-intl/server'
-import type { ChannelType, ConvStatus, Prisma } from '@prisma/client'
+import { Prisma, type ChannelType, type ContentType, type ConvStatus } from '@prisma/client'
 import { MessagesSquare } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ConversationFilters } from '@/components/dashboard/conversation-filters'
+import { CrmFiltersSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import { smartTime, formatDateTime } from '@/lib/format'
 import { conversationPreviewText } from '@/lib/conversations/preview'
 import {
@@ -20,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { CampaignLaunchButton } from '@/components/crm/campaign-launch-button'
 import { inboundSourceTag, readInboundSource } from '@/lib/conversations/source'
-import { presentConversationMessages } from '@/lib/conversations/reactions'
+import { isStandaloneInstagramReaction, presentConversationMessages } from '@/lib/conversations/reactions'
 import { conversationLiveVersion } from '@/lib/crm/live-version'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
@@ -28,6 +29,7 @@ import { PaidOrderTag, SalesInsightText, SatisfactionText } from '@/components/c
 import { conversationsAwaitingHandling } from '@/lib/payments/card/fulfilment'
 import { SalesInsightBackfill } from '@/components/crm/sales-insight-backfill'
 import { SALES_INTELLIGENCE_VERSION } from '@/lib/ai/sales-intelligence'
+import { customerAuthoredText } from '@/lib/ai/handoff'
 import { DISSATISFIED_BELOW } from '@/lib/ai/turn-signal'
 import { BulkDeleteMenu } from '@/components/ui/bulk-delete-menu'
 import {
@@ -41,6 +43,7 @@ import { MobileConversationList } from '@/components/crm/mobile-conversation-lis
 import { InboxConversationActions } from '@/components/crm/inbox-conversation-actions'
 import { searchVariants } from '@/lib/search/persian'
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
+import { ConversationSelectCheckbox, ConversationSelectRow, ConversationSelectionProvider } from '@/components/crm/conversation-selection'
 import { InboxRowPending } from '@/components/crm/inbox-row-pending'
 import { ConversationStatusDot } from '@/components/crm/conversation-status-dot'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
@@ -48,6 +51,7 @@ import { dashboardTitle } from '@/lib/dashboard/page-title'
 export const generateMetadata = dashboardTitle('گفتگوها', 'Conversations')
 
 const PAGE_SIZE = 20
+const PREVIEW_MESSAGE_LIMIT = 12
 const VALID_STATUSES = new Set<ConvStatus>(['OPEN', 'RESOLVED', 'HANDED_OFF'])
 const VALID_CHANNELS = new Set<ChannelType>([
         'TELEGRAM',
@@ -177,7 +181,6 @@ export default async function ConversationsPage(props: {
                                 status: true,
                                 handedOff: true,
                                 messageCount: true,
-                                summary: true,
                                 lastMessageAt: true,
                                 createdAt: true,
                                 agent: { select: { name: true } },
@@ -201,14 +204,19 @@ export default async function ConversationsPage(props: {
                                 messages: {
                                         // Timeline rows (handoff, notes) are not messages to preview.
                                         where: { role: { in: ['USER', 'ASSISTANT'] } },
-                                        orderBy: { createdAt: 'desc' },
+                                        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
                                         // Keep enough history to fold a short run of legacy
                                         // standalone reactions into the message they belong to.
-                                        take: 12,
-                                        select: { id: true, content: true, role: true, metadata: true, createdAt: true },
+                                        take: PREVIEW_MESSAGE_LIMIT,
+                                        select: { id: true, content: true, contentType: true, role: true, metadata: true, createdAt: true },
+                                },
+                                handoffAlerts: {
+                                        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+                                        take: 1,
+                                        select: { reason: true },
                                 },
                                 salesInsight: {
-                                        select: { leadType: true, buyerProbability: true, satisfaction: true, recommendedAction: true },
+                                        select: { leadType: true, buyerProbability: true, satisfaction: true },
                                 },
                         },
                 }),
@@ -284,6 +292,33 @@ export default async function ConversationsPage(props: {
 
         const hasNext = conversations.length > PAGE_SIZE
         const pageItems = hasNext ? conversations.slice(0, PAGE_SIZE) : conversations
+
+        // Agent replies and legacy reactions can push the latest customer message out of the preview.
+        const olderInboundIds = pageItems
+                .filter(({ messages }) => messages.length === PREVIEW_MESSAGE_LIMIT &&
+                        !messages.some((message) => message.role === 'USER' && !isStandaloneInstagramReaction(message)))
+                .map(({ id }) => id)
+        const olderInbound = olderInboundIds.length === 0 ? [] : await prisma.$queryRaw<Array<{
+                conversationId: string
+                content: string
+                contentType: ContentType
+        }>>`
+                SELECT c.id AS "conversationId", m.content, m."contentType"
+                FROM "Conversation" c
+                CROSS JOIN LATERAL (
+                        SELECT content, "contentType"
+                        FROM "Message"
+                        WHERE "conversationId" = c.id AND role = 'USER'
+                          AND (metadata #>> '{vigentoInbound,channel}' IS DISTINCT FROM 'INSTAGRAM'
+                            OR metadata #>> '{vigentoInbound,kind}' IS DISTINCT FROM 'REACTION')
+                        ORDER BY "createdAt" DESC, id DESC
+                        LIMIT 1
+                ) m
+                WHERE c."workspaceId" = ${user.workspaceId} AND c."deletedAt" IS NULL AND NOT c."isPlayground"
+                  AND c.id IN (${Prisma.join(olderInboundIds)})
+        `
+        const olderInboundById = new Map(olderInbound.map((message) => [message.conversationId, message]))
+
         const liveVersion = conversationLiveVersion({
                 count: totalCount,
                 latestConversation,
@@ -312,7 +347,8 @@ export default async function ConversationsPage(props: {
         const inboxItems = pageItems.map((conversation) => {
                 const presentation = presentConversationMessages([...conversation.messages].reverse())
                 const last = presentation.messages.at(-1)
-                const lastInbound = [...presentation.messages].reverse().find((message) => message.role === 'USER')
+                const lastInbound = presentation.messages.findLast((message) => message.role === 'USER')
+                const customerMessage = lastInbound ?? olderInboundById.get(conversation.id)
                 const lastReactions = last ? presentation.reactionsByMessageId.get(last.id) ?? [] : []
                 const reactionEmoji = lastReactions.at(-1)?.emoji ?? null
                 const sourceTag = lastInbound
@@ -353,6 +389,10 @@ export default async function ConversationsPage(props: {
                 return {
                         conversation,
                         last,
+                        lastCustomerMessage: customerMessage ? {
+                                text: customerAuthoredText(customerMessage.content),
+                                type: customerMessage.contentType,
+                        } : null,
                         reactionEmoji,
                         sourceTag,
                         channelHandle,
@@ -404,6 +444,7 @@ export default async function ConversationsPage(props: {
         return (
                 <div className="mx-auto flex min-w-0 max-w-none flex-col gap-3">
                         <PageHeader
+                                collapse
                                 icon={MessagesSquare}
                                 title={t('title')}
                                 subtitle={t('subtitle')}
@@ -442,12 +483,17 @@ export default async function ConversationsPage(props: {
                                 resource="conversations"
                                 initialVersion={liveVersion}
                                 enabled={page === 1}
+                                deferLabel={isFa ? 'گفتگوی تازه' : 'New conversations'}
                         />
+                        <ConversationSelectionProvider
+                                ids={inboxItems.map((item) => item.conversation.id)}
+                                statuses={Object.fromEntries(inboxItems.map((item) => [item.conversation.id, item.conversation.status]))}
+                                isFa={isFa}
+                        >
 
-                        <div className="min-w-0 md:overflow-hidden md:rounded-card md:border md:border-[var(--border-subtle)] md:bg-white md:shadow-[var(--elev-1)]">
-                                <div className="flex min-w-0 flex-col gap-3 md:gap-0">
-                                        <Suspense fallback={<div className="h-16 rounded-card border border-[var(--border-default)] bg-[var(--bg-surface)]" />}>
-                                        <div className="sticky top-[5.35rem] z-20 rounded-card border border-[var(--border-subtle)] bg-white p-2.5 shadow-[var(--elev-1)] md:static md:z-auto md:shrink-0 md:rounded-none md:border-0 md:border-b md:p-3 md:shadow-none">
+                        <div className="spatial-surface min-w-0 rounded-card md:overflow-hidden">
+                                        <Suspense fallback={<CrmFiltersSkeleton />}>
+                                        <div className="sticky-under-header z-20 rounded-t-card border-b border-[var(--border-subtle)] bg-white p-2.5 md:static md:z-auto md:rounded-none md:p-3">
                                         <ConversationFilters
                                                 isFa={isFa}
                                                 activeStatus={statusFilter}
@@ -499,9 +545,9 @@ export default async function ConversationsPage(props: {
                                         </Suspense>
 
                                         {pageItems.length > 0 && (
-                                                <div className="flex items-center justify-between gap-3 px-1 md:shrink-0 md:border-b md:border-[var(--border-subtle)] md:px-3 md:py-1.5">
+                                                <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-1.5 md:min-h-0 md:gap-3">
                                                         <p className="text-[12px] text-[var(--text-muted)]">{isFa ? `${fmt(matchedCount)} گفتگو` : `${matchedCount} conversations`}</p>
-                                                        <div className="flex items-center gap-2">
+                                                        <div className="flex flex-wrap items-center gap-2">
                                                                 <LiveArrivalStatus resource="conversations" locale={locale} />
                                                                 <SalesInsightBackfill key={missingSalesInsightCount} missingCount={missingSalesInsightCount} locale={locale} />
                                                         </div>
@@ -510,9 +556,11 @@ export default async function ConversationsPage(props: {
 
                                         <MobileConversationList
                                                 empty={emptyInbox}
-                                                rows={inboxItems.map(({ conversation: c, last, reactionEmoji, sourceTag, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => ({
+                                                rows={inboxItems.map(({ conversation: c, lastCustomerMessage, sourceTag, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => ({
                                                         id: c.id,
                                                         content: (
+                                                                <ConversationSelectRow id={c.id} className="ui-select-card">
+                                                                <ConversationSelectCheckbox id={c.id} label={isFa ? `انتخاب ${who}` : `Select ${who}`} className="absolute start-2 top-2 z-10 shadow-[0_0_0_2px_#fff]" />
                                                                 <MobileConversationCard
                                                                         key={`mobile-${c.id}`}
                                                                         conversationId={c.id}
@@ -520,21 +568,19 @@ export default async function ConversationsPage(props: {
                                                                         avatarSrc={channelAvatarSrc}
                                                                         channelHandle={channelHandle}
                                                                         sourceTag={sourceTag}
-                                                                        summary={c.summary}
-                                                                        recommendedAction={c.salesInsight?.recommendedAction ?? null}
+                                                                        handoff={c.handoffAlerts[0]}
+                                                                        lastCustomerMessage={lastCustomerMessage}
                                                                         buyerProbability={c.salesInsight && c.salesInsight.leadType !== 'UNCLEAR' ? c.salesInsight : null}
                                                                         relativeTimeLabel={smartTime(when, locale)}
-                                                                        messageCountLabel={`${fmt(c.messageCount)} ${isFa ? 'پیام' : 'messages'}`}
                                                                         channel={c.channel}
                                                                         status={displayStatus}
                                                                         statusLabel={statusLabel}
                                                                         attention={attention}
                                                                         satisfaction={c.salesInsight?.satisfaction ?? null}
                                                                         locale={locale}
-                                                                        lastMessage={last ? `${conversationPreviewText(last.content)}${last.role === 'ASSISTANT' ? ' ↩' : ''}` : c.agent.name}
-                                                                        reactionEmoji={reactionEmoji}
                                                                         paidWaiting={paidWaiting.has(c.id)}
                                                                 />
+                                                                </ConversationSelectRow>
                                                         ),
                                                 }))}
                                         />
@@ -545,10 +591,12 @@ export default async function ConversationsPage(props: {
                                                                         const preview = last ? `${conversationPreviewText(last.content)}${last.role === 'ASSISTANT' ? ' ↩' : ''}` : c.agent.name
                                                                         return (
                                                                         <LiveArrivalItem key={`desktop-${c.id}`} itemId={c.id} className="group/inbox-row flex items-center transition-colors hover:bg-[var(--bg-hover)] focus-within:bg-[var(--bg-hover)] motion-reduce:transition-none">
+                                                                                <ConversationSelectRow id={c.id} className="flex min-w-0 flex-1 items-center">
+                                                                                <ConversationSelectCheckbox id={c.id} label={isFa ? `انتخاب ${who}` : `Select ${who}`} className="ms-4 sm:ms-5" />
                                                                                 <Link
                                                                                         href={`/conversations/${c.id}`}
                                                                                         dir={isFa ? 'rtl' : 'ltr'}
-                                                                                        className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
+                                                                                        className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 px-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
                                                                                 >
                                                                                         <ConversationStatusDot attention={attention} open={displayStatus === 'OPEN'} label={statusLabel} />
                                                                                         <ContactAvatar src={channelAvatarSrc} alt={who} />
@@ -580,6 +628,7 @@ export default async function ConversationsPage(props: {
                                                                                         </div>
                                                                                 </Link>
                                                                                 <InboxConversationActions conversationId={c.id} status={displayStatus} who={who} />
+                                                                                </ConversationSelectRow>
                                                                         </LiveArrivalItem>
                                                                         )
                                                                 })}
@@ -589,8 +638,8 @@ export default async function ConversationsPage(props: {
                                                         {emptyInbox}
                                                 </div>
                                         )}
-                                </div>
                         </div>
+                        </ConversationSelectionProvider>
                         {pageItems.length > 0 && (
                                 <Pagination
                                         page={page}

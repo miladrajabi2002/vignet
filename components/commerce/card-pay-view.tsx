@@ -187,6 +187,9 @@ export function CardPayCardView({
 					<span className="grid size-12 place-items-center rounded-full bg-emerald-600 text-white shadow-[0_0_0_6px_rgba(16,185,129,.15)]"><Check className="size-6" strokeWidth={3} aria-hidden /></span>
 					<p className="mt-1 text-[15px] font-extrabold text-emerald-800">{fa ? 'پرداخت تأیید شد' : 'Payment confirmed'}</p>
 					<p className="text-[13px] text-emerald-900/80"><span dir="ltr" className="font-mono font-bold tabular-nums">{groupDigits(card.amount)}</span> {fa ? 'تومان' : 'Toman'}</p>
+					{card.needsDetails && canClaim ? (
+						<p className="mt-1 text-[12.5px] leading-6 text-emerald-900/80">{fa ? 'حالا نام، شماره و آدرس ارسال رو همین‌جا بفرستید.' : 'Now send your name, phone and shipping address right here.'}</p>
+					) : null}
 				</div>
 			) : (
 				<BankCardFace bankKey={card.bankKey} pan={card.pan} holder={card.holder} lang={card.lang} muted={!open} />

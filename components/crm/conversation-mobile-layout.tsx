@@ -92,7 +92,7 @@ export function ConversationMobileLayout({
         role="tablist"
         aria-orientation="horizontal"
         aria-label={locale === 'fa' ? 'بخش‌های گفتگو' : 'Conversation sections'}
-        className="ui-seg ui-seg-solid sticky top-[5.35rem] z-20 grid-cols-2 before:pointer-events-none before:absolute before:inset-x-[-0.75rem] before:-top-3 before:bottom-full before:-z-10 before:bg-[var(--bg-base)] lg:hidden"
+        className="ui-seg ui-seg-solid sticky-under-header z-20 grid-cols-2 before:pointer-events-none before:absolute before:inset-x-[-0.75rem] before:-top-3 before:bottom-full before:-z-10 before:bg-[var(--bg-base)] lg:hidden"
       >
         {tabs.map(({ key, label, icon: Icon }, index) => (
           <button

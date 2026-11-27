@@ -1,20 +1,14 @@
-import { DashboardHeaderSkeleton } from '@/components/dashboard/dashboard-skeletons'
-import {
-  CollapsibleSettingsCardSkeleton,
-  ScenariosSectionSkeleton,
-} from '@/components/dashboard/pages-skeletons'
+import { cookies } from 'next/headers'
+import { InstagramRouteSkeleton } from '@/components/dashboard/pages-skeletons'
+import { IG_STATE_COOKIE, readInstagramHint } from '@/lib/instagram/state-hint'
 
 /**
- * Route-level skeleton for /agents/[agentId]/instagram — mirrors the
- * connected state below the agent tabs: PageHeader with add-scenario
- * action, the collapsible channel settings card and the scenarios section.
+ * Route-level skeleton for /agents/[agentId]/instagram (below the agent
+ * tabs). The page is either the connect card or the scenarios manager; the
+ * last state this browser saw picks which one to draw, and a first visit
+ * gets a spinner rather than a guess.
  */
-export default function AgentInstagramLoading() {
-  return (
-    <div className="mx-auto max-w-none space-y-5">
-      <DashboardHeaderSkeleton actions={1} />
-      <CollapsibleSettingsCardSkeleton delay={-80} />
-      <ScenariosSectionSkeleton delay={-160} />
-    </div>
-  )
+export default async function AgentInstagramLoading() {
+  const state = readInstagramHint((await cookies()).get(IG_STATE_COOKIE)?.value)
+  return <InstagramRouteSkeleton state={state} />
 }

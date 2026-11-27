@@ -1,3 +1,4 @@
+import { dashboardInstagramChannelFilter } from '@/lib/instagram/accounts'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
@@ -42,7 +43,7 @@ function coverOf(media: GraphMedia): string | undefined {
  * and redirects to the CDN relay with a fresh cover (a reel's poster frame,
  * a carousel's first slide), so a saved scenario keeps its real thumbnail.
  */
-export async function GET(_req: Request, props: Params) {
+export async function GET(req: Request, props: Params) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
 
@@ -50,7 +51,7 @@ export async function GET(_req: Request, props: Params) {
   if (!/^\d{1,30}$/.test(mediaId)) return placeholderResponse()
 
   const channel = await prisma.agentChannel.findFirst({
-    where: { agentId, type: 'INSTAGRAM', agent: { workspaceId: user.workspaceId } },
+    where: { agentId, ...dashboardInstagramChannelFilter(user.workspaceId, new URL(req.url).searchParams.get('channelId')), agent: { workspaceId: user.workspaceId } },
     select: { config: true },
   })
   const token = channel ? readPageToken(channel.config) : null

@@ -264,6 +264,7 @@ export function cardPayView(payment: CardPayment, card: PayCard, settings: PayGa
     status: payment.status as CardPayStatus,
     lang,
     ...(readPurpose(payment.purpose) !== 'ORDER' ? { title: paymentSubject(payment, lang) } : {}),
+    delivery: settings.dmDelivery,
     bank: (() => {
       const bank = bankByKey(card.bankKey)
       return { name: lang === 'en' ? bank.en : bank.fa, deep: bank.colors[0], light: bank.colors[1], logo: bank.logo }
@@ -293,7 +294,12 @@ async function tellCustomer(payment: CardPayment, status: CardPayStatus): Promis
   if (!claimed.count) return
   const { deliverAssistantNotice, lastCustomerLang } = await import('@/lib/commerce/checkout-service')
   const lang = await lastCustomerLang(conversation.id).catch((): 'fa' | 'en' => 'fa')
-  const text = composeCardPayNotice({ status, code: payment.reference, amount: payment.baseAmount, lang, purpose: readPurpose(payment.purpose), subject: payment.description, extra: payment.overpaidAmount })
+  // Pay first: a paid order without the customer's details asks for them right here.
+  const detailsAsk = status === 'PAID' && payment.orderDraftId && readPurpose(payment.purpose) === 'ORDER'
+    ? await import('@/lib/payments/card/paid-details').then((details) => details.detailsAskAfterPayment(payment.orderDraftId!, lang)).catch(() => null)
+    : null
+  const notice = composeCardPayNotice({ status, code: payment.reference, amount: payment.baseAmount, lang, purpose: readPurpose(payment.purpose), subject: payment.description, extra: payment.overpaidAmount, detailsPending: Boolean(detailsAsk) })
+  const text = notice && detailsAsk ? `${notice}\n${detailsAsk}` : notice
   if (!text) return
   await deliverAssistantNotice(conversation, text, { cardPayNotice: true, paymentId: payment.id, status }).catch((error) => {
     captureError('cardpay:notice', error, { workspaceId: payment.workspaceId })
@@ -649,6 +655,8 @@ export async function issueCardPayForDraft(params: {
   customerName: string | null
   customerPhone: string | null
   lang: 'fa' | 'en'
+  /** Pay first: the shipping details are asked after the payment. */
+  needsDetails?: boolean
 }): Promise<{ text: string; view: CardPayView } | { error: CreatePaymentError }> {
   await cancelOpenCardPayments({ orderDraftId: params.draftId })
   const created = await createCardPayment({
@@ -667,7 +675,7 @@ export async function issueCardPayForDraft(params: {
     where: { id: params.draftId },
     data: { status: CARD_DRAFT_PENDING, checkoutMode: 'CARD_TRANSFER', expecting: null, grandTotal: params.total, submittedAt: now, paymentMethodTitle: 'کارت‌به‌کارت' },
   })
-  const view = cardPayView(created.payment, created.card, params.ctx.settings, params.lang)
+  const view: CardPayView = { ...cardPayView(created.payment, created.card, params.ctx.settings, params.lang), ...(params.needsDetails ? { needsDetails: true } : {}) }
   const { composeCardPayMessage } = await import('@/lib/payments/card/pay-card')
   return { text: composeCardPayMessage(view), view }
 }

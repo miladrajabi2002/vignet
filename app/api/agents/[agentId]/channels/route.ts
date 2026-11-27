@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import type { Prisma } from '@prisma/client'
+import { hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
 import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { syncOnboarding } from '@/lib/onboarding'
@@ -54,6 +55,10 @@ export async function POST(req: Request, props: Params) {
     const parsed = bodySchema.safeParse(json)
     if (!parsed.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
 
+    if (parsed.data.type === 'INSTAGRAM' && hasMultipleInstagramAccounts(user.workspaceId)) {
+      return NextResponse.json({ error: 'INSTAGRAM_OAUTH_REQUIRED' }, { status: 400 })
+    }
+
     const config = (parsed.data.config ?? {}) as Prisma.InputJsonValue
 
     const gate = await checkChannelConnectAllowed(user.workspaceId, {
@@ -66,7 +71,7 @@ export async function POST(req: Request, props: Params) {
     }
 
     const channel = await prisma.agentChannel.upsert({
-		where: { agentId_type: { agentId: params.agentId, type: parsed.data.type } },
+		where: { agentId_type_accountKey: { agentId: params.agentId, type: parsed.data.type, accountKey: 'primary' } },
 		update: { active: true, config, healthStatus: 'unknown', healthError: null },
 		create: {
 			agentId: params.agentId,

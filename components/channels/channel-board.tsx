@@ -15,6 +15,7 @@ export interface ChannelBoardItem {
   label: string
   /** One line under the name: the connected account, or what the channel is for. */
   hint: string
+  sheetHint?: string
   status: ChannelStatus
   mark: ReactNode
   /** How much room the sheet needs: a form beside its preview, or a full editor. */
@@ -100,7 +101,7 @@ export function ChannelBoard({
       {open && (
         <SideSheet
           title={open.label}
-          subtitle={open.hint}
+          subtitle={open.sheetHint ?? open.hint}
           icon={open.mark}
           badge={
             <StatusChip tone={TONE[open.status]} dot={open.status !== 'off'}>

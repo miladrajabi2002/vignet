@@ -13,10 +13,12 @@
 	--fg: #111111;
 	--fg2: #55524c;
 	--muted: #77726b;
-	/* The page takes the colour of the card it pays into. */
-	--violet: var(--bank-d, #5b3de8);
-	--violet-ink: color-mix(in srgb, var(--bank-d, #5b3de8) 80%, #000);
-	--violet-soft: color-mix(in srgb, var(--bank-l, #7b61ff) 13%, var(--surface));
+	/* The page takes its accent from the bank. These match the unknown bank. */
+	--bank-d: #2b2b30;
+	--bank-l: #4a4a52;
+	--violet: var(--bank-d);
+	--violet-ink: color-mix(in srgb, var(--bank-d) 80%, #000);
+	--violet-soft: color-mix(in srgb, var(--bank-l) 13%, var(--surface));
 	--ok: #0e9a69;
 	--ok-ink: #07784f;
 	--ok-soft: #e6f6ef;
@@ -32,7 +34,7 @@
 	--mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
 	/* The link between the card and the order: its colour, its pace, its glow. */
 	--g: 10px;
-	--flow: var(--bank-d, #5b3de8);
+	--flow: var(--bank-d);
 	--beat: 2.8s;
 	--tint: color-mix(in srgb, var(--flow) 9%, var(--surface));
 	position: relative;
@@ -307,10 +309,10 @@
 @keyframes breathe {
 	0%,
 	100% {
-		box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--bank-d, #000) 60%, transparent);
+		box-shadow: 0 10px 30px -22px color-mix(in srgb, var(--bank-d) 60%, transparent);
 	}
 	50% {
-		box-shadow: 0 18px 44px -18px color-mix(in srgb, var(--bank-d, #000) 70%, transparent);
+		box-shadow: 0 18px 44px -18px color-mix(in srgb, var(--bank-d) 70%, transparent);
 	}
 }
 /* The tray is lit from below, where the link to the order meets it. */
@@ -689,7 +691,7 @@
 .primary:focus-visible,
 .shX:focus-visible,
 .claim:focus-visible {
-	outline: 2px solid var(--violet);
+	outline: 2px solid var(--focus-ring, var(--fg));
 	outline-offset: 2px;
 }
 .okTick path {
@@ -820,8 +822,8 @@
 	overflow: hidden;
 	border: 0;
 	border-radius: 15px;
-	background: linear-gradient(135deg, var(--bank-l, #7b61ff), var(--bank-d, #5b3de8));
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 22px -14px var(--bank-d, #5b3de8);
+	background: var(--fg);
+	box-shadow: var(--shadow-control);
 	color: #fff;
 	font: inherit;
 	font-size: 13.5px;
@@ -834,7 +836,7 @@
 	transform: scale(0.97);
 }
 .act:focus-visible {
-	outline: 2px solid var(--violet);
+	outline: 2px solid var(--focus-ring, var(--fg));
 	outline-offset: 2px;
 }
 .actIcon {
@@ -941,7 +943,7 @@
 }
 .rollId {
 	color: var(--violet);
-	text-shadow: 0 0 18px color-mix(in srgb, var(--bank-l, #7b61ff) 35%, transparent);
+	text-shadow: 0 0 18px color-mix(in srgb, var(--bank-l) 35%, transparent);
 }
 .unit {
 	color: var(--muted);
@@ -991,8 +993,8 @@
 	bottom: 2px;
 	width: calc(50% - 2px);
 	border-radius: 7px;
-	background: linear-gradient(135deg, var(--bank-l, #7b61ff), var(--bank-d, #5b3de8));
-	box-shadow: 0 2px 6px -2px var(--bank-d, #5b3de8);
+	background: var(--fg);
+	box-shadow: var(--shadow-xs);
 	content: '';
 	transition: transform 0.35s var(--spring);
 }
@@ -1970,8 +1972,8 @@
 	width: 46px;
 	height: 46px;
 	border-radius: 50%;
-	background: linear-gradient(135deg, var(--bank-l, #7b61ff), var(--bank-d, #5b3de8));
-	box-shadow: 0 10px 22px -8px var(--bank-d, #5b3de8);
+	background: linear-gradient(135deg, var(--bank-l), var(--bank-d));
+	box-shadow: 0 10px 22px -8px var(--bank-d);
 	color: #fff;
 	animation: pop 0.55s var(--spring) both;
 }
@@ -2161,5 +2163,107 @@
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 		transition-delay: 0s !important;
+	}
+}
+
+/* ── Pay first, details after: the shipping form under a paid order ── */
+.details {
+	display: grid;
+	gap: 10px;
+	margin: 4px 0 6px;
+	padding: 14px;
+	border: 1px solid var(--line);
+	border-radius: 18px;
+	background: var(--surface);
+	text-align: start;
+	box-shadow: 0 1px 0 rgba(17, 17, 17, 0.03), 0 12px 28px -18px rgba(17, 17, 17, 0.18);
+}
+.detailsHead {
+	display: grid;
+	gap: 2px;
+}
+.detailsHead b {
+	color: var(--fg);
+	font-size: 14.5px;
+}
+.detailsHead span {
+	color: var(--muted);
+	font-size: 12px;
+}
+.fieldRow {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+}
+.field {
+	display: grid;
+	gap: 5px;
+	min-width: 0;
+}
+.field > span {
+	color: var(--fg2);
+	font-size: 12px;
+	font-weight: 600;
+}
+.field i {
+	color: var(--muted);
+	font-style: normal;
+	font-weight: 400;
+}
+.field input,
+.field textarea {
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 12px;
+	border: 1px solid var(--line-strong);
+	border-radius: 12px;
+	background: var(--sunk);
+	color: var(--fg);
+	/* 16px keeps iOS from zooming into the field. */
+	font: inherit;
+	font-size: 16px;
+	resize: none;
+	transition: border-color 0.15s, background-color 0.15s;
+}
+.field input:focus,
+.field textarea:focus {
+	outline: none;
+	border-color: var(--violet);
+	background: var(--surface);
+	box-shadow: 0 0 0 3px var(--violet-soft);
+}
+.detailsDone {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 12px 14px;
+	border-radius: 16px;
+	background: var(--ok-soft);
+	color: var(--ok-ink);
+	text-align: start;
+	animation: rise 0.4s var(--out) both;
+}
+.detailsDone svg {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin-top: 1px;
+}
+.detailsDone > span {
+	display: grid;
+	gap: 2px;
+	font-size: 12.5px;
+}
+.detailsDone b {
+	font-size: 14px;
+}
+@media (max-width: 360px) {
+	.fieldRow {
+		grid-template-columns: 1fr;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.detailsDone {
+		animation: none;
 	}
 }

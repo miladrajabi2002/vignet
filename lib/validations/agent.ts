@@ -32,6 +32,7 @@ export const promptConversationSchema = z.object({
 })
 
 export const promptConfigSchema = z.object({
+  requireHandoffContact: z.boolean().optional(),
   personality: z.string().max(2000).default(''),
   tone: z.string().max(2000).default(''),
   doSay: z
@@ -146,6 +147,10 @@ export const agentCreateSchema = z.object({
 })
 
 export const agentUpdateSchema = agentCreateSchema.partial().extend({
+  // No default here: zod 4 still applies the create default inside
+  // .partial(), so a PATCH without systemPrompt (a rename, a toggle) used to
+  // overwrite the agent's instruction with the generic starter sentence.
+  systemPrompt: z.string().max(8000).optional(),
   active: z.boolean().optional(),
   // null clears the text: an emptied field must reach the database, not be
   // dropped from the request while the form says "saved".

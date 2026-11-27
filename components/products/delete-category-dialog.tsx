@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { AlertTriangle, FolderInput, Loader2, RefreshCw, Trash2 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { DialogShell } from '@/components/ui/dialog-shell'
 import type { CategoryNode } from '@/components/products/category-tree'
 
@@ -75,7 +76,7 @@ export function DeleteCategoryDialog({
 
         {!impact && !error && (
           <p className="flex items-center gap-2 rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-3 text-xs text-[var(--text-muted)]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />{fa ? 'بررسی محصولات این دسته…' : 'Checking this category…'}
+            <Spinner size={14} />{fa ? 'بررسی محصولات این دسته…' : 'Checking this category…'}
           </p>
         )}
 

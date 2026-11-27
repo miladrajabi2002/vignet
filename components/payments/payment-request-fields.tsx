@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Minus, Package, PenLine, Plus, Search, X } from 'lucide-react'
+import { Minus, Package, PenLine, Plus, Search, X } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import type { ChannelType } from '@prisma/client'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { ChannelGlyph, channelLabel } from '@/components/crm/channel-badge'
@@ -81,7 +82,7 @@ function ProductSearch({ fa, onPick, onClose }: { fa: boolean; onPick: (product:
 			</div>
 			<div className="max-h-56 overflow-y-auto">
 				{failed ? <p className="px-2 py-3 text-center text-[12px] text-red-600">{fa ? 'فهرست محصولات باز نشد.' : 'The product list could not be loaded.'}</p>
-					: hits === null ? <p className="flex items-center justify-center gap-2 px-2 py-3 text-[12px] text-[var(--text-muted)]"><Loader2 className="size-3.5 animate-spin" aria-hidden />{fa ? 'در حال جستجو…' : 'Searching…'}</p>
+					: hits === null ? <p className="flex items-center justify-center gap-2 px-2 py-3 text-[12px] text-[var(--text-muted)]"><Spinner size={14} />{fa ? 'در حال جستجو…' : 'Searching…'}</p>
 					: hits.length === 0 ? <p className="px-2 py-3 text-center text-[12px] text-[var(--text-muted)]">{fa ? 'محصولی پیدا نشد.' : 'No product found.'}</p>
 					: (
 						<ul>
@@ -239,7 +240,7 @@ export function RecipientPicker({ value, onChange, fa }: { value: Recipient | nu
 				<input id="pay-recipient-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={fa ? 'نام، شماره یا آیدی مشتری…' : 'Customer name, phone or handle…'} aria-label={fa ? 'جستجوی مشتری' : 'Search customers'} className="input min-h-11 w-full ps-9 text-base sm:text-sm" />
 			</div>
 			<ul className="grid max-h-64 gap-0.5 overflow-y-auto rounded-2xl border border-[var(--border-default)] p-1">
-				{hits === null ? <li className="flex items-center justify-center gap-2 px-2 py-3 text-[12px] text-[var(--text-muted)]"><Loader2 className="size-3.5 animate-spin" aria-hidden />{fa ? 'در حال جستجو…' : 'Searching…'}</li>
+				{hits === null ? <li className="flex items-center justify-center gap-2 px-2 py-3 text-[12px] text-[var(--text-muted)]"><Spinner size={14} />{fa ? 'در حال جستجو…' : 'Searching…'}</li>
 					: hits.length === 0 ? <li className="px-2 py-3 text-center text-[12px] text-[var(--text-muted)]">{fa ? 'گفتگویی پیدا نشد.' : 'No conversation found.'}</li>
 					: hits.map((recipient) => (
 						<li key={recipient.conversationId}>

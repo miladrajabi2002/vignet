@@ -126,7 +126,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 					onClose={close}
 					closeLabel={fa ? 'بستن' : 'Close'}
 					className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f1eeff] text-[#5b3de8]"><Link2 className="size-5" /></span>}
+					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><Link2 className="size-5" /></span>}
 					footer={made ? (
 						<div className="flex flex-wrap gap-2">
 							<Button onClick={reset}><Plus className="size-4" aria-hidden />{fa ? 'یک پرداخت دیگر' : 'Another payment'}</Button>

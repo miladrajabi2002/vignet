@@ -17,9 +17,10 @@ import {
   type ModelPolicy,
 } from '@/components/agents/agent-settings-form'
 import { useAgentSettings } from '@/components/agents/use-agent-settings'
+import { QuickSettingsSkeleton } from '@/components/dashboard/agent-detail-skeletons'
 import { cn } from '@/lib/utils'
 
-type Choice<T extends string> = { value: T; fa: string; en: string }
+type Choice<T extends string> = { value: T; fa: string; en: string; hintFa?: string; hintEn?: string }
 
 const FORMALITY: Choice<PromptConversationConfig['formality']>[] = [
   { value: 'formal', fa: 'رسمی', en: 'Formal' },
@@ -27,14 +28,14 @@ const FORMALITY: Choice<PromptConversationConfig['formality']>[] = [
   { value: 'casual', fa: 'صمیمی', en: 'Friendly' },
 ]
 const INITIATIVE: Choice<PromptConversationConfig['initiative']>[] = [
-  { value: 'answer_only', fa: 'فقط جواب', en: 'Answer only' },
-  { value: 'guided', fa: 'راهنمایی', en: 'Guide' },
-  { value: 'proactive', fa: 'پیشنهاد فعال', en: 'Suggest' },
+  { value: 'answer_only', fa: 'فقط جواب', en: 'Answer only', hintFa: 'فقط به همان سؤال جواب می‌دهد و چیزی اضافه پیشنهاد نمی‌کند.', hintEn: 'Answers the question and suggests nothing extra.' },
+  { value: 'guided', fa: 'در صورت نیاز', en: 'When needed', hintFa: 'فقط اگر برای تمام‌شدن درخواست لازم باشد، قدم بعدی را می‌گوید.', hintEn: 'Mentions the next step only when the request needs it to finish.' },
+  { value: 'proactive', fa: 'پیشنهاد فعال', en: 'Proactive', hintFa: 'بعد از جواب، یک پیشنهاد مرتبط هم می‌دهد؛ مثلاً محصول مکمل یا لینک خرید.', hintEn: 'After answering, offers one relevant suggestion, such as an add-on or a buy link.' },
 ]
 const EMPATHY: Choice<PromptConversationConfig['empathy']>[] = [
-  { value: 'neutral', fa: 'راه‌حل‌محور', en: 'To the point' },
-  { value: 'balanced', fa: 'متعادل', en: 'Balanced' },
-  { value: 'warm', fa: 'گرم', en: 'Warm' },
+  { value: 'neutral', fa: 'فقط راه‌حل', en: 'Fix only', hintFa: 'وقتی مشتری ناراحت است، بی‌حاشیه سراغ حل مشکل می‌رود.', hintEn: 'When a customer is upset, goes straight to the fix.' },
+  { value: 'balanced', fa: 'کوتاه', en: 'Brief', hintFa: 'اگر مشتری نگران یا ناراحت بود، یک جملهٔ کوتاه درکش می‌کند و بعد راه‌حل می‌دهد.', hintEn: 'Acknowledges a worried or upset customer in one short line, then gives the fix.' },
+  { value: 'warm', fa: 'گرم', en: 'Warm', hintFa: 'با لحن گرم و دلگرم‌کننده حال مشتری را درک می‌کند، بدون تعارف اضافه.', hintEn: 'Acknowledges how the customer feels warmly, without canned sympathy.' },
 ]
 
 /** One line that shows what each register sounds like, as in onboarding. */
@@ -99,16 +100,18 @@ export function AgentQuickSettings({
             «{fa ? SAMPLE[conversation.formality].fa : SAMPLE[conversation.formality].en}»
           </p>
           <Segmented
-            label={fa ? 'پیش‌قدمی' : 'Initiative'}
+            label={fa ? 'پیشنهاد قدم بعدی' : 'Suggest the next step'}
             value={conversation.initiative}
             options={INITIATIVE.map((o) => ({ value: o.value, label: fa ? o.fa : o.en }))}
             onChange={(v) => setConversation('initiative', v)}
+            hint={choiceHint(INITIATIVE, conversation.initiative, fa)}
           />
           <Segmented
-            label={fa ? 'همدلی' : 'Empathy'}
+            label={fa ? 'واکنش به حال مشتری' : 'Customer feelings'}
             value={conversation.empathy}
             options={EMPATHY.map((o) => ({ value: o.value, label: fa ? o.fa : o.en }))}
             onChange={(v) => setConversation('empathy', v)}
+            hint={choiceHint(EMPATHY, conversation.empathy, fa)}
           />
         </div>
       </Group>
@@ -132,7 +135,7 @@ export function AgentQuickSettings({
     </div>
   )
 
-  if (wide === null) return <div className="spatial-surface hidden min-h-40 rounded-card xl:block" aria-hidden="true" />
+  if (wide === null) return <QuickSettingsSkeleton />
 
   if (wide) {
     return (
@@ -200,22 +203,31 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+/** What the selected option actually does, shown under the control. */
+function choiceHint<T extends string>(choices: Choice<T>[], value: T, fa: boolean): string | undefined {
+  const choice = choices.find((c) => c.value === value)
+  return fa ? choice?.hintFa : choice?.hintEn
+}
+
 function Segmented<T extends string>({
   label,
   value,
   options,
   onChange,
+  hint,
 }: {
   label: string
   value: T
   options: { value: T; label: string }[]
   onChange: (value: T) => void
+  hint?: string
 }) {
   const id = useId()
+  const hintId = useId()
   return (
     <div>
       <span id={id} className="mb-1.5 block text-[12px] font-semibold text-[var(--text-secondary)]">{label}</span>
-      <div role="radiogroup" aria-labelledby={id} className="ui-seg grid-cols-3">
+      <div role="radiogroup" aria-labelledby={id} aria-describedby={hint ? hintId : undefined} className="ui-seg grid-cols-3">
         {options.map((o) => (
           <button
             key={o.value}
@@ -230,6 +242,7 @@ function Segmented<T extends string>({
           </button>
         ))}
       </div>
+      {hint && <p id={hintId} className="mt-1.5 px-0.5 text-[12px] leading-5 text-[var(--text-muted)]">{hint}</p>}
     </div>
   )
 }

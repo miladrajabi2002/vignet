@@ -36,6 +36,7 @@ import {
         type IgDmHeaderProps,
 } from '@/components/instagram/ios-kit'
 import { cn } from '@/lib/utils'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ProductImage } from '@/components/products/product-image'
 import { igProxySrc } from '@/lib/instagram/media-proxy'
 
@@ -593,7 +594,7 @@ function ProductCardBubble({ productId, small }: { productId: string; small?: bo
                                 ) : product === null ? (
                                         <ImageIcon opacity={0.35} style={{ width: pt(30), height: pt(30) }} />
                                 ) : (
-                                        <div className="animate-pulse rounded bg-black/10" style={{ width: pt(26), height: pt(26) }} />
+                                        <Skeleton className="rounded" style={{ width: pt(26), height: pt(26) }} />
                                 )}
                         </div>
                         <div style={{ padding: pt(small ? 9 : 11) }}>

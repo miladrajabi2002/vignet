@@ -29,7 +29,7 @@ describe('structured outbound delivery', () => {
     async (channel) => {
       await expect(sendOutbound('agent-1', channel, 'chat-1', 'hello')).resolves.toEqual({ status: 'sent' })
       expect(mocks.findFirst).toHaveBeenCalledWith({
-        where: { agentId: 'agent-1', type: channel, active: true },
+        where: { agentId: 'agent-1', type: channel, active: true, ...(channel === 'INSTAGRAM' ? { accountKey: 'primary' } : {}) },
         select: { config: true },
       })
       expect(mocks.sendText).toHaveBeenCalledWith('chat-1', 'hello')
@@ -53,6 +53,24 @@ describe('structured outbound delivery', () => {
       status: 'unavailable',
       reason: 'missing_thread',
     })
+    expect(mocks.sendText).not.toHaveBeenCalled()
+  })
+
+  it('sends an extra account’s DM to its native recipient using only its own credentials', async () => {
+    await expect(sendOutbound('agent-1', 'INSTAGRAM', 'ig:second-page:chat-1', 'hello'))
+      .resolves.toEqual({ status: 'sent' })
+    expect(mocks.findFirst).toHaveBeenCalledWith({
+      where: { agentId: 'agent-1', type: 'INSTAGRAM', id: 'second-page', active: true },
+      select: { config: true },
+    })
+    expect(mocks.sendText).toHaveBeenCalledWith('chat-1', 'hello')
+  })
+
+  it('does not fall back to the primary account after an extra account disconnects', async () => {
+    mocks.findFirst.mockResolvedValue(null)
+    await expect(sendOutbound('agent-1', 'INSTAGRAM', 'ig:second-page:chat-1', 'hello'))
+      .resolves.toEqual({ status: 'unavailable', reason: 'channel_inactive' })
+    expect(mocks.findFirst).toHaveBeenCalledTimes(1)
     expect(mocks.sendText).not.toHaveBeenCalled()
   })
 

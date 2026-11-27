@@ -27,6 +27,27 @@ function decisionFor(
 }
 
 describe('smart handoff activation', () => {
+  it('answers the new pricing question even when an older turn mentioned the operator', () => {
+    const decision = decisionFor([
+      { role: 'USER', content: 'اپراتور' },
+      { role: 'ASSISTANT', content: 'چه کمکی می‌تونم بکنم؟' },
+      { role: 'USER', content: 'آیاهزینه هوش مصنوعی جداست یا باهمون ماهانه حساب شده' },
+    ])
+    expect(decision.handoff).toBe(false)
+  })
+
+  it.each([
+    'I want to speak to a human',
+    'Can I speak to a real person?',
+    'برای هماهنگی دمو باهام تماس می‌گیرید؟',
+  ])('honors a current request for a person or callback (%s)', (content) => {
+    expect(decisionFor([{ role: 'USER', content }]).code).toBe('EXPLICIT_REQUEST')
+  })
+
+  it('treats a question about the handoff feature as informational', () => {
+    expect(decisionFor([{ role: 'USER', content: 'انتقال به اپراتور چطوری کار می‌کنه؟' }]).handoff).toBe(false)
+  })
+
   it('always honors an explicit request for a human even for a legacy disabled agent', () => {
     const decision = decisionFor([
       { role: 'USER', content: 'لطفاً من را به یک اپراتور انسانی وصل کنید' },

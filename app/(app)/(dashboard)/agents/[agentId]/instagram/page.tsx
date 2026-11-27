@@ -1,11 +1,17 @@
 import { notFound, redirect } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { hasMultipleInstagramAccounts, instagramChannelFilter } from '@/lib/instagram/accounts'
+import { InstagramAccountSwitcher } from '@/components/instagram/account-switcher'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
 import { Camera, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { InstagramAutomationManager } from '@/components/instagram/automation-manager'
 import { getAutomationReports } from '@/lib/instagram/automation-report'
 import { InstagramConnectFlow } from '@/components/channels/instagram-connect-wizard'
+import { InstagramAccessGate } from '@/components/channels/instagram-access-gate'
+import { instagramApprovalRequired, readInstagramAccess } from '@/lib/instagram/access'
+import { InstagramStateHint } from '@/components/instagram/instagram-state-hint'
+import { InstagramReconnectCard } from '@/components/instagram/reconnect-card'
 import {
         DEFAULT_SETTINGS,
         type Automation,
@@ -61,6 +67,7 @@ export default async function InstagramAutomationPage(
                         igConnected={props.igConnected ?? readIgFlag(sp, 'ig_connected')}
                         igError={props.igError ?? readIgError(sp)}
                         initialTab={props.initialTab ?? readTab(sp)}
+                        selectedAccount={typeof sp?.account === 'string' ? sp.account : undefined}
                 />
         )
 }
@@ -84,15 +91,19 @@ async function InstagramAutomationContent({
         igConnected,
         igError,
         initialTab,
+        selectedAccount,
 }: {
         agentId: string
         returnTo: string
         igConnected: boolean
         igError: string | null
+        selectedAccount?: string
         initialTab?: 'DIRECT_MESSAGE' | 'COMMENT' | 'STORY'
 }) {
         const user = await requireUser()
-        const tc = await getTranslations('channels')
+        const [tc, locale] = await Promise.all([getTranslations('channels'), getLocale()])
+        const fa = locale !== 'en'
+        const multiple = hasMultipleInstagramAccounts(user.workspaceId)
 
         const agent = await prisma.agent.findFirst({
                 where: { id: agentId, workspaceId: user.workspaceId },
@@ -102,14 +113,36 @@ async function InstagramAutomationContent({
                         active: true,
                         workspace: { select: { onboardingCompleted: true } },
                         channels: {
-                                where: { type: 'INSTAGRAM' },
-                                select: { id: true, config: true },
+                                where: multiple ? { type: 'INSTAGRAM' } : instagramChannelFilter(),
+                                orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+                                select: { id: true, config: true, accountKey: true, active: true, healthStatus: true, healthCheckedAt: true, lastInboundAt: true },
                         },
                 },
         })
         if (!agent) notFound()
 
-        const igChannel = agent.channels[0]
+        const igChannel = (multiple && agent.channels.find((channel) => channel.id === selectedAccount))
+                || agent.channels.find((channel) => channel.active) || agent.channels[0]
+        const disconnected = igChannel && (!igChannel.active || igChannel.healthStatus === 'down')
+        const switcher = multiple && agent.channels.length > 0 && (
+                <InstagramAccountSwitcher
+                        accounts={agent.channels.map(({ id, active, config, healthStatus }) => {
+                                const username = (config as { botUsername?: string } | null)?.botUsername
+                                return {
+                                        id,
+                                        active,
+                                        disconnected: !active || healthStatus === 'down',
+                                        username: username ? '@' + username : (fa ? 'پیج اینستاگرام' : 'Instagram account'),
+                                }
+                        })}
+                        selectedId={igChannel?.id}
+                        agentId={agent.id}
+                        returnTo={returnTo}
+                        fa={fa}
+                        testerApprovalRequired={instagramApprovalRequired()}
+                        showReconnect={!disconnected}
+                />
+        )
 
         // Setup only connects the account. Scenarios are built from the
         // Instagram tab once the dashboard is open, so a connected account
@@ -128,6 +161,11 @@ async function InstagramAutomationContent({
                                         {igError === 'denied' && tc('igErrorDenied')}
                                         {igError === 'exchange' && tc('igErrorExchange')}
                                         {igError === 'state' && tc('igErrorState')}
+                                        {igError === 'primary_reconnect_required' && (fa ? 'قبل از افزودن پیج جدید، پیج فعلی را یک بار دوباره وصل کنید.' : 'Reconnect the existing account once before adding another one.')}
+                                        {igError === 'account_mismatch' && tc('igErrorAccountMismatch')}
+                                        {igError === 'webhook_subscription' && tc('igErrorWebhookSubscription')}
+                                        {igError === 'account_in_use' && (fa ? 'این پیج از قبل متصل است.' : 'This Instagram account is already connected.')}
+                                        {igError === 'instagram_account_limit' && tc('igErrorAccountLimit')}
                                         {igError === 'channel_limit' && tc('igErrorChannelLimit')}
                                         {igError === 'audience_limit' && tc('igErrorAudienceLimit')}
                                 </p>
@@ -157,7 +195,8 @@ async function InstagramAutomationContent({
         // settings → channels) and lands back on `returnTo` after connecting.
         if (!igChannel) {
                 return (
-                        <div className="mx-auto max-w-3xl space-y-5">
+                        <div className="space-y-5">
+                                <InstagramStateHint connected={false} />
                                 {statusBanner}
                                 <div className="flex items-center gap-2.5">
                                         <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white">
@@ -172,19 +211,61 @@ async function InstagramAutomationContent({
                                                 </p>
                                         </div>
                                 </div>
-                                <InstagramConnectFlow
-                                        agentId={agent.id}
-                                        returnTo={returnTo}
-                                />
+                                {/* Until Meta's review is through: the page's username goes to
+                                    support first and the connect flow opens once it is approved. */}
+                                <InstagramAccessGate
+                                        initialAccess={await readInstagramAccess(user.workspaceId)}
+                                        connectionGuide={instagramApprovalRequired() ? 'tester' : 'standard'}
+                                >
+                                        <InstagramConnectFlow
+                                                agentId={agent.id}
+                                                returnTo={returnTo}
+                                                inlineActions
+                                        />
+                                </InstagramAccessGate>
+                        </div>
+                )
+        }
+
+        const { botUsername } = (igChannel.config ?? {}) as { botUsername?: string }
+        const formatter = disconnected ? await getFormatter() : null
+        const now = new Date()
+        function relativeTimestamp(value: Date | null) {
+                if (!value || !formatter) return undefined
+                return { dateTime: value.toISOString(), label: formatter.relativeTime(value, now) }
+        }
+        const reconnectNotice = disconnected && (
+                <InstagramReconnectCard
+                        key={igChannel.id}
+                        agentId={agent.id}
+                        channelId={igChannel.id}
+                        username={botUsername}
+                        returnTo={`${returnTo}?${new URLSearchParams({ account: igChannel.id })}`}
+                        checked={relativeTimestamp(igChannel.healthCheckedAt)}
+                        lastMessage={relativeTimestamp(igChannel.lastInboundAt)}
+                        canDisconnect={igChannel.active || igChannel.healthStatus === 'down'}
+                        fa={fa}
+                />
+        )
+
+        if (!igChannel.active) {
+                return (
+                        <div className="space-y-5">
+                                <h1 className="flex items-center gap-2.5 text-base font-bold text-[var(--text-primary)]">
+                                        <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white">
+                                                <Camera className="size-5" aria-hidden />
+                                        </span>
+                                        {tc('instagram')}
+                                </h1>
+                                {statusBanner}
+                                {switcher}
+                                {reconnectNotice}
                         </div>
                 )
         }
 
         // Pull the connected IG account's display info from the channel config.
-        const cfg = (igChannel.config ?? {}) as {
-                botUsername?: string
-        }
-        const accountUsername = cfg.botUsername ?? 'vigent.bot'
+        const accountUsername = botUsername ?? 'vigent.bot'
         const accountAvatarUrl = `/api/agents/${agent.id}/channels/${igChannel.id}/avatar`
 
         const [rows, settingsRow] = await Promise.all([
@@ -192,18 +273,8 @@ async function InstagramAutomationContent({
                         where: { agentId: agent.id, channelId: igChannel.id },
                         orderBy: [{ type: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
                 }),
-                // InstagramAutomationSettings is a model added by BACKEND-AUTO-V2.
-                // Look it up by the @unique `agentId` field. Wrapped in optional
-                // chaining so the page compiles even before `prisma generate` has run
-                // for the new model.
-                (prisma as unknown as {
-                        instagramAutomationSettings?: {
-                                findUnique: (args: {
-                                        where: { agentId: string }
-                                }) => Promise<Record<string, unknown> | null>
-                        }
-                }).instagramAutomationSettings?.findUnique({
-                        where: { agentId: agent.id },
+                prisma.instagramAutomationSettings.findUnique({
+                        where: { agentId_accountKey: { agentId: agent.id, accountKey: igChannel.accountKey } },
                 }),
         ])
 
@@ -226,13 +297,18 @@ async function InstagramAutomationContent({
 
         return (
                 <div className="mx-auto max-w-none space-y-5">
+                        <InstagramStateHint connected />
                         {statusBanner}
+                        {switcher}
                         <InstagramAutomationManager
+                                key={igChannel.id}
+                                multiAccount={multiple}
                                 agentId={agent.id}
                                 channelId={igChannel.id}
                                 agentActive={agent.active}
                                 accountUsername={accountUsername}
                                 accountAvatarUrl={accountAvatarUrl}
+                                connectionNotice={reconnectNotice}
                                 initialAutomations={automations}
                                 initialSettings={settings}
                                 initialTab={initialTab}

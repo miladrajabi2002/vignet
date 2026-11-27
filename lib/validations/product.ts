@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+export const LOW_STOCK_MAX_THRESHOLD = 1000
+
 export const productCreateSchema = z.object({
   name: z.string().min(1).max(160),
   description: z.string().max(4000).optional(),
@@ -7,8 +9,8 @@ export const productCreateSchema = z.object({
   comparePrice: z.number().nonnegative().nullable().optional(),
   sku: z.string().max(80).optional(),
   stock: z.number().int().nullable().optional(),
-  /** Alert when stock falls to this many units; null = workspace default, 0 = never. */
-  lowStockThreshold: z.number().int().min(0).max(1000).nullable().optional(),
+  /** Low-stock threshold for this product; null uses the workspace default. */
+  lowStockThreshold: z.number().int().min(0).max(LOW_STOCK_MAX_THRESHOLD).nullable().optional(),
   categoryId: z.string().nullable().optional(),
   images: z.array(z.string().url()).max(10).optional(),
   // Values may be simple strings or structured variation data imported from

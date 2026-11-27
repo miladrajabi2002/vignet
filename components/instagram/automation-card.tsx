@@ -2,11 +2,13 @@
 
 import { AutomationReportStrip } from '@/components/instagram/automation-report'
 import type { AutomationReport } from '@/lib/instagram/automation-report'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Clock, Film, MoreVertical, Pencil, Trash2 } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 import { Switch } from '@/components/ui/switch'
+import { ActionSheet } from '@/components/ui/action-sheet'
 import { type Automation, REPLY_MODE_SHORT_LABEL_KEY } from '@/components/instagram/types'
 import { igPickedPostSrc, igProxySrc } from '@/lib/instagram/media-proxy'
 
@@ -35,22 +37,10 @@ export function AutomationCard({
         const numLocale = fa ? 'fa-IR' : 'en-US'
         const [toggling, setToggling] = useState(false)
         const [menuOpen, setMenuOpen] = useState(false)
-        const menuRef = useRef<HTMLDivElement>(null)
+        const menuTriggerRef = useRef<HTMLButtonElement>(null)
+        const router = useRouter()
         const ac = automation.action
         const tr = automation.trigger
-
-        useEffect(() => {
-                if (!menuOpen) return
-                const close = (event: MouseEvent | KeyboardEvent) => {
-                        if (event instanceof KeyboardEvent ? event.key === 'Escape' : !menuRef.current?.contains(event.target as Node)) setMenuOpen(false)
-                }
-                document.addEventListener('mousedown', close)
-                document.addEventListener('keydown', close)
-                return () => {
-                        document.removeEventListener('mousedown', close)
-                        document.removeEventListener('keydown', close)
-                }
-        }, [menuOpen])
 
         async function toggle(next: boolean) {
                 setToggling(true)
@@ -160,7 +150,7 @@ export function AutomationCard({
                                                         )
                                                 })}
                                                 {pickedPosts.slice(0, 4).map((snap) => {
-                                                        const src = igPickedPostSrc(agentId, snap)
+                                                        const src = igPickedPostSrc(agentId, snap, automation.channelId)
                                                         return (
                                                         <span
                                                                 key={snap.id}
@@ -230,8 +220,9 @@ export function AutomationCard({
                                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </button>
                         </div>
-                        <div ref={menuRef} className="relative md:hidden">
+                        <div className="md:hidden">
                                 <button
+                                        ref={menuTriggerRef}
                                         type="button"
                                         onClick={() => setMenuOpen((value) => !value)}
                                         aria-haspopup="menu"
@@ -241,23 +232,16 @@ export function AutomationCard({
                                 >
                                         <MoreVertical className="h-4 w-4" />
                                 </button>
-                                {menuOpen && (
-                                        <div role="menu" className="absolute end-0 top-full z-20 mt-1 w-40 overflow-hidden rounded-xl border border-[var(--border-default)] bg-white py-1 shadow-[var(--elev-2)]">
-                                                <Link href={editHref} role="menuitem" className="flex min-h-11 items-center gap-2 px-3 text-[13px] text-[var(--text-primary)] hover:bg-black/[0.04]">
-                                                        <Pencil className="h-4 w-4" />
-                                                        {t('card.editScenario')}
-                                                </Link>
-                                                <button
-                                                        type="button"
-                                                        role="menuitem"
-                                                        onClick={() => { setMenuOpen(false); onDelete() }}
-                                                        className="flex min-h-11 w-full items-center gap-2 border-t border-[var(--border-subtle)] px-3 text-start text-[13px] text-red-700 hover:bg-red-50"
-                                                >
-                                                        <Trash2 className="h-4 w-4" />
-                                                        {t('card.deleteAria')}
-                                                </button>
-                                        </div>
-                                )}
+                                <ActionSheet
+                                        open={menuOpen}
+                                        onClose={() => setMenuOpen(false)}
+                                        anchorRef={menuTriggerRef}
+                                        title={automation.name}
+                                        actions={[
+                                                { key: 'edit', label: t('card.editScenario'), icon: <Pencil />, onSelect: () => router.push(editHref) },
+                                                { key: 'delete', label: t('card.deleteAria'), icon: <Trash2 />, tone: 'danger', separated: true, onSelect: onDelete },
+                                        ]}
+                                />
                         </div>
                 </article>
         )

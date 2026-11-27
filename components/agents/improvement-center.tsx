@@ -16,7 +16,6 @@ import {
   Clock3,
   Filter,
   History,
-  Loader2,
   MessageSquare,
   RotateCcw,
   Search,
@@ -27,6 +26,7 @@ import {
   WandSparkles,
   X,
 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { behaviorValues, draftSchema, type Draft, type ReviewResult, type Selection } from '@/lib/improvement/types'
 import { LearningLoopMotion } from '@/components/motion/explainers'
 import { useLearningCount } from '@/components/agents/learning-count'
@@ -36,11 +36,12 @@ import { ConversationStatusBadge } from '@/components/crm/conversation-status-ba
 import { Button } from '@/components/ui/button'
 import { Slider } from '@/components/ui/slider'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { ConversationCardSkeleton, HistoryCardSkeleton, ReviewCardSkeleton, SuggestionCardSkeleton, Skeleton } from '@/components/ui/skeleton'
+import { ConversationCardSkeleton, ReviewCardSkeleton, Skeleton } from '@/components/ui/skeleton'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { Switch } from '@/components/ui/switch'
 import { LocalizedDatePicker } from '@/components/ui/localized-date-picker'
 import { IMPROVEMENT_ACTIVITY_EVENT } from '@/components/dashboard/improvement-activity-indicator'
+import { ImprovementListSkeleton } from '@/components/dashboard/agent-detail-skeletons'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { channelAvatarFor } from '@/lib/crm/display'
 import { dateKeyBoundaryISOString, dateKeyInTimeZone, formatLocalizedDateTime } from '@/lib/localized-date'
@@ -92,8 +93,8 @@ const overviewLoadErrors = new Set([
 const behaviorLabels: Record<string, [string, string]> = {
   doSay: ['دستور روند گفتگو', 'Conversation flow instruction'],
   'format.length': ['طول پاسخ', 'Reply length'], 'conversation.formality': ['رسمیت لحن', 'Formality'], 'conversation.followUp': ['سؤال پیگیری', 'Follow-up questions'],
-  'conversation.empathy': ['همدلی', 'Empathy'], 'conversation.initiative': ['پیشنهاد گام بعد', 'Initiative'], 'conversation.avoidRepeatedGreetings': ['جلوگیری از سلام تکراری', 'Avoid repeated greetings'], 'conversation.mirrorCustomerTone': ['هماهنگی با لحن مشتری', 'Mirror customer tone'],
-  short: ['کوتاه', 'Short'], medium: ['متوسط', 'Medium'], long: ['بلند', 'Long'], formal: ['رسمی', 'Formal'], balanced: ['متعادل', 'Balanced'], casual: ['خودمانی', 'Casual'], rare: ['به‌ندرت', 'Rare'], when_needed: ['فقط در صورت نیاز', 'When needed'], often: ['بیشتر', 'Often'], neutral: ['خنثی', 'Neutral'], warm: ['گرم', 'Warm'], answer_only: ['فقط پاسخ', 'Answer only'], guided: ['راهنمایی مرتبط', 'Guided'], proactive: ['پیشنهاد فعال', 'Proactive'], true: ['فعال', 'Enabled'], false: ['غیرفعال', 'Disabled'],
+  'conversation.empathy': ['واکنش به حال مشتری', 'Customer feelings'], 'conversation.initiative': ['پیشنهاد قدم بعدی', 'Suggest the next step'], 'conversation.avoidRepeatedGreetings': ['جلوگیری از سلام تکراری', 'Avoid repeated greetings'], 'conversation.mirrorCustomerTone': ['هماهنگی با لحن مشتری', 'Mirror customer tone'],
+  short: ['کوتاه', 'Short'], medium: ['متوسط', 'Medium'], long: ['بلند', 'Long'], formal: ['رسمی', 'Formal'], balanced: ['متعادل', 'Balanced'], casual: ['خودمانی', 'Casual'], rare: ['به‌ندرت', 'Rare'], when_needed: ['فقط در صورت نیاز', 'When needed'], often: ['بیشتر', 'Often'], neutral: ['فقط راه‌حل', 'Fix only'], warm: ['گرم', 'Warm'], answer_only: ['فقط جواب', 'Answer only'], guided: ['در صورت نیاز', 'When needed'], proactive: ['پیشنهاد فعال', 'Proactive'], true: ['فعال', 'Enabled'], false: ['غیرفعال', 'Disabled'],
 }
 
 function DetailDialog({
@@ -532,7 +533,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
       <section className={`${surface} space-y-3.5`} aria-live="polite">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-black text-white"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /></span>
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-black text-white"><Spinner size={16} /></span>
             <div><p className="text-sm font-bold">{label(activeRun.status)} · {activeRun.source === 'automatic' ? t('تحلیل خودکار', 'Automatic analysis') : t('تحلیل دستی', 'Manual analysis')}</p><p className="mt-0.5 text-xs leading-5 text-[var(--text-muted)]">{t('نتیجه‌ها و مصرف، هم‌زمان با پیشرفت تحلیل به‌روزرسانی می‌شوند.', 'Results and usage update live as the analysis progresses.')}</p></div>
           </div>
           <span className="shrink-0 text-xl font-bold tabular-nums">{number(activePercent)}{fa ? '٪' : '%'}</span>
@@ -562,22 +563,9 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
       event.preventDefault(); setTab(keys[n]); document.getElementById(`analysis-tab-${keys[n]}`)?.focus()
     }} className="ui-seg-tab min-h-12 gap-1.5 px-1.5 text-xs sm:gap-2 sm:text-sm"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{t(f, e)}{key === 'suggestions' && !!data?.pendingCount && <span className={cn('ms-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[12px] font-bold', 'bg-[var(--text-primary)] text-white')}>{number(data.pendingCount)}</span>}</button>)}</div>
     {!data && (
-      <div role="status" className="space-y-3">
+      <div role="status">
         <span className="sr-only">{t('در حال دریافت اطلاعات…', 'Loading…')}</span>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
-          <Skeleton delay={-100} className="h-3 w-28 rounded-full" />
-          <span className="hidden h-1 w-1 rounded-full bg-black/15 sm:block" aria-hidden="true" />
-          <Skeleton delay={-220} className="h-3 w-24 rounded-full" />
-          <span className="hidden h-1 w-1 rounded-full bg-black/15 sm:block" aria-hidden="true" />
-          <Skeleton delay={-340} className="h-3 w-44 rounded-full" />
-        </div>
-        {tab === 'history'
-            ? Array.from({ length: 3 }).map((_, index) => (
-                <HistoryCardSkeleton key={`history-loading-${index}`} delay={index * -160} />
-              ))
-            : Array.from({ length: 3 }).map((_, index) => (
-                <SuggestionCardSkeleton key={`suggestion-loading-${index}`} delay={index * -160} />
-              ))}
+        <ImprovementListSkeleton history={tab === 'history'} />
       </div>
     )}
     <section role="tabpanel" id="analysis-panel-suggestions" aria-labelledby="analysis-tab-suggestions" hidden={tab !== 'suggestions'} className="space-y-3">
@@ -621,7 +609,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
                 {suggestion.priority === 'HIGH' ? t('اولویت بالا', 'High priority') : suggestion.priority === 'MEDIUM' ? t('اولویت متوسط', 'Medium priority') : t('اولویت پایین', 'Low priority')}
                 {suggestion.draft.scope === 'CUSTOMER' ? ` · ${t('فقط این مشتری', 'This customer only')}` : ''}
               </span>
-              {isTesting && <StatusPill><Loader2 className="me-1 h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />{t('در حال تست و ارزیابی', 'Testing & evaluating')}</StatusPill>}
+              {isTesting && <StatusPill><Spinner size={12} className="me-1" />{t('در حال تست و ارزیابی', 'Testing & evaluating')}</StatusPill>}
               {!isTesting && tested && <StatusPill tone={testedBetter ? 'success' : 'warning'}>{testedBetter ? t('تست‌شده · بهتر', 'Tested · improved') : t('تست‌شده · نیاز به اصلاح', 'Tested · needs revision')}</StatusPill>}
               {suggestion.conversationCount > 0 && (
                 <span className="ms-auto text-[var(--text-muted)]">{t(`از ${number(suggestion.conversationCount)} گفتگو`, `From ${number(suggestion.conversationCount)} conversations`)}</span>
@@ -859,7 +847,7 @@ function LiveMetric({ label, value, className }: { label: string; value: string;
 }
 
 function FilterChip({ label, onRemove, fa }: { label: string; onRemove: () => void; fa: boolean }) {
-  return <button type="button" onClick={onRemove} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-white px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+  return <button type="button" onClick={onRemove} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-white px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
     <span>{label}</span><X className="h-3 w-3" aria-hidden="true" /><span className="sr-only">{fa ? 'حذف فیلتر' : 'Remove filter'}</span>
   </button>
 }
@@ -963,7 +951,7 @@ function SuggestionDetail({ item: s, pricing, agentId, fa, busy, error, act, tri
     {!!s.evidence.length && <details className="spatial-surface overflow-hidden rounded-card"><summary className="flex min-h-12 cursor-pointer items-center px-4 py-3 text-sm font-semibold">{t('نمونه از گفتگوها', 'Conversation evidence sample')} ({s.evidence.length.toLocaleString(fa ? 'fa-IR' : 'en-US')})</summary><div className="space-y-3 border-t border-[var(--border-subtle)] px-4 pb-4">{s.evidence.map((e, i) => <div key={`${e.messageId}-${i}`} className="pt-3"><blockquote dir="auto" className={`${inset} whitespace-pre-wrap break-words p-3.5 text-sm leading-7 text-[var(--text-secondary)]`}>{e.message.content}</blockquote><Link target="_blank" className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]" href={`/conversations/${e.review.conversationId}#message-${e.messageId}`}>{t('رفتن به همان پیام', 'Open evidence message')}<ArrowLeft className="h-3.5 w-3.5 ltr:rotate-180" aria-hidden="true" /></Link></div>)}</div></details>}
     {isTesting && !preview && <section role="status" aria-live="polite" className="spatial-surface overflow-hidden rounded-card border-black/10 p-4 sm:p-5">
       <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-black text-white shadow-[var(--shadow-control)]"><Loader2 className="h-5 w-5 animate-spin motion-reduce:animate-none" aria-hidden="true" /></span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-black text-white shadow-[var(--shadow-control)]"><Spinner size={20} /></span>
         <div className="min-w-0"><h3 className="text-sm font-bold">{t('در حال تست و ارزیابی پیشنهاد', 'Testing and evaluating the suggestion')}</h3><p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{t('پاسخ جدید ساخته می‌شود و با پاسخ قبلی مقایسه خواهد شد.', 'A new reply is being generated and compared with the previous reply.')}</p></div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2" aria-hidden="true">

@@ -3,8 +3,8 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import type { ChannelType, ConvStatus } from '@prisma/client'
-import { ArrowLeft, Check, Clock3, Lightbulb, Loader2, MessageSquareText, MessagesSquare, Sparkles, Trash2 } from 'lucide-react'
+import type { ChannelType, ContentType, ConvStatus } from '@prisma/client'
+import { ArrowLeft, Check, Headphones, Loader2, MessageSquareText, Trash2 } from 'lucide-react'
 import { SwipeRow, type SwipeAction } from '@/components/ui/swipe-row'
 import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
@@ -16,13 +16,13 @@ import { ConversationStatusDot } from '@/components/crm/conversation-status-dot'
 import { PaidOrderTag, SalesInsightText, SatisfactionText, type SalesInsightView } from '@/components/crm/sales-insight'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { cn } from '@/lib/utils'
-import { summaryFields } from '@/lib/conversations/summary-view'
 
-/**
- * One conversation in the phone inbox. The row stays short (who, which app,
- * how they feel); tapping it opens a summary sheet — what they want, their
- * last message, the next step — so most checks never need the full thread.
- */
+const CUSTOMER_MESSAGE_FALLBACK: Record<'fa' | 'en', Record<ContentType, string>> = {
+  fa: { TEXT: 'متن پیام در دسترس نیست.', AUDIO: 'پیام صوتی', IMAGE: 'تصویر' },
+  en: { TEXT: 'Message text is unavailable.', AUDIO: 'Voice message', IMAGE: 'Image' },
+}
+
+/** One conversation in the phone inbox with a sheet for details and actions. */
 export function MobileConversationCard({
   conversationId,
   who,
@@ -30,18 +30,15 @@ export function MobileConversationCard({
   channelHandle,
   sourceTag,
   relativeTimeLabel,
-  messageCountLabel,
   channel,
   status,
   statusLabel,
   attention,
   satisfaction,
-  summary,
-  recommendedAction,
+  handoff,
+  lastCustomerMessage,
   buyerProbability,
   locale,
-  lastMessage,
-  reactionEmoji,
   paidWaiting = false,
 }: {
   conversationId: string
@@ -51,19 +48,16 @@ export function MobileConversationCard({
   /** "Instagram Direct", "Instagram Comment"…; null shows the plain app name. */
   sourceTag?: string | null
   relativeTimeLabel: string
-  messageCountLabel: string
   channel: ChannelType
   status: ConvStatus
   statusLabel: string
   attention: boolean
   /** Automatic 0–100 satisfaction read; null when there is no evidence yet. */
   satisfaction?: number | null
-  summary?: string | null
-  recommendedAction?: string | null
+  handoff?: { reason: string | null }
+  lastCustomerMessage: { text: string; type: ContentType } | null
   buyerProbability?: Pick<SalesInsightView, 'leadType' | 'buyerProbability'> | null
   locale: 'fa' | 'en'
-  lastMessage: string
-  reactionEmoji?: string | null
   /** A paid order here waits for the owner to deliver it. */
   paidWaiting?: boolean
 }) {
@@ -75,13 +69,16 @@ export function MobileConversationCard({
   const offerUndo = useConversationInlineUndo()
   const { action: ownershipAction, feedback } = useInboxReplyAction(conversationId, status)
   const ReplyIcon = feedback === 'saved' ? Check : feedback === 'busy' ? Loader2 : ownershipAction.icon
+  const customerMessageText = lastCustomerMessage
+    ? lastCustomerMessage.text || CUSTOMER_MESSAGE_FALLBACK[locale][lastCustomerMessage.type]
+    : isFa ? 'هنوز پیامی از مشتری ثبت نشده است.' : 'No customer message has been recorded yet.'
 
   const deleteAction: SwipeAction = {
     key: 'delete',
     label: isFa ? 'حذف' : 'Delete',
     icon: Trash2,
     tone: 'danger',
-    fullSwipe: false,
+    // A full swipe deletes outright: the inline undo strip is the safety net.
     onRemoved: () => offerUndo(conversationId, who),
     onAction: async () => {
       setDeleteFailed(false)
@@ -93,12 +90,12 @@ export function MobileConversationCard({
 
   return (
     <>
-      <SwipeRow leading={[ownershipAction]} trailing={[deleteAction]} hint className="rounded-card">
+      <SwipeRow actions={[deleteAction, ownershipAction]} hint>
       <article
         className={cn(
-          'spatial-surface overflow-hidden rounded-card transition-[border-color,box-shadow] duration-150',
-          attention && 'border-amber-300/70',
-          paidWaiting && !attention && 'border-emerald-300',
+          'bg-white transition-shadow duration-150',
+          attention && 'ring-1 ring-inset ring-amber-300/70',
+          paidWaiting && !attention && 'ring-1 ring-inset ring-emerald-300',
         )}
       >
         <button
@@ -107,7 +104,7 @@ export function MobileConversationCard({
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label={`${isFa ? 'نمایش خلاصه گفتگو با' : 'Show conversation summary for'} ${who}`}
+          aria-label={`${isFa ? 'نمایش جزئیات گفتگو با' : 'Show conversation details for'} ${who}`}
           className="spatial-press block min-h-16 w-full p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
         >
           <div className="flex min-w-0 items-center gap-3">
@@ -152,8 +149,8 @@ export function MobileConversationCard({
         onClose={() => setOpen(false)}
         triggerRef={triggerRef}
         title={who}
-        description={isFa ? 'خلاصه گفتگو' : 'Conversation summary'}
-        closeLabel={isFa ? 'بستن خلاصه گفتگو' : 'Close conversation summary'}
+        description={isFa ? 'جزئیات گفتگو' : 'Conversation details'}
+        closeLabel={isFa ? 'بستن جزئیات گفتگو' : 'Close conversation details'}
         motionPreset="detail"
         footer={
           <div className="grid grid-cols-[auto_auto_1fr] gap-2">
@@ -176,21 +173,43 @@ export function MobileConversationCard({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] min-[360px]:px-4"
             >
               {isFa ? 'بستن' : 'Close'}
             </button>
             <Link
               href={`/conversations/${conversationId}`}
-              className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+              className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-2.5 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 min-[360px]:px-4"
             >
               {isFa ? 'ورود به گفتگو' : 'Open conversation'}
-              <ArrowLeft className="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
+              <ArrowLeft className="h-4 w-4 shrink-0 ltr:rotate-180" aria-hidden="true" />
             </Link>
           </div>
         }
       >
         <div className="space-y-3">
+          {(handoff || status === 'HANDED_OFF') && (
+            <section className="rounded-2xl border border-[var(--signal-border)] bg-[var(--signal-soft)] p-4">
+              <h3 className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--signal-strong)]">
+                <Headphones className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {isFa ? 'دلیل انتقال به اپراتور' : 'Reason for operator handoff'}
+              </h3>
+              <p dir="auto" className="mt-1.5 whitespace-pre-wrap text-start text-[13px] leading-6 text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                {handoff?.reason?.trim() || (isFa ? 'دلیل انتقال ثبت نشده است.' : 'No handoff reason was recorded.')}
+              </p>
+            </section>
+          )}
+
+          <section className="rounded-2xl border border-[var(--border-default)] bg-white p-4">
+            <h3 className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--text-secondary)]">
+              <MessageSquareText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {isFa ? 'آخرین پیام مشتری' : 'Latest customer message'}
+            </h3>
+            <p dir="auto" className="mt-1.5 whitespace-pre-wrap text-start text-[13px] leading-6 text-[var(--text-primary)] [overflow-wrap:anywhere]">
+              {customerMessageText}
+            </p>
+          </section>
+
           <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-4">
             <ContactAvatar src={avatarSrc} alt={who} size="lg" />
             <div className="min-w-0 flex-1">
@@ -213,82 +232,30 @@ export function MobileConversationCard({
             </div>
           </div>
 
-          <section className="rounded-2xl border border-[var(--border-default)] bg-white p-4">
-            <h3 className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--text-secondary)]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {isFa ? 'چه می‌خواهد؟' : 'What do they want?'}
-            </h3>
-            {summaryFields(summary).length ? (
-              <dl className="mt-1.5 space-y-2 text-[13px] leading-6">
-                {summaryFields(summary).map((field, index) => (
-                  <div key={index} className="min-w-0">
-                    {field.label ? <dt className="text-[12px] text-[var(--text-muted)]">{field.label}</dt> : null}
-                    <dd dir="auto" className="min-w-0 break-words text-[var(--text-primary)]">{field.value}</dd>
-                  </div>
-                ))}
-              </dl>
-                                                ) : (
-                                                        <p className="mt-1.5 text-[13px] leading-6 text-[var(--text-primary)]">{isFa ? 'هنوز خلاصه‌ای برای این گفتگو ساخته نشده است.' : 'No summary has been written for this conversation yet.'}</p>
-                                                )}
-            {recommendedAction && (
-              <div className="mt-3 rounded-xl border border-[var(--signal-border)] bg-[var(--signal-soft)] p-3">
-                <p className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--signal-strong)]">
-                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                  {isFa ? 'قدم بعدی' : 'Next step'}
-                </p>
-                <p dir="auto" className="mt-1 text-[13px] leading-6 text-[var(--text-primary)]">{recommendedAction}</p>
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-2xl border border-[var(--border-default)] bg-white p-4">
-            <h3 className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--text-secondary)]">
-              <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
-              {isFa ? 'آخرین پیام' : 'Last message'}
-            </h3>
-            <div className="mt-1.5 flex min-w-0 items-start gap-1.5">
-              {reactionEmoji && (
-                <span dir="ltr" className="emoji-glyph shrink-0 text-[15px] leading-6" aria-label={isFa ? 'واکنش مشتری' : 'Customer reaction'}>
-                  {reactionEmoji}
-                </span>
+          {(buyerProbability || typeof satisfaction === 'number') && (
+            <dl className="grid grid-cols-2 gap-2">
+              {buyerProbability && (
+                <SheetStat label={isFa ? 'فروش' : 'Sales'}>
+                  <SalesInsightText insight={buyerProbability} locale={locale} className="!text-sm" />
+                </SheetStat>
               )}
-              <p dir="auto" className="line-clamp-4 min-w-0 flex-1 text-[13px] leading-6 text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                {lastMessage}
-              </p>
-            </div>
-          </section>
-
-          <dl className="grid grid-cols-2 gap-2">
-            <SheetStat icon={<MessagesSquare className="h-3.5 w-3.5" aria-hidden="true" />} label={isFa ? 'تعداد پیام‌ها' : 'Messages'}>
-              {messageCountLabel}
-            </SheetStat>
-            <SheetStat icon={<Clock3 className="h-3.5 w-3.5" aria-hidden="true" />} label={isFa ? 'آخرین فعالیت' : 'Last activity'}>
-              {relativeTimeLabel}
-            </SheetStat>
-            {buyerProbability && (
-              <SheetStat label={isFa ? 'فروش' : 'Sales'}>
-                <SalesInsightText insight={buyerProbability} locale={locale} className="!text-sm" />
-              </SheetStat>
-            )}
-            {typeof satisfaction === 'number' && (
-              <SheetStat label={isFa ? 'رضایت مشتری' : 'Satisfaction'}>
-                <SatisfactionText satisfaction={satisfaction} locale={locale} showScore />
-              </SheetStat>
-            )}
-          </dl>
+              {typeof satisfaction === 'number' && (
+                <SheetStat label={isFa ? 'رضایت مشتری' : 'Satisfaction'}>
+                  <SatisfactionText satisfaction={satisfaction} locale={locale} showScore />
+                </SheetStat>
+              )}
+            </dl>
+          )}
         </div>
       </MobileBottomSheet>
     </>
   )
 }
 
-function SheetStat({ icon, label, children }: { icon?: React.ReactNode; label: string; children: React.ReactNode }) {
+function SheetStat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl bg-black/[0.03] p-3.5">
-      <dt className="flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
-        {icon}
-        {label}
-      </dt>
+    <div className="rounded-2xl bg-black/[0.03] p-3.5 only:col-span-full">
+      <dt className="text-[12px] text-[var(--text-muted)]">{label}</dt>
       <dd className="mt-1.5 text-sm font-bold text-[var(--text-primary)]">{children}</dd>
     </div>
   )

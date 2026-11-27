@@ -69,9 +69,8 @@ export interface TurnSignal {
          */
         offer?: TurnOffer
         /**
-         * The reply tells the customer a person will follow up (call, check,
-         * reply later). The engine files a real request for the owner when it
-         * is set, so the promise is kept; a promise without it is rewritten.
+         * Legacy telemetry describing a reply that promised follow-up.
+         * Operator routing is controlled by verified customer intent and policy.
          */
         followUp?: boolean
 }
@@ -90,7 +89,7 @@ a = whether your reply resolves their request: y fully (or nothing needed answer
 t = main topic, one of: product, price, stock, shipping, payment, order, return, booking, info, complaint, chat.
 c = cues literally present in their LAST message, comma-separated, or "-": thanks, praise, repeat (asks again for something still unresolved), confused, complaint (unhappy with the business, an order or the service; a problem report or a request for help is not a complaint), human (wants a person), decline (will not buy, or not now), pricey (finds it expensive), distrust.
 o = what YOUR reply ends by offering or asking them to confirm: order (offered to register/place the order), restock (offered to notify when back in stock), showcase (offered to show/send products), booking (asked to confirm an appointment), or - for nothing.
-f = y if YOUR reply says that a colleague, the team or any person WILL contact, call, check, follow up or answer them (not a conditional offer such as «if you like I can pass it on»); otherwise -. Setting f=y files that request for the business owner, so the promise is real. Never write such a promise without f=y.
+f = -. The system handles operator requests separately. Answer questions about costs or supported features directly from the provided information. When the information says a feature is unavailable, give that answer. Do not promise to transfer the chat or have someone follow up in a generated reply.
 The status lines on earlier replies describe earlier messages. Judge the LAST message afresh; never copy an earlier line.`
 
 /** Render a signal back into the wire format (used to tag history replies). */

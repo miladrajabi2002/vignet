@@ -72,6 +72,10 @@ export async function placeCardOrderOnStore(draftId: string, now = new Date()): 
   }
 
   const { findCheckoutIntegration, parseDraftItems, storeLinesForItems, customerBlock } = await import('@/lib/commerce/checkout-service')
+  // Pay first: the order waits for the customer's details (paid-details.ts
+  // schedules it again once they are in).
+  const { missingDeliverySlots } = await import('@/lib/commerce/order-capture')
+  if (missingDeliverySlots({ items: parseDraftItems(draft.items), customerName: draft.customerName, customerPhone: draft.customerPhone, city: draft.city, address: draft.address }).length) return skip()
   const integration = draft.integrationId
     ? await prisma.storeIntegration.findFirst({ where: { id: draft.integrationId, active: true, webhookSecret: { not: null } }, select: { id: true, storeUrl: true, webhookSecret: true, pluginVersion: true } })
     : (await findCheckoutIntegration(draft.workspaceId)).integration

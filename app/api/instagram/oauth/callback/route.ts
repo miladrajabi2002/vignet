@@ -17,7 +17,8 @@ import {
 } from '@/lib/instagram/config'
 import { getCurrentUser } from '@/lib/session'
 import { consumeOAuthState } from '@/lib/security/oauth-state'
-import { checkChannelConnectAllowed } from '@/lib/billing/entitlements'
+import { checkInstagramConnection, saveInstagramConnection, validateInstagramConnection } from '@/lib/instagram/account-connections'
+import { hasMultipleInstagramAccounts, PRIMARY_CHANNEL_ACCOUNT } from '@/lib/instagram/accounts'
 import { connectAudienceBlock } from '@/lib/billing/instagram-audience'
 import { readInstagramForAgent } from '@/lib/onboarding/site-reader'
 import { enableWorkspaceCapability } from '@/lib/verticals/workspace-capabilities'
@@ -62,8 +63,8 @@ export async function GET(req: Request) {
   // caller pin an internal `returnTo` (e.g. "/instagram" when the flow was
   // launched from the Instagram tab). Only same-app absolute paths are safe —
   // reject anything that could turn the redirect into an open redirect.
-  const returnPath = (agentId: string, fallback?: string) => {
-    const target = fallback ?? state?.returnTo
+  const returnPath = (agentId: string) => {
+    const target = state?.returnTo
     if (
       typeof target === 'string' &&
       target.startsWith('/') &&
@@ -86,6 +87,13 @@ export async function GET(req: Request) {
     return NextResponse.redirect(new URL(`/?ig_error=state`, base), {
       status: 303,
     })
+  }
+
+  const back = (params: Record<string, string>) => {
+    const target = new URL(returnPath(state.agentId), base)
+    const destination = target.origin === new URL(base).origin ? target : new URL(channelsPath(state.agentId), base)
+    for (const [key, value] of Object.entries(params)) destination.searchParams.set(key, value)
+    return NextResponse.redirect(destination, { status: 303 })
   }
 
   const user = await getCurrentUser()
@@ -127,29 +135,18 @@ export async function GET(req: Request) {
 
   // A denied flow still consumes the nonce so it cannot be replayed later.
   if (error) {
-    return NextResponse.redirect(
-      new URL(`${returnPath(state.agentId)}?ig_error=denied`, base),
-      { status: 303 },
-    )
+    return back({ ig_error: 'denied' })
   }
   if (!code) {
-    return NextResponse.redirect(
-      new URL(`${returnPath(state.agentId)}?ig_error=state`, base),
-      { status: 303 },
-    )
+    return back({ ig_error: 'state' })
   }
 
-  const gate = await checkChannelConnectAllowed(state.workspaceId, {
-    kind: 'AGENT_CHANNEL',
-    agentId: state.agentId,
-    type: 'INSTAGRAM',
-  })
-  if (!gate.allowed) {
-    return NextResponse.redirect(
-      new URL(`${returnPath(state.agentId)}?ig_error=${gate.reason.toLowerCase()}`, base),
-      { status: 303 },
-    )
+  const multiple = hasMultipleInstagramAccounts(state.workspaceId)
+  if (state.account?.mode === 'add' && !multiple) {
+    return NextResponse.redirect(new URL('/instagram', base), { status: 303 })
   }
+  const gate = await checkInstagramConnection(state.workspaceId, state.agentId)
+  if (!gate.allowed) return back({ ig_error: gate.reason.toLowerCase() })
 
   try {
     // 1) code → short-lived IG token (+ igUserId)
@@ -164,23 +161,8 @@ export async function GET(req: Request) {
     // A live Starter/Pro plan cannot take a page bigger than it serves —
     // refused before anything is saved, so the plan has to grow first.
     if (await connectAudienceBlock(state.workspaceId, profile.followersCount)) {
-      return NextResponse.redirect(
-        new URL(`${returnPath(state.agentId)}?ig_error=audience_limit`, base),
-        { status: 303 },
-      )
+      return back({ ig_error: 'audience_limit' })
     }
-
-    // 4) persist the channel — single IG account, no page picker
-    const previousChannel = await prisma.agentChannel.findUnique({
-      where: { agentId_type: { agentId: state.agentId, type: 'INSTAGRAM' } },
-      select: { config: true },
-    })
-    const previousIgUserId = previousChannel
-      ? readIgUserId(previousChannel.config)
-      : null
-    const previousToken = previousChannel
-      ? readUserToken(previousChannel.config)
-      : null
 
     const config = buildInstagramOAuthConfig({
       userToken: longTok.token,
@@ -192,56 +174,36 @@ export async function GET(req: Request) {
       followersCount: profile.followersCount,
       biography: profile.biography,
     })
-    const previousConfig = previousChannel?.config as Record<string, unknown> | null
-    const previousWebhookIgId = previousConfig?.webhookIgId == null
-      ? null
-      : String(previousConfig.webhookIgId)
-    if (previousIgUserId && previousIgUserId !== profile.igUserId) {
-      const previousIgnoredIds = Array.isArray(previousConfig?.ignoredWebhookIds)
-        ? previousConfig.ignoredWebhookIds.map(String)
-        : []
-      config.ignoredWebhookIds = Array.from(
-        new Set([
-          ...previousIgnoredIds,
-          previousIgUserId,
-          ...(previousWebhookIgId ? [previousWebhookIgId] : []),
-        ]),
-      ).slice(-10)
+    const connection = {
+      agentId: state.agentId,
+      workspaceId: state.workspaceId,
+      choice: state.account,
+      providerId: profile.igUserId,
+      config: config as unknown as Prisma.InputJsonObject,
+      webhookUrl: new URL('/api/webhook/instagram', base).toString(),
     }
-    const configJson = config as unknown as Prisma.InputJsonValue
+    const requireWebhookSubscription = multiple || state.account?.mode === 'reconnect'
+    if (requireWebhookSubscription) {
+      const target = await validateInstagramConnection(connection)
+      if (!target.ok) return back({ ig_error: target.error })
+      // Only a successful Meta subscription uses a connection slot.
+      if (!await subscribeIgUserToWebhook(profile.igUserId, longTok.token)) {
+        return back({ ig_error: 'webhook_subscription' })
+      }
+    }
+    const saved = await saveInstagramConnection(connection)
+    if (!saved.ok) return back({ ig_error: saved.error })
 
-    const webhookUrl = `${base.replace(/\/$/, '')}/api/webhook/instagram`
+    if (!requireWebhookSubscription) await subscribeIgUserToWebhook(profile.igUserId, longTok.token)
+    if (saved.replacedConfig) {
+      const previousId = readIgUserId(saved.replacedConfig)
+      const previousToken = readUserToken(saved.replacedConfig)
+      if (previousId && previousToken) await unsubscribeIgUserFromWebhook(previousId, previousToken)
+    }
 
-    await prisma.agentChannel.upsert({
-      where: { agentId_type: { agentId: state.agentId, type: 'INSTAGRAM' } },
-      update: { active: true, config: configJson, webhookUrl, healthStatus: 'unknown', healthError: null },
-      create: {
-        agentId: state.agentId,
-        type: 'INSTAGRAM',
-        config: configJson,
-        webhookUrl,
-      },
-    })
-
-    // 5) Subscribe the IG user to the app's webhook fields so Meta starts
-    //    delivering message/comment/story events to /api/webhook/instagram.
-    //    This is CRITICAL — without it, no webhooks arrive even if the app
-    //    is Live and the webhook URL is configured. Best-effort: if it fails,
-    //    the channel is still saved and the operator can retry from diagnostics.
-    await subscribeIgUserToWebhook(profile.igUserId, longTok.token).catch(
-      (e) =>
-        console.error('[instagram:oauth] webhook subscription failed:', e),
+    await syncOnboarding(state.workspaceId).catch((error) =>
+      console.error('[instagram:oauth] syncing onboarding failed:', error),
     )
-
-    if (
-      previousIgUserId &&
-      previousIgUserId !== profile.igUserId &&
-      previousToken
-    ) {
-      await unsubscribeIgUserFromWebhook(previousIgUserId, previousToken)
-    }
-
-    await syncOnboarding(state.workspaceId)
 
     // A connected account belongs in the menu: without the capability the
     // «اینستاگرام» section stays hidden and the owner cannot find it again.
@@ -252,19 +214,15 @@ export async function GET(req: Request) {
     )
     // O-8: read the bio and the last posts into the agent's knowledge, in the
     // background; the setup screen shows its progress.
-    void readInstagramForAgent({ workspaceId: state.workspaceId, agentId: state.agentId }).catch((e) =>
-      console.error('[instagram:oauth] reading the page failed:', e),
-    )
+    if (saved.channel.accountKey === PRIMARY_CHANNEL_ACCOUNT) {
+      void readInstagramForAgent({ workspaceId: state.workspaceId, agentId: state.agentId }).catch((error) =>
+        console.error('[instagram:oauth] reading the page failed:', error),
+      )
+    }
 
-    return NextResponse.redirect(
-      new URL(`${returnPath(state.agentId)}?ig_connected=1`, base),
-      { status: 303 },
-    )
+    return back({ ig_connected: '1', ...(multiple ? { account: saved.channel.id } : {}) })
   } catch (e) {
     console.error('[instagram:oauth:callback] failed:', e)
-    return NextResponse.redirect(
-      new URL(`${returnPath(state.agentId)}?ig_error=exchange`, base),
-      { status: 303 },
-    )
+    return back({ ig_error: 'exchange' })
   }
 }

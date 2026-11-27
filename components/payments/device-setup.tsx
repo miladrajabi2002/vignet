@@ -137,15 +137,15 @@ function Choice<T extends string>({ value, onChange, options, label }: { value: 
 						onClick={() => onChange(option.value)}
 						className={cn(
 							'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl border-[1.5px] bg-white p-3.5 text-start transition-[border-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4',
-							selected ? 'border-[#5b3de8] shadow-[0_0_0_4px_#f1eeff]' : 'border-[var(--border-default)] enabled:hover:-translate-y-px enabled:hover:border-[var(--border-hover)] enabled:hover:shadow-[var(--elev-2)]',
+							selected ? 'border-[#8a6300] shadow-[0_0_0_4px_#fffbeb]' : 'border-[var(--border-default)] enabled:hover:-translate-y-px enabled:hover:border-[var(--border-hover)] enabled:hover:shadow-[var(--elev-2)]',
 						)}
 					>
-						<span className={cn('row-span-2 grid size-11 place-items-center rounded-xl', selected ? 'bg-[#f1eeff] text-[#5b3de8]' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}><Icon className="size-5" aria-hidden /></span>
+						<span className={cn('row-span-2 grid size-11 place-items-center rounded-xl', selected ? 'bg-[#fffbeb] text-[#8a6300]' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}><Icon className="size-5" aria-hidden /></span>
 						<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
 							<span className="text-[14.5px] font-bold text-[var(--text-primary)]">{option.title}</span>
-							{option.recommended && !option.disabled ? <span className="rounded-full bg-[#f1eeff] px-2 text-[12px] font-bold leading-5 text-[#5b3de8]">{fa ? 'پیشنهادی' : 'Recommended'}</span> : null}
+							{option.recommended && !option.disabled ? <span className="rounded-full bg-[#fffbeb] px-2 text-[12px] font-bold leading-5 text-[#8a6300]">{fa ? 'پیشنهادی' : 'Recommended'}</span> : null}
 						</span>
-						<span aria-hidden className={cn('row-span-2 grid size-5 place-items-center rounded-full border-[1.5px] transition-colors', selected ? 'border-[#5b3de8] bg-[#5b3de8]' : 'border-[var(--border-strong)]')}>
+						<span aria-hidden className={cn('row-span-2 grid size-5 place-items-center rounded-full border-[1.5px] transition-colors', selected ? 'border-[#8a6300] bg-[#8a6300]' : 'border-[var(--border-strong)]')}>
 							{selected ? <span className="size-2 rounded-full bg-white" /> : null}
 						</span>
 						<span className="text-[12.5px] leading-6 text-[var(--text-secondary)]">{option.body}</span>
@@ -320,7 +320,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 				)}
 				{question === 1 && (
 					<Question title={fa ? 'یک پیامک واریز همین کارت را وارد کنید' : 'Paste one deposit SMS of this card'} body={fa ? 'روی همان گوشی، یکی از پیامک‌های واریز بانک را کپی کنید و این‌جا بچسبانید. ویجنت خودش متن ثابت آن را پیدا می‌کند و به مرحلهٔ بعد می‌رود.' : 'On that phone, copy one of the bank’s deposit messages and paste it here. Vigent finds its fixed text by itself and moves on.'}>
-						<div className={cn('relative rounded-control border-[1.5px] bg-white transition-colors focus-within:border-[#5b3de8]', error ? 'border-red-300' : 'border-[var(--border-default)]')}>
+						<div className={cn('relative rounded-control border-[1.5px] bg-white transition-colors focus-within:border-[#8a6300]', error ? 'border-red-300' : 'border-[var(--border-default)]')}>
 							<label className="block">
 								<span className="sr-only">{fa ? 'متن پیامک واریز' : 'Deposit SMS text'}</span>
 								<textarea
@@ -339,7 +339,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 							<div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
 								<span className="flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
 									{reading
-										? <><Loader2 className="size-3.5 shrink-0 animate-spin text-[#5b3de8]" aria-hidden /><span role="status">{fa ? 'در حال پیدا کردن متن ثابت…' : 'Finding the fixed text…'}</span></>
+										? <><Loader2 className="size-3.5 shrink-0 animate-spin text-[#8a6300]" aria-hidden /><span role="status">{fa ? 'در حال پیدا کردن متن ثابت…' : 'Finding the fixed text…'}</span></>
 										: <><ShieldCheck className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{fa ? 'مانده و رمز هیچ‌وقت ذخیره نمی‌شوند' : 'Balances and codes are never stored'}</span></>}
 								</span>
 								<Button type="button" size="sm" variant="secondary" disabled={reading} onClick={pasteSample}>
@@ -624,11 +624,11 @@ function CopyBox({ label, value, copy, ltr, note, info, after }: { label: string
 	return (
 		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
 			<span className="text-[12.5px] font-medium text-[var(--text-muted)]">{label}</span>
-			<div className="flex min-w-0 items-center gap-2 rounded-control border-[1.5px] border-[#5b3de8]/40 bg-[#f7f5ff] p-2 ps-3.5">
+			<div className="flex min-w-0 items-center gap-2 rounded-control border-[1.5px] border-[#8a6300]/40 bg-[#f7f5ff] p-2 ps-3.5">
 				<bdi dir={ltr ? 'ltr' : 'auto'} className={cn('min-w-0 flex-1 font-mono font-bold text-[var(--text-primary)]', ltr ? 'truncate text-[14px]' : 'break-all text-[18px]')}>{value}</bdi>
 				<CopyButton value={value} label={copy} copiedLabel={fa ? 'کپی شد' : 'Copied'} showLabel />
 			</div>
-			{info ? <p className="flex items-start gap-1.5 text-[12.5px] leading-6 text-[var(--text-secondary)]"><MessageSquareText className="mt-1 size-3.5 shrink-0 text-[#5b3de8]" aria-hidden />{info}</p> : null}
+			{info ? <p className="flex items-start gap-1.5 text-[12.5px] leading-6 text-[var(--text-secondary)]"><MessageSquareText className="mt-1 size-3.5 shrink-0 text-[#8a6300]" aria-hidden />{info}</p> : null}
 			{note ? <p className="flex items-start gap-1.5 text-[12.5px] leading-6 text-[var(--text-muted)]"><AlertTriangle className="mt-1 size-3.5 shrink-0 text-amber-600" aria-hidden />{note}</p> : null}
 			{after}
 		</div>
@@ -699,7 +699,7 @@ export function TestTransfer({ verified, hasCard }: { verified: boolean; hasCard
 				</ol>
 				{test ? (
 					<p role="status" className="flex items-center gap-2 rounded-control border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-[13px] text-[var(--text-secondary)]">
-						<Radio className="size-4 shrink-0 animate-pulse text-[#5b3de8] motion-reduce:animate-none" aria-hidden />
+						<Radio className="size-4 shrink-0 animate-pulse text-[#8a6300] motion-reduce:animate-none" aria-hidden />
 						{fa ? 'منتظر پیامک واریز از گوشی شما…' : 'Waiting for the deposit SMS from your phone…'}
 					</p>
 				) : (

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftRight, CalendarCheck2, CalendarDays, Loader2, MapPin } from 'lucide-react'
+import { LoadingBlock } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { LocalizedDatePicker } from '@/components/ui/localized-date-picker'
@@ -209,6 +210,7 @@ export function BookingDialog({
         ? (fa ? `${reschedule.customerName} · ${reschedule.serviceName}؛ نوبت قبلی بعد از ثبت زمان جدید آزاد می‌شود.` : `${reschedule.customerName} · ${reschedule.serviceName}. The old time frees up once the new one is saved.`)
         : (fa ? 'فقط زمان‌هایی که واقعاً ظرفیت دارند نمایش داده می‌شوند.' : 'Only times with real remaining capacity are shown.')}
       onClose={onClose}
+      dirty={Boolean(name.trim() || phone.trim() || notes.trim()) && !saving}
       footer={footer}
       closeLabel={fa ? 'بستن' : 'Close'}
     >
@@ -298,7 +300,7 @@ export function BookingDialog({
           <StepLabel index={reschedule || services.length <= 1 ? 2 : 3} text={fa ? 'ساعت' : 'Time'} />
           <div className="min-h-24 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3">
             {loadingSlots ? (
-              <div className="grid min-h-20 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-[var(--text-muted)]" /></div>
+              <LoadingBlock minHeight={80} label={fa ? 'در حال پیدا کردن ساعت‌های آزاد…' : 'Finding open times…'} />
             ) : grouped.length ? (
               <div className="space-y-3">
                 {grouped.map((group) => {

@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { GatewaySetup } from '@/components/payments/gateway-setup'
 import type { GatewayOverview } from '@/lib/payments/card/dashboard'
+import { LiveDot } from '@/components/dashboard/page-header'
 import { GATEWAY_SETUP_STEPS, gatewaySetupState } from '@/lib/payments/card/setup'
 
 export type PaymentsTab = 'payments' | 'cards' | 'devices' | 'sites' | 'settings'
@@ -42,7 +43,7 @@ const JUST_ACTIVATED_MS = 30 * 60_000
  * page is the setup and nothing else; the other tabs send the owner back
  * to it.
  */
-export function PaymentsShell({ active, overview, locale, action, children }: { active: PaymentsTab; overview: GatewayOverview; locale: 'fa' | 'en'; action?: ReactNode; children?: ReactNode }) {
+export function PaymentsShell({ active, overview, locale, action, live, children }: { active: PaymentsTab; overview: GatewayOverview; locale: 'fa' | 'en'; action?: ReactNode; /** The page refreshes itself: shows the live dot. */ live?: boolean; children?: ReactNode }) {
 	const fa = locale !== 'en'
 	const numbers = fa ? 'fa-IR' : 'en-US'
 	const setup = gatewaySetupState(overview)
@@ -116,7 +117,7 @@ export function PaymentsShell({ active, overview, locale, action, children }: { 
 					</div>
 					<div className="min-w-0 flex-1">
 						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-							<h1 className="text-xl font-bold leading-8 tracking-tight text-[var(--text-primary)]">{fa ? 'درگاه پرداخت' : 'Payment gateway'}</h1>
+							<h1 className="text-xl font-bold leading-8 tracking-tight text-[var(--text-primary)]">{fa ? 'درگاه پرداخت' : 'Payment gateway'}{live && <LiveDot label={fa ? 'به‌روزرسانی زنده' : 'Live updates'} className="ms-2" />}</h1>
 							<span role="status" className={cn('inline-flex min-h-7 items-center rounded-full px-3 text-[12.5px] font-bold', PILL[state.tone])}>{state.text}</span>
 						</div>
 						<p className="mt-0.5 hidden text-[13px] leading-6 text-[var(--text-secondary)] sm:block">

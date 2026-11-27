@@ -54,10 +54,10 @@ function claimsCompletedOrder(normalized: string): boolean {
  * («اگه بخواید به همکارم می‌سپارم») are honest and stay untouched.
  */
 const FALSE_FOLLOW_UP_RE =
-  /(?:(?:به|برای|با)\s*(?:همکار|همکاران|اپراتور|کارشناس|تیم|پشتیبانی)(?:م|ام|انم|مون|ها)?[^.!؟?\n]{0,40}(?:منتقل|ارجاع|می\s*سپار|چک|بررسی|هماهنگ|خلاصه)[^.!؟?\n]{0,20}(?:می\s*کنم|می\s*کنیم|کردم|کردیم|میکنم|می\s*دم|میدم|می\s*سپارم|میسپارم)|(?:نتیجه|جواب|خبر)(?:ش|ش\s*رو|ش\s*را|و|رو|را)?[^.!؟?\n]{0,25}(?:اطلاع|خبر)\s*(?:می\s*دم|میدم|می\s*دهم|می\s*دیم|خواهم\s*داد)|(?:let\s+me|i(?:'ll|\s+will))\s+(?:check|confirm|ask|verify)\s+with\s+(?:my\s+|the\s+|our\s+)?(?:colleague|team|staff|support)s?[^.!?\n]*|i(?:'ll|\s+will)\s+(?:get\s+back\s+to\s+you|let\s+you\s+know|follow\s+up)|i(?:'ve|\s+have)\s+(?:forwarded|transferred|escalated)\b[^.!?\n]*)/iu
+  /(?:(?:به|برای|با)\s*(?:همکار|همکاران|اپراتور|کارشناس|تیم|پشتیبانی)(?:م|ام|انم|مون|ها)?[^.!؟?\n]{0,40}(?:می\s*فرستم|فرستادم|فرستادیم|(?:منتقل|ارجاع|می\s*سپار|چک|بررسی|هماهنگ|خلاصه)[^.!؟?\n]{0,20}(?:می\s*کنم|می\s*کنیم|کردم|کردیم|میکنم|می\s*دم|میدم|می\s*سپارم|میسپارم))|(?:نتیجه|جواب|خبر)(?:ش|ش\s*رو|ش\s*را|و|رو|را)?[^.!؟?\n]{0,25}(?:اطلاع|خبر)\s*(?:می\s*دم|میدم|می\s*دهم|می\s*دیم|خواهم\s*داد)|(?:let\s+me|i(?:'ll|\s+will))\s+(?:check|confirm|ask|verify)\s+with\s+(?:my\s+|the\s+|our\s+)?(?:colleague|team|staff|support)s?[^.!?\n]*|i(?:'ll|\s+will)\s+(?:get\s+back\s+to\s+you|let\s+you\s+know|follow\s+up)|i(?:'ve|\s+have)\s+(?:forwarded|transferred|escalated)\b[^.!?\n]*)/iu
 const CONDITIONAL_OFFER_RE = /(?:اگر|اگه|در\s*صورت|چنانچه|\bif\b|would\s+you\s+like|do\s+you\s+want)/iu
 
-export function enforceNoFalseFollowUp(reply: string, isFa: boolean): string {
+export function enforceNoFalseFollowUp(reply: string, isFa: boolean, offer = true): string {
   if (!FALSE_FOLLOW_UP_RE.test(normalize(reply))) return reply
   // «؛» ends a clause too: «اطلاعات قطعی ندارم؛ برای اپراتور خلاصه می‌کنم»
   // loses only its second half.
@@ -70,6 +70,7 @@ export function enforceNoFalseFollowUp(reply: string, isFa: boolean): string {
     return false
   })
   if (!replaced) return reply
+  if (!offer) return kept.join('\n') || (isFa ? 'برای این مورد اطلاعات قطعی ندارم.' : 'I don’t have confirmed information about this.')
   kept.push(isFa
     ? 'اگه بخواید، این موضوع رو به همکارم می‌سپارم تا دقیق بررسی کنه'
     : 'If you like, I can pass this to a colleague to check it properly.')
@@ -77,7 +78,14 @@ export function enforceNoFalseFollowUp(reply: string, isFa: boolean): string {
 }
 
 export function isUnsupportedOrderCreationRequest(userMessage: string): boolean {
+  // In an integration or policy question, order creation may be the event
+  // that triggers a notification. That clause does not ask us to order.
   const normalized = normalize(userMessage)
+    .replaceAll('بعد از ثبت سفارش', '')
+    .replaceAll('بعداز ثبت سفارش', '')
+    .replaceAll('پس از ثبت سفارش', '')
+    .replaceAll('به محض ثبت سفارش', '')
+    .replaceAll('وقتی سفارش ثبت شد', '')
   return !COMPLETED_ORDER_STATUS_RE.test(normalized) && ORDER_CREATION_REQUEST_RE.test(normalized)
 }
 
@@ -187,8 +195,8 @@ export function stripAgentDiscountOffers(reply: string, isFa: boolean): string {
  */
 function cardPayBoundary(isFa: boolean): string {
   return isFa
-    ? ' پرداخت کارت‌به‌کارت هم فعال است: بعد از تأیید سفارش، خود سیستم کارت کسب‌وکار و «مبلغ دقیق» را می‌فرستد و واریز را از روی پیامک بانک خودکار تأیید می‌کند. اگر مشتری خواست کارت‌به‌کارت کند، فقط بگو بعد از تأیید سفارش شماره کارت و مبلغ برایش فرستاده می‌شود. خودت هرگز شماره کارت، شماره حساب، شبا یا مبلغ واریز ننویس، هرگز نگو «واریزتان رسید» یا «پرداخت تأیید شد»، و از مشتری عکس رسید نخواه.'
-    : ' Card-to-card payment is also enabled: after the order is confirmed the system itself sends the business’s card and the exact amount, and confirms the transfer automatically from the bank’s deposit message. If the customer wants to pay by card-to-card, only say the card number and amount are sent once the order is confirmed. Never write a card number, account number, IBAN or a transfer amount yourself, never say the transfer has arrived or the payment is confirmed, and do not ask for a receipt photo.'
+    ? ' پرداخت کارت‌به‌کارت هم فعال است: بعد از تأیید سفارش، خود سیستم کارت کسب‌وکار و «مبلغ دقیق» (یا دکمهٔ صفحهٔ پرداخت) را می‌فرستد و واریز را از روی پیامک بانک خودکار تأیید می‌کند. در این مسیر اول پرداخت انجام می‌شود و نام، موبایل و آدرس را خود سیستم بعد از پرداخت می‌گیرد؛ پیش از پرداخت این‌ها را نخواه. اگر مشتری خواست کارت‌به‌کارت کند، فقط بگو بعد از تأیید سفارش شماره کارت و مبلغ برایش فرستاده می‌شود. خودت هرگز شماره کارت، شماره حساب، شبا یا مبلغ واریز ننویس، هرگز نگو «واریزتان رسید» یا «پرداخت تأیید شد»، و از مشتری عکس رسید نخواه.'
+    : ' Card-to-card payment is also enabled: after the order is confirmed the system itself sends the business’s card and the exact amount (or a button to the payment page), and confirms the transfer automatically from the bank’s deposit message. On this path the payment comes first and the system itself asks for name, mobile and address after it; do not ask for them before the payment. If the customer wants to pay by card-to-card, only say the card number and amount are sent once the order is confirmed. Never write a card number, account number, IBAN or a transfer amount yourself, never say the transfer has arrived or the payment is confirmed, and do not ask for a receipt photo.'
 }
 
 export function actionCapabilityInstruction(isFa: boolean, orderCaptureEnabled = false, payLinkEnabled = false, cardPayEnabled = false): string {

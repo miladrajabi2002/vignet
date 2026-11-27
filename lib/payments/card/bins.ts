@@ -31,7 +31,7 @@ export const BANKS: Bank[] = [
   { key: 'saderat', fa: 'بانک صادرات ایران', en: 'Bank Saderat Iran', bins: ['603769'], colors: ['#1e1158', '#3a2a9a'], logo: true },
   { key: 'tejarat', fa: 'بانک تجارت', en: 'Tejarat Bank', bins: ['627353', '585983'], colors: ['#004b87', '#0066b3'], logo: true },
   { key: 'sepah', fa: 'بانک سپه', en: 'Bank Sepah', bins: ['589210', '627381', '639370', '639599', '636949', '505801'], colors: ['#1e40af', '#3b82f6'], logo: true },
-  { key: 'blu', fa: 'بلوبانک', en: 'Blu Bank', bins: [], prefixes8: ['62198610', '62198618', '62198619'], colors: ['#1d74c2', '#3094ea'], logo: false },
+  { key: 'blu', fa: 'بلوبانک', en: 'Blu Bank', bins: [], prefixes8: ['62198610', '62198618', '62198619'], colors: ['#1d74c2', '#3094ea'], logo: true },
   { key: 'saman', fa: 'بانک سامان', en: 'Saman Bank', bins: ['621986'], colors: ['#0891b2', '#06b6d4'], logo: true },
   { key: 'pasargad', fa: 'بانک پاسارگاد', en: 'Bank Pasargad', bins: ['502229', '639347'], colors: ['#1b1b1b', '#3d3524'], logo: true },
   { key: 'parsian', fa: 'بانک پارسیان', en: 'Parsian Bank', bins: ['622106', '639194', '627884'], colors: ['#6b4426', '#b27d53'], logo: true },

@@ -567,18 +567,18 @@ export function ConversationThread({
                                                                 {isLiveMessage && (
                                                                         <motion.span
                                                                                 aria-hidden="true"
-                                                                                className="pointer-events-none absolute -inset-1 z-0 rounded-card bg-gradient-to-br from-violet-500/24 via-fuchsia-400/12 to-emerald-400/18 blur-[2px]"
+                                                                                className="pointer-events-none absolute -inset-1 z-0 rounded-card bg-gradient-to-br from-amber-600/24 via-fuchsia-400/12 to-emerald-400/18 blur-[2px]"
                                                                                 initial={{ opacity: 0.78, transform: 'scale(0.96)' }}
                                                                                 animate={{ opacity: 0, transform: 'scale(1.06)' }}
                                                                                 transition={{ duration: reduceMotion ? 0.45 : 1.15, ease: [0.23, 1, 0.32, 1] }}
                                                                         />
                                                                 )}
                                                                 {/* Three voices, three looks: the customer is grey, the agent
-                                                                    is white with the violet AI edge, a person is ink. */}
+                                                                    is soft gold with the AI edge, a person is ink. */}
                                                                 <ConversationBubble
                                                                         side={isUser ? 'start' : 'end'}
                                                                         tone={isUser ? 'muted' : isOperator ? 'inverse' : 'accent'}
-                                                                        className={cn('relative z-[1] max-w-full py-2', !isUser && !isOperator && 'border border-[var(--signal-border)] bg-white text-[var(--text-primary)]')}
+                                                                        className={cn('relative z-[1] max-w-full py-2', !isUser && !isOperator && 'border border-[var(--signal-border)] bg-[var(--signal-soft)] text-[var(--text-primary)]')}
                                                                 >
                                                                         {!isUser && (
                                                                                 <span dir="auto" className={cn('mb-0.5 flex items-center gap-1 text-[12px] font-medium', isOperator ? 'opacity-60' : 'text-[var(--signal-strong)]')}>
@@ -673,7 +673,7 @@ export function ConversationThread({
                                                                 )}
                                                                 {/* C-5: the sources of an agent reply, on demand. */}
                                                                 {!isUser && m.role === 'ASSISTANT' && readTurnSources(m.metadata) && !m.id.startsWith('temp') && (
-                                                                        <MessageSources conversationId={conversationId} messageId={m.id} fa={locale === 'fa'} />
+                                                                        <MessageSources conversationId={conversationId} messageId={m.id} fa={locale === 'fa'} side="right" />
                                                                 )}
                                                         </div>
                                                 </motion.div>

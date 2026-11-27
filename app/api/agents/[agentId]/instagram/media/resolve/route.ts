@@ -1,3 +1,4 @@
+import { dashboardInstagramChannelFilter } from '@/lib/instagram/accounts'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
@@ -46,7 +47,7 @@ export async function POST(req: Request, props: Params) {
   const channel = await prisma.agentChannel.findFirst({
     where: {
       agentId,
-      type: 'INSTAGRAM',
+      ...dashboardInstagramChannelFilter(user.workspaceId, new URL(req.url).searchParams.get('channelId')),
       agent: { workspaceId: user.workspaceId },
     },
     select: { config: true },

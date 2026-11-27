@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import Link from 'next/link'
-import { ArrowLeft, Check, Clock, MousePointerClick, Power, UserRound } from 'lucide-react'
+import { ArrowLeft, Check, Clock, MessageSquareText, MousePointerClick, Power, UserRound } from 'lucide-react'
 import { Switch, SwitchCard } from '@/components/ui/switch'
 import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
 import { PAY_TTL_MINUTES, type PayGatewaySettings } from '@/lib/payments/card/settings'
@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { paymentMethodLabel } from '@/components/payments/payment-method-label'
 import type { GatewayAgentRow } from '@/lib/payments/card/dashboard'
 
-type Key = 'enabled' | 'manualClaim' | 'showHolderName'
+type Key = 'enabled' | 'manualClaim' | 'showHolderName' | 'dmDelivery'
 
 /** The gateway's master switch, its behaviour, and how each agent takes payment. */
 export function GatewaySettings({
@@ -39,6 +39,7 @@ export function GatewaySettings({
 	const router = useRouter()
 	const fragmentRoot = useSettingsFragment()
 	const [values, setValues] = useState({ enabled, manualClaim: settings.manualClaim, showHolderName: settings.showHolderName })
+	const [dmCard, setDmCard] = useState(settings.dmDelivery === 'card')
 	const [saving, setSaving] = useState<Key | null>(null)
 	const [error, setError] = useState<string | null>(null)
 	const labels = { on: fa ? 'روشن' : 'On', off: fa ? 'خاموش' : 'Off' }
@@ -62,7 +63,11 @@ export function GatewaySettings({
 			setSaving(null)
 		}
 	}
-	function toggle(key: Key, next: boolean) {
+	function toggleDmCard(next: boolean) {
+		setDmCard(next)
+		void save({ dmDelivery: next ? 'card' : 'link' }, 'dmDelivery', () => setDmCard(!next))
+	}
+	function toggle(key: Exclude<Key, 'dmDelivery'>, next: boolean) {
 		const previous = values[key]
 		setValues((current) => ({ ...current, [key]: next }))
 		void save({ [key]: next }, key, () => setValues((current) => ({ ...current, [key]: previous })))
@@ -117,6 +122,32 @@ export function GatewaySettings({
 						: `Each payment has ${PAY_TTL_MINUTES} minutes. An SMS arriving up to 2 hours later still confirms that order.`}
 				</p>
 				{error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
+			</section>
+
+			{/* How a payment reaches the customer on messengers. The web widget
+			    and the chat link always show the card inside the chat. */}
+			<section className="spatial-surface rounded-card p-4 sm:p-5" aria-labelledby="dm-payment-title">
+				<h2 id="dm-payment-title" className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'پرداخت در دایرکت' : 'Payment in DMs'}</h2>
+				<div className="ui-switch-list mt-3 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
+					<SwitchCard
+						icon={MessageSquareText}
+						title={fa ? 'فاکتور و شماره کارت به‌جای لینک سفارش' : 'Invoice and card number instead of the order link'}
+						description={dmCard
+							? (fa ? 'در اینستاگرام، تلگرام، بله و روبیکا شماره کارت و مبلغ دقیق جدا و قابل کپی در خود گفتگو فرستاده می‌شود.' : 'On Instagram, Telegram, Bale and Rubika the card number and exact amount are sent in the chat, each easy to copy.')
+							: (fa ? 'خاموش: یک فاکتور کوتاه با دکمهٔ «تکمیل سفارش» فرستاده می‌شود که صفحهٔ پرداخت ویجنت را باز می‌کند؛ مشتری کارت، مبلغ و وضعیت واریز را آن‌جا می‌بیند و بعد از پرداخت آدرسش را ثبت می‌کند.' : 'Off: a short invoice with a «Complete order» button that opens the Vigent payment page; the customer sees the card, the amount and the transfer status there and enters their address after paying.')}
+						checked={dmCard}
+						pending={saving === 'dmDelivery'}
+						disabled={saving !== null}
+						enabledLabel={labels.on}
+						disabledLabel={labels.off}
+						onChange={toggleDmCard}
+					/>
+				</div>
+				<p className="mt-3 text-[12.5px] leading-6 text-[var(--text-muted)]">
+					{fa
+						? 'در ویجت سایت و لینک چت، کارت همیشه داخل خود گفتگو نشان داده می‌شود و مشتری از چت بیرون نمی‌رود. پرداخت در دایرکت به کارت‌به‌کارت با دست‌کم یک کارت فعال نیاز دارد.'
+						: 'In the website widget and the chat link the card always shows inside the chat, so the customer never leaves it. Payment in DMs needs card-to-card with at least one active card.'}
+				</p>
 			</section>
 
 			{/* How each agent takes payment is chosen on the agent (its «فروش» tab);

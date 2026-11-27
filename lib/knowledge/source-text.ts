@@ -17,7 +17,8 @@ function generationOf(metadata: unknown): string {
   return typeof generation === 'string' && generation ? generation : 'legacy'
 }
 
-function withoutContextHeader(content: string): string {
+/** Drops the retrieval-only `[Source: … | Type: …]` first line of a chunk. */
+export function withoutContextHeader(content: string): string {
   if (!content.startsWith(CONTEXT_HEADER_PREFIX)) return content
   const newline = content.indexOf('\n')
   return newline === -1 ? '' : content.slice(newline + 1)

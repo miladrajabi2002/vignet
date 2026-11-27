@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * A conversation's state as one dot: amber blinks while it waits for an
- * operator, violet is open, nothing once resolved. The blink replaces the
+ * operator, ink is open, nothing once resolved. The blink replaces the
  * old «نیاز به اپراتور» chip, so a waiting row stands out without a label.
  */
 export function ConversationStatusDot({
@@ -23,7 +23,7 @@ export function ConversationStatusDot({
       )}
       <span
         aria-hidden="true"
-        className={cn('relative h-2 w-2 rounded-full', attention ? 'bg-amber-500' : open ? 'bg-[var(--signal)]' : 'bg-transparent')}
+        className={cn('relative h-2 w-2 rounded-full', attention ? 'bg-amber-500' : open ? 'bg-[var(--text-primary)]' : 'bg-transparent')}
       />
     </span>
   )

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Loader2, PauseCircle, Trash2 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { DialogShell } from '@/components/ui/dialog-shell'
 import { num, type Locale, type ServiceRow } from '@/components/bookings/booking-model'
 
@@ -76,7 +77,7 @@ export function DeleteServicePanel({
       </div>
 
       {!impact && !error && (
-        <p className="flex items-center gap-2 rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-3 text-xs text-[var(--text-muted)]"><Loader2 className="h-3.5 w-3.5 animate-spin" />{fa ? 'بررسی نوبت‌های این خدمت…' : 'Checking bookings…'}</p>
+        <p className="flex items-center gap-2 rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-3 text-xs text-[var(--text-muted)]"><Spinner size={14} />{fa ? 'بررسی نوبت‌های این خدمت…' : 'Checking bookings…'}</p>
       )}
 
       {impact && blocked && (

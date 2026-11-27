@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   subscriptionFindUnique: vi.fn(),
   agentChannelFindUnique: vi.fn(),
   agentChannelCount: vi.fn(),
+  agentChannelsByType: vi.fn(),
   chatLinkFindUnique: vi.fn(),
   chatLinkCount: vi.fn(),
   productCount: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('@/lib/prisma', () => ({
     agentChannel: {
       findUnique: mocks.agentChannelFindUnique,
       count: mocks.agentChannelCount,
+      groupBy: mocks.agentChannelsByType,
     },
     chatLink: {
       findUnique: mocks.chatLinkFindUnique,
@@ -52,6 +54,7 @@ vi.mock('@/lib/errors/capture', () => ({
 import {
   checkChatAllowed,
   checkChannelConnectAllowed,
+  getActiveChannelConnectionCount,
   checkWorkspaceResourceCreateAllowed,
 } from '@/lib/billing/entitlements'
 
@@ -107,6 +110,21 @@ describe('stored resource plan entitlements', () => {
 })
 
 describe('channel-based plan entitlements', () => {
+  it('counts the private workspace’s Instagram pages as one standard plan connection', async () => {
+    vi.stubEnv('INSTAGRAM_MULTI_ACCOUNT_WORKSPACE_ID', 'custom-workspace')
+    try {
+      mocks.agentChannelsByType.mockResolvedValue([
+        { type: 'INSTAGRAM', _count: { _all: 3 } },
+        { type: 'TELEGRAM', _count: { _all: 1 } },
+      ])
+      mocks.chatLinkCount.mockResolvedValue(1)
+      await expect(getActiveChannelConnectionCount('custom-workspace')).resolves.toBe(3)
+      expect(mocks.agentChannelCount).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('allows a new channel while the combined workspace allowance has room', async () => {
     mocks.agentChannelCount.mockResolvedValue(1)
 

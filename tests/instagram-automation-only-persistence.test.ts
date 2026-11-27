@@ -42,6 +42,7 @@ vi.mock('@/lib/prisma', () => ({
       update: mocks.agentChannelUpdate,
       count: mocks.agentChannelCount,
     },
+    agent: { findUnique: vi.fn().mockResolvedValue({ name: 'ایجنت تست' }) },
     conversation: {
       findFirst: mocks.conversationFindFirst,
       findUnique: mocks.conversationFindUnique,
@@ -62,6 +63,7 @@ vi.mock('@/lib/crm/contact-identity', () => ({
 }))
 vi.mock('@/lib/ai/chat-engine', () => ({ generateReply: mocks.generateReply }))
 vi.mock('@/lib/ai/handoff', () => ({
+  customerAuthoredText: (text: string) => text,
   notifyHandoff: mocks.notifyHandoff,
   shouldHandoff: vi.fn(),
   handoffReplyText: vi.fn(() => ''),
@@ -129,7 +131,10 @@ vi.mock('@/lib/channels/conversation-lock', () => ({
     run: (guard: { assertActive: () => Promise<void>; lease: { id: string } }) => Promise<void>,
   ) => run({ assertActive: async () => undefined, lease: { id: 'conversation-lease' } }),
 }))
-vi.mock('@/lib/conversations/source', () => ({ inboundMessageMetadata: () => ({ source: 'instagram' }) }))
+vi.mock('@/lib/conversations/source', async (original) => ({
+  ...await original<typeof import('@/lib/conversations/source')>(),
+  inboundMessageMetadata: () => ({ source: 'instagram' }),
+}))
 vi.mock('@/lib/crm/marketing-consent', () => ({
   isMarketingOptOutMessage: mocks.isMarketingOptOutMessage,
   optOutConfirmation: vi.fn(),
@@ -138,7 +143,10 @@ vi.mock('@/lib/crm/marketing-consent', () => ({
 vi.mock('@/lib/instagram/emoji', () => ({ isEmojiOnly: () => false }))
 vi.mock('@/lib/instagram/sender-profile', () => ({ fetchInstagramSenderProfile: vi.fn().mockResolvedValue(null) }))
 vi.mock('@/lib/voice/stt', () => ({ transcribeAudio: mocks.transcribeAudio, downloadAudio: mocks.downloadAudio }))
-vi.mock('@/lib/ai/sales-intelligence', () => ({ refreshConversationSalesInsight: vi.fn().mockResolvedValue(undefined) }))
+vi.mock('@/lib/ai/sales-intelligence', async (original) => ({
+  ...await original<typeof import('@/lib/ai/sales-intelligence')>(),
+  refreshConversationSalesInsight: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock('@/lib/errors/capture', () => ({
   captureError: mocks.captureError,
   captureWarning: vi.fn(),
@@ -246,6 +254,7 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
     mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) =>
       typeof fn === 'function'
         ? fn({
+            $queryRaw: vi.fn().mockResolvedValue([{ status: 'OPEN', handedOff: false, metadata: null }]),
             conversation: {
               // persistInboundOnly resolves get-or-create manually (upsert
               // cannot use the partial unique index as an ON CONFLICT arbiter).
@@ -528,7 +537,11 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
     { enabled: true, created: false, alerts: 0 },
   ])('sends $alerts message alert(s) after handoff (enabled=$enabled, new=$created)', async ({ enabled, created, alerts }) => {
     mocks.loadAutomationPolicy.mockResolvedValue({ ...automationOnlyPolicy, dmReplyPolicy: 'AGENT_EXCEPT_SCENARIOS' })
-    mocks.workspaceFindUnique.mockResolvedValue({ operatorMessageNotifications: enabled, language: 'fa' })
+    mocks.conversationFindUnique.mockImplementation(async ({ where }) =>
+      where.workspace?.operatorMessageNotifications && enabled
+        ? { channel: 'INSTAGRAM', contact: { name: null, instagramUsername: 'sara' }, workspace: { language: 'fa' } }
+        : null,
+    )
     const transaction = mocks.transaction.getMockImplementation()!
     mocks.transaction.mockImplementation(async (fn: (tx: any) => Promise<unknown>) =>
       transaction(async (tx: any) => fn({
@@ -552,6 +565,8 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
       expect(mocks.notifyWorkspace).toHaveBeenCalledWith(expect.objectContaining({
         workspaceId: 'workspace-1',
         type: 'NEW_MESSAGE',
+        title: '@sara',
+        body: 'پیام جدید در اینستاگرام',
         link: '/conversations/conversation-1',
       }))
     }
@@ -772,17 +787,13 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
     await handleInbound('INSTAGRAM', 'webhook-token', {})
 
     expect(mocks.fixedReply).toHaveBeenCalledWith('mediaUnsupportedMessage', 'workspace-1')
-    expect(mocks.conversationUpdateMany).toHaveBeenCalledWith({
-      where: { id: 'conversation-1' },
-      data: { handedOff: true, status: 'HANDED_OFF' },
-    })
     expect(mocks.notifyHandoff).toHaveBeenCalledWith(expect.objectContaining({
       workspaceId: 'workspace-1',
       conversationId: 'conversation-1',
       agentId: 'agent-1',
       reason: expect.stringContaining('image'),
     }))
-    expect(mocks.sendText).toHaveBeenCalledWith('sender-1', 'متن پیش‌فرض', undefined)
+    expect(mocks.sendText).toHaveBeenCalledWith('sender-1', expect.stringContaining('نام و شمارهٔ تماس'), undefined)
     expect(mocks.generateReply).not.toHaveBeenCalled()
     expect(mocks.completeInboundEvent).toHaveBeenCalledOnce()
   })

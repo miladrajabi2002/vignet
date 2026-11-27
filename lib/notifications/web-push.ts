@@ -2,7 +2,7 @@ import webpush from 'web-push'
 import type { NotificationType } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { captureError } from '@/lib/errors/capture'
-import type { NotificationPreference } from '@/lib/notifications/preferences'
+import { notificationPreferences, type NotificationPreference } from '@/lib/notifications/preferences'
 
 /**
  * Web Push for the installed panel (iPhone 16.4+ home-screen app, Android,
@@ -48,7 +48,21 @@ export interface WorkspacePush {
 /** Chat and handoff alerts must wake the phone; the rest can wait for a good moment. */
 const URGENT: ReadonlySet<NotificationType> = new Set(['NEW_MESSAGE', 'HANDOFF', 'APPOINTMENT'])
 
+function isLegacyLowStockPush({ type, link, title, body }: WorkspacePush): boolean {
+  if (type !== 'SYSTEM' || !body?.startsWith('• ')) return false
+  if (link === '/products?stock=low_stock') {
+    return title.endsWith(' محصول کم شده') || title.endsWith(' محصول تمام شد')
+  }
+  if (!link?.startsWith('/products/')) return false
+  return (title.startsWith('موجودی «') && title.endsWith('» کم شده') && body.endsWith(' عدد مانده'))
+    || (title.startsWith('«') && title.endsWith('» تمام شد') && body.endsWith(': ناموجود'))
+}
+
 export async function sendWorkspacePush(push: WorkspacePush): Promise<{ sent: number; removed: number }> {
+  // Jobs queued before retirement can have the old key or predate preferences.
+  if (push.preference ? !notificationPreferences.includes(push.preference) : isLegacyLowStockPush(push)) {
+    return { sent: 0, removed: 0 }
+  }
   if (!webPushConfigured()) return { sent: 0, removed: 0 }
   const subscriptions = await prisma.pushSubscription.findMany({
     where: {

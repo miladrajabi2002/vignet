@@ -30,23 +30,26 @@ export async function PATCH(req: Request, props: Params) {
   const parsed = schema.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
 
-  const { mode } = parsed.data
-  const message = parsed.data.message?.trim() || null
+  const { mode, message: inputMessage } = parsed.data
+  const message = inputMessage?.trim() || null
   const lead = {
     leadCapture: mode !== 'off',
     leadCaptureRequired: mode === 'required',
-    leadCaptureMessage: message ? message.slice(0, 200) : null,
+    ...(inputMessage !== undefined ? { leadCaptureMessage: message?.slice(0, 200) ?? null } : {}),
   }
 
   const [widget, link] = await Promise.all([
-    prisma.agentChannel.findUnique({ where: { agentId_type: { agentId, type: 'WEB_WIDGET' } }, select: { id: true, config: true } }),
+    prisma.agentChannel.findUnique({ where: { agentId_type_accountKey: { agentId, type: 'WEB_WIDGET', accountKey: 'primary' } }, select: { id: true, config: true } }),
     prisma.chatLink.findUnique({ where: { agentId }, select: { settings: true } }),
   ])
 
   await prisma.$transaction([
     prisma.agent.update({
       where: { id: agentId },
-      data: { requireCustomerInfo: mode === 'required', customerInfoPrompt: message },
+      data: {
+        requireCustomerInfo: mode === 'required',
+        ...(inputMessage !== undefined ? { customerInfoPrompt: message } : {}),
+      },
     }),
     ...(widget
       ? [prisma.agentChannel.update({

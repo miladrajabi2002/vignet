@@ -1,3 +1,4 @@
+import { isInstagramCommentThread } from '@/lib/channels/delivery-errors'
 import type { ChannelType, Prisma } from '@prisma/client'
 import type { InboundMessage } from '@/lib/channels/types'
 
@@ -122,7 +123,7 @@ export function inboundSourceTag(
   threadExternalId?: string | null,
 ): string | null {
   if (!source || source.channel !== 'INSTAGRAM') return null
-  if (source.kind === 'COMMENT' && threadExternalId && !threadExternalId.startsWith('comment:')) {
+  if (source.kind === 'COMMENT' && threadExternalId && !isInstagramCommentThread(threadExternalId)) {
     return INSTAGRAM_TAGS.DM
   }
   return INSTAGRAM_TAGS[source.kind] ?? 'Instagram'

@@ -18,6 +18,9 @@ import { getEffectivePlanDefs, planResourceLimit, recommendedUpgradePlan } from 
 import { dateLocaleTag } from '@/lib/localized-date'
 import { searchVariants } from '@/lib/search/persian'
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
+import { LiveArrivalItem, LiveArrivalProvider, LiveRefreshProbe } from '@/components/crm/live-arrivals'
+import { pageLiveVersion } from '@/lib/live/page-version'
+import { DeleteSelectCheckbox, DeleteSelectRow, DeleteSelectionProvider } from '@/components/ui/delete-selection'
 import { loadGatewayOrders, type Purchase } from '@/lib/payments/card/fulfilment'
 import { PurchaseCard } from '@/components/payments/purchase-card'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
@@ -69,6 +72,7 @@ export async function OrdersView({
   const requestedStatus = params.status ?? ''
   const status = isOrderStatus(requestedStatus) ? requestedStatus : ''
   const page = Math.max(1, Number(params.page) || 1)
+  const liveVersion = page === 1 ? await pageLiveVersion('orders', workspaceId) : ''
 
   const where: Prisma.StoreOrderWhereInput = {
     workspaceId: workspaceId,
@@ -299,8 +303,11 @@ export async function OrdersView({
 
   return (
     <div className="mx-auto max-w-none space-y-6">
+      <LiveRefreshProbe resource="orders" initialVersion={liveVersion} enabled={page === 1} deferLabel={locale === 'fa' ? 'سفارش تازه' : 'New orders'} />
       <PageHeader
+        collapse
         icon={ShoppingBag}
+        live={page === 1 ? (locale === 'en' ? 'Live updates' : 'به‌روزرسانی زنده') : undefined}
         title={t('title')}
         subtitle={t('subtitle')}
         actions={
@@ -368,9 +375,19 @@ export async function OrdersView({
         action={hasFilters ? { href: basePath, label: t('clearFilters') } : undefined}
         />
       ) : (
-        <>
+        <LiveArrivalProvider ids={listed.map((entry) => entry.order.id)}>
+        <DeleteSelectionProvider
+          ids={listed.map((entry) => entry.order.id)}
+          endpoint="/api/products/orders/bulk"
+          undoKind="order"
+          noun={locale === 'en' ? 'orders' : 'سفارش'}
+          description={locale === 'en' ? 'Store orders: only the copy in Vigent is removed; they stay in your store.' : 'از سفارش‌های فروشگاه فقط نسخهٔ ویجنت حذف می‌شود و در فروشگاه شما می‌مانند.'}
+          isFa={locale !== 'en'}
+        >
           <section className="spatial-surface hidden overflow-hidden rounded-card !bg-white md:block">
-            <div className={cn(ORDER_ROW_GRID, 'border-b border-[var(--border-subtle)] bg-[var(--bg-muted)] px-4 py-2.5 text-xs font-medium text-[var(--text-secondary)] sm:px-5')}>
+            <div className="flex items-center border-b border-[var(--border-subtle)] bg-[var(--bg-muted)]">
+            <span aria-hidden className="ms-4 w-[18px] shrink-0" />
+            <div className={cn(ORDER_ROW_GRID, 'min-w-0 flex-1 px-3 py-2.5 text-xs font-medium text-[var(--text-secondary)] sm:px-4')}>
               <span>{t('order')}</span>
               <span>{t('customer')}</span>
               <span className="hidden lg:block">{t('items')}</span>
@@ -379,16 +396,29 @@ export async function OrdersView({
               <span className="text-end">{t('date')}</span>
               <span aria-hidden="true" />
             </div>
+            </div>
             <ul className="divide-y divide-[var(--border-subtle)]">
               {listed.map((entry) => (
-                <li key={entry.order.id}>{listedEntry(entry, 'row')}</li>
+                <li key={entry.order.id}>
+                  <LiveArrivalItem itemId={entry.order.id}>
+                  <DeleteSelectRow id={entry.order.id} className="flex items-center">
+                    <DeleteSelectCheckbox id={entry.order.id} label={locale === 'en' ? 'Select this order' : 'انتخاب این سفارش'} className="ms-4" />
+                    <div className="min-w-0 flex-1 [&>*]:!px-3 sm:[&>*]:!px-4">{listedEntry(entry, 'row')}</div>
+                  </DeleteSelectRow>
+                  </LiveArrivalItem>
+                </li>
               ))}
             </ul>
           </section>
 
           <div className="grid gap-3 md:hidden">
             {listed.map((entry) => (
-              <div key={entry.order.id}>{listedEntry(entry, 'card')}</div>
+              <LiveArrivalItem key={entry.order.id} itemId={entry.order.id} className="rounded-card">
+              <DeleteSelectRow id={entry.order.id} className="ui-select-card rounded-card">
+                <DeleteSelectCheckbox id={entry.order.id} label={locale === 'en' ? 'Select this order' : 'انتخاب این سفارش'} className="absolute start-2 top-2 z-10 shadow-[0_0_0_2px_#fff]" />
+                {listedEntry(entry, 'card')}
+              </DeleteSelectRow>
+              </LiveArrivalItem>
             ))}
           </div>
 
@@ -398,7 +428,8 @@ export async function OrdersView({
             hasNext={page < totalPages}
             makeHref={makeHref}
           />
-        </>
+        </DeleteSelectionProvider>
+        </LiveArrivalProvider>
       )}
     </div>
   )
@@ -427,8 +458,6 @@ function statusClassName(status: string) {
 switch (status) {
 case 'completed':
 return 'ui-chip ui-chip-ok'
-case 'processing':
-return 'ui-chip ui-chip-signal'
 case 'pending':
 case 'on-hold':
 return 'ui-chip ui-chip-warn'

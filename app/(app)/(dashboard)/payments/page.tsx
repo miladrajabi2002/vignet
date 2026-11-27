@@ -19,6 +19,8 @@ import { BankMark } from '@/components/payments/bank-card'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { channelAvatarFor, channelHandleFor, contactDisplayName } from '@/lib/crm/display'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
+import { LiveRefreshProbe } from '@/components/crm/live-arrivals'
+import { pageLiveVersion } from '@/lib/live/page-version'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('درگاه پرداخت', 'Payment gateway')
@@ -198,7 +200,8 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
   const locked = !overview.platformEnabled ? 'platform' as const : !hasCard ? 'card' as const : null
 
   return (
-    <PaymentsShell active="payments" overview={overview} locale={locale} action={<NewPaymentButton locked={locked} />}>
+    <PaymentsShell active="payments" overview={overview} locale={locale} live action={<NewPaymentButton locked={locked} />}>
+      <LiveRefreshProbe resource="payments" initialVersion={await pageLiveVersion('payments', user.workspaceId)} />
       {/* Two tiles side by side on every width, each with its last seven days. */}
       <section className="grid grid-cols-2 gap-2 sm:gap-3">
         {tiles.map((tile) => {
@@ -214,7 +217,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
                 {tile.unit ? <span className="text-[12px] text-[var(--text-muted)] sm:text-[12.5px]">{tile.unit}</span> : null}
               </p>
               {tile.bar != null ? (
-                <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]"><span className="block h-full rounded-full bg-[#5b3de8]" style={{ width: `${tile.bar}%` }} /></span>
+                <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]"><span className="block h-full rounded-full bg-[#8a6300]" style={{ width: `${tile.bar}%` }} /></span>
               ) : null}
               <p className="mt-1 text-[12px] leading-5 text-[var(--text-muted)] sm:text-xs">{tile.hint}</p>
               <div className="-mx-1 mt-auto h-8 pt-1.5 sm:h-10" title={fa ? 'روند ۷ روز اخیر' : 'Last 7 days'}>
@@ -361,7 +364,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
         ) : null}
         {all.length === 0 ? (
           <div className="grid justify-items-center gap-1.5 px-3 pb-8 pt-5 text-center">
-            <span className="mb-1 grid size-14 place-items-center rounded-2xl bg-[#f1eeff] text-[#5b3de8]"><WalletCards className="size-6" aria-hidden /></span>
+            <span className="mb-1 grid size-14 place-items-center rounded-2xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><WalletCards className="size-6" aria-hidden /></span>
             <p className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'هنوز پرداختی نیامده' : 'No payments yet'}</p>
             <p className="max-w-md text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'اولین سفارشی که در گفتگو تأیید شود، یا اولین پرداختی که با دکمهٔ «پرداخت تازه» بسازید، این‌جا می‌آید.' : 'The first order confirmed in a conversation, or the first payment you make with «New payment», appears here.'}</p>
             <Link href="/payments/settings" className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)]"><Bot className="size-4" aria-hidden />{fa ? 'روش پرداخت ایجنت‌ها' : 'How agents take payment'}</Link>

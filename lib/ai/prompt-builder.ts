@@ -71,6 +71,8 @@ export const DEFAULT_CONVERSATION_CONFIG: Readonly<PromptConversationConfig> = {
 }
 
 export interface PromptConfig {
+  /** Collect a name and contact number before the agent hands the chat to a person. */
+  requireHandoffContact?: boolean
   /** Layer 1 — Personality: role + character traits. Free-form text. */
   personality: string
   /** Layer 2 — Tone & voice: matches the brand voice. Free-form text. */

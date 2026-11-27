@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import {
     MessageCircle,
@@ -66,9 +66,11 @@ const TABS: TabDef[] = [
 export function InstagramAutomationManager({
         agentId,
         channelId,
+        multiAccount = false,
         agentActive: initialAgentActive = true,
         accountUsername,
         accountAvatarUrl,
+        connectionNotice,
         initialAutomations,
         initialSettings,
         initialTab,
@@ -78,11 +80,13 @@ export function InstagramAutomationManager({
         /** The connected Instagram channel — present only while the account is
          *  wired up; it powers the «قطع اتصال» action in the header. */
         channelId?: string
+        multiAccount?: boolean
         /** False while the agent is switched off — nothing from Instagram is
          *  processed then, scenarios included. */
         agentActive?: boolean
         accountUsername: string
         accountAvatarUrl?: string
+        connectionNotice?: ReactNode
         initialAutomations: Automation[]
         initialSettings?: InstagramAutomationSettings
         /** Which family tab to open on mount (e.g. ?tab=STORY after saving
@@ -216,7 +220,7 @@ export function InstagramAutomationManager({
                         // We deliberately omit welcomeMessage / followUp* — the backend's
                         // PATCH route treats omitted fields as "skip" (preserves existing
                         // values), so this is safe.
-                        const res = await fetch(`/api/agents/${agentId}/instagram/settings`, {
+                        const res = await fetch(`/api/agents/${agentId}/instagram/settings${multiAccount && channelId ? '?channelId=' + encodeURIComponent(channelId) : ''}`, {
                                 method: 'PATCH',
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify(next),
@@ -255,7 +259,7 @@ export function InstagramAutomationManager({
         }
 
         const fa = locale === 'fa'
-        const newHref = `/instagram/new?agentId=${agentId}&type=${activeTab}`
+        const newHref = `/instagram/new?agentId=${agentId}&type=${activeTab}${multiAccount && channelId ? '&account=' + encodeURIComponent(channelId) : ''}`
         const activeTotal = automations.filter((item) => item.active).length
         const settingsPanel = (
                 <ChannelSettingsRail
@@ -295,7 +299,7 @@ export function InstagramAutomationManager({
                                                         <Plus className="h-4 w-4" />
                                                         <span className="hidden sm:inline">{fa ? 'سناریوی جدید' : 'New scenario'}</span>
                                                 </button>
-                                                {channelId && (
+                                                {channelId && !connectionNotice && (
                                                         <button
                                                                 type="button"
                                                                 onClick={() => setDisconnectOpen(true)}
@@ -311,6 +315,8 @@ export function InstagramAutomationManager({
                                         </div>
                                 )}
                         />
+
+                        {connectionNotice}
 
                         {/* A switched-off agent only silences the AI: scenarios and fixed
                             replies keep running, so this is a note, not a warning. */}

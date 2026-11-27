@@ -11,14 +11,21 @@ import {
   type ReactNode,
 } from 'react'
 import { useRouter } from 'next/navigation'
+import { createPortal } from 'react-dom'
+import { ArrowUp } from 'lucide-react'
+import { scrollToPageTop } from '@/components/dashboard/scroll-fx'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type LiveResource = 'conversations' | 'contacts'
+type LiveResource = 'conversations' | 'contacts' | 'orders' | 'payments' | 'appointments' | 'overview'
 
 const ARRIVAL_VISIBLE_MS = 2800
 const DEFAULT_POLL_MS = 5000
+/** Further down than this, new items wait behind a pill instead of pushing the list. */
+const DEFER_BELOW = 200
+/** Back this close to the top, waiting items come in by themselves. */
+const RELEASE_ABOVE = 120
 
 type LiveArrivalsContextValue = {
   recentIds: ReadonlySet<string>
@@ -38,15 +45,54 @@ export function LiveRefreshProbe({
   initialVersion,
   enabled = true,
   intervalMs = DEFAULT_POLL_MS,
+  onChange,
+  deferLabel,
 }: {
   resource: LiveResource
   initialVersion: string
   enabled?: boolean
   intervalMs?: number
+  /** Client-fetched pages reload their own data instead of refreshing the server page. */
+  onChange?: () => void
+  /**
+   * Lists: while the owner is down the list, new items don't shift it under
+   * their thumb. A pill with this label waits at the bottom; tapping it (or
+   * scrolling back to the top) brings them in.
+   */
+  deferLabel?: string
 }) {
   const router = useRouter()
   const versionRef = useRef(initialVersion)
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
+  const deferRef = useRef(deferLabel)
+  deferRef.current = deferLabel
   const [, startTransition] = useTransition()
+  const [pending, setPending] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+
+  const refreshRef = useRef(() => {})
+  refreshRef.current = () => {
+    if (onChangeRef.current) onChangeRef.current()
+    else startTransition(() => router.refresh())
+  }
+
+  useEffect(() => {
+    if (!pending) return
+    const root = document.documentElement
+    root.setAttribute('data-live-pending', '')
+    const onScroll = () => {
+      if (window.scrollY > RELEASE_ABOVE) return
+      setPending(false)
+      refreshRef.current()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      root.removeAttribute('data-live-pending')
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [pending])
 
   useEffect(() => {
     versionRef.current = initialVersion
@@ -91,7 +137,8 @@ export function LiveRefreshProbe({
           return
 
         versionRef.current = data.version
-        startTransition(() => router.refresh())
+        if (deferRef.current && window.scrollY > DEFER_BELOW) setPending(true)
+        else refreshRef.current()
       } catch (error) {
         if (!(error instanceof DOMException && error.name === 'AbortError')) {
           // A transient network failure should never interrupt the live page.
@@ -114,9 +161,24 @@ export function LiveRefreshProbe({
       controller?.abort()
       document.removeEventListener('visibilitychange', handleVisibility)
     }
-  }, [enabled, intervalMs, resource, router, startTransition])
+  }, [enabled, intervalMs, resource])
 
-  return null
+  if (!deferLabel || !mounted) return null
+  // Portaled: an animating ancestor would otherwise pin a fixed pill to itself.
+  return createPortal(
+    <button
+      type="button"
+      onClick={scrollToPageTop}
+      data-show={pending || undefined}
+      aria-hidden={!pending}
+      tabIndex={pending ? 0 : -1}
+      className="sfx-pill sfx-live-pill"
+    >
+      <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+      {deferLabel}
+    </button>,
+    document.body,
+  )
 }
 
 /**
@@ -241,7 +303,7 @@ export function LiveArrivalItem({
           <>
             <motion.span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(100deg,transparent_8%,rgba(91,61,232,0.11)_48%,rgba(16,185,129,0.08)_72%,transparent_96%)]"
+              className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(100deg,transparent_8%,rgba(138, 99, 0,0.11)_48%,rgba(16,185,129,0.08)_72%,transparent_96%)]"
               initial={{ opacity: 0 }}
               animate={{ opacity: reduceMotion ? [0, 0.42, 0] : [0, 1, 0] }}
               exit={{ opacity: 0 }}
@@ -252,7 +314,7 @@ export function LiveArrivalItem({
             />
             <motion.span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-y-2 start-0 z-20 w-[3px] rounded-full bg-gradient-to-b from-violet-500 via-fuchsia-400 to-emerald-400 shadow-[0_0_18px_rgba(91,61,232,0.55)]"
+              className="pointer-events-none absolute inset-y-2 start-0 z-20 w-[3px] rounded-full bg-gradient-to-b from-amber-600 via-amber-400 to-emerald-400 shadow-[0_0_18px_rgba(138, 99, 0,0.55)]"
               initial={{
                 opacity: 0,
                 transform: reduceMotion ? 'scaleY(1)' : 'scaleY(0.35)',

@@ -26,6 +26,7 @@ export interface AgentSkillPostprocessContext {
   orderAsked?: boolean
   /** The reply's promise of a human follow-up was filed for the owner this turn (lib/agent/turn/follow-up.ts). */
   followUpFiled?: boolean
+  mayOfferFollowUp?: boolean
   isFa?: boolean
   /** Verified channel media on this turn, when the platform payload proves one. */
   inboundMediaKind?: string
@@ -143,7 +144,7 @@ export function runAgentSkillPostprocessors(
       orderAsked: context.orderAsked ?? false,
     })
     // A filed follow-up is a kept promise; only an unbacked one is rewritten.
-    if (!context.followUpFiled) output = enforceNoFalseFollowUp(output, context.isFa ?? true)
+    if (!context.followUpFiled) output = enforceNoFalseFollowUp(output, context.isFa ?? true, context.mayOfferFollowUp)
   }
   // After the action guards: they may already have swapped a link placeholder
   // for the trusted catalog URL, which is grounded by definition.

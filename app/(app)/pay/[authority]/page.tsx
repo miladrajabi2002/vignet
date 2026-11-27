@@ -5,6 +5,8 @@ import { readBusinessProfile } from '@/lib/verticals/profile'
 import { readPayGatewaySettings } from '@/lib/payments/card/settings'
 import { cardPayView } from '@/lib/payments/card/service'
 import { readPayItems, type PayItem } from '@/lib/payments/card/items'
+import { paidDetailsForm } from '@/lib/payments/card/paid-details'
+import { readPurpose } from '@/lib/payments/card/prepay-service'
 import { PayPageClient } from './pay-client'
 
 // The state of a payment changes by the second; never cache this page.
@@ -44,6 +46,10 @@ export default async function PayPage(props: Props) {
 	const profile = readBusinessProfile(payment.workspace.businessProfile)
 	const business = profile?.businessName ?? payment.workspace.name
 	const items = payment.orderDraftId ? await draftItems(payment.orderDraftId) : readPayItems(payment.items)
+	// Pay first: a chat order's shipping details are asked here after the payment.
+	const details = payment.orderDraftId && readPurpose(payment.purpose) === 'ORDER' && (payment.status === 'PAID' || payment.status === 'PENDING' || payment.status === 'CLAIMED')
+		? await paidDetailsForm(payment.orderDraftId).catch(() => null)
+		: null
 	return (
 		<PayPageClient
 			card={cardPayView(payment, payment.card, settings, 'fa')}
@@ -55,6 +61,7 @@ export default async function PayPage(props: Props) {
 			paidAt={payment.paidAt?.toISOString() ?? null}
 			createdAt={payment.createdAt.toISOString()}
 			hasReturn={Boolean(payment.returnUrl)}
+			details={details}
 		/>
 	)
 }

@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ChannelType } from '@prisma/client'
 import Link from 'next/link'
-import { Check, CircleCheck, CreditCard, Loader2, Lock, Package, Plus, Search, StickyNote, TriangleAlert, X } from 'lucide-react'
+import { Check, CircleCheck, CreditCard, Headset, Loader2, Lock, Package, Plus, Search, StickyNote, TriangleAlert, X } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { ChatComposer, type ChatComposerHandle } from '@/components/chat/chat-composer'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { cn } from '@/lib/utils'
 import { deliveryReasonDetail } from '@/lib/channels/delivery-errors'
+import { announceOperatorTakeover } from '@/lib/conversations/takeover-event'
 import type { ThreadMessage } from './conversation-thread'
 import { ProductImage } from '@/components/products/product-image'
 import { AmountField, formatAmountInput, ItemsEditor, itemsTotal, toPayItems, type EditorItem } from '@/components/payments/payment-request-fields'
@@ -40,7 +42,7 @@ const TOOL_LOCKED = 'text-[var(--text-hint)] hover:text-[var(--text-muted)]'
 const TOOL_ON = {
   products: 'bg-[var(--text-primary)] text-white',
   pay: 'bg-[var(--text-primary)] text-white',
-  note: 'bg-[var(--notif-tint)] text-[var(--notif-strong)]',
+  note: 'bg-[var(--bg-muted)] text-[var(--notif-strong)]',
 } as const
 
 /** The little count on «ارسال محصول» once products are picked. */
@@ -140,6 +142,8 @@ export function OperatorReply({
   const [delivery, setDelivery] = useState<DeliveryFeedback | null>(null)
   const [noteMode, setNoteMode] = useState(false)
   const [noteSaved, setNoteSaved] = useState(false)
+  // Set for a few seconds after the reply that took the chat from the agent.
+  const [tookOver, setTookOver] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [attached, setAttached] = useState<PickerProduct[]>([])
   const [payMode, setPayMode] = useState(false)
@@ -229,6 +233,12 @@ export function OperatorReply({
     })
   }
 
+  useEffect(() => {
+    if (!tookOver) return
+    const timer = window.setTimeout(() => setTookOver(false), 6000)
+    return () => window.clearTimeout(timer)
+  }, [tookOver])
+
   async function send() {
     const body = text.trim()
     const productIds = noteMode ? [] : attached.map((product) => product.id)
@@ -270,6 +280,10 @@ export function OperatorReply({
         })
       }
       if (deliveryResult) setDelivery(deliveryResult)
+      if (data.tookOver === true) {
+        announceOperatorTakeover(conversationId)
+        setTookOver(true)
+      }
       setText('')
       setAttached([])
       setPickerOpen(false)
@@ -418,7 +432,12 @@ export function OperatorReply({
 
       {/* The picker hangs off this wrapper, above the whole field; the wrapper
           is also the container whose width decides whether the tools show names. */}
-      <div className="op-composer relative">
+      <div className={cn('op-composer relative', noteMode && 'rounded-2xl border-s-[3px] border-s-[color:var(--notif-strong)] bg-white py-1.5 ps-2')}>
+        {noteMode && (
+          <p className="mb-1 px-2 text-[12px] font-bold text-[var(--notif-strong)]">
+            {fa ? 'یادداشت داخلی' : 'Internal note'}
+          </p>
+        )}
         <ChatComposer
           ref={composerRef}
           value={text}
@@ -439,7 +458,6 @@ export function OperatorReply({
           dir={fa ? 'rtl' : 'ltr'}
           sendLabel={noteMode ? (fa ? 'ثبت یادداشت' : 'Save note') : payMode ? (fa ? 'فرستادن کارت پرداخت' : 'Send the payment card') : t('send')}
           maxLength={noteMode ? 1000 : 4000}
-          className={cn(noteMode && '[&>div:first-child]:border-[color:color-mix(in_srgb,var(--notif-strong)_35%,transparent)] [&>div:first-child]:bg-[var(--notif-soft)]')}
           tools={
             // Inside the field, opposite the send button. On a phone, once there
             // is text, the three fold into one button so the text keeps the width;
@@ -542,7 +560,7 @@ export function OperatorReply({
         title={fa ? 'ارسال محصول' : 'Send products'}
         description={productDeliveryHint(channel, fa)}
         closeLabel={fa ? 'بستن' : 'Close'}
-        size="large"
+        size="page"
         contentClassName="px-2 pt-0"
         onClose={closePicker}
         footer={<PickerFooter fa={fa} count={attached.length} onDone={closePicker} />}
@@ -598,15 +616,19 @@ export function OperatorReply({
         </div>
       )}
 
-      {feedback ?? (
+      {tookOver && !error && (
+        <p role="status" aria-live="polite" className="operator-takeover-note inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-muted)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-secondary)]">
+          <Headset className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          {fa ? 'ایجنت کنار رفت؛ از این به بعد جواب‌ها با شماست.' : 'The agent stepped back; replies are yours from now on.'}
+        </p>
+      )}
+      {feedback ?? ((noteMode || payMode) && (
         <p className="text-[12px] leading-5 text-[var(--text-muted)]">
           {noteMode
             ? (fa ? 'یادداشت فقط در خط زمان همین گفتگو برای شما و همکارانتان می‌ماند.' : 'The note stays on this conversation’s timeline for you and your team only.')
-            : payMode
-              ? (fa ? 'متن اختیاری بالای کارت پرداخت می‌آید؛ ایجنت همچنان پاسخ مشتری را می‌دهد.' : 'The optional text goes above the payment card; the agent keeps answering the customer.')
-              : t('replyHint')}
+            : (fa ? 'متن اختیاری بالای کارت پرداخت می‌آید؛ ایجنت همچنان پاسخ مشتری را می‌دهد.' : 'The optional text goes above the payment card; the agent keeps answering the customer.')}
         </p>
-      )}
+      ))}
     </div>
   )
 }
@@ -718,7 +740,7 @@ function ProductPicker({
           <p className="px-2 py-4 text-center text-[12px] text-[var(--red)]">{fa ? 'فهرست محصولات باز نشد.' : 'The product list could not be loaded.'}</p>
         ) : items === null ? (
           <p className="flex items-center justify-center gap-2 px-2 py-4 text-[12px] text-[var(--text-muted)]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <Spinner size={14} />
             {fa ? 'در حال جستجو…' : 'Searching…'}
           </p>
         ) : items.length === 0 ? (

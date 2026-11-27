@@ -10,6 +10,7 @@ import { getDashboardModuleLabel } from '@/lib/verticals/registry'
 import { remindersFromMetadata } from '@/components/bookings/booking-model'
 import { AppointmentsWorkspace } from '@/components/bookings/appointments-workspace'
 import { workspaceCapabilities } from '@/lib/verticals/profile'
+import { pageLiveVersion } from '@/lib/live/page-version'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('رزروها و خدمات', 'Bookings')
@@ -43,6 +44,7 @@ export default async function AppointmentsPage({
   return (
     <AppointmentsWorkspace
       locale={locale}
+      liveVersion={await pageLiveVersion('appointments', user.workspaceId)}
       title={title}
       initialTab={tab === 'services' || edit ? 'services' : 'schedule'}
       initialEditId={edit}

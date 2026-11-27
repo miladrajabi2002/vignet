@@ -5,14 +5,14 @@ export type ContactStage = (typeof CONTACT_STAGES)[number]
 
 const STAGE_TONE: Record<ContactStage, string> = {
   lead: 'border-black/10 bg-black/[0.04] text-[var(--text-secondary)]',
-  qualified: 'border-[color:color-mix(in_srgb,var(--signal)_20%,transparent)] bg-[var(--signal-soft)] text-[var(--signal-strong)]',
+  qualified: 'border-black/10 bg-[var(--bg-muted)] text-[var(--text-primary)]',
   customer: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   lost: 'border-black/10 bg-black/[0.04] text-[var(--text-muted)]',
 }
 
 const DOT_TONE: Record<ContactStage, string> = {
   lead: 'bg-black/35',
-  qualified: 'bg-[var(--signal)]',
+  qualified: 'bg-[var(--text-secondary)]',
   customer: 'bg-emerald-500',
   lost: 'bg-black/20',
 }

@@ -1,3 +1,4 @@
+import { conversationChannelTarget } from '@/lib/instagram/accounts'
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
@@ -116,9 +117,10 @@ async function fetchMediaBytes(targetUrl: string) {
 async function resolveFreshInstagramMediaUrl(
   agentId: string,
   platformMessageId: string,
+  externalId: string | null,
 ): Promise<string | null> {
   const channelRow = await prisma.agentChannel.findFirst({
-    where: { agentId, type: 'INSTAGRAM', active: true },
+    where: { agentId, ...conversationChannelTarget('INSTAGRAM', externalId).filter, active: true },
     select: { config: true },
   })
   const token = channelRow ? readPageToken(channelRow.config) : null
@@ -178,7 +180,7 @@ export async function GET(_req: Request, props: Params) {
     select: {
       id: true,
       metadata: true,
-      conversation: { select: { channel: true, agentId: true } },
+      conversation: { select: { channel: true, agentId: true, externalId: true } },
     },
   })
   if (!message) return unavailable(404, 'NOT_FOUND')
@@ -224,6 +226,7 @@ export async function GET(_req: Request, props: Params) {
     const freshUrl = await resolveFreshInstagramMediaUrl(
       message.conversation.agentId,
       media.platformMessageId,
+      message.conversation.externalId,
     )
     if (freshUrl && freshUrl !== targetUrl) {
       served = await fetchMediaBytes(freshUrl)

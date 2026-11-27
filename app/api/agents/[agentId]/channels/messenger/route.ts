@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { syncOnboarding } from '@/lib/onboarding'
 import { buildMessengerConfig } from '@/lib/channels/config'
 import { getBotInfo, setWebhook, MESSENGER_TYPES } from '@/lib/channels/registry'
+import { hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
 import { checkChannelConnectAllowed } from '@/lib/billing/entitlements'
 
 type Params = { params: Promise<{ agentId: string }> }
@@ -46,6 +47,9 @@ export async function POST(req: Request, props: Params) {
   if (!parsed.success) return NextResponse.json({ error: 'INVALID' }, { status: 400 })
 
   const { type, botToken } = parsed.data
+  if (type === 'INSTAGRAM' && hasMultipleInstagramAccounts(user.workspaceId)) {
+    return NextResponse.json({ error: 'INSTAGRAM_OAUTH_REQUIRED' }, { status: 400 })
+  }
 
   const gate = await checkChannelConnectAllowed(user.workspaceId, {
     kind: 'AGENT_CHANNEL',
@@ -67,7 +71,7 @@ export async function POST(req: Request, props: Params) {
   const webhookSet = await setWebhook(type, botToken, webhookUrl)
 
   const channel = await prisma.agentChannel.upsert({
-    where: { agentId_type: { agentId: params.agentId, type } },
+    where: { agentId_type_accountKey: { agentId: params.agentId, type, accountKey: 'primary' } },
     update: { active: true, config: configJson, webhookUrl, healthStatus: 'unknown', healthError: null },
     create: {
       agentId: params.agentId,

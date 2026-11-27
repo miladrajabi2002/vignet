@@ -218,8 +218,8 @@ async function seedCrm(t: ReturnType<typeof tracker>, workspaceId: string, agent
 	}
 
 	const notifications: Array<{ type: 'NEW_MESSAGE' | 'HANDOFF' | 'APPOINTMENT' | 'LEARNING' | 'SYSTEM'; title: string; body: string; link: string; read: boolean; ago: number }> = [
-		{ type: 'HANDOFF', title: 'گفتگو به اپراتور انسانی منتقل شد', body: 'علی رضایی تخفیف خرید ۵ عددی می‌خواهد.', link: `/conversations/${conversationIds[1]}`, read: false, ago: 3 * HOUR },
-		{ type: 'HANDOFF', title: 'گفتگو به اپراتور انسانی منتقل شد', body: 'مهدی کاظمی پیش‌فاکتور رسمی می‌خواهد.', link: `/conversations/${conversationIds[9]}`, read: false, ago: 20 * HOUR },
+		{ type: 'HANDOFF', title: 'گفتگو به شما سپرده شد', body: 'علی رضایی تخفیف خرید ۵ عددی می‌خواهد.', link: `/conversations/${conversationIds[1]}`, read: false, ago: 3 * HOUR },
+		{ type: 'HANDOFF', title: 'گفتگو به شما سپرده شد', body: 'مهدی کاظمی پیش‌فاکتور رسمی می‌خواهد.', link: `/conversations/${conversationIds[9]}`, read: false, ago: 20 * HOUR },
 		{ type: 'NEW_MESSAGE', title: 'پیام تازه از مریم کریمی', body: 'قد ۱۶۵ و وزن ۵۸ هستم، چه سایزی بردارم؟', link: `/conversations/${conversationIds[2]}`, read: false, ago: 40 * 60_000 },
 		{ type: 'LEARNING', title: '۲ پیشنهاد بهبود آمادهٔ بررسی است', body: 'ایجنت در دو گفتگو پاسخ دقیقی برای هزینهٔ ارسال نداشت.', link: '/agents', read: true, ago: 2 * DAY },
 		{ type: 'SYSTEM', title: 'گزارش هفتگی آماده شد', body: '۱۴ گفتگو، ۸۶٪ حل خودکار.', link: '/analytics', read: true, ago: 5 * DAY },
@@ -246,8 +246,6 @@ async function seedCatalog(t: ReturnType<typeof tracker>, workspaceId: string, a
 			data: {
 				workspaceId, categoryId: categoryIds[p.cat], name: p.name, description: p.desc, price: p.price, comparePrice: p.compare,
 				sku: p.sku, stock: p.stock, images: image, attributes: p.attrs, tags: p.tags, active: i !== 11,
-				// Marked as already alerted so sample low stock does not ping anyone.
-				lowStockAlertedAt: p.stock !== null && p.stock <= 3 ? new Date() : null,
 				queryCount: [42, 31, 12, 9, 27, 18, 6, 55, 3, 8, 14, 0][i],
 				createdAt: ago((30 - i) * DAY),
 			},

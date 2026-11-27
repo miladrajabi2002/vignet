@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { enrollmentOpen, placementFor, seatSummary } from '@/lib/courses/service'
 import { dueReminderStage, composeBookingReminder } from '@/lib/bookings/customer-reminders'
 import { expiryStage, PAID_STAGES, TRIAL_STAGES } from '@/lib/billing/plan-expiry-alerts'
-import { lowStockAlertText } from '@/lib/commerce/low-stock'
 
 const HOUR = 3_600_000
 
@@ -63,11 +62,4 @@ describe('owner alerts', () => {
     expect(expiryStage(5 * 24 * HOUR, TRIAL_STAGES)).toBeNull()
   })
 
-  it('summarises low stock for one or many products', () => {
-    expect(lowStockAlertText([{ name: 'ماگ', stock: 0 }]).title).toBe('«ماگ» تمام شد')
-    const many = lowStockAlertText([{ name: 'الف', stock: 0 }, { name: 'ب', stock: 2 }])
-    expect(many.title).toContain('۲ محصول')
-    expect(many.body).toContain('ناموجود')
-    expect(many.body).toContain('۲ عدد مانده')
-  })
 })

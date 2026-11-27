@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { ClipboardList, CreditCard, Loader2, Package, ShoppingBag, type LucideIcon } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
 import type { StoreAccessChoice, StoreAccessValues } from '@/lib/agents/store-access-choice'
@@ -83,7 +84,7 @@ export function StoreAccessPrompt({
   if (!choice || !values) {
     return (
       <div role="status" className={cn('flex items-center justify-center gap-2 py-10 text-[13px] text-[var(--text-muted)]', className)}>
-        <Loader2 className="h-4 w-4 animate-spin" />
+        <Spinner size={16} />
         {fa ? 'در حال بررسی اتصال فروشگاه…' : 'Checking the store connection…'}
       </div>
     )

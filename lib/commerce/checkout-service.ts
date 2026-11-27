@@ -1,3 +1,4 @@
+import { conversationChannelTarget } from '@/lib/instagram/accounts'
 /**
  * In-chat checkout — the DB/network half.
  *
@@ -422,14 +423,15 @@ function normalizeSite(raw: string): string {
   }
 }
 
-async function conversationReturnUrl(agentId: string, channel: ChannelType): Promise<string | null> {
+async function conversationReturnUrl(agentId: string, channel: ChannelType, externalId: string | null): Promise<string | null> {
   const appUrl = (process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir').replace(/\/$/, '')
   if (channel === 'CHAT_LINK') {
     const link = await prisma.chatLink.findUnique({ where: { agentId }, select: { slug: true, enabled: true } })
     return link?.enabled ? `${appUrl}/c/${link.slug}` : null
   }
   if (!['TELEGRAM', 'BALE', 'RUBIKA', 'INSTAGRAM'].includes(channel)) return null
-  const row = await prisma.agentChannel.findFirst({ where: { agentId, type: channel, active: true }, select: { config: true } })
+  const { filter } = conversationChannelTarget(channel, externalId)
+  const row = await prisma.agentChannel.findFirst({ where: { agentId, ...filter, active: true }, select: { config: true } })
   const config = row?.config && typeof row.config === 'object' && !Array.isArray(row.config) ? row.config as Record<string, unknown> : {}
   const username = typeof config.botUsername === 'string' ? config.botUsername.replace(/^@/, '').trim() : ''
   if (!/^[A-Za-z0-9_.]{3,64}$/.test(username)) return null
@@ -464,6 +466,7 @@ export async function resolveCheckoutSlug(params: {
       id: true, code: true, number: true, status: true, items: true, customerName: true, customerPhone: true,
       city: true, address: true, postalCode: true, note: true, province: true, coupons: true,
       shippingRateId: true, linkExpiresAt: true, integrationId: true, agentId: true, channel: true,
+      conversation: { select: { externalId: true } },
     },
   })
   if (!draft?.integrationId) return { status: 404, body: { ok: false, error: 'NOT_FOUND' } }
@@ -478,7 +481,7 @@ export async function resolveCheckoutSlug(params: {
   if (typeof body.site_url === 'string' && normalizeSite(body.site_url) !== normalizeSite(integration.storeUrl)) {
     return { status: 403, body: { ok: false, error: 'SITE_MISMATCH' } }
   }
-  const returnUrl = await conversationReturnUrl(draft.agentId, draft.channel).catch(() => null)
+  const returnUrl = await conversationReturnUrl(draft.agentId, draft.channel, draft.conversation?.externalId ?? null).catch(() => null)
   const now = new Date()
   if (['PAID', 'ON_HOLD'].includes(draft.status)) return { status: 200, body: { ok: false, error: 'PAID', return_url: returnUrl } }
   if (['CANCELLED', 'SUPERSEDED', 'REFUNDED'].includes(draft.status)) return { status: 200, body: { ok: false, error: 'CANCELLED', return_url: returnUrl } }
@@ -639,9 +642,11 @@ export async function deliverAssistantNotice(conversation: {
       data: { messageCount: { increment: 1 }, lastMessageAt: new Date() },
     }),
   ])
-  if (!isMessengerType(conversation.channel) || !conversation.externalId) return 'stored'
+  if (!isMessengerType(conversation.channel)) return 'stored'
+  const { filter, recipient } = conversationChannelTarget(conversation.channel, conversation.externalId)
+  if (!recipient) return 'stored'
   const channel = await prisma.agentChannel.findFirst({
-    where: { agentId: conversation.agentId, type: conversation.channel, active: true },
+    where: { agentId: conversation.agentId, ...filter, active: true },
     select: { config: true },
   })
   if (!channel) return 'failed'
@@ -652,20 +657,20 @@ export async function deliverAssistantNotice(conversation: {
   try {
     const adapter = getAdapter(conversation.channel, token)
     if (cardPaySplit.cardPay) {
-      if (text) await adapter.sendText(conversation.externalId, text)
-      await sendCardPay(adapter, conversation.externalId, cardPaySplit.cardPay)
+      if (text) await adapter.sendText(recipient, text)
+      await sendCardPay(adapter, recipient, cardPaySplit.cardPay)
       return 'sent'
     }
     if (checkout && adapter.sendCheckoutCard) {
-      if (text) await adapter.sendText(conversation.externalId, text)
+      if (text) await adapter.sendText(recipient, text)
       try {
-        await adapter.sendCheckoutCard(conversation.externalId, checkout)
+        await adapter.sendCheckoutCard(recipient, checkout)
       } catch (error) {
         captureError('checkout:card', error, { metadata: { conversationId: conversation.id } })
-        await adapter.sendText(conversation.externalId, composeCheckoutFallback(checkout))
+        await adapter.sendText(recipient, composeCheckoutFallback(checkout))
       }
     } else {
-      await adapter.sendText(conversation.externalId, [text, checkout ? composeCheckoutFallback(checkout) : ''].filter(Boolean).join('\n\n'))
+      await adapter.sendText(recipient, [text, checkout ? composeCheckoutFallback(checkout) : ''].filter(Boolean).join('\n\n'))
     }
     return 'sent'
   } catch (error) {

@@ -430,7 +430,7 @@ export function WebWidgetChannel({
                                                                                                 dir="ltr"
                                                                                                 value={settings.primaryColor}
                                                                                                 onChange={(e) => patch({ primaryColor: e.target.value })}
-                                                                                                className="w-28 rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)]"
+                                                                                                className="w-28 rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]"
                                                                                         />
                                                                                 </div>
                                                                         </div>
@@ -506,7 +506,7 @@ export function WebWidgetChannel({
                                                                                 value={settings.headerTitle ?? ''}
                                                                                 placeholder={t('headerTitlePh')}
                                                                                 onChange={(e) => patch({ headerTitle: e.target.value || null })}
-                                                                                className="w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)]"
+                                                                                className="w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]"
                                                                         />
                                                                 </Field>
 
@@ -516,7 +516,7 @@ export function WebWidgetChannel({
                                                                                 value={settings.launcherLabel ?? ''}
                                                                                 placeholder={t('launcherLabelPh')}
                                                                                 onChange={(e) => patch({ launcherLabel: e.target.value || null })}
-                                                                                className="w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)]"
+                                                                                className="w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]"
                                                                         />
                                                                 </Field>
 
@@ -526,7 +526,7 @@ export function WebWidgetChannel({
                                                                                 value={settings.subtitle ?? ''}
                                                                                 placeholder={t('subtitlePh')}
                                                                                 onChange={(e) => patch({ subtitle: e.target.value || null })}
-                                                                                className="w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)]"
+                                                                                className="w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]"
                                                                         />
                                                                 </Field>
 
@@ -657,7 +657,7 @@ export function WebWidgetChannel({
                                                                                                                 next[i] = e.target.value
                                                                                                                 patch({ quickReplies: next })
                                                                                                         }}
-                                                                                                        className="flex-1 rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)]"
+                                                                                                        className="flex-1 rounded-lg border border-[var(--border-default)] bg-white px-3 py-1.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]"
                                                                                                 />
                                                                                                 <button
                                                                                                         type="button"
@@ -715,7 +715,7 @@ export function WebWidgetChannel({
                                                                                         setDomains(next)
                                                                                         setDomainsText(next.join('\n'))
                                                                                 }}
-                                                                                className="w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)]"
+                                                                                className="w-full rounded-lg border border-[var(--border-default)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]"
                                                                         />
                                                                         <p className="mt-1 text-xs text-[var(--text-secondary)]">
                                                                                 {t('allowedDomainsHint')}

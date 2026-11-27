@@ -44,7 +44,7 @@
     "lib/commerce/order-service.ts": 1,
     "lib/commerce/order-updates-text.ts": 3,
     "lib/conversations/summary-view.ts": 1,
-    "lib/conversations/summary.ts": 3,
+    "lib/conversations/summary.ts": 2,
     "lib/courses/chat-orchestrator.ts": 4,
     "lib/crm/marketing-consent.ts": 1,
     "lib/improvement/types.ts": 2,

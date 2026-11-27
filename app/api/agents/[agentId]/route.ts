@@ -76,7 +76,12 @@ export async function PATCH(req: Request, props: Params) {
 
   // Prisma requires JsonNull (not JS null) when explicitly clearing a nullable
   // JSON column. Convert null/undefined promptConfig to the proper sentinel.
-  const data: Record<string, unknown> = { ...parsed.data }
+  // Only the fields the request actually sent: a schema default must never
+  // stand in for a value the owner didn't touch.
+  const sent = json && typeof json === 'object' ? new Set(Object.keys(json as object)) : new Set<string>()
+  const data: Record<string, unknown> = Object.fromEntries(
+    Object.entries(parsed.data).filter(([key]) => sent.has(key)),
+  )
   // Generation controls are platform-managed and deliberately absent from the
   // public form/API contract. Also normalize legacy rows on every edit.
   data.temperature = AGENT_RESPONSE_TEMPERATURE

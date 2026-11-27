@@ -15,6 +15,8 @@
  */
 
 import type { ChannelType } from '@prisma/client'
+import { channelLabel } from '@/lib/channels/labels'
+import { cleanContactName, contactDisplayName } from '@/lib/crm/display'
 import { prisma } from '@/lib/prisma'
 import { notifyWorkspace } from '@/lib/notifications/create'
 import { captureError } from '@/lib/errors/capture'
@@ -122,16 +124,25 @@ export async function createHandoffAlert(ctx: HandoffContext): Promise<string | 
 
     if (ctx.notify === false) return alert.id
 
+    const contactName = cleanContactName(ctx.contactName)
+    const customer = contactDisplayName({
+      name: contactName,
+      channel: ctx.channel,
+      channelId: ctx.channel,
+      anonymousLabel: 'مشتری',
+    })
     // External fan-out must not delay the customer's chat response.
     // The database alert, activity, and fallback summary are durable.
     void notifyWorkspace({
       workspaceId: ctx.workspaceId,
       type: 'HANDOFF',
       ...(ctx.kind === 'order' ? { preference: 'orderNotifications' } : {}),
-      title: ctx.kind === 'order' ? '🛒 پیش‌سفارش جدید از چت' : 'گفتگو به اپراتور انسانی منتقل شد',
+      title: ctx.kind === 'order' ? '🛒 پیش‌سفارش جدید از چت' : customer,
       body: ctx.kind === 'order'
         ? `مشتری سفارش را در چت تأیید کرد؛ پرداخت و ارسال را هماهنگ کنید.${ctx.contactName ? ` مشتری: ${ctx.contactName}` : ''}`
-        : `یک مکالمه نیاز به پاسخ شما دارد.${ctx.contactName ? ` مشتری: ${ctx.contactName}` : ''}`,
+        : contactName
+          ? `منتظر پاسخ شما در ${channelLabel(ctx.channel, 'fa')}`
+          : 'منتظر پاسخ شما',
       link: `/conversations/${ctx.conversationId}`,
     }).catch(() => {})
 

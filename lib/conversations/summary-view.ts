@@ -11,8 +11,9 @@ export interface SummaryField {
   value: string
 }
 
-// The stock line older summaries end with when nothing is pending.
+// Older stored summaries can still contain a recommendation or its stock placeholder.
 const NO_NEXT_STEP = ['قدم بعدی حل‌نشده‌ای به‌صورت صریح ثبت نشده است', 'no explicit unresolved next step was recorded']
+const LEGACY_NEXT_STEP_LABELS = ['قدم بعدی', 'گام بعدی', 'اقدام بعدی', 'next step', 'unresolved next step', 'recommended next action']
 
 // Labels are written by summary.ts / live-summary.ts, so exact text is enough.
 const isGoal = (label: string) => label === 'هدف' || label.toLowerCase() === 'goal'
@@ -26,7 +27,13 @@ export function summaryFields(summary: string | null | undefined): SummaryField[
   return summary
     .split(' | ')
     .map((part) => part.trim())
-    .filter((part) => part && !NO_NEXT_STEP.some((stock) => part.includes(stock)))
+    .filter((part) => {
+      const lower = part.toLowerCase()
+      if (!part || NO_NEXT_STEP.some((stock) => lower.includes(stock))) return false
+      const colon = lower.indexOf(':')
+      const label = colon > 0 ? lower.slice(0, colon).replaceAll('**', '').replaceAll('\u200c', ' ').trim() : ''
+      return !LEGACY_NEXT_STEP_LABELS.some((heading) => label.startsWith(heading))
+    })
     .map((part) => {
       const at = part.indexOf(': ')
       // A colon far into the text is part of the sentence, not a label.

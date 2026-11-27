@@ -1,3 +1,4 @@
+import { conversationChannelTarget } from '@/lib/instagram/accounts'
 /**
  * Back-in-stock alerts — DB half: remember offers, register requests, and
  * the worker sweep that delivers the «دوباره موجود شد» message.
@@ -262,9 +263,10 @@ async function deliverToConversation(alerts: AlertRow[]): Promise<{ status: 'sen
     await persist()
     return { status: 'follow_up', error: 'NO_PUSH_CHANNEL' }
   }
-  if (!conversation.externalId) return { status: 'follow_up', error: 'MISSING_THREAD' }
+  const { filter, recipient } = conversationChannelTarget(channel, conversation.externalId)
+  if (!recipient) return { status: 'follow_up', error: 'MISSING_THREAD' }
   const agentChannel = await prisma.agentChannel.findFirst({
-    where: { agentId: conversation.agentId, type: channel, active: true },
+    where: { agentId: conversation.agentId, ...filter, active: true },
     select: { config: true },
   })
   if (!agentChannel) return { status: 'follow_up', error: 'CHANNEL_INACTIVE' }
@@ -281,14 +283,14 @@ async function deliverToConversation(alerts: AlertRow[]): Promise<{ status: 'sen
   }).catch(() => [])
   try {
     const adapter = getAdapter(channel, token)
-    await adapter.sendText(conversation.externalId, text)
+    await adapter.sendText(recipient, text)
     if (showcases.length) {
       try {
         if (channel === 'INSTAGRAM') {
-          await sendProductCarousel(agentChannel.config, conversation.externalId, showcases)
+          await sendProductCarousel(agentChannel.config, recipient, showcases)
         } else if (adapter.sendProductCard) {
           for (const product of showcases) {
-            await adapter.sendProductCard(conversation.externalId, {
+            await adapter.sendProductCard(recipient, {
               name: product.name,
               description: product.description ?? null,
               price: product.price == null ? null : lang === 'en' ? product.price.toLocaleString('en-US') : `${product.price.toLocaleString('fa-IR')} تومان`,
@@ -300,7 +302,7 @@ async function deliverToConversation(alerts: AlertRow[]): Promise<{ status: 'sen
             })
           }
         } else {
-          await adapter.sendText(conversation.externalId, formatProductFallback(showcases, lang))
+          await adapter.sendText(recipient, formatProductFallback(showcases, lang))
         }
       } catch (cardError) {
         // The text already told them; a failed card is not worth a resend.

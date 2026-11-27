@@ -6,6 +6,8 @@ import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ConversationHeaderActions } from '@/components/crm/conversation-actions'
 import { ConversationDetails } from '@/components/crm/conversation-details'
 import { BackButton } from '@/components/dashboard/back-button'
+import { ShellTitle } from '@/components/dashboard/scroll-fx'
+import { LiveDot } from '@/components/dashboard/page-header'
 import {
         ConversationThread,
         type ThreadMessage,
@@ -64,7 +66,7 @@ export default async function ConversationThreadPage(props: {
 
                         {/* Who it is, nothing more: the agent, handle and phone are one
                             tap away under «مشتری», so the header stays one quiet line. */}
-                        <div className="spatial-surface flex shrink-0 items-center gap-3 rounded-card p-3 lg:py-2.5">
+                        <div data-sfx-anchor className="spatial-surface flex shrink-0 items-center gap-3 rounded-card p-3 lg:py-2.5">
                                 <BackButton href="/conversations" label={t('title')} variant="icon" className="hidden lg:inline-flex" />
                                 <ContactAvatar src={avatar} alt={who} size="md" loading="eager" />
                                 <div className="min-w-0 flex-1">
@@ -74,6 +76,7 @@ export default async function ConversationThreadPage(props: {
                                                 ) : (
                                                         <span dir="auto" className="min-w-0 truncate text-lg font-bold tracking-tight text-[var(--text-primary)]">{who}</span>
                                                 )}
+                                                <LiveDot label={fa ? 'پیام‌های تازه خودکار می‌رسند' : 'New messages arrive on their own'} />
                                                 <ChannelBadge type={conversation.channel} label={sourceTag} />
                                                 {attention && <ConversationStatusBadge status="HANDED_OFF" label={fa ? 'منتظر شما' : 'Waiting for you'} attention />}
                                                 <span className="hidden sm:inline-flex"><SalesInsightBadge insight={insight} locale={locale} compactOnMobile /></span>
@@ -81,6 +84,20 @@ export default async function ConversationThreadPage(props: {
                                 </div>
                                 <ConversationHeaderActions conversationId={conversation.id} status={conversation.status} />
                         </div>
+
+                        {/* Phones: once the card above has scrolled under the header, the
+                            header's start slot becomes this conversation's bar. */}
+                        <ShellTitle>
+                                {/* Wrapped, so the arrival stagger and the button's own press scale don't fight over transform. */}
+                                <span className="-ms-1 inline-flex shrink-0">
+                                        <BackButton href="/conversations" label={t('title')} variant="icon" tabIndex={-1} className="h-9 w-9" />
+                                </span>
+                                <ContactAvatar src={avatar} alt="" size="sm" />
+                                <span className="flex min-w-0 items-center gap-2">
+                                        <span dir="auto" className="truncate">{who}</span>
+                                        <span aria-hidden="true" className="ui-live-dot shrink-0" />
+                                </span>
+                        </ShellTitle>
 
                         <ConversationPaymentBanner workspaceId={user.workspaceId} conversationId={conversation.id} locale={locale} />
 

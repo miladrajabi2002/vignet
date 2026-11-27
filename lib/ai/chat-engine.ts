@@ -102,7 +102,8 @@ import { UNDERSTANDING_DOMAINS } from '@/lib/agent/understand/domains'
 import { runUnderstandingStage } from '@/lib/agent/turn/understand-stage'
 import { emptyProductPlan } from '@/lib/agent/turn/route'
 import { waitingRoomInstruction, waitingRoomStatus } from '@/lib/agent/turn/waiting-room'
-import { fileFollowUpRequest } from '@/lib/agent/turn/follow-up'
+import { beginContactHandoff, continueContactHandoff, extractHandoffIdentity, isPublicHandoffInput } from '@/lib/agent/turn/handoff-contact'
+import { readHandoffContact } from '@/lib/agent/turn/handoff-contact-state'
 import { applyProductJudgement, judgeCatalogCandidates } from '@/lib/agent/turn/product-judge'
 import { closingReplyFor, composeSpellingNote, composeTurnBrief } from '@/lib/agent/turn/brief'
 import { recordCustomerReading } from '@/lib/agent/turn/customer-reading'
@@ -235,6 +236,7 @@ async function prepareTurn(params: StartChatParams): Promise<
         | { error: 'NO_CREDIT' }
         | { error: 'OPERATOR_ACTIVE'; conversationId: string }
         | { error: 'PLAN_BLOCKED'; reason: BlockReason }
+        | { conversationId: string; directReply: { reply: string; messageId?: string } }
         | PreparedTurnData
 > {
         const { workspaceId, message } = params
@@ -266,6 +268,12 @@ async function prepareTurn(params: StartChatParams): Promise<
         const waitingRoom = humanOwned
                 ? await waitingRoomStatus(conversationId).catch(() => ({ waiting: false, since: null }))
                 : { waiting: false, since: null }
+        const contactRequest = readHandoffContact(conversation.metadata)
+        if (contactRequest) {
+                const handled = await continueContactHandoff(params, conversationId, contactRequest, humanOwned,
+                        !humanOwned || waitingRoom.waiting)
+                if (handled) return { conversationId, directReply: handled }
+        }
         if (humanOwned && !(waitingRoom.waiting && waitingRoom.since)) {
                 await persistInboundTurnMessage(params, conversationId, true, humanOwned)
                 await prisma.conversation.update({
@@ -331,7 +339,8 @@ async function prepareTurn(params: StartChatParams): Promise<
         const identificationActive =
                 conversation.customerInfoState === 'pending' ||
                 Boolean(params.contactName?.trim() || params.contactPhone?.trim())
-        const extracted = extractIdentity(message)
+        const publicComment = isPublicHandoffInput(params)
+        const extracted = publicComment ? { name: null, phone: null } : extractHandoffIdentity(message)
         if (!identificationActive) extracted.name = null
         // The structured lead-form name is trusted input; it outranks the
         // heuristic (v1 let junk override the real form name).
@@ -347,7 +356,7 @@ async function prepareTurn(params: StartChatParams): Promise<
         // Widget visitors have no platform identity — when the lead form gave us
         // a name/phone, find-or-create a CRM contact and attach it.
         let contactId = params.contactId ?? null
-        if (extracted.name || extracted.phone) {
+        if (!params.playground && (extracted.name || extracted.phone)) {
                 contactId = await applyExtractedIdentity({
                         workspaceId,
                         conversationId,
@@ -366,7 +375,7 @@ async function prepareTurn(params: StartChatParams): Promise<
         // customer's reply never waits on it, and the extractor applies what it
         // finds through the same locked find-or-create path, so concurrent
         // regex/AI outcomes converge on one merged contact row.
-        if (identificationActive && !extracted.name && message.trim().length >= 3) {
+        if (!params.playground && !publicComment && identificationActive && !extracted.name && message.trim().length >= 3) {
                 void extractIdentityWithAi({
                         workspaceId,
                         conversationId,
@@ -1245,7 +1254,7 @@ export interface GenerateReplyOptions {
         onTextUpdate?: (text: string) => void
 }
 
-export type PreparedTurn = Exclude<Awaited<ReturnType<typeof prepareTurn>>, { error: unknown }>
+export type PreparedTurn = PreparedTurnData
 
 /** The handoff policy read failed before any reply existed; credit is already released. */
 export class TurnPreparationError extends Error {
@@ -1389,24 +1398,14 @@ export async function completeTurn(
         if (handoffCheck.handoff) {
                 await releaseChatCredit(reservation, 'Human handoff before AI call').catch(() => {})
                 const replyMinutes = await typicalHumanReplyMinutes(workspaceId).catch(() => null)
-                const reply = handoffReplyText(handoffCheck, agent, { replyMinutes })
-                io.show?.(reply)
-                const persisted = await persistHandoff({
-                        workspaceId,
-                        agent,
-                        conversationId,
-                        channel: params.channel,
-                        contactId,
-                        contactName,
-                        contactPhone,
+                const result = await beginContactHandoff(params, conversationId, {
                         reason: handoffCheck.reason,
-                        replyText: reply,
+                        replyText: handoffReplyText(handoffCheck, agent, { replyMinutes }),
                         skillPlan,
-                        inboundEventId: params.inboundEventId,
-                        inboundAlreadyPersisted: params.inboundAlreadyPersisted,
                         turnCost: prep.ledger?.summary() ?? null,
                 })
-                return { reply, messageId: persisted?.messageId }
+                if (result.reply) io.show?.(result.reply)
+                return result
         }
 
         // The customer confirmed the pre-order summary: file it and hand the
@@ -1595,16 +1594,19 @@ export async function completeTurn(
                         workspaceId,
                         metadata: { agentId: agent.id, model, conversationId },
                 })
-                // A4: count consecutive provider failures and escalate to the
-                // owner + operator once the streak threshold is crossed.
-                void trackProviderFailureStreak({
-                        workspaceId,
-                        conversationId,
-                        agentId: agent.id,
-                        channel: params.channel,
-                        contactId,
-                        contactName,
-                })
+                const streak = await trackProviderFailureStreak(workspaceId)
+                if (streak && !inWaitingRoom) {
+                        await releaseChatCredit(reservation, 'Provider reply failed').catch(() => {})
+                        const result = await beginContactHandoff(params, conversationId, {
+                                reason: `خطای پیوستهٔ سرویس پاسخ‌گویی (${streak} بار)`,
+                                replyText: turnLang === 'en' ? 'I’ve sent your request to a colleague for follow-up.'
+                                        : 'گفتگو رو برای همکارم فرستادم تا پیگیری کنه.',
+                                skillPlan,
+                                turnCost: prep.ledger?.summary() ?? null,
+                        })
+                        io.onFinal?.(result.reply)
+                        return result
+                }
         }
         // Take the status line off before any guard reads the reply: a reply
         // that was nothing but the line counts as empty.
@@ -1652,23 +1654,11 @@ export async function completeTurn(
                         continuityGuardCodes.push('UNGROUNDED_LINK_REPAIRED')
                 }
         }
-        // The reply declared a human follow-up (f=y): file it so the promise is
-        // real. Inside the waiting room the transfer itself already stands.
-        let followUpFiled = false
-        if (!providerFailed && turnSignal?.followUp) {
-                followUpFiled = inWaitingRoom || (await fileFollowUpRequest({
-                        workspaceId,
-                        conversationId,
-                        agentId: agent.id,
-                        channel: params.channel,
-                        contactId,
-                        contactName,
-                        contactPhone,
-                        customerMessage: message,
-                })) !== 'failed'
-        }
+        // Reply prose or its status line cannot create an operator request.
+        // Verified requests and policy decisions already ran the handoff above.
         reply = runAgentSkillPostprocessors(reply, skillPlan, {
-                followUpFiled,
+                followUpFiled: inWaitingRoom,
+                mayOfferFollowUp: turnSignal?.answered !== 'y',
                 catalogProducts: groundedPostprocessProducts,
                 userMessage: message,
                 isFa: turnLang !== 'en',
@@ -1773,7 +1763,7 @@ export async function startChat(input: StartChatParams): Promise<StartChatResult
         const params = await withCapabilityGates(input)
         const prep = await prepareTurn(params)
         if ('error' in prep) return prep
-        const { reservation, conversationId } = prep
+        const { conversationId } = prep
         const { workspaceId, agent } = params
 
         const encoder = new TextEncoder()
@@ -1801,6 +1791,14 @@ export async function startChat(input: StartChatParams): Promise<StartChatResult
                         }
 
                         send({ type: 'meta', conversationId })
+                        if ('directReply' in prep) {
+                                const { reply, messageId } = prep.directReply
+                                if (reply) send({ type: 'delta', text: reply })
+                                send(messageId ? { type: 'done', messageId } : { type: 'done' })
+                                closeStream()
+                                return
+                        }
+                        const { reservation } = prep
                         // Clients append deltas, so only the growth of the visible text is sent.
                         let shownLength = 0
                         try {
@@ -1870,6 +1868,7 @@ export async function generateReply(
 
         const prep = await prepareTurn(params)
         if ('error' in prep) return prep
+        if ('directReply' in prep) return { conversationId: prep.conversationId, ...prep.directReply }
         try {
                 const result = await completeTurn(params, prep, {
                         stream: Boolean(options.onTextUpdate),

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => {
       update: vi.fn(),
       updateMany: vi.fn(),
     },
-    conversation: { updateMany: vi.fn(), update: vi.fn() },
+    conversation: { findFirst: vi.fn(), updateMany: vi.fn(), update: vi.fn() },
     appointment: { updateMany: vi.fn() },
     storeOrder: { updateMany: vi.fn() },
     instagramFollowGate: { updateMany: vi.fn() },
@@ -298,6 +298,7 @@ describe('applyContactIdentity', () => {
       mocks.assertCapacity.mockResolvedValue(undefined)
       mocks.tx.contact.update.mockResolvedValue({})
       mocks.tx.conversation.update.mockResolvedValue({})
+      mocks.tx.conversation.findFirst.mockResolvedValue(null)
       for (const model of ['orderDraft', 'courseEnrollment', 'restockAlert'] as const) {
         mocks.tx[model].updateMany.mockResolvedValue({ count: 0 })
       }

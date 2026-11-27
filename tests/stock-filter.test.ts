@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stockFilterWhere } from '@/lib/products/stock-filter'
+import { prisma } from '@/lib/prisma'
 
 describe('stockFilterWhere', () => {
   it('keeps the catalog tab unfiltered and hidden as a visibility flag', () => {
@@ -19,10 +20,15 @@ describe('stockFilterWhere', () => {
     })
   })
 
-  it('drops the level rule when the alert level is off, leaving only alerted products low', () => {
-    expect(stockFilterWhere('low_stock', 0)).toEqual({
+  it('compares current stock with the product override or the workspace default', () => {
+    const productOverride = {
+      lowStockThreshold: { not: null },
+      stock: { lte: prisma.product.fields.lowStockThreshold },
+    }
+    expect(stockFilterWhere('low_stock', 3)).toEqual({
       stock: { gt: 0 },
-      OR: [{ lowStockAlertedAt: { not: null } }],
+      OR: [productOverride, { lowStockThreshold: null, stock: { lte: 3 } }],
     })
+    expect(stockFilterWhere('low_stock', 0)).toEqual({ stock: { gt: 0 }, OR: [productOverride] })
   })
 })

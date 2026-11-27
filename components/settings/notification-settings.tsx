@@ -10,7 +10,6 @@ import {
   Loader2,
   MessageSquareText,
   Monitor,
-  Package,
   ShoppingBag,
   Smartphone,
   Trash2,
@@ -57,7 +56,6 @@ const TOPICS = {
   orderNotifications: { icon: ShoppingBag, fa: 'سفارش و پیش‌سفارش', en: 'Orders and pre-orders' },
   paymentNotifications: { icon: Wallet, fa: 'پرداخت و واریز', en: 'Payments and deposits' },
   bookingNotifications: { icon: CalendarCheck, fa: 'رزرو و ثبت‌نام', en: 'Bookings and sign-ups' },
-  lowStockNotifications: { icon: Package, fa: 'موجودی کم محصول', en: 'Low stock' },
   billingNotifications: { icon: CreditCard, fa: 'اعتبار و پلن', en: 'Credit and plan' },
   connectionNotifications: { icon: WifiOff, fa: 'قطع شدن اتصال', en: 'Connection issues' },
 } satisfies Record<NotificationPreference, { icon: LucideIcon; fa: string; en: string }>
@@ -139,11 +137,14 @@ export function NotificationSettings({
   devices: initialDevices,
   pushConfigured,
   preferences,
+  topics = notificationPreferences,
 }: {
   fa: boolean
   devices: PushDeviceRow[]
   pushConfigured: boolean
   preferences: NotificationPreferences
+  /** Topics this business can actually receive; defaults to all of them. */
+  topics?: readonly NotificationPreference[]
 }) {
   const router = useRouter()
   const [status, setStatus] = useState<GuideStatus | null>(null)
@@ -168,11 +169,16 @@ export function NotificationSettings({
       void refresh()
       router.refresh()
     }
+    // Back from system settings / another tab: the permission may have changed.
+    // Leaving the tab changes nothing, so it doesn't refetch the page.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') onChange()
+    }
     window.addEventListener(PUSH_STATE_EVENT, onChange)
-    document.addEventListener('visibilitychange', onChange)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       window.removeEventListener(PUSH_STATE_EVENT, onChange)
-      document.removeEventListener('visibilitychange', onChange)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [refresh, router])
 
@@ -264,7 +270,7 @@ export function NotificationSettings({
             {fa ? 'انتخاب کنید کدام اعلان‌ها در پنل و دستگاه‌های فعال به شما برسند.' : 'Choose which alerts you get in the panel and on your subscribed devices.'}
           </p>
           <ul className="mt-3 divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] bg-white">
-            {notificationPreferences.map((preference) => (
+            {topics.map((preference) => (
               <NotificationTopicSetting key={preference} preference={preference} enabled={preferences[preference]} fa={fa} />
             ))}
           </ul>

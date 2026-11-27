@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -16,6 +16,9 @@ import {
   X,
 } from 'lucide-react'
 import { InstagramConnectFlow } from '@/components/channels/instagram-connect-wizard'
+import { InstagramReconnectButton } from '@/components/instagram/reconnect-button'
+import { InstagramAccessGate } from '@/components/channels/instagram-access-gate'
+import type { InstagramAccess } from '@/lib/instagram/access-shared'
 import {
   ChannelLayout,
   ChannelLead,
@@ -97,7 +100,7 @@ function accountUrl(type: MessengerKind, username: string): string {
 }
 
 const INPUT =
-  'w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm text-[var(--text-primary)] outline-none transition-shadow focus:border-[var(--border-strong)] focus:shadow-[0_0_0_3px_rgba(91,61,232,0.22)]'
+  'w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm text-[var(--text-primary)] outline-none transition-shadow focus:border-[var(--border-strong)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]'
 
 /**
  * Behavior settings for a connected messenger channel. Currently: the
@@ -266,6 +269,7 @@ export function MessengerChannel({
   type,
   label,
   enabled,
+  connectionActive = enabled,
   channelId,
   botUsername,
   lastInboundAt,
@@ -275,6 +279,8 @@ export function MessengerChannel({
   quickReplies = [],
   botAvatar,
   weekConversations = 0,
+  instagramAccess,
+  instagramFeedback,
 }: {
   agentId: string
   agentName: string
@@ -283,6 +289,7 @@ export function MessengerChannel({
   type: MessengerKind
   label: string
   enabled: boolean
+  connectionActive?: boolean
   channelId: string | null
   botUsername: string | null
   /** ISO timestamp of the last inbound webhook message, or null if none yet. */
@@ -297,6 +304,9 @@ export function MessengerChannel({
   quickReplies?: string[]
   /** For Instagram OAuth channels: the IG profile picture URL (display). */
   botAvatar?: string | null
+  /** Instagram before a page is connected: whether its page is in the app's testers. */
+  instagramAccess?: InstagramAccess
+  instagramFeedback?: ReactNode
   /** Conversations on this channel that had a message in the last 7 days. */
   weekConversations?: number
 }) {
@@ -309,13 +319,13 @@ export function MessengerChannel({
   const [reconnectOpen, setReconnectOpen] = useState(false)
   const [values, setValues] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
-  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null)
   const [replies, setReplies] = useState<string[]>(quickReplies.length ? quickReplies : [''])
 
   const isInstagram = type === 'INSTAGRAM'
   // Connected on paper, but the periodic check says the provider no longer
   // accepts the stored credentials — the owner has to reconnect.
-  const connectionLost = enabled && healthStatus === 'down'
+  const connectionLost = enabled && (healthStatus === 'down' || (isInstagram && !connectionActive))
+  const instagramReturnTo = `/agents/${agentId}/channels?open=INSTAGRAM`
   const guideSteps = t.raw(`guide.${type}`) as unknown
   const steps = Array.isArray(guideSteps) ? (guideSteps as string[]) : []
   const complete = isComplete(type, values)
@@ -442,15 +452,7 @@ export function MessengerChannel({
 
   const botMaker = BOT_MAKER_URL[type]
   const connectForm = isInstagram ? (
-    // Instagram uses the platform-managed OAuth flow (one click → Instagram's
-    // own login → callback → channel persisted). No token pasting, no webhook
-    // configuration, no Meta dashboard visit.
-    // Reconnecting keeps the flow's own «back», which folds the panel away.
-    <InstagramConnectFlow
-      agentId={agentId}
-      embedded={!enabled}
-      onClose={enabled ? () => setReconnectOpen(false) : undefined}
-    />
+    <InstagramConnectFlow agentId={agentId} returnTo={instagramReturnTo} embedded />
   ) : (
     <StepList
       label={t('setupGuide')}
@@ -498,60 +500,57 @@ export function MessengerChannel({
 
   const lastInboundAge = lastInboundAt ? Date.now() - new Date(lastInboundAt).getTime() : null
   const conversationsHref = `/conversations?channel=${type}&agent=${encodeURIComponent(agentId)}`
+  const instagramReconnectButton = isInstagram && channelId ? (
+    <InstagramReconnectButton agentId={agentId} channelId={channelId} returnTo={instagramReturnTo} />
+  ) : null
 
   return (
     <>
       {enabled ? (
         <ChannelLayout stage={stage} stageOnMobile={SUPPORTS_QUICK_REPLIES[type] ? 'last' : 'hidden'}>
           <div id={`channel-details-${type.toLowerCase()}`} className="space-y-6">
-            {/* Which account is wired up, and whether it is still alive. */}
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-base)] p-3.5">
-              {isInstagram && botAvatar && failedAvatarUrl !== botAvatar ? (
-                // The connected Instagram account's own photo makes it obvious
-                // which page is wired up.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={botAvatar}
-                  alt=""
-                  width={48}
-                  height={48}
-                  loading="lazy"
-                  decoding="async"
-                  onError={() => setFailedAvatarUrl(botAvatar)}
-                  className="h-12 w-12 shrink-0 rounded-2xl border border-[var(--border-default)] object-cover"
-                />
-              ) : (
+            {instagramFeedback}
+            {!isInstagram && (
+              <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-base)] p-3.5">
                 <ChannelMark channel={type} size="lg" />
-              )}
-              <div className="min-w-0 flex-1 basis-44">
-                <p className="truncate text-sm font-bold text-[var(--text-primary)]">
-                  <bdi>{botUsername ? `@${botUsername}` : label}</bdi>
-                </p>
-                <ChannelHealthBadge type={type} status={healthStatus} checkedAt={healthCheckedAt} error={healthError} />
+                <div className="min-w-0 flex-1 basis-44">
+                  <p className="truncate text-sm font-bold text-[var(--text-primary)]">
+                    <bdi>{botUsername ? `@${botUsername}` : label}</bdi>
+                  </p>
+                  <ChannelHealthBadge type={type} status={healthStatus} checkedAt={healthCheckedAt} error={healthError} />
+                </div>
+                {botUsername && (
+                  <a
+                    href={accountUrl(type, botUsername)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:flex-none"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    {t('openBot')}
+                  </a>
+                )}
               </div>
-              {/* Connected Instagram: the entry point to DM/comment triggers, follow-gate, etc. */}
-              {isInstagram ? (
-                <Link
-                  href="/instagram"
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:flex-none"
-                >
-                  {t('manageAutomation')}
-                  <ArrowLeft className="h-3.5 w-3.5 ltr:rotate-180" />
-                </Link>
-              ) : botUsername ? (
-                <a
-                  href={accountUrl(type, botUsername)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:flex-none"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  {t('openBot')}
-                </a>
-              ) : null}
-            </div>
+            )}
+            {isInstagram && connectionLost && (
+              <div className="flex items-start gap-2.5 rounded-2xl border border-danger/30 bg-danger/5 p-3.5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-danger/10 text-danger" aria-hidden>
+                  <AlertTriangle className="size-4" />
+                </span>
+                <div className="min-w-0 text-sm">
+                  <p className="font-semibold text-danger">{t('connectionLostTitle')}</p>
+                  <p className="mt-1 leading-6 text-[var(--text-secondary)]">
+                    {t('igAccessInterrupted')} {t('igSelectSameAccount')}
+                  </p>
+                  {instagramReconnectButton && <div className="mt-3">{instagramReconnectButton}</div>}
+                </div>
+              </div>
+            )}
+            {isInstagram && !connectionLost && healthStatus === 'degraded' && (
+              <ChannelHealthBadge type={type} status={healthStatus} checkedAt={healthCheckedAt} error={healthError} />
+            )}
 
-            {connectionLost && (
+            {!isInstagram && connectionLost && (
               <div role="alert" className="rounded-2xl border border-danger/30 bg-danger/5 p-3.5">
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1 text-sm">
@@ -572,7 +571,7 @@ export function MessengerChannel({
                     />
                   </button>
                 </div>
-                {reconnectOpen && <div className={isInstagram ? undefined : 'mt-4'}>{isInstagram ? connectForm : tokenForm}</div>}
+                {reconnectOpen && <div className="mt-4">{tokenForm}</div>}
               </div>
             )}
 
@@ -586,17 +585,28 @@ export function MessengerChannel({
                   tone={lastInboundAge !== null && lastInboundAge > STALE_AFTER_MS ? 'danger' : undefined}
                 />
               </div>
-              {lastInboundAge === null ? (
-                <p className="text-xs leading-6 text-[var(--text-muted)]">{t('webhookNoInbound')}</p>
-              ) : (
-                <Link
-                  href={conversationsHref}
-                  className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
-                >
-                  {t('viewConversations')}
-                  <ArrowLeft className="h-3.5 w-3.5 ltr:rotate-180" />
-                </Link>
-              )}
+              <div className={isInstagram ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : undefined}>
+                {isInstagram && (
+                  <Link
+                    href={channelId ? `/instagram?account=${encodeURIComponent(channelId)}` : '/instagram'}
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                  >
+                    {t('manageAutomation')}
+                    <ArrowLeft className="h-3.5 w-3.5 ltr:rotate-180" />
+                  </Link>
+                )}
+                {lastInboundAge === null ? (
+                  <p className="text-xs leading-6 text-[var(--text-muted)]">{t('webhookNoInbound')}</p>
+                ) : (
+                  <Link
+                    href={conversationsHref}
+                    className="inline-flex min-h-10 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                  >
+                    {t('viewConversations')}
+                    <ArrowLeft className="h-3.5 w-3.5 ltr:rotate-180" />
+                  </Link>
+                )}
+              </div>
             </div>
 
             {/* Behavior settings for connected channels that support them. */}
@@ -612,28 +622,35 @@ export function MessengerChannel({
 
             {error && !reconnectOpen && <p role="alert" className="text-sm leading-6 text-danger">{error}</p>}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-5">
-              <p className="min-w-0 flex-1 basis-56 text-xs leading-6 text-[var(--text-muted)]">{t('disableChannelBody')}</p>
-              {/* The visible way out of a connection: an icon + danger styling,
-                  so «قطع اتصال» is found at a glance instead of hiding as a
-                  quiet text link at the bottom of the sheet. */}
-              <button
-                type="button"
-                onClick={() => setDisableOpen(true)}
-                disabled={busy}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-danger/30 bg-danger/5 px-4 text-sm font-semibold text-danger transition-colors hover:border-danger/60 hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
-              >
-                <Unplug className="h-4 w-4" aria-hidden />
-                {t('disconnect')}
-              </button>
-            </div>
+            {isInstagram ? !connectionLost && instagramReconnectButton && (
+              <div className="flex justify-end border-t border-[var(--border-subtle)] pt-5">
+                {instagramReconnectButton}
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-5">
+                <p className="min-w-0 flex-1 basis-56 text-xs leading-6 text-[var(--text-muted)]">{t('disableChannelBody')}</p>
+                {/* The visible way out of a connection: an icon + danger styling,
+                    so «قطع اتصال» is found at a glance instead of hiding as a
+                    quiet text link at the bottom of the sheet. */}
+                <button
+                  type="button"
+                  onClick={() => setDisableOpen(true)}
+                  disabled={busy}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-danger/30 bg-danger/5 px-4 text-sm font-semibold text-danger transition-colors hover:border-danger/60 hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+                >
+                  <Unplug className="h-4 w-4" aria-hidden />
+                  {t('disconnect')}
+                </button>
+              </div>
+            )}
           </div>
         </ChannelLayout>
       ) : (
         <ChannelLayout stage={stage} stageOnMobile="first">
           <div id={`channel-details-${type.toLowerCase()}`} className="space-y-5">
+            {instagramFeedback}
             {!isInstagram && <ChannelLead title={t('connectLeadTitle', { channel: label })} body={t('connectLeadBody')} />}
-            {connectForm}
+            {isInstagram && instagramAccess ? <InstagramAccessGate initialAccess={instagramAccess}>{connectForm}</InstagramAccessGate> : connectForm}
           </div>
         </ChannelLayout>
       )}

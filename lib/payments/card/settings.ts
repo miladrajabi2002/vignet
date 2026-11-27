@@ -10,12 +10,22 @@ export interface PayGatewaySettings {
   /** Show the cardholder's name beside the number. */
   showHolderName: boolean
   /**
+   * How a payment reaches the customer on messengers (Instagram, Telegram,
+   * Bale, Rubika): 'link' = a short invoice with a «تکمیل سفارش» button that
+   * opens the hosted payment page; 'card' = the card number and the exact
+   * amount right in the chat. The web widget and the chat link always show
+   * the card inline, so the customer never leaves the chat there.
+   */
+  dmDelivery: PayDmDelivery
+  /**
    * When the owner finished the four setup steps (ISO). Until then the
    * dashboard shows only the setup; after it the tabs stay, even if a card
    * or the phone is later removed.
    */
   activatedAt: string | null
 }
+
+export type PayDmDelivery = 'link' | 'card'
 
 /** Every chat payment gives the customer twenty minutes. */
 export const PAY_TTL_MINUTES = 20
@@ -24,6 +34,7 @@ export const DEFAULT_PAY_GATEWAY_SETTINGS: PayGatewaySettings = {
   ttlMinutes: PAY_TTL_MINUTES,
   manualClaim: true,
   showHolderName: true,
+  dmDelivery: 'link',
   activatedAt: null,
 }
 
@@ -37,6 +48,7 @@ export function readPayGatewaySettings(value: unknown): PayGatewaySettings {
     ttlMinutes: PAY_TTL_MINUTES,
     manualClaim: typeof row.manualClaim === 'boolean' ? row.manualClaim : DEFAULT_PAY_GATEWAY_SETTINGS.manualClaim,
     showHolderName: typeof row.showHolderName === 'boolean' ? row.showHolderName : DEFAULT_PAY_GATEWAY_SETTINGS.showHolderName,
+    dmDelivery: row.dmDelivery === 'card' ? 'card' : DEFAULT_PAY_GATEWAY_SETTINGS.dmDelivery,
     activatedAt: typeof row.activatedAt === 'string' ? row.activatedAt : null,
   }
 }

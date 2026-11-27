@@ -11,6 +11,7 @@
  */
 import { findIranianCity } from '@/lib/ai/fact-capture'
 import { looksLikePersonName } from '@/lib/ai/customer-identification'
+import { bareReplyKind } from '@/lib/conversations/short-replies'
 import {
   digitsAppearIn,
   mentionsPerson,
@@ -254,7 +255,7 @@ export function verifyUnderstanding(input: VerifyInput): VerifiedUnderstanding {
         // bare yes to the agent's offer of one. «یعنی هیچی نمی‌دونی؟ حدودی
         // بگو» next to another act is a customer pushing for an answer.
         const asked = mentionsPerson(message)
-          || (understanding.acts.length === 1 && mentionsPerson(input.recentText))
+          || (understanding.acts.length === 1 && bareReplyKind(message) === 'yes' && mentionsPerson(input.recentText))
         if (!asked) { notes.push({ code: 'PERSON_NOT_IN_EVIDENCE', act: act.type }); return null }
         if (!has('handoff')) unavailable.add('handoff')
         return act

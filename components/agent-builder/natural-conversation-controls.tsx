@@ -31,10 +31,12 @@ export function NaturalConversationControls({
                 {
                         key: 'initiative' as const,
                         options: ['answer_only', 'guided', 'proactive'] as const,
+                        explained: true,
                 },
                 {
                         key: 'empathy' as const,
                         options: ['neutral', 'balanced', 'warm'] as const,
+                        explained: true,
                 },
                 {
                         key: 'followUp' as const,
@@ -85,18 +87,25 @@ export function NaturalConversationControls({
                                         </p>
 
                                         <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                                                {selectFields.map(({ key, options }) => (
-                                                        <MaterialSelect
-                                                                key={key}
-                                                                value={value[key]}
-                                                                onValueChange={(next) => set(key, next as PromptConversationConfig[typeof key])}
-                                                                options={options.map((option) => ({
-                                                                        value: option,
-                                                                        label: t(`${key}.options.${option}`),
-                                                                }))}
-                                                                label={t(`${key}.label`)}
-                                                                ariaLabel={t(`${key}.label`)}
-                                                        />
+                                                {selectFields.map(({ key, options, explained }) => (
+                                                        <div key={key}>
+                                                                <MaterialSelect
+                                                                        value={value[key]}
+                                                                        onValueChange={(next) => set(key, next as PromptConversationConfig[typeof key])}
+                                                                        options={options.map((option) => ({
+                                                                                value: option,
+                                                                                label: t(`${key}.options.${option}`),
+                                                                                description: explained ? t(`${key}.descriptions.${option}`) : undefined,
+                                                                        }))}
+                                                                        label={t(`${key}.label`)}
+                                                                        ariaLabel={t(`${key}.label`)}
+                                                                />
+                                                                {explained && (
+                                                                        <p className="mt-1.5 px-0.5 text-[12px] leading-5 text-[var(--text-muted)]">
+                                                                                {t(`${key}.hint`)}
+                                                                        </p>
+                                                                )}
+                                                        </div>
                                                 ))}
                                         </div>
 
