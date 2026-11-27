@@ -111,12 +111,11 @@ export function editableFrom(agent: AgentSettingsData): AgentEditable {
 
 const toman = (irr: number, fa: boolean) => new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(irr / 10)
 
-type SectionKey = 'basics' | 'persona' | 'scope' | 'start' | 'fallback' | 'handoff' | 'format' | 'examples' | 'inputs'
+type SectionKey = 'basics' | 'start' | 'handoff' | 'persona' | 'scope' | 'fallback'
 
-/**
- * «رفتار و پاسخ»: everything that shapes how the agent talks, on one page in
- * the order a conversation runs. Every field saves by itself.
- */
+const SECTION_SCROLL_MARGIN = 'scroll-mt-[calc(max(0.75rem,env(safe-area-inset-top))+8.5rem)] lg:scroll-mt-28'
+
+/** Agent controls, conversation flow, and reply behavior. Each field saves automatically. */
 export function AgentSettingsForm({
         agent,
         modelPolicy,
@@ -140,16 +139,25 @@ export function AgentSettingsForm({
         const config = s.values.promptConfig
         const setConfig = (next: NormalizedPromptConfig) => s.set('promptConfig', next)
 
-        const sections: Array<{ key: SectionKey; label: string; filled?: boolean }> = [
-                { key: 'basics', label: fa ? 'پایه' : 'Basics' },
-                { key: 'persona', label: fa ? 'شخصیت و لحن' : 'Persona & tone', filled: Boolean(config.personality.trim() || config.tone.trim()) },
-                { key: 'scope', label: fa ? 'بایدها و نبایدها' : 'Do and don’t', filled: config.doSay.length + config.dontSay.length > 0 },
-                { key: 'start', label: fa ? 'شروع گفتگو' : 'Conversation start', filled: Boolean(s.values.welcomeMessage.trim()) },
-                { key: 'fallback', label: fa ? 'وقتی جواب ندارد' : 'When it has no answer', filled: Boolean(config.fallbackBehavior.trim()) },
-                { key: 'handoff', label: fa ? 'سپردن به شما' : 'Handing over to you' },
-                { key: 'format', label: fa ? 'قالب پاسخ' : 'Reply format' },
-                { key: 'examples', label: fa ? 'نمونه پاسخ' : 'Sample replies', filled: config.qaPairs.some((pair) => pair.enabled !== false) },
-                { key: 'inputs', label: fa ? 'صدا و عکس' : 'Voice & images' },
+        const titles: Record<SectionKey, string> = {
+                basics: fa ? 'تنظیمات کلی' : 'General settings',
+                start: fa ? 'شروع گفتگو' : 'Conversation start',
+                handoff: fa ? 'ارجاع به شما' : 'Chat handover',
+                persona: fa ? 'سبک پاسخ' : 'Reply style',
+                scope: fa ? 'قواعد و نمونه‌ها' : 'Rules and examples',
+                fallback: fa ? 'پیام خطای فنی' : 'Technical error message',
+        }
+        const sections: Array<{ key: SectionKey; filled?: boolean }> = [
+                { key: 'basics' },
+                { key: 'start', filled: Boolean(s.values.welcomeMessage.trim()) },
+                { key: 'handoff' },
+                { key: 'persona', filled: Boolean(config.personality.trim() || config.tone.trim()) },
+                {
+                        key: 'scope',
+                        filled: Boolean(config.doSay.length || config.dontSay.length || config.fallbackBehavior.trim() ||
+                                config.qaPairs.some((pair) => pair.enabled !== false)),
+                },
+                { key: 'fallback' },
         ]
         const followed = useActiveSection(sections.map((section) => section.key))
         // A tapped section holds the marker while the page glides to it, so it
@@ -207,7 +215,7 @@ export function AgentSettingsForm({
                                                                                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
                                                                 )}
                                                         >
-                                                                <span className="min-w-0 truncate lg:flex-1">{section.label}</span>
+                                                                <span className="min-w-0 truncate lg:flex-1">{titles[section.key]}</span>
                                                                 {section.filled !== undefined && (
                                                                         <span
                                                                                 aria-hidden="true"
@@ -226,61 +234,19 @@ export function AgentSettingsForm({
                                 </div>
                                 {s.error && <p role="alert" className="px-1 text-sm text-danger">{s.error}</p>}
 
-                                <Section id="basics" title={fa ? 'پایه' : 'Basics'}>
+                                <Section id="basics" title={titles.basics}>
                                         <div className="ui-switch-list overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
                                                 <AgentActiveSwitch active={s.values.active} onChange={(v) => s.set('active', v)} instagramConnected={instagramConnected} />
                                         </div>
-                                        <ModelField value={s.values.model} onChange={(v) => s.set('model', v)} policy={modelPolicy} />
-                                </Section>
-
-                                <Section id="persona" title={fa ? 'شخصیت و لحن' : 'Persona and tone'} hint={fa ? 'ایجنت کیست و چطور حرف می‌زند.' : 'Who the agent is and how it talks.'}>
-                                        <TextField
-                                                id="persona-personality"
-                                                label={tf('personalityLabel')}
-                                                hint={tf('personalityHint')}
-                                                value={config.personality}
-                                                onChange={(v) => setConfig({ ...config, personality: v })}
-                                                placeholder={fa ? 'مثلاً: تو یک مشاور فروش صبور و حرفه‌ای هستی…' : 'e.g. You are a patient, professional sales consultant…'}
-                                                rows={6}
-                                                maxLength={4000}
-                                        />
-                                        <TextField
-                                                id="persona-tone"
-                                                label={tf('toneLabel')}
-                                                hint={tf('toneHint')}
-                                                value={config.tone}
-                                                onChange={(v) => setConfig({ ...config, tone: v })}
-                                                placeholder={fa ? 'مثلاً: لحن گرم و صمیمی، با «شما»…' : 'e.g. Warm and friendly, polite “you”…'}
-                                                rows={4}
-                                                maxLength={4000}
-                                        />
-                                        <NaturalConversationControls value={config.conversation} onChange={(conversation) => setConfig({ ...config, conversation })} />
-                                </Section>
-
-                                <Section id="scope" title={fa ? 'بایدها و نبایدها' : 'Do and don’t'}>
-                                        <div className="grid gap-4 sm:grid-cols-2">
-                                                <ListEditor
-                                                        id="scope-do"
-                                                        label={tf('doSayLabel')}
-                                                        hint={tf('doSayHint')}
-                                                        items={config.doSay}
-                                                        onChange={(items) => setConfig({ ...config, doSay: items })}
-                                                        placeholder={fa ? 'مثلاً: اول نیاز مشتری را بپرس' : 'e.g. Ask what the customer needs first'}
-                                                        positive
-                                                />
-                                                <ListEditor
-                                                        id="scope-dont"
-                                                        label={tf('dontSayLabel')}
-                                                        hint={tf('dontSayHint')}
-                                                        items={config.dontSay}
-                                                        onChange={(items) => setConfig({ ...config, dontSay: items })}
-                                                        placeholder={fa ? 'مثلاً: قیمت را حدس نزن' : 'e.g. Don’t guess prices'}
-                                                        positive={false}
-                                                />
+                                        <Subsection id="inputs" title={fa ? 'پیام صوتی و عکس مشتری' : 'Customer voice notes and images'}>
+                                                <InputSwitches values={s.values} set={s.set} policy={modelPolicy} />
+                                        </Subsection>
+                                        <div className="border-t border-[var(--border-subtle)] pt-3.5">
+                                                <ModelField value={s.values.model} onChange={(v) => s.set('model', v)} policy={modelPolicy} />
                                         </div>
                                 </Section>
 
-                                <Section id="start" title={fa ? 'شروع گفتگو' : 'Conversation start'} hint={fa ? 'اولین چیزی که مشتری در ویجت سایت و چت لینک می‌بیند.' : 'What a customer sees first on the site widget and the chat link.'}>
+                                <Section id="start" title={titles.start} hint={fa ? 'اولین چیزی که مشتری در ویجت سایت و چت لینک می‌بیند.' : 'What a customer sees first on the site widget and the chat link.'}>
                                         <TextField
                                                 id="start-welcome"
                                                 label={fa ? 'پیام خوش‌آمد' : 'Welcome message'}
@@ -292,41 +258,28 @@ export function AgentSettingsForm({
                                         <CustomerFormField agentId={agent.id} initial={customerForm} />
                                 </Section>
 
-                                <Section id="fallback" title={fa ? 'وقتی جواب ندارد' : 'When it has no answer'} hint={fa ? 'دو موقعیت متفاوت: ایجنت جواب را نمی‌داند، یا سرویس هوش مصنوعی خطا می‌دهد.' : 'Two different moments: the agent does not know, or the AI service fails.'}>
-                                        <TextField
-                                                id="fallback-behavior"
-                                                label={fa ? 'وقتی جواب را نمی‌داند، چه کند' : 'What it does when it does not know'}
-                                                hint={fa ? 'یک قاعده برای ایجنت، نه متن ثابت. نگذارید از خودش اطلاعات بسازد.' : 'A rule for the agent, not a fixed text. Don’t let it make things up.'}
-                                                value={config.fallbackBehavior}
-                                                onChange={(v) => setConfig({ ...config, fallbackBehavior: v })}
-                                                placeholder={fa ? 'مثلاً: اگر محصولی در کاتالوگ نبود، صادقانه بگو و راه تماس بده…' : 'e.g. If a product is not in the catalog, say so honestly and offer a way to reach us…'}
-                                                rows={4}
-                                                maxLength={2000}
-                                        />
-                                        <TextField
-                                                id="fallback-message"
-                                                label={fa ? 'پیام هنگام خطای فنی' : 'Message on a technical error'}
-                                                hint={fa ? 'همین متن عیناً فرستاده می‌شود وقتی سرویس هوش مصنوعی جواب نمی‌دهد. اگر خالی باشد، متن پیش‌فرض ویجنت می‌رود.' : 'Sent word for word when the AI service does not answer. Left empty, Vigent’s default text goes out.'}
-                                                value={s.values.fallbackMessage}
-                                                onChange={(v) => s.set('fallbackMessage', v)}
-                                                rows={2}
-                                                maxLength={MESSAGE_LIMIT}
-                                        />
-                                </Section>
-
-                                <Section id="handoff" title={fa ? 'سپردن گفتگو به شما' : 'Handing a chat over to you'} hint={tf('handoffDesc')}>
-                                        <HandoffDestinationRow destination={handoff} />
-                                        <div>
+                                <Section id="handoff" title={titles.handoff} hint={tf('handoffDesc')}>
+                                        <div
+                                                role="group"
+                                                aria-label={fa ? 'دریافت اطلاعات تماس هنگام ارجاع' : 'Contact details for handover'}
+                                                aria-describedby="handoff-contact-help"
+                                                className="rounded-2xl border border-[var(--border-subtle)] px-3.5 py-2.5"
+                                        >
                                                 <SwitchRow
-                                                        label={fa ? 'نام و شمارهٔ تماس قبل از ارجاع الزامی باشد' : 'Require a name and phone number before handoff'}
+                                                        label={fa ? 'اول نام و شمارهٔ مشتری را بگیر، بعد گفتگو را به من بسپار' : 'Collect the customer’s name and phone number before handing the chat over to me'}
                                                         checked={config.requireHandoffContact === true}
                                                         onChange={(required) => setConfig({ ...config, requireHandoffContact: required })}
                                                 />
-                                                <p className="text-xs leading-6 text-[var(--text-secondary)]">
-                                                        {fa
-                                                                ? 'با سوییچ روشن، ایجنت بعد از دریافت نام و شماره گفتگو رو می‌سپاره. با سوییچ خاموش، همون لحظه ارجاع می‌ده و اطلاعات تماس رو اختیاری می‌پرسه.'
-                                                                : 'When on, the agent hands over after collecting both details. When off, it hands over right away and asks for missing details optionally.'}
-                                                </p>
+                                                <div id="handoff-contact-help" className="space-y-1 text-xs leading-6 text-[var(--text-secondary)]">
+                                                        <p>
+                                                                <strong className="me-2 text-[var(--text-primary)]">{fa ? 'روشن' : 'On'}</strong>{' '}
+                                                                {fa ? 'ایجنت صبر می‌کند تا نام و شمارهٔ مشتری را داشته باشد، بعد گفتگو را به شما می‌سپارد.' : 'The agent waits until it has the customer’s name and phone number, then hands the chat over to you.'}
+                                                        </p>
+                                                        <p>
+                                                                <strong className="me-2 text-[var(--text-primary)]">{fa ? 'خاموش' : 'Off'}</strong>{' '}
+                                                                {fa ? 'گفتگو همان لحظه به شما سپرده می‌شود. دادن نام و شماره اختیاری است.' : 'The chat is handed over to you right away. Sharing a name and phone number is optional.'}
+                                                        </p>
+                                                </div>
                                         </div>
                                         <TextField
                                                 id="handoff-keywords"
@@ -349,18 +302,82 @@ export function AgentSettingsForm({
                                         <p className="rounded-xl bg-[var(--bg-base)] p-3 text-xs leading-6 text-[var(--text-secondary)]">
                                                 {tf('longChatAutoHandoffHint', { threshold: longChatThreshold.toLocaleString(fa ? 'fa-IR' : 'en-US') })}
                                         </p>
+                                        <HandoffDestinationRow destination={handoff} />
                                 </Section>
 
-                                <Section id="format" title={tf('layerFormat')}>
-                                        <FormatEditor config={config} onChange={setConfig} />
+                                <Section id="persona" title={titles.persona}>
+                                        <TextField
+                                                id="persona-personality"
+                                                label={tf('personalityLabel')}
+                                                hint={tf('personalityHint')}
+                                                value={config.personality}
+                                                onChange={(v) => setConfig({ ...config, personality: v })}
+                                                placeholder={fa ? 'مثلاً: تو یک مشاور فروش صبور و حرفه‌ای هستی…' : 'e.g. You are a patient, professional sales consultant…'}
+                                                rows={6}
+                                                maxLength={4000}
+                                        />
+                                        <TextField
+                                                id="persona-tone"
+                                                label={tf('toneLabel')}
+                                                hint={tf('toneHint')}
+                                                value={config.tone}
+                                                onChange={(v) => setConfig({ ...config, tone: v })}
+                                                placeholder={fa ? 'مثلاً: لحن گرم و صمیمی، با «شما»…' : 'e.g. Warm and friendly, polite “you”…'}
+                                                rows={4}
+                                                maxLength={4000}
+                                        />
+                                        <NaturalConversationControls value={config.conversation} onChange={(conversation) => setConfig({ ...config, conversation })} />
+                                        <Subsection id="format" title={tf('layerFormat')}>
+                                                <FormatEditor config={config} onChange={setConfig} />
+                                        </Subsection>
                                 </Section>
 
-                                <Section id="examples" title={tf('layerQA')}>
-                                        <QAEditor items={config.qaPairs} onChange={(items) => setConfig({ ...config, qaPairs: items })} />
+                                <Section id="scope" title={titles.scope}>
+                                        <div className="grid gap-4 sm:grid-cols-2">
+                                                <ListEditor
+                                                        id="scope-do"
+                                                        label={tf('doSayLabel')}
+                                                        hint={tf('doSayHint')}
+                                                        items={config.doSay}
+                                                        onChange={(items) => setConfig({ ...config, doSay: items })}
+                                                        placeholder={fa ? 'مثلاً: اول نیاز مشتری را بپرس' : 'e.g. Ask what the customer needs first'}
+                                                        positive
+                                                />
+                                                <ListEditor
+                                                        id="scope-dont"
+                                                        label={tf('dontSayLabel')}
+                                                        hint={tf('dontSayHint')}
+                                                        items={config.dontSay}
+                                                        onChange={(items) => setConfig({ ...config, dontSay: items })}
+                                                        placeholder={fa ? 'مثلاً: قیمت را حدس نزن' : 'e.g. Don’t guess prices'}
+                                                        positive={false}
+                                                />
+                                        </div>
+                                        <TextField
+                                                id="fallback-behavior"
+                                                label={fa ? 'وقتی جواب را نمی‌داند، چه کند' : 'What it does when it does not know'}
+                                                hint={fa ? 'یک قاعده برای ایجنت، نه متن ثابت. نگذارید از خودش اطلاعات بسازد.' : 'A rule for the agent, not a fixed text. Don’t let it make things up.'}
+                                                value={config.fallbackBehavior}
+                                                onChange={(v) => setConfig({ ...config, fallbackBehavior: v })}
+                                                placeholder={fa ? 'مثلاً: اگر محصولی در کاتالوگ نبود، صادقانه بگو و راه تماس بده…' : 'e.g. If a product is not in the catalog, say so honestly and offer a way to reach us…'}
+                                                rows={4}
+                                                maxLength={2000}
+                                        />
+                                        <Subsection id="examples" title={tf('layerQA')}>
+                                                <QAEditor items={config.qaPairs} onChange={(items) => setConfig({ ...config, qaPairs: items })} />
+                                        </Subsection>
                                 </Section>
 
-                                <Section id="inputs" title={fa ? 'پیام صوتی و عکس مشتری' : 'Customer voice notes and images'}>
-                                        <InputSwitches values={s.values} set={s.set} policy={modelPolicy} />
+                                <Section id="fallback" title={titles.fallback}>
+                                        <TextField
+                                                id="fallback-message"
+                                                label={fa ? 'پیام هنگام خطای فنی' : 'Message on a technical error'}
+                                                hint={fa ? 'همین متن عیناً فرستاده می‌شود وقتی سرویس هوش مصنوعی جواب نمی‌دهد. اگر خالی باشد، متن پیش‌فرض ویجنت می‌رود.' : 'Sent word for word when the AI service does not answer. Left empty, Vigent’s default text goes out.'}
+                                                value={s.values.fallbackMessage}
+                                                onChange={(v) => s.set('fallbackMessage', v)}
+                                                rows={2}
+                                                maxLength={MESSAGE_LIMIT}
+                                        />
                                 </Section>
                         </div>
 
@@ -438,13 +455,22 @@ function useActiveSection(keys: SectionKey[]) {
 
 function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) {
         return (
-                <section id={id} aria-labelledby={`${id}-title`} className="spatial-surface scroll-mt-[calc(max(0.75rem,env(safe-area-inset-top))+8.5rem)] space-y-4 rounded-card p-4 sm:p-6 lg:scroll-mt-28">
+                <section id={id} aria-labelledby={`${id}-title`} className={cn(SECTION_SCROLL_MARGIN, 'spatial-surface space-y-4 rounded-card p-4 sm:p-6')}>
                         <div>
                                 <h2 id={`${id}-title`} className="ui-h3">{title}</h2>
                                 {hint && <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{hint}</p>}
                         </div>
                         {children}
                 </section>
+        )
+}
+
+function Subsection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+        return (
+                <div id={id} className={cn(SECTION_SCROLL_MARGIN, 'space-y-3 border-t border-[var(--border-subtle)] pt-3.5')}>
+                        <h3 className="ui-field-label mb-0">{title}</h3>
+                        {children}
+                </div>
         )
 }
 
