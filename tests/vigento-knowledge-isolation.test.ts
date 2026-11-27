@@ -37,6 +37,13 @@ describe('G-4: admin Vigento stays inside the admin panel', () => {
 
 describe('G-1/G-3: the Vigent knowledge pack', () => {
   const sections = buildVigentKnowledgeSections(Object.values(getPlanDefs()))
+  it('includes the confirmed billing and MeliPayamak answers in the product knowledge', () => {
+    const billing = searchVigentKnowledge(sections, 'آیاهزینه هوش مصنوعی جداست یا باهمون ماهانه حساب شده')
+    expect(billing.find((section) => section.id === 'ai-reply-credit')?.text).toContain('تعرفه مدل')
+    const sms = searchVigentKnowledge(sections, 'میشه به ملی پیامک وصل کرد که بعد از ثبت سفارش بهش پیام بره که سفارش تایید شد')
+    expect(sms[0]?.id).toBe('meli-payamak-order-confirmation')
+    expect(sms[0]?.text).toContain('در دسترس نیست')
+  })
 
   it('covers the docs, the plans and the FAQ', () => {
     expect(sections.some((section) => section.id === 'plans')).toBe(true)

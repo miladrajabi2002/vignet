@@ -2,6 +2,12 @@ import { z } from 'zod'
 import type { WorkspaceVigentoRepository } from '@/lib/vigento/workspace-repository'
 import type { UserVigentoToolName } from '@/lib/vigento/profiles'
 import { searchVigentHelp } from '@/lib/vigento/knowledge-pack-runtime'
+import {
+  listOwnInstagramScenarios,
+  prepareAgentSettings,
+  prepareInstagramScenario,
+  prepareScenarioToggle,
+} from '@/lib/vigento/user-actions'
 
 const daysSchema = z.object({ days: z.number().int().min(1).max(90) }).strict()
 const bookingSchema = z.object({ daysAhead: z.number().int().min(1).max(90) }).strict()
@@ -33,8 +39,12 @@ export async function executeWorkspaceVigentoTool(
   repository: WorkspaceVigentoRepository,
   name: UserVigentoToolName,
   rawArgs: string,
+  language: 'fa' | 'en' = 'fa',
 ): Promise<unknown> {
   const args = parseJson(rawArgs)
+  if (name.startsWith('prepare_') && repository.scope.impersonated) {
+    return { result: { error: 'SUPPORT_SESSION_READ_ONLY', hint: 'An admin support session cannot change the owner\'s settings; the owner must ask Vigento themselves.' } }
+  }
   switch (name) {
     case 'get_workspace_overview':
       return repository.getOverview(daysSchema.parse(args).days)
@@ -65,5 +75,16 @@ export async function executeWorkspaceVigentoTool(
     case 'search_vigent_help':
       // G-3: the same Vigent guide the site agent answers from.
       return searchVigentHelp(helpSchema.parse(args).query)
+    case 'list_own_instagram_scenarios':
+      emptySchema.parse(args)
+      return listOwnInstagramScenarios(repository.scope)
+    // The prepare tools only draft: they return { result, proposal? } and
+    // never write. The owner's confirmation runs the change.
+    case 'prepare_instagram_scenario':
+      return prepareInstagramScenario(repository.scope, rawArgs, language)
+    case 'prepare_scenario_toggle':
+      return prepareScenarioToggle(repository.scope, rawArgs, language)
+    case 'prepare_agent_settings':
+      return prepareAgentSettings(repository.scope, rawArgs, language)
   }
 }

@@ -1,6 +1,6 @@
 import type { ChatTool } from '@/lib/ai/openrouter'
 
-export const VIGENTO_USER_SKILL_VERSION = 'workspace-1.0.0'
+export const VIGENTO_USER_SKILL_VERSION = 'workspace-1.1.0'
 export const VIGENTO_ADMIN_SKILL_VERSION = 'admin-1.0.0'
 
 export const USER_VIGENTO_TOOL_NAMES = [
@@ -16,7 +16,21 @@ export const USER_VIGENTO_TOOL_NAMES = [
   'inspect_own_knowledge',
   'inspect_own_conversation',
   'search_vigent_help',
+  'list_own_instagram_scenarios',
+  'prepare_instagram_scenario',
+  'prepare_scenario_toggle',
+  'prepare_agent_settings',
 ] as const
+
+/**
+ * Tools that draft a change for the owner's confirmation card. They never
+ * write: the change runs only from POST /api/vigento/assistant/actions.
+ */
+export const USER_VIGENTO_PREPARE_TOOLS = [
+  'prepare_instagram_scenario',
+  'prepare_scenario_toggle',
+  'prepare_agent_settings',
+] as const satisfies readonly UserVigentoToolName[]
 
 export type UserVigentoToolName = typeof USER_VIGENTO_TOOL_NAMES[number]
 
@@ -48,6 +62,45 @@ export const USER_VIGENTO_TOOLS: readonly ChatTool[] = Object.freeze([
   { type: 'function', function: { name: 'inspect_own_knowledge', description: 'Inspect a bounded excerpt of one exact knowledge-base id only if it belongs to this authenticated workspace.', parameters: { type: 'object', additionalProperties: false, properties: { knowledgeBaseId: { type: 'string', minLength: 8, maxLength: 80 } }, required: ['knowledgeBaseId'] } } },
   { type: 'function', function: { name: 'inspect_own_conversation', description: 'Inspect one exact conversation id only if it belongs to this authenticated workspace. A foreign or missing id returns the same NOT_FOUND result.', parameters: { type: 'object', additionalProperties: false, properties: { conversationId: { type: 'string', minLength: 8, maxLength: 80 } }, required: ['conversationId'] } } },
   { type: 'function', function: { name: 'search_vigent_help', description: 'Search the Vigent product guide (how to connect channels, plans and limits, features, billing, FAQ). Use for questions about how Vigent itself works, not about this business data.', parameters: { type: 'object', additionalProperties: false, properties: { query: { type: 'string', minLength: 2, maxLength: 160 } }, required: ['query'] } } },
+  { type: 'function', function: { name: 'list_own_instagram_scenarios', description: 'List this workspace\'s agents with whether Instagram is connected, and each agent\'s existing Instagram scenarios (type, keywords, reply preview, on/off, times run). Call before drafting or toggling a scenario so keywords do not collide.', parameters: { type: 'object', additionalProperties: false, properties: {}, required: [] } } },
+  { type: 'function', function: { name: 'prepare_instagram_scenario', description: 'Draft a new Instagram automation scenario for the owner to confirm. Does NOT save anything: it returns readyForOwnerConfirmation and the owner sees a confirmation card. Design it well: short natural trigger keywords (with common spelling variants, Persian and Finglish), a warm reply in the brand voice, a link button or product cards when they help the customer act.', parameters: { type: 'object', additionalProperties: false, properties: {
+    agentId: { type: 'string', description: 'Agent id from list_own_instagram_scenarios. Omit only when the workspace has exactly one Instagram agent.' },
+    type: { type: 'string', enum: ['DIRECT_MESSAGE', 'COMMENT', 'STORY'], description: 'DIRECT_MESSAGE = someone DMs; COMMENT = someone comments on a post/reel; STORY = someone replies to or mentions a story.' },
+    name: { type: 'string', maxLength: 120, description: 'Short scenario name the owner will recognise.' },
+    keywords: { type: 'array', maxItems: 15, items: { type: 'string', maxLength: 60 }, description: 'Trigger words. Empty = every message of this type.' },
+    matchMode: { type: 'string', enum: ['EXACT', 'CONTAINS', 'STARTS_WITH'] },
+    replyMode: { type: 'string', enum: ['STATIC', 'AI'], description: 'STATIC sends the messages in order; AI lets the agent answer (DIRECT_MESSAGE and STORY only).' },
+    messages: { type: 'array', maxItems: 3, items: { type: 'string', maxLength: 900 }, description: 'Reply text(s), sent in order. For a COMMENT with sendInDirect false these are 1-3 public reply variants (max 300 chars each), one picked at random. Required unless replyMode is AI or productIds is set.' },
+    linkButton: { type: 'object', additionalProperties: false, properties: { title: { type: 'string', maxLength: 20 }, url: { type: 'string', maxLength: 500 } }, required: ['title', 'url'], description: 'Optional link button under the last message (that message max 640 chars). Only use a URL the owner gave or one from their data.' },
+    productIds: { type: 'array', maxItems: 5, items: { type: 'string' }, description: 'Optional product ids from search_own_products to send as product cards (STATIC only).' },
+    sendInDirect: { type: 'boolean', description: 'COMMENT only: true (default) sends the messages privately to the commenter\'s DM (buttons, products and follow-up allowed); false posts one public text reply under the comment.' },
+    commentReplies: { type: 'array', maxItems: 3, items: { type: 'string', maxLength: 300 }, description: 'COMMENT with sendInDirect true: short public replies posted under the comment (one picked at random), e.g. "sent you a DM".' },
+    followUpMessage: { type: 'string', maxLength: 900, description: 'Optional nudge sent if the person does not reply (not for AI or public comment replies).' },
+    followUpDelayMin: { type: 'integer', minimum: 5, maximum: 1440 },
+    active: { type: 'boolean', description: 'Default true.' },
+  }, required: ['type', 'name', 'keywords', 'matchMode', 'replyMode', 'messages'] } } },
+  { type: 'function', function: { name: 'prepare_scenario_toggle', description: 'Draft turning one existing Instagram scenario on or off, for the owner to confirm. Does NOT change anything by itself.', parameters: { type: 'object', additionalProperties: false, properties: { scenarioId: { type: 'string', minLength: 8, maxLength: 80 }, active: { type: 'boolean' } }, required: ['scenarioId', 'active'] } } },
+  { type: 'function', function: { name: 'prepare_agent_settings', description: 'Draft changes to one agent\'s settings for the owner to confirm. Does NOT save anything. Send only the fields that should change.', parameters: { type: 'object', additionalProperties: false, properties: {
+    agentId: { type: 'string', description: 'Agent id from get_agent_health. Omit only when the workspace has exactly one agent.' },
+    name: { type: 'string', maxLength: 80 },
+    active: { type: 'boolean', description: 'Turn the whole agent on/off.' },
+    welcomeMessage: { type: 'string', maxLength: 500 },
+    fallbackMessage: { type: 'string', maxLength: 500, description: 'What it says when it does not know the answer.' },
+    handoffMessage: { type: 'string', maxLength: 500, description: 'What it says when handing over to a human operator.' },
+    addHandoffKeywords: { type: 'array', maxItems: 10, items: { type: 'string', maxLength: 50 } },
+    removeHandoffKeywords: { type: 'array', maxItems: 10, items: { type: 'string', maxLength: 50 } },
+    requireCustomerInfo: { type: 'boolean', description: 'Ask name and phone at the start of a conversation.' },
+    voiceInputEnabled: { type: 'boolean' },
+    imageInputEnabled: { type: 'boolean', description: 'Understand customer photos (billed per photo).' },
+    restockAlertsEnabled: { type: 'boolean' },
+    orderUpdatesEnabled: { type: 'boolean' },
+    formality: { type: 'string', enum: ['formal', 'balanced', 'casual'] },
+    emoji: { type: 'boolean' },
+    replyLength: { type: 'string', enum: ['short', 'medium', 'long'] },
+    addDoSay: { type: 'array', maxItems: 5, items: { type: 'string', maxLength: 500 }, description: 'New behaviour rules to follow.' },
+    addDontSay: { type: 'array', maxItems: 5, items: { type: 'string', maxLength: 500 }, description: 'New things it must never say or do.' },
+    addExamples: { type: 'array', maxItems: 5, items: { type: 'object', additionalProperties: false, properties: { question: { type: 'string', maxLength: 500 }, answer: { type: 'string', maxLength: 2000 } }, required: ['question', 'answer'] }, description: 'Example customer questions with the ideal answer (e.g. from questions it could not answer).' },
+  }, required: [] } } },
 ])
 
 const userNames = new Set<string>(USER_VIGENTO_TOOL_NAMES)
@@ -69,6 +122,10 @@ export const VIGENTO_TOOL_LABELS: Record<string, { fa: string; en: string }> = {
   inspect_own_knowledge: { fa: 'یک منبع دانش', en: 'a knowledge source' },
   inspect_own_conversation: { fa: 'یک گفتگو', en: 'a conversation' },
   search_vigent_help: { fa: 'راهنمای ویجنت', en: 'Vigent guide' },
+  list_own_instagram_scenarios: { fa: 'سناریوهای اینستاگرام', en: 'Instagram scenarios' },
+  prepare_instagram_scenario: { fa: 'پیش‌نویس سناریو', en: 'scenario draft' },
+  prepare_scenario_toggle: { fa: 'پیش‌نویس سناریو', en: 'scenario draft' },
+  prepare_agent_settings: { fa: 'تنظیمات ایجنت', en: 'agent settings' },
   get_platform_summary: { fa: 'آمار پلتفرم', en: 'platform stats' },
   find_workspace: { fa: 'کسب‌وکارها', en: 'workspaces' },
   inspect_conversation: { fa: 'یک گفتگو', en: 'a conversation' },

@@ -37,6 +37,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import { Spinner, LoadingBlock } from '@/components/ui/spinner'
 import { ConversationText } from '@/components/chat/conversation-bubble'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { cn } from '@/lib/utils'
@@ -215,6 +216,7 @@ export function VigentoChat({
   badge,
   onReply,
   onBeforeSend,
+  onConversationChange,
   renderAfterMessages,
 }: {
   locale: VigentoLocale
@@ -236,6 +238,8 @@ export function VigentoChat({
   badge?: ReactNode
   onReply?: (reply: VigentoReply) => void
   onBeforeSend?: () => void
+  /** The owner started a new conversation or opened another one. */
+  onConversationChange?: (conversationId: string | null) => void
   renderAfterMessages?: (api: VigentoChatApi) => ReactNode
 }) {
   const fa = locale === 'fa'
@@ -402,6 +406,7 @@ export function VigentoChat({
     if (busy) return
     cancelVoice()
     setConversationId(null)
+    onConversationChange?.(null)
     setMessages([])
     setError(null)
     setHistoryOpen(false)
@@ -419,6 +424,7 @@ export function VigentoChat({
       if (!res.ok || !Array.isArray(data.messages)) throw new Error('LOAD')
       atBottom.current = true
       setConversationId(id)
+      onConversationChange?.(id)
       setMessages(data.messages.map(fromStored))
     } catch {
       setError('LOAD')
@@ -512,7 +518,7 @@ export function VigentoChat({
         <div className={cn('mx-auto w-full max-w-3xl space-y-7 px-4 pb-4 pt-5 md:px-6', empty && 'flex min-h-full flex-col')}>
           {opening && (
             <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-[var(--text-muted)]" role="status">
-              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+              <Spinner size={16} />
               {t.loading}
             </div>
           )}
@@ -535,7 +541,7 @@ export function VigentoChat({
                       onClick={() => void send({ text: s })}
                       className="flex min-h-14 w-full items-center gap-3 px-3.5 py-3 text-start transition-colors hover:bg-[var(--bg-surface)] active:bg-[var(--bg-muted)]"
                     >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--signal-soft)] text-[var(--signal)]">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--signal)]">
                         <Icon className="size-[1.05rem]" aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1 text-[14px] font-semibold text-[var(--text-primary)]">{s}</span>
@@ -590,7 +596,7 @@ export function VigentoChat({
 
           {busy && (
             <div className="flex items-center gap-2 text-[14px]" role="status" aria-live="polite">
-              <Loader2 className="size-3.5 shrink-0 animate-spin text-[var(--signal)] motion-reduce:animate-none" />
+              <Spinner size={14} className="text-[var(--signal)]" />
               <span className="vg-slide-hint font-semibold text-[var(--text-muted)]">{busy === 'voice' ? t.listening : t.thinking}</span>
             </div>
           )}
@@ -632,7 +638,7 @@ export function VigentoChat({
                   'relative grid size-11 shrink-0 touch-none select-none place-items-center rounded-full [-webkit-touch-callout:none]',
                   'transition-[background-color,color,scale] duration-200 active:scale-95 data-[pressing]:scale-95 disabled:opacity-50',
                   voice || typed ? 'bg-[#111] text-white' : voiceEnabled ? 'text-[var(--text-primary)] hover:bg-[var(--bg-muted)]' : 'bg-[#111] text-white opacity-40',
-                  holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(91,61,232,0.6)]',
+                  holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(138, 99, 0,0.6)]',
                 )}
               >
                 {holding ? (
@@ -762,11 +768,9 @@ function HistoryList({
 
   if (conversations === null) {
     return (
-      <div className="space-y-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-14 animate-pulse rounded-2xl bg-[var(--bg-muted)] motion-reduce:animate-none" />
-        ))}
-      </div>
+      <LoadingBlock minHeight={248}>
+        <span className="sr-only">{locale === 'en' ? 'Loading conversations' : 'در حال بارگذاری گفتگوها'}</span>
+      </LoadingBlock>
     )
   }
 

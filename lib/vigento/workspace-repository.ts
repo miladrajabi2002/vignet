@@ -52,6 +52,11 @@ function previewOf(content: string): string {
 export class WorkspaceVigentoRepository {
   constructor(private readonly context: WorkspaceVigentoContext) {}
 
+  /** The authenticated scope every read and every drafted action is bound to. */
+  get scope(): WorkspaceVigentoContext {
+    return this.context
+  }
+
   async getOverview(days: number) {
     const since = sinceDays(days)
     const workspaceId = this.context.workspaceId

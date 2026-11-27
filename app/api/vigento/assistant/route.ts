@@ -9,6 +9,7 @@ import { createWorkspaceVigentoContext } from '@/lib/vigento/access'
 import { VIGENTO_USER_SKILL_VERSION, vigentoToolLabels } from '@/lib/vigento/profiles'
 import { VIGENTO_VOICE_MARK, WorkspaceVigentoRepository } from '@/lib/vigento/workspace-repository'
 import { runWorkspaceVigento } from '@/lib/vigento/workspace-agent'
+import type { UserActionProposal } from '@/lib/vigento/user-actions'
 import { randomUUID } from 'node:crypto'
 import { transcribeAudio } from '@/lib/voice/stt'
 import { VIGENTO_STT_PREFIX } from '@/lib/voice/stt-sources'
@@ -145,7 +146,7 @@ export async function POST(request: Request) {
   const history = await repository.loadHistory(18, input.conversationId)
   const conversationId = await repository.saveMessage('USER', voice ? `${VIGENTO_VOICE_MARK}${message}` : message, input.conversationId)
 
-  const reply = async (answer: string, extra: { tools?: string[]; source: string; modelAlias?: string }) => {
+  const reply = async (answer: string, extra: { tools?: string[]; source: string; modelAlias?: string; proposals?: UserActionProposal[] }) => {
     await repository.saveMessage('ASSISTANT', answer, conversationId)
     return NextResponse.json({
       conversationId,
@@ -156,6 +157,8 @@ export async function POST(request: Request) {
       source: extra.source,
       modelAlias: extra.modelAlias,
       skillVersion: VIGENTO_USER_SKILL_VERSION,
+      // Confirmation cards: drafted only, nothing has changed yet.
+      proposals: extra.proposals ?? [],
     })
   }
 
@@ -208,7 +211,12 @@ export async function POST(request: Request) {
         },
       }).catch(() => null),
     ])
-    return reply(result.answer, { source: 'ai', modelAlias: result.modelAlias, tools: vigentoToolLabels(result.toolNames, language) })
+    return reply(result.answer, {
+      source: 'ai',
+      modelAlias: result.modelAlias,
+      tools: vigentoToolLabels(result.toolNames, language),
+      proposals: result.proposals,
+    })
   } catch (error) {
     return answerWithFallback(failureCode(error))
   }
