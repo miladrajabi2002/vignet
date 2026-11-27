@@ -114,6 +114,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
         description={selected?.phone ?? '—'}
         closeLabel="بستن جزئیات کاربر"
         size="large"
+        largeTitle
         motionPreset="detail"
         triggerRef={triggerRef}
         onClose={() => setSelectedId(null)}

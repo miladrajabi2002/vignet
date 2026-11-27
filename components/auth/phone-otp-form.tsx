@@ -1,6 +1,7 @@
 'use client'
 
-import { forwardRef, useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { signIn } from 'next-auth/react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
@@ -10,6 +11,8 @@ import { notify } from '@/lib/notify'
 import { announceSignIn } from '@/components/auth/auth-feedback'
 import { SIGNUP_ONBOARDING_PATH, SIGNUP_VIEW_TRANSITION } from '@/lib/auth/signup-onboarding'
 import { toEnglishDigits } from '@/lib/phone'
+import { SetupContentSkeleton, SetupHeader, SetupTopBar } from '@/components/onboarding/setup-frame'
+import { setupResumePhase, setupStepsFor, type SetupResumeInput } from '@/lib/onboarding/setup-steps'
 
 type Step = 'contact' | 'otp' | 'profile'
 const STEP_ORDER: Record<Step, number> = { contact: 0, otp: 1, profile: 2 }
@@ -18,33 +21,73 @@ const EMPTY_CODE = Array<string>(OTP_LENGTH).fill('')
 const RESEND_SECONDS = 240
 const EASE = [0.23, 1, 0.32, 1] as const
 const DEPARTURE_DURATION = 0.16
-const panelTransform = (angle: number, offset: number, scale = 1) =>
-  `perspective(900px) rotateY(${angle}deg) translateY(${offset}px) scale(${scale})`
+// The sign-in card becomes the setup card (layout.module.css, ~640ms). The
+// next page is requested a little before the end: the browser keeps this one
+// on screen (and animating) until the new one paints, so the wait overlaps.
+const MORPH_MS = 560
+// Reduced motion: the same hand-off as a short cross-fade, no travel.
+const MORPH_MS_REDUCED = 280
 
+/**
+ * A returning owner whose setup is still open lands on it with the same
+ * morph as a new sign-up, its top bar at the step the page resumes on.
+ */
+async function pendingSetupStep(): Promise<{ step: number; total: number } | null> {
+  try {
+    const res = await fetch('/api/onboarding/resume', { cache: 'no-store' })
+    const data = (await res.json().catch(() => null)) as { pending?: boolean; resume?: SetupResumeInput } | null
+    if (!res.ok || !data?.pending || !data.resume) return null
+    const phase = setupResumePhase(data.resume)
+    const steps = setupStepsFor(data.resume.setup?.salesChannel, data.resume.aboutStep)
+    return { step: Math.max(0, steps.indexOf(phase)) + 1, total: steps.length }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Steps slide in from the reading direction's end with a short blur, their
+ * blocks rising one after another; the card's height follows the content.
+ * `turn` is the slide direction: −1/+1, 0 without motion.
+ */
 const stepVariants: Variants = {
-  enter: (turn: number) => ({
-    opacity: 0,
-    transform: turn ? panelTransform(-turn, 6, 0.98) : 'none',
-  }),
-  active: (turn: number) => ({
+  enter: (turn: number) => ({ opacity: 0, x: turn * 28, filter: turn ? 'blur(4px)' : 'blur(0px)' }),
+  active: {
     opacity: 1,
-    transform: turn ? panelTransform(0, 0) : 'none',
-    transition: {
-      duration: turn ? 0.28 : 0.16,
-      ease: EASE,
-      opacity: { duration: 0.16, delay: turn ? 0.04 : 0, ease: 'linear' },
-    },
-  }),
-  exit: (turn: number) => ({
-    opacity: 0,
-    transform: turn ? panelTransform(turn, -6, 0.98) : 'none',
-    transition: { duration: 0.16, ease: EASE, opacity: { duration: 0.16, ease: 'linear' } },
-  }),
-  complete: (turn: number) => ({
-    opacity: 0.75,
-    transform: turn ? panelTransform(0, -4, 0.99) : 'none',
-    transition: { duration: DEPARTURE_DURATION, ease: EASE },
-  }),
+    x: 0,
+    filter: 'blur(0px)',
+    transition: { duration: 0.42, ease: EASE, staggerChildren: 0.045, delayChildren: 0.04 },
+  },
+  exit: (turn: number) => ({ opacity: 0, x: turn * -28, filter: turn ? 'blur(4px)' : 'blur(0px)', transition: { duration: 0.2, ease: EASE } }),
+  complete: { opacity: 0.75, transition: { duration: DEPARTURE_DURATION, ease: EASE } },
+}
+
+const itemVariants: Variants = {
+  enter: { opacity: 0, y: 10 },
+  active: { opacity: 1, y: 0, transition: { duration: 0.42, ease: EASE } },
+}
+
+const digitVariants: Variants = {
+  enter: { opacity: 0, y: 8, scale: 0.92 },
+  active: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 420, damping: 30 } },
+}
+
+function AuthItem({ children, className }: { children: ReactNode; className?: string }) {
+  return <motion.div variants={itemVariants} className={className}>{children}</motion.div>
+}
+
+/** Height of an element, kept current with a ResizeObserver. */
+function useMeasuredHeight<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [height, setHeight] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => setHeight(entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, height] as const
 }
 
 const AuthPanel = forwardRef<HTMLDivElement, { turn: number; complete: boolean; children: ReactNode }>(
@@ -61,6 +104,7 @@ const AuthPanel = forwardRef<HTMLDivElement, { turn: number; complete: boolean; 
         animate={complete ? 'complete' : 'active'}
         exit="exit"
         className={isPresent ? 'w-full' : 'pointer-events-none w-full'}
+        style={{ willChange: 'transform, opacity, filter' }}
       >
         {children}
       </motion.div>
@@ -103,6 +147,7 @@ export function PhoneOtpForm({
   const [loading, setLoading] = useState(false)
   const [changingContact, setChangingContact] = useState(false)
   const [destination, setDestination] = useState<string | null>(null)
+  const [setupStep, setSetupStep] = useState({ step: 1, total: setupStepsFor(null).length })
   const [error, setError] = useState<string | null>(null)
   const [resendIn, setResendIn] = useState(0)
   const pending = useRef(false)
@@ -115,7 +160,7 @@ export function PhoneOtpForm({
   const fullCode = code.join('')
   const nameComplete = Boolean(firstName.trim() && lastName.trim())
   const fromProfile = step === 'profile'
-  const morphToSetup = fromProfile && destination === SIGNUP_ONBOARDING_PATH
+  const morphToSetup = destination === SIGNUP_ONBOARDING_PATH
   const payload = useCallback(() => byEmail ? { email: contact.trim() } : { phone: contact }, [byEmail, contact])
 
   const goToStep = useCallback((next: Step) => {
@@ -152,13 +197,36 @@ export function PhoneOtpForm({
     if (!destination) return
     // A document request lets middleware and server layouts read the new session cookie.
     const navigate = () => {
-      if (fromProfile) window.location.replace(destination)
+      if (fromProfile || morphToSetup) window.location.replace(destination)
       else window.location.assign(destination)
     }
-    if (reduce) return navigate()
-    const id = window.setTimeout(navigate, DEPARTURE_DURATION * 1000)
+    if (reduce && !morphToSetup) return navigate()
+    const id = window.setTimeout(navigate, morphToSetup ? (reduce ? MORPH_MS_REDUCED : MORPH_MS) : DEPARTURE_DURATION * 1000)
     return () => window.clearTimeout(id)
-  }, [destination, fromProfile, reduce])
+  }, [destination, fromProfile, morphToSetup, reduce])
+
+  // Hand-off into setup (a new account, or a returning owner whose setup is
+  // still open): the page takes the onboarding card's shape (CSS on
+  // html[data-setup-morph]); the setup header, the card's top bar and a
+  // skeleton of its content fade in where the next page draws them.
+  const [morphPane, setMorphPane] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!morphToSetup) return
+    const root = document.documentElement
+    const pane = document.querySelector<HTMLElement>('[data-auth-pane]')
+    notify.dismiss('contact-verified')
+    // Phones: close the keyboard and bring the page to the top first, or the
+    // shrinking photo happens above the fold and nobody sees it.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    root.setAttribute('data-setup-morph', '')
+    pane?.setAttribute('data-setup-card', '')
+    setMorphPane(pane)
+    return () => {
+      root.removeAttribute('data-setup-morph')
+      pane?.removeAttribute('data-setup-card')
+    }
+  }, [morphToSetup])
 
   async function requestOtp() {
     if (pending.current || busy) return
@@ -243,11 +311,22 @@ export function PhoneOtpForm({
         return
       }
 
-      if (!finishingProfile) announceSignIn(t('signedIn'))
       const next = preferredPlan
         ? `/billing?plan=${encodeURIComponent(preferredPlan)}`
         : nextPath ?? (finishingProfile ? '/onboarding' : '/overview')
-      setDestination(finishingProfile && next === '/onboarding' ? SIGNUP_ONBOARDING_PATH : next)
+      if (finishingProfile) {
+        setDestination(next === '/onboarding' ? SIGNUP_ONBOARDING_PATH : next)
+        return
+      }
+      // Only a plain sign-in (no plan picked, no page asked for) can be sent to setup.
+      const setup = preferredPlan || (nextPath && !/^\/(onboarding|overview)\/?$/.test(nextPath)) ? null : await pendingSetupStep()
+      if (setup) {
+        setSetupStep(setup)
+        setDestination(SIGNUP_ONBOARDING_PATH)
+        return
+      }
+      announceSignIn(t('signedIn'))
+      setDestination(next)
     } catch {
       setError('GENERIC')
     } finally {
@@ -332,7 +411,8 @@ export function PhoneOtpForm({
 
   const status = destination ? t('success') : loading ? t('verifying') : null
   const errorText = error ? t(`errors.${error}` as 'errors.GENERIC') : null
-  const turn = reduce ? 0 : (locale === 'fa' ? 36 : -36) * direction
+  const turn = reduce ? 0 : (locale === 'fa' ? -1 : 1) * direction
+  const [measureRef, contentHeight] = useMeasuredHeight<HTMLDivElement>()
   const changeContactButton = (
     <button
       type="button"
@@ -347,12 +427,39 @@ export function PhoneOtpForm({
 
   return (
     <motion.div
-      layout={reduce ? false : 'position'}
-      transition={{ layout: { duration: 0.28, ease: EASE } }}
-      data-signup-departure={morphToSetup ? '' : undefined}
+      initial={false}
+      animate={contentHeight != null ? { height: contentHeight } : undefined}
+      transition={{ duration: reduce ? 0 : 0.42, ease: EASE }}
       className="relative px-1"
     >
       {morphToSetup && <style>{SIGNUP_VIEW_TRANSITION}</style>}
+      {morphPane && createPortal(
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10 flex flex-col"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: reduce ? 0 : 0.44, duration: reduce ? 0.2 : 0.3, ease: 'easeOut' }}
+        >
+          <SetupTopBar fa={locale !== 'en'} step={setupStep.step} total={setupStep.total} />
+          <motion.div
+            className="flex min-h-0 flex-1 flex-col"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: reduce ? 0.1 : 0.62, duration: 0.4, ease: 'easeOut' }}
+          >
+            <SetupContentSkeleton />
+          </motion.div>
+        </motion.div>,
+        morphPane,
+      )}
+      {morphPane && createPortal(
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduce ? 0 : 0.34, duration: reduce ? 0.2 : 0.32, ease: 'easeOut' }}>
+          <SetupHeader fa={locale !== 'en'} />
+        </motion.div>,
+        document.body,
+      )}
+      <div ref={measureRef} className="relative">
       <AnimatePresence mode="popLayout" initial={false} custom={turn}>
         <AuthPanel key={step} turn={turn} complete={Boolean(destination) && !morphToSetup}>
           {step === 'contact' ? (
@@ -363,12 +470,14 @@ export function PhoneOtpForm({
                 void requestOtp()
               }}
             >
-              <h1 className={headingClass}>{t('title')}</h1>
-              <p className="mt-2 text-start text-sm leading-6 text-[var(--text-muted)]">
-                {byEmail ? t('emailSubtitle') : t('subtitle')}
-              </p>
+              <AuthItem>
+                <h1 className={headingClass}>{t('title')}</h1>
+                <p className="mt-2 text-start text-sm leading-6 text-[var(--text-muted)]">
+                  {byEmail ? t('emailSubtitle') : t('subtitle')}
+                </p>
+              </AuthItem>
 
-              <div className="mt-5 sm:mt-7">
+              <AuthItem className="mt-5 sm:mt-7">
                 <label htmlFor={fieldId} className={labelClass}>{byEmail ? t('emailLabel') : t('phoneLabel')}</label>
                 <input
                   ref={contactRef}
@@ -385,35 +494,41 @@ export function PhoneOtpForm({
                   placeholder={byEmail ? t('emailPlaceholder') : t('phonePlaceholder')}
                   className={`${fieldClass} px-4 py-3 text-center font-mono text-lg ${byEmail ? 'tracking-normal' : 'tracking-wider'}`}
                 />
-              </div>
-              {errorText && <p role="alert" className="mt-3 text-sm text-danger">{errorText}</p>}
+              </AuthItem>
+              {errorText && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} role="alert" className="mt-3 text-sm text-danger">{errorText}</motion.p>}
 
-              <button type="submit" disabled={busy} aria-busy={loading} className={`${buttonClass} mt-5 sm:mt-6`}>
-                {loading && <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />}
-                {loading ? t('sending') : t('sendCode')}
-              </button>
+              <AuthItem>
+                <button type="submit" disabled={busy} aria-busy={loading} className={`${buttonClass} mt-5 sm:mt-6`}>
+                  {loading && <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />}
+                  {loading ? t('sending') : t('sendCode')}
+                </button>
+              </AuthItem>
               <span role="status" className="sr-only">{loading ? t('sending') : ''}</span>
 
+              <AuthItem>
               <p className="mt-4 text-center text-xs leading-6 text-[var(--text-muted)] sm:mt-6">
                 {t.rich('agreement', {
                   terms: (label) => <Link href="/terms" className="font-medium text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]">{label}</Link>,
                 })}
               </p>
+              </AuthItem>
             </form>
           ) : (
             <>
-              <h1 ref={fromProfile ? profileHeading : undefined} tabIndex={-1} className={`${headingClass} outline-none`}>
-                {t(fromProfile ? 'profileTitle' : 'otpTitle')}
-              </h1>
-              <p className="mt-2 break-words text-start text-sm leading-6 text-[var(--text-muted)]">
-                {fromProfile ? t('profileSubtitle') : byEmail ? t('emailOtpSubtitle', { email: contact.trim() }) : t('otpSubtitle', { phone: contact })}
-              </p>
-              {fromProfile && <div className="-ms-2 mt-1 text-start">{changeContactButton}</div>}
+              <AuthItem>
+                <h1 ref={fromProfile ? profileHeading : undefined} tabIndex={-1} className={`${headingClass} outline-none`}>
+                  {t(fromProfile ? 'profileTitle' : 'otpTitle')}
+                </h1>
+                <p className="mt-2 break-words text-start text-sm leading-6 text-[var(--text-muted)]">
+                  {fromProfile ? t('profileSubtitle') : byEmail ? t('emailOtpSubtitle', { email: contact.trim() }) : t('otpSubtitle', { phone: contact })}
+                </p>
+              </AuthItem>
+              {fromProfile && <AuthItem className="-ms-2 mt-1 text-start">{changeContactButton}</AuthItem>}
               <div className={fromProfile ? 'mt-3' : 'mt-5 sm:mt-6'}>
                 {fromProfile ? (
                   <form onSubmit={submitProfile}>
                     <div className="grid grid-cols-1 gap-4">
-                      <div className="min-w-0">
+                      <AuthItem className="min-w-0">
                         <label htmlFor={`${fieldId}-first`} className={labelClass}>{t('firstName')}</label>
                         <input
                           id={`${fieldId}-first`}
@@ -427,8 +542,8 @@ export function PhoneOtpForm({
                           onChange={(event) => setFirstName(event.target.value)}
                           className={`${fieldClass} min-h-12 px-3 text-base`}
                         />
-                      </div>
-                      <div className="min-w-0">
+                      </AuthItem>
+                      <AuthItem className="min-w-0">
                         <label htmlFor={`${fieldId}-last`} className={labelClass}>{t('lastName')}</label>
                         <input
                           id={`${fieldId}-last`}
@@ -442,9 +557,10 @@ export function PhoneOtpForm({
                           onChange={(event) => setLastName(event.target.value)}
                           className={`${fieldClass} min-h-12 px-3 text-base`}
                         />
-                      </div>
+                      </AuthItem>
                     </div>
-                    {errorText && <p role="alert" className="mt-3 text-sm text-danger">{errorText}</p>}
+                    {errorText && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} role="alert" className="mt-3 text-sm text-danger">{errorText}</motion.p>}
+                    <AuthItem>
                     <button type="submit" disabled={!nameComplete || busy} aria-busy={busy} className={`${buttonClass} mt-4`}>
                       {loading ? <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" />
                         : destination ? <CheckCircle2 aria-hidden className="h-4 w-4" />
@@ -452,6 +568,7 @@ export function PhoneOtpForm({
                       {destination ? t('success') : loading ? t('profileSaving') : t('profileContinue')}
                       {!busy && <ArrowLeft aria-hidden className="h-4 w-4 ltr:rotate-180" />}
                     </button>
+                    </AuthItem>
                     <span role="status" className="sr-only">
                       {destination ? t('success') : loading ? t('profileSaving') : ''}
                     </span>
@@ -472,8 +589,9 @@ export function PhoneOtpForm({
                   >
                     <div ref={otpRowRef} dir="ltr" className="grid grid-cols-6 gap-1.5 sm:gap-2">
                       {code.map((digit, index) => (
-                        <input
+                        <motion.input
                           key={index}
+                          variants={digitVariants}
                           ref={(element) => { otpRefs.current[index] = element }}
                           type="text"
                           inputMode="numeric"
@@ -492,7 +610,7 @@ export function PhoneOtpForm({
                       ))}
                     </div>
 
-                    <div className="mt-2 text-center text-sm">
+                    <AuthItem className="mt-2 text-center text-sm">
                       <div role="status" className={status ? 'flex min-h-7 items-center justify-center gap-1.5 text-[var(--text-secondary)]' : 'sr-only'}>
                         {destination ? <CheckCircle2 aria-hidden className="h-4 w-4" />
                           : loading ? <Loader2 aria-hidden className="h-4 w-4 motion-safe:animate-spin" /> : null}
@@ -511,15 +629,16 @@ export function PhoneOtpForm({
                           {t('resend')}
                         </button>
                       )}
-                    </div>
+                    </AuthItem>
                   </form>
                 )}
               </div>
-              {!fromProfile && <div className="mt-2 text-center">{changeContactButton}</div>}
+              {!fromProfile && <AuthItem className="mt-2 text-center">{changeContactButton}</AuthItem>}
             </>
           )}
         </AuthPanel>
       </AnimatePresence>
+      </div>
     </motion.div>
   )
 }

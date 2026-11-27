@@ -24,7 +24,7 @@ import { notify } from '@/lib/notify'
 import { formatDateTime, smartTime } from '@/lib/format'
 import { claimNotificationArrivals } from '@/lib/notifications/browser-delivery'
 import { SwipeRow } from '@/components/ui/swipe-row'
-import { OPEN_INSTALL_GUIDE_EVENT, PUSH_ARRIVED_EVENT, PUSH_STATE_EVENT, readPushState, showLocalNotification, subscribePush, type PushState } from '@/lib/push/client'
+import { OPEN_INSTALL_GUIDE_EVENT, PUSH_ARRIVED_EVENT, PUSH_STATE_EVENT, readPushState, showLocalNotification, subscribePush, syncAppBadge, type PushState } from '@/lib/push/client'
 import { RollingNumber } from '@/components/ui/rolling-number'
 
 interface NotificationItem {
@@ -179,6 +179,13 @@ export function NotificationBell() {
 		unreadRef.current = unread
 	}, [unread])
 
+	// The home-screen icon shows the same number as the bell. Waits for the
+	// first answer from the server, so the initial 0 never wipes a real badge.
+	const badgeReadyRef = useRef(false)
+	useEffect(() => {
+		if (badgeReadyRef.current) syncAppBadge(unread)
+	}, [unread])
+
 	useEffect(() => {
 		itemsRef.current = items
 	}, [items])
@@ -201,7 +208,13 @@ export function NotificationBell() {
 			if (!mountedRef.current || revision !== readRevisionRef.current || readingRef.current || closeReadsRef.current > 0) return
 			const nextItems = Array.isArray(data.items) ? data.items : []
 			setItems(nextItems)
-			setUnread(typeof data.unread === 'number' ? data.unread : 0)
+			const nextUnread = typeof data.unread === 'number' ? data.unread : 0
+			setUnread(nextUnread)
+			// Sync on every load, not only when the count changes: the service
+			// worker also writes the icon badge, so 0 → 0 here can still mean
+			// the icon shows a stale number from a push.
+			badgeReadyRef.current = true
+			syncAppBadge(nextUnread)
 			setNow(new Date())
 			if (!data.scope) return
 			const arrivals = await claimNotificationArrivals(data.scope, nextItems, openRef.current)
@@ -482,10 +495,10 @@ export function NotificationBell() {
 							exit={{ opacity: 0, scale: 0.8 }}
 							transition={{ type: 'spring', bounce: 0, duration: 0.28 }}
 							aria-hidden="true"
-							className="absolute -end-1.5 -top-1.5 flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-[var(--notif)] text-[var(--notif-ink)] px-1 text-[12px] font-bold tabular-nums shadow-sm ring-2 ring-white"
+							className="absolute -end-1.5 -top-1.5 flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-[var(--notif-strong)] text-white px-1 text-[12px] font-bold tabular-nums shadow-sm ring-2 ring-white"
 						>
 							{/* Only the digits that change roll; the pill itself pops in and out above. */}
-							<RollingNumber value={Math.min(unread, 99)} locale={numberLocale} />
+							<RollingNumber value={Math.min(unread, 99)} locale={numberLocale} className="rolling-number-pill" />
 							{unread > 99 && '+'}
 						</motion.span>
 					)}
@@ -537,7 +550,7 @@ export function NotificationBell() {
 												<h2 id="notification-panel-title" className="flex items-center gap-2 text-[15px] font-bold leading-6 text-[var(--text-primary)]">
 													{t('title')}
 													{unread > 0 && (
-														<span className="rounded-full bg-[var(--notif)] text-[var(--notif-ink)] px-2 py-px text-[12px] font-bold tabular-nums">
+														<span className="rounded-full bg-[var(--notif-strong)] text-white px-2 py-px text-[12px] font-bold tabular-nums">
 															{formatCount(unread)}
 														</span>
 													)}
@@ -749,7 +762,7 @@ function NotificationRow({
 			<SwipeRow
 				disabled={item.read || reading}
 				hint
-				trailing={[{ key: 'read', label: markReadLabel, icon: Check, tone: 'brand', onAction: onMarkRead }]}
+				actions={[{ key: 'read', label: markReadLabel, icon: Check, tone: 'brand', onAction: onMarkRead }]}
 				className="bg-white sm:bg-transparent"
 			>
 				{item.link ? (

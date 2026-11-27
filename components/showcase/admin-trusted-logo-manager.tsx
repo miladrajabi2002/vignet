@@ -5,6 +5,7 @@ import { Plus, Edit3, Trash2, Loader2, X, Image as ImageIcon, ExternalLink, Powe
 import { cn } from '@/lib/utils'
 import { NumberField } from '@/components/admin/number-field'
 import { Switch } from '@/components/ui/switch'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 
 export interface TrustedLogoRow {
         id: string
@@ -61,6 +62,7 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
         const [busy, setBusy] = useState(false)
         const [uploading, setUploading] = useState(false)
         const [error, setError] = useState<string | null>(null)
+        const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
         const fileRef = useRef<HTMLInputElement>(null)
 
         const reload = useCallback(async () => {
@@ -141,9 +143,14 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
                 }
         }
 
-        const remove = async (id: string) => {
+        const remove = (id: string) => {
                 if (busy) return
-                if (!window.confirm('این لوگو حذف شود؟ این عمل قابل بازگشت نیست.')) return
+                setConfirmRemoveId(id)
+        }
+
+        const confirmRemove = async () => {
+                const id = confirmRemoveId
+                if (!id || busy) return
                 setBusy(true)
                 setError(null)
                 try {
@@ -162,6 +169,7 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
                         setError(e instanceof Error ? describeError(e.message) : 'حذف ناموفق بود.')
                 } finally {
                         setBusy(false)
+                        setConfirmRemoveId(null)
                 }
         }
 
@@ -189,6 +197,15 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
 
         return (
                 <div className="space-y-4">
+                        <ConfirmDialog
+                                open={confirmRemoveId !== null}
+                                title="این لوگو حذف شود؟"
+                                description="این عمل قابل بازگشت نیست."
+                                confirmLabel="حذف لوگو"
+                                busy={busy}
+                                onConfirm={() => void confirmRemove()}
+                                onClose={() => { if (!busy) setConfirmRemoveId(null) }}
+                        />
                         <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
                                         <h3 className="text-sm font-bold text-[var(--text-primary)]">لوگوهای اعتماد</h3>

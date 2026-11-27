@@ -11,6 +11,7 @@ import {
 } from 'recharts'
 import { Cpu, MemoryStick, Activity, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CHART_ACCENT, CHART_INK } from './chart-palette'
 
 interface Metrics {
   t: number
@@ -96,7 +97,7 @@ export function ServerStatsWidget() {
         danger={cpuDanger}
         samples={samples}
         dataKey="cpu"
-        color="#111111"
+        color={CHART_INK}
       />
       <Meter
         icon={MemoryStick}
@@ -106,7 +107,7 @@ export function ServerStatsWidget() {
         danger={memDanger}
         samples={samples}
         dataKey="mem"
-        color="#5b3de8"
+        color={CHART_ACCENT}
       />
 
       {offline && (

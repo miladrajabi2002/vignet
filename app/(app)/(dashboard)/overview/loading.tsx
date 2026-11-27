@@ -1,10 +1,10 @@
-import { DashboardPanelSkeleton } from '@/components/dashboard/dashboard-skeletons'
+import { DashboardPanelSkeleton, OverviewLowerSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import { Skeleton } from '@/components/ui/skeleton'
 
 /**
  * Route-level skeleton for /overview, mirroring the page: the title and sentence,
- * the hero beside «منتظر من», the KPI strip, then cards / credit
- * and the trend beside the connections.
+ * the hero beside «منتظر من», the KPI strip, then the bank card, the trend
+ * beside the connections and the activity beside the permissions.
  */
 export default function OverviewLoading() {
   return (
@@ -23,13 +23,7 @@ export default function OverviewLoading() {
 
       <Skeleton delay={-200} className="h-[72px] w-full rounded-[18px] lg:h-[60px]" />
 
-      <section className="grid gap-4 lg:grid-cols-12">
-        <DashboardPanelSkeleton rows={3} className="lg:col-span-5" />
-        <DashboardPanelSkeleton delay={-110} rows={2} className="lg:col-span-4" />
-        <DashboardPanelSkeleton delay={-220} chartHeight={150} className="lg:col-span-3" />
-        <DashboardPanelSkeleton delay={-130} chartHeight={190} className="lg:col-span-7" />
-        <DashboardPanelSkeleton delay={-240} rows={4} className="lg:col-span-5" />
-      </section>
+      <OverviewLowerSkeleton delay={-240} />
     </div>
   )
 }

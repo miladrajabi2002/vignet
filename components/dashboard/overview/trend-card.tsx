@@ -128,13 +128,13 @@ export function TrendCard({
             onPointerLeave={(event) => { if (event.pointerType === 'mouse') setHover(null) }}
             onKeyDown={step}
             onBlur={() => setHover(null)}
-            className="relative mt-7 h-[140px] cursor-crosshair touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[rgba(17,17,17,.18)] focus-visible:ring-offset-4 lg:mt-[30px] lg:h-[190px]"
+            className="relative mt-7 h-[140px] cursor-crosshair touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-4 lg:mt-[30px] lg:h-[190px]"
           >
             <svg viewBox="0 0 600 180" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={fa ? `نمودار گفتگوی روزانه، جمع ${nf.format(total)}` : `Daily chats, ${total} in total`}>
               <path d="M0 170H600M0 117H600M0 65H600M0 12H600" stroke="rgba(17,17,17,.06)" strokeWidth="1" fill="none" vectorEffect="non-scaling-stroke" />
               {area ? <path d={area} fill="rgba(17,17,17,.05)" /> : null}
               {line ? <path d={line} fill="none" stroke="#111" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
-              {today ? <path d={today} fill="none" stroke="#111" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> : null}
+              {today ? <path d={today} fill="none" stroke="var(--signal)" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> : null}
             </svg>
             {shown.map((mark) => (
               <span key={mark.index + mark.label} aria-hidden>
@@ -142,7 +142,7 @@ export function TrendCard({
                 <span className="absolute top-[-30px] grid h-[18px] w-[18px] -translate-x-1/2 place-items-center rounded-full text-[11px] font-bold text-white" style={{ left: `${mark.left}%`, background: mark.color }}>{mark.num}</span>
               </span>
             ))}
-            <span aria-hidden className="absolute h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-[#111] bg-white" style={{ left: '100%', top: `${(Y(values[n - 1] ?? 0) / 180) * 100}%` }} />
+            <span aria-hidden className="absolute h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--signal)] bg-white shadow-[0_0_0_4px_var(--signal-tint)]" style={{ left: '100%', top: `${(Y(values[n - 1] ?? 0) / 180) * 100}%` }} />
             {tip ? (
               <>
                 <span aria-hidden className="pointer-events-none absolute bottom-0 top-0 w-0 border-l border-[rgba(17,17,17,.22)]" style={{ left: `${tip.left}%` }} />

@@ -42,7 +42,8 @@ describe('shared adaptive mobile UI contract', () => {
     const productForm = source('components/products/product-form.tsx')
     const page = source('app/(app)/(dashboard)/products/(list)/page.tsx')
 
-    expect(products).toContain('sticky top-[5.35rem]')
+    expect(products).toContain('sticky-under-header')
+    expect(source('app/globals.css')).toMatch(/\.sticky-under-header \{[^}]*position: sticky;[^}]*top: var\(--sfx-under-header\)/)
     expect(products).toContain('<MobileBottomSheet')
     expect(products).toContain('activeFacetCount')
     expect(products).toContain('text-base sm:text-sm')
@@ -59,7 +60,7 @@ describe('shared adaptive mobile UI contract', () => {
     const search = source('components/products/orders-search-form.tsx')
     const tabs = source('components/products/commerce-tabs.tsx')
 
-    expect(search).toContain('sticky top-[5.35rem]')
+    expect(search).toContain('sticky-under-header')
     expect(search).toContain('<MobileBottomSheet')
     expect(search).toContain('<MaterialSelect')
     expect(search).not.toContain('aria-live="polite"')
@@ -114,8 +115,8 @@ describe('shared adaptive mobile UI contract', () => {
 
     const contacts = source('components/crm/contacts-view.tsx')
     const database = source('app/(app)/admin/(dash)/database/page.tsx')
-    expect(contacts).toContain('space-y-3 md:hidden')
-    expect(contacts).toContain('spatial-surface hidden')
+    expect(contacts).toMatch(/divide-y[^"']*rounded-b-card[^"']*md:hidden/)
+    expect(contacts).toMatch(/hidden divide-y[^"']*md:block/)
     expect(database).toContain('<DatabaseMobileRows')
     expect(database).toMatch(/hidden[^"']*md:block/)
   })
@@ -149,7 +150,8 @@ describe('shared adaptive mobile UI contract', () => {
     expect(adminConversationFilters).toContain('<MobileBottomSheet')
     expect(adminConversationFilters).toContain('<MaterialSelect')
     expect(adminBlog).toContain('type="search"')
-    expect(adminBlog).toContain('<MobileBottomSheet')
+    // The blog status filter is a single choice: a picker ActionSheet on phones.
+    expect(adminBlog).toContain('<ActionSheet')
     expect(adminBlog).toContain('md:hidden')
   })
 
@@ -230,7 +232,7 @@ describe('shared adaptive mobile UI contract', () => {
     expect(performanceNav).toContain('<NavigationCountBadge')
     expect(agentTabs).not.toContain('absolute -end-1 -top-1')
     expect(countBadge).toContain("count > 99 ? `${formatter.format(99)}+`")
-    // Counts are neutral ink; violet is reserved for live / AI states.
+    // Counts are neutral ink; gold is reserved for live / AI states.
     expect(countBadge).toContain("'bg-[var(--text-primary)] text-white'")
     expect(countBadge).not.toContain('signal-tint')
     expect(countBadge).not.toContain('bg-[var(--signal)] text-white')

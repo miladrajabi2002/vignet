@@ -6,8 +6,7 @@ import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { Sidebar } from '@/components/dashboard/sidebar'
 import { Header } from '@/components/dashboard/header'
-import { computeOnboarding } from '@/lib/onboarding'
-import { readBusinessProfile, workspaceCapabilities } from '@/lib/verticals/profile'
+import { workspaceCapabilities } from '@/lib/verticals/profile'
 import { toBusinessType } from '@/lib/verticals/registry'
 import { OnboardingShell } from '@/components/onboarding/onboarding-shell'
 import { VerticalChangeNotice } from '@/components/dashboard/vertical-change-notice'
@@ -67,7 +66,6 @@ export default async function DashboardLayout({
   })
 
   const onboardingDone = workspace?.onboardingCompleted ?? false
-  const businessProfile = readBusinessProfile(workspace?.businessProfile, workspace?.businessType)
   const capabilities = workspaceCapabilities(workspace)
   const businessType = toBusinessType(workspace?.businessType)
 
@@ -75,25 +73,14 @@ export default async function DashboardLayout({
   // the onboarding flow, full-screen, with its own progress indicator.
   // No menu, no "شروع به کار" link — just the step-by-step setup.
   if (!onboardingDone) {
-    const state = await computeOnboarding(user.workspaceId)
     return (
       <ScopedIntlProvider messagePaths={DASHBOARD_CLIENT_MESSAGE_PATHS}>
-      <OnboardingShell
-        profileComplete={!!businessProfile}
-        hasAgent={state.checks.hasAgent}
-        hasKnowledge={state.checks.hasKnowledge}
-        hasChannel={state.checks.hasChannel}
-      >
-        {/* Onboarding has no header, so the owner's switcher sits here instead. */}
-        {userSwitcher && (
-          <div className="relative z-30 px-3 pt-3 sm:px-5">
-            <div className="mx-auto flex max-w-6xl">
-              <UserSwitcher key={userSwitcher.currentUserId} fa={(await getLocale()) === 'fa'} {...userSwitcher} />
-            </div>
-          </div>
-        )}
-        {children}
-      </OnboardingShell>
+        <OnboardingShell
+          // Onboarding has no dashboard header, so the owner's switcher sits in the setup header.
+          headerExtra={userSwitcher ? <UserSwitcher key={userSwitcher.currentUserId} fa={(await getLocale()) === 'fa'} {...userSwitcher} /> : undefined}
+        >
+          {children}
+        </OnboardingShell>
       </ScopedIntlProvider>
     )
   }

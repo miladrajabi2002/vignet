@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { GatewaySmsResolve } from '@/components/admin/gateway-admin-controls'
 import { suggestPaymentsForSms } from '@/lib/payments/card/ingest'
 import { AdminPagination, Badge, Card, EmptyState, FilterPills, fa, fmtDate } from '../../ui'
+import { EdgeFade } from '@/components/dashboard/scroll-fx'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,7 +49,7 @@ export default async function AdminGatewaySmsPage(props: { searchParams: Promise
   }
   return (
     <div className="space-y-4">
-      <div className="max-w-full overflow-x-auto"><FilterPills options={FILTERS.map(([key, label]) => ({ label, href: href({ filter: key }), active: filter === key }))} /></div>
+      <EdgeFade className="max-w-full overflow-x-auto"><FilterPills options={FILTERS.map(([key, label]) => ({ label, href: href({ filter: key }), active: filter === key }))} /></EdgeFade>
       {visible.length === 0 ? (
         <EmptyState icon={<MessageSquareText />}>{filter === 'unmatched' ? 'واریز بی‌سفارشی نیست.' : 'پیامکی نیست.'}</EmptyState>
       ) : (

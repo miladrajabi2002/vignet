@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { BankCardFace } from '@/components/payments/bank-card'
 import type { GatewayWeekCard } from '@/lib/payments/card/dashboard'
-import { ArrowLink, Chip } from './parts'
+import { ArrowLink } from './parts'
 
 function shortMoney(value: number, fa: boolean) {
   const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US', { maximumFractionDigits: 2 })
@@ -12,63 +13,104 @@ function shortMoney(value: number, fa: boolean) {
   return nf.format(value)
 }
 
+/** How far each card behind the front one rises and shrinks. */
+const PEEK_PX = 9
+const PEEK_SCALE = 0.05
+const MAX_STACK = 3
+
+export type IdleCard = { bankKey: string; pan: string; holder: string | null }
+
 /**
- * «کارت‌های شما»: the live gateway's active cards as a stack (tap to
- * bring the next one forward). The card sits at a real card's size
- * (300px wide ≈ a physical card held at reading distance), and right
- * under it — in a small box exactly as wide as the card — is what the
- * front card took today.
+ * «کارت‌های شما» as nothing but the card itself: no panel around it. The
+ * live gateway's active cards sit stacked, the ones behind peeking above the
+ * front one; a click brings the next card forward. One plain line under the
+ * card, as wide as it, says what the front card took today.
+ *
+ * With the gateway off (or no card switched on) the same spot shows a
+ * greyed-out card that leads to the gateway's page.
  */
-export function ReceivingCards({ lang, cards }: { lang: 'fa' | 'en'; cards: GatewayWeekCard[] }) {
+export function ReceivingCards({ lang, cards, idle }: { lang: 'fa' | 'en'; cards: GatewayWeekCard[]; idle?: IdleCard | null }) {
   const fa = lang === 'fa'
-  const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
   const [front, setFront] = useState(0)
-  const stack = cards.slice(0, 3)
-  const current = cards[front] ?? cards[0]
+  const stack = cards.slice(0, MAX_STACK)
+
+  if (!stack.length) return <InactiveCard lang={lang} card={idle ?? null} />
+
+  const current = stack[front] ?? stack[0]
+  const many = stack.length > 1
 
   return (
-    <section aria-label={fa ? 'کارت‌های شما' : 'Your cards'} className="min-w-0 overflow-hidden rounded-[18px] border border-[var(--border-subtle)] bg-white lg:px-[18px] lg:py-4">
-      <div className="flex items-center gap-2 px-3.5 pt-3.5 lg:p-0">
-        <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'کارت‌های شما' : 'Your cards'}</h2>
-        <Chip tone="ok">{fa ? `${nf.format(cards.length)} فعال` : `${cards.length} active`}</Chip>
-        <ArrowLink href="/payments/cards" className="ms-auto max-lg:min-h-11">{fa ? 'مدیریت' : 'Manage'}</ArrowLink>
+    <section aria-label={fa ? 'کارت‌های شما' : 'Your cards'} className="mx-auto w-[300px] max-w-full lg:mx-0">
+      <div style={{ paddingTop: many ? (stack.length - 1) * PEEK_PX : 0 }}>
+        <button
+          type="button"
+          onClick={() => setFront((index) => (index + 1) % stack.length)}
+          disabled={!many}
+          aria-label={fa ? 'کارت بعدی' : 'Next card'}
+          title={many ? (fa ? 'کارت بعدی' : 'Next card') : undefined}
+          className="group relative block aspect-[1.586] w-full rounded-[14px] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)] focus-visible:ring-offset-2 disabled:cursor-default"
+        >
+          {stack.map((card, index) => {
+            const depth = (index - front + stack.length) % stack.length
+            return (
+              <span
+                key={card.id}
+                aria-hidden={depth !== 0}
+                className="absolute inset-0 origin-top transition-[transform,filter] duration-[450ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+                style={{
+                  transform: depth ? `translateY(-${depth * PEEK_PX}px) scale(${1 - depth * PEEK_SCALE})` : undefined,
+                  filter: depth ? `brightness(${1 - depth * 0.08})` : undefined,
+                  zIndex: MAX_STACK - depth,
+                }}
+              >
+                <BankCardFace bankKey={card.bankKey} pan={card.pan} holder={card.holder} lang={lang} size="sm" />
+              </span>
+            )
+          })}
+        </button>
       </div>
-      <div className="px-3.5 pb-3.5 lg:mt-[22px] lg:p-0">
-        <div className="mx-auto mt-5 w-[300px] max-w-full lg:mt-0">
-          <button
-            type="button"
-            onClick={() => setFront((index) => (index + 1) % stack.length)}
-            disabled={stack.length < 2}
-            aria-label={fa ? 'کارت بعدی' : 'Next card'}
-            className="relative block aspect-[1.586] w-full border-0 bg-transparent p-0 disabled:cursor-default"
-          >
-            {stack.map((card, index) => {
-              const isFront = index === front
-              return (
-                <span
-                  key={card.id}
-                  aria-hidden={!isFront}
-                  className="absolute inset-0 transition-transform duration-[450ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
-                  style={{ transform: isFront ? 'none' : 'translateY(-10px) scale(0.94)', zIndex: isFront ? 2 : 1 }}
-                >
-                  <BankCardFace bankKey={card.bankKey} pan={card.pan} holder={card.holder} lang={lang} size="sm" />
-                </span>
-              )
-            })}
-          </button>
-          {current ? (
-            <div className="mt-2.5 flex items-center justify-between gap-2.5 rounded-[12px] border border-[rgba(17,17,17,.06)] bg-[#f7f7f5] px-3 py-2 text-[12px]">
-              <span className="whitespace-nowrap text-[var(--text-muted)]">{fa ? 'دریافت امروز' : 'Today'}</span>
-              <b className="whitespace-nowrap tabular-nums text-[12.5px]">{shortMoney(current.today, fa)}</b>
-            </div>
-          ) : null}
-          {stack.length > 1 ? (
-            <p className="m-0 mt-1.5 text-center text-[11px] leading-4 text-[var(--text-muted)]">
-              {fa ? 'برای دیدن کارت بعدی، روی کارت کلیک کنید.' : 'Click the card to bring the next one forward.'}
-            </p>
-          ) : null}
-        </div>
+      <div className="mt-2 flex items-center justify-between gap-3 px-1 text-[12px] leading-5">
+        <span className="min-w-0 truncate text-[var(--text-muted)]">
+          {fa ? 'دریافت امروز' : 'Today'}
+          <b className="ms-1.5 font-bold tabular-nums text-[var(--text-primary)]">{shortMoney(current.today, fa)}</b>
+          {current.today ? <span className="ms-1">{fa ? 'تومان' : 'IRT'}</span> : null}
+        </span>
+        <ArrowLink href="/payments/cards" className="min-h-0 text-[12px]">{fa ? 'مدیریت' : 'Manage'}</ArrowLink>
       </div>
+    </section>
+  )
+}
+
+/** The gateway is off or has no card switched on: a greyed card that opens the gateway's page. */
+function InactiveCard({ lang, card }: { lang: 'fa' | 'en'; card: IdleCard | null }) {
+  const fa = lang === 'fa'
+  return (
+    <section aria-label={fa ? 'کارت‌های شما' : 'Your cards'} className="mx-auto w-[300px] max-w-full lg:mx-0">
+      <Link
+        href="/payments"
+        aria-label={fa ? 'فعال‌سازی درگاه پرداخت' : 'Turn on the payment gateway'}
+        className="group relative block rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)] focus-visible:ring-offset-2"
+      >
+        <BankCardFace
+          bankKey={card?.bankKey ?? 'unknown'}
+          pan={card?.pan ?? '•••• •••• •••• ••••'}
+          holder={card?.holder ?? null}
+          lang={lang}
+          size="sm"
+          muted
+          className="transition-[filter,opacity] duration-300 group-hover:opacity-75"
+        />
+        <span className="absolute inset-0 grid place-items-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[12px] font-bold text-[var(--text-primary)] shadow-[0_1px_2px_rgba(17,17,17,.12),0_6px_16px_-8px_rgba(17,17,17,.4)] backdrop-blur transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none">
+            {fa ? 'فعال‌سازی درگاه' : 'Turn on gateway'}
+            <span aria-hidden className="rtl:inline ltr:hidden">←</span>
+            <span aria-hidden className="rtl:hidden ltr:inline">→</span>
+          </span>
+        </span>
+      </Link>
+      <p className="m-0 mt-2 px-1 text-[12px] leading-5 text-[var(--text-muted)]">
+        {fa ? 'درگاه پرداخت غیرفعال است' : 'Payment gateway is off'}
+      </p>
     </section>
   )
 }

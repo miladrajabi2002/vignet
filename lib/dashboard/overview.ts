@@ -8,6 +8,7 @@
  * broken table never hides the page.
  */
 import { prisma } from '@/lib/prisma'
+import { stockFilterWhere } from '@/lib/products/stock-filter'
 import type { CapabilityKey } from '@/lib/verticals/registry'
 import { awaitingHandlingWhere } from '@/lib/payments/card/fulfilment'
 import { NOT_TEST } from '@/lib/payments/card/dashboard'
@@ -18,6 +19,13 @@ import type { ChannelKey } from '@/components/ui/channel-mark'
 import { channelLabel } from '@/components/crm/channel-badge'
 
 export type OverviewLang = 'fa' | 'en'
+
+function overviewBankName(bankKey: string, lang: OverviewLang): string {
+  const bank = bankByKey(bankKey)
+  if (lang === 'en') return bank.en
+  const prefix = 'بانک '
+  return bank.fa.startsWith(prefix) ? bank.fa.slice(prefix.length) : bank.fa
+}
 
 /** The business's main work: what the hero at the top of the page is about. */
 export type OverviewFocus = 'bookings' | 'products' | 'courses' | 'chats'
@@ -140,6 +148,26 @@ export async function loadOverviewChannels(workspaceId: string): Promise<Overvie
   }))
 }
 
+export async function loadLatestWidgetMessageAt(workspaceId: string, agentIds: string[]): Promise<string | null> {
+  if (agentIds.length === 0) return null
+
+  const latest = await quiet(prisma.message.findFirst({
+    where: {
+      role: 'USER',
+      conversation: {
+        workspaceId,
+        agentId: { in: agentIds },
+        channel: 'WEB_WIDGET',
+        isPlayground: false,
+        deletedAt: null,
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  }), null, 'widget-last-message')
+  return latest?.createdAt.toISOString() ?? null
+}
+
 // ─── The top of the page: waiting, KPI and hero extras ──────────────────────
 
 export interface OverviewPulse {
@@ -235,7 +263,7 @@ export async function loadHeroProducts(workspaceId: string, lang: OverviewLang):
   // The same rule as the band's count (stage-modules loadStore): a synced store keeps its own stock.
   const level = workspace?.lowStockThreshold ?? 0
   const low = integrations ? [] : await quiet(prisma.product.findMany({
-    where: { workspaceId, active: true, stock: { gt: 0 }, OR: [{ lowStockAlertedAt: { not: null } }, ...(level > 0 ? [{ lowStockThreshold: null, stock: { lte: level } }] : [])] },
+    where: { workspaceId, active: true, ...stockFilterWhere('low_stock', level) },
     orderBy: { stock: 'asc' },
     take: 3,
     select: { id: true, name: true, stock: true },
@@ -253,7 +281,7 @@ export async function loadHeroProducts(workspaceId: string, lang: OverviewLang):
     awaiting: awaiting.map((payment) => row(payment, payment.paidAt)),
     awaitingCount: awaitingAgg?._count._all ?? awaiting.length,
     awaitingAmount: awaitingAgg?._sum.baseAmount ?? 0,
-    claimed: claimed.map((payment) => ({ ...row(payment, payment.claimedAt), card: `${lang === 'fa' ? bankByKey(payment.card.bankKey).fa.replace(/^بانک /, '') : bankByKey(payment.card.bankKey).en} ${payment.card.last4}` })),
+    claimed: claimed.map((payment) => ({ ...row(payment, payment.claimedAt), card: `${overviewBankName(payment.card.bankKey, lang)} ${payment.card.last4}` })),
     claimedCount,
     recent: recent.map((payment) => row(payment, payment.paidAt)),
     low: low.map((product) => ({ id: product.id, name: product.name, stock: product.stock ?? 0 })),
@@ -429,8 +457,7 @@ export async function loadFeed(params: {
     })
   }
   for (const payment of payments) {
-    const bank = bankByKey(payment.card.bankKey)
-    const bankName = fa ? bank.fa.replace(/^بانک /, '') : bank.en
+    const bankName = overviewBankName(payment.card.bankKey, lang)
     events.push({
       key: `p-${payment.id}`,
       cat: 'sale',

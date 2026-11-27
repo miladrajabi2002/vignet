@@ -25,13 +25,13 @@ export async function loadSwitchableUsers(): Promise<SwitchableUser[]> {
 }
 
 /**
- * Open /admin straight from the owner's dashboard: the OTP sign-in on the
- * owner phone stands in for the admin password, so mint the admin cookie.
+ * The OTP sign-in on the owner phone stands in for the admin password: audit
+ * the hand-off and mint the admin cookie. Callers check `canSwitchUsers` first.
  */
-export async function openAdminPanel(): Promise<void> {
-  const current = await getCurrentUser()
-  if (!current || !canSwitchUsers(current)) redirect('/overview')
-
+async function mintAdminSessionFromDashboard(
+  current: { id: string; impersonatedByAdmin?: boolean },
+  source: 'HEADER_BUTTON' | 'ADMIN_LINK',
+): Promise<void> {
   try {
     await prisma.adminAuditLog.create({
       data: {
@@ -39,7 +39,7 @@ export async function openAdminPanel(): Promise<void> {
         action: 'ADMIN_SESSION_FROM_DASHBOARD',
         targetType: 'User',
         targetId: current.id,
-        payload: { impersonating: current.impersonatedByAdmin === true } as Prisma.InputJsonValue,
+        payload: { impersonating: current.impersonatedByAdmin === true, source } as Prisma.InputJsonValue,
       },
     })
   } catch (error) {
@@ -54,7 +54,35 @@ export async function openAdminPanel(): Promise<void> {
     path: '/',
     maxAge,
   })
+}
+
+/** Open /admin straight from the owner's dashboard header. */
+export async function openAdminPanel(): Promise<void> {
+  const current = await getCurrentUser()
+  if (!current || !canSwitchUsers(current)) redirect('/overview')
+  await mintAdminSessionFromDashboard(current, 'HEADER_BUTTON')
   redirect('/admin')
+}
+
+/** Only admin pages, never the login screen or another origin. */
+function safeAdminPath(raw: string): string {
+  const path = raw.trim()
+  if (path.length > 512 || path.startsWith('//') || path.includes('\\')) return '/admin'
+  if (path !== '/admin' && !path.startsWith('/admin/') && !path.startsWith('/admin?')) return '/admin'
+  if (path === '/admin/login' || path.startsWith('/admin/login/') || path.startsWith('/admin/login?')) return '/admin'
+  return path
+}
+
+/**
+ * An /admin link (bell, push, email) opened by the owner without an admin
+ * cookie: the dashboard sign-in already proves who they are, so enter
+ * directly and return the page they asked for. Anyone else gets the login.
+ */
+export async function enterAdminFromDashboard(next: string): Promise<string> {
+  const current = await getCurrentUser()
+  if (!current || !canSwitchUsers(current)) return '/admin/login'
+  await mintAdminSessionFromDashboard(current, 'ADMIN_LINK')
+  return safeAdminPath(next)
 }
 
 /**

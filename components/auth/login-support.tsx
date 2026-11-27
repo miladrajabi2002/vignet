@@ -34,7 +34,16 @@ const copy = {
   },
 } as const
 
-export function LoginSupport({ locale }: { locale: keyof typeof copy }) {
+/**
+ * `align` is the side the desktop popover lines up with: the sign-in page
+ * keeps the button at the frame's start corner, the setup header at its end.
+ */
+export function LoginSupport({ locale, align = 'start', plain = false }: {
+  locale: keyof typeof copy
+  align?: 'start' | 'end'
+  /** On a light header (setup) the phone button drops its white disc. */
+  plain?: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [desktop, setDesktop] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -106,7 +115,7 @@ export function LoginSupport({ locale }: { locale: keyof typeof copy }) {
         aria-expanded={open}
         aria-controls={open && desktop ? popoverId : undefined}
         onClick={() => setOpen((current) => !current)}
-        className="spatial-press inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full bg-white/90 text-[var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:w-auto lg:rounded-xl lg:border lg:border-[var(--border-default)] lg:bg-white lg:px-3.5 lg:text-sm lg:font-medium lg:hover:bg-[var(--bg-surface)] lg:hover:text-[var(--text-primary)] lg:focus-visible:outline-[var(--focus-ring)]"
+        className={`spatial-press inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full ${plain ? 'bg-transparent' : 'bg-white/90'} text-[var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:w-auto lg:rounded-xl lg:border lg:border-[var(--border-default)] lg:bg-white lg:px-3.5 lg:text-sm lg:font-medium lg:hover:bg-[var(--bg-surface)] lg:hover:text-[var(--text-primary)] lg:focus-visible:outline-[var(--focus-ring)]`}
       >
         <Headset aria-hidden="true" className="size-5 lg:size-4" strokeWidth={1.75} />
         <span className="hidden lg:inline">{label}</span>
@@ -117,7 +126,7 @@ export function LoginSupport({ locale }: { locale: keyof typeof copy }) {
           id={popoverId}
           role="group"
           aria-label={title}
-          className="absolute end-0 top-full z-30 mt-2 w-56 rounded-control border border-[var(--border-subtle)] bg-white p-1 shadow-[var(--elev-2)] lg:start-0 lg:end-auto"
+          className={`absolute end-0 top-full z-30 mt-2 w-56 rounded-control border border-[var(--border-subtle)] bg-white p-1 shadow-[var(--elev-2)] ${align === 'start' ? 'lg:start-0 lg:end-auto' : ''}`}
         >
           {links}
         </div>

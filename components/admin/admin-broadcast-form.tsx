@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckCircle2, Send, X } from 'lucide-react'
 import { displayPhone } from '@/lib/phone'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 
 type UserOption = { id: string; name: string; phone: string; workspace: string; plan: string }
 
@@ -25,6 +26,9 @@ export function AdminBroadcastDialog({ users }: { users: UserOption[] }) {
       ? document.activeElement
       : triggerRef.current
     const onKeyDown = (event: KeyboardEvent) => {
+      // A confirm opened from the form sits on top; it owns Esc and Tab then.
+      const modals = document.querySelectorAll('[role="dialog"][aria-modal="true"]')
+      if (modals[modals.length - 1] !== dialogRef.current) return
       if (event.key === 'Escape') {
         setOpen(false)
         return
@@ -104,10 +108,15 @@ export function AdminBroadcastForm({ users }: { users: UserOption[] }) {
   const [pending, setPending] = useState(false)
   const [result, setResult] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [confirmBulk, setConfirmBulk] = useState(false)
 
-  async function submit(event: React.FormEvent) {
+  function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (mode === 'bulk' && !window.confirm('این پیام برای تمام مخاطبان فیلتر انتخاب‌شده ارسال می‌شود. ادامه می‌دهید؟')) return
+    if (mode === 'bulk') setConfirmBulk(true)
+    else void send()
+  }
+
+  async function send() {
     setPending(true); setResult(null); setError(null)
     try {
       const plan = audience.startsWith('plan:') ? audience.slice(5) : undefined
@@ -120,7 +129,7 @@ export function AdminBroadcastForm({ users }: { users: UserOption[] }) {
       setResult(`${new Intl.NumberFormat('fa-IR').format(data.notificationCount)} اعلان داخل پنل ثبت شد.`)
       setTitle(''); setMessage('')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'ارسال انجام نشد.') }
-    finally { setPending(false) }
+    finally { setPending(false); setConfirmBulk(false) }
   }
 
   return (
@@ -139,6 +148,17 @@ export function AdminBroadcastForm({ users }: { users: UserOption[] }) {
         {result && <p className="flex items-center gap-2 rounded-xl bg-black p-3 text-xs font-semibold text-white"><CheckCircle2 className="h-4 w-4" />{result}</p>}
         <button disabled={pending} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-black px-4 text-xs font-bold text-white transition-[opacity,transform] hover:opacity-85 active:scale-[.99] disabled:opacity-45"><Send className="h-4 w-4" />{pending ? 'در حال ثبت ارسال…' : mode === 'single' ? 'ارسال به کاربر' : 'ارسال به گروه'}</button>
       </div>
+      <ConfirmDialog
+        open={confirmBulk}
+        tone="primary"
+        icon={<Send className="h-5 w-5" aria-hidden="true" />}
+        title="ارسال گروهی پیام"
+        description="این پیام برای تمام مخاطبان فیلتر انتخاب‌شده ارسال می‌شود."
+        confirmLabel={pending ? 'در حال ثبت ارسال…' : 'ارسال به گروه'}
+        busy={pending}
+        onConfirm={() => void send()}
+        onClose={() => setConfirmBulk(false)}
+      />
     </form>
   )
 }

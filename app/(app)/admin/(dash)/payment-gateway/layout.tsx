@@ -16,6 +16,7 @@ export default async function AdminPaymentGatewayLayout({ children }: { children
   return (
     <div className="space-y-5">
       <PageHeader
+        collapse
         title="درگاه پرداخت"
         subtitle="کارت‌به‌کارت خودکار کسب‌وکارها: پرداخت‌ها، گوشی‌ها، کارت‌ها، پیامک‌ها و سقف پلن‌ها"
         icon={WalletCards}

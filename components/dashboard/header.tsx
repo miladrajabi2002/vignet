@@ -224,13 +224,17 @@ export async function Header({
     month: 'long',
     timeZone: 'Asia/Tehran',
   }).format(new Date())
+  // On scroll the phone's plan card gives its slot to the page title — but
+  // not while it carries the Renew / Subscribe call.
+  const swapPlan = Boolean(userSwitcher) || urgency === 'ok'
 
   return (
     <header className="dashboard-shell-header sticky top-0 z-30 [padding-top:max(0.75rem,env(safe-area-inset-top))]">
       <div className="dashboard-shell-frame flex min-h-[4.5rem] items-center justify-between gap-3 rounded-card border border-black/[0.07] bg-white px-3 shadow-[var(--elev-2)] sm:px-4 xl:min-h-[5.5rem] xl:rounded-sheet xl:px-5">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3.5 xl:gap-4">
           {/* On phones the plan card (or the owner's account switcher) takes the start slot so it gets the full free width. */}
-          <div className="min-w-0 flex-1 sm:hidden">
+          <div className={cn('min-w-0 flex-1 sm:hidden', swapPlan && 'sfx-swap')}>
+            <div className={swapPlan ? 'sfx-swap-main' : undefined}>
             {userSwitcher ? (
               <UserSwitcher
                 key={userSwitcher.currentUserId}
@@ -251,11 +255,17 @@ export async function Header({
                 nf={nf}
               />
             )}
+            </div>
+            {swapPlan && <div data-shell-title-slot="phone" aria-hidden="true" className="sfx-swap-mini" />}
           </div>
           <MobileNav businessType={businessType} agentHref={agentHref} capabilities={capabilities} handedOffCount={handedOffCount} instagramConnected={instagramConnected} storeConnected={storeConnected} navStatus={navStatus} />
           <div className="hidden min-w-0 sm:block">
-            <div className="truncate text-sm font-bold leading-5 text-[var(--text-primary)] xl:text-[15px] xl:leading-6">
-              {name ? t('greeting', { name }) : t('welcome')}
+            {/* The greeting gives way to the page title on scroll; the health line stays. */}
+            <div className="sfx-swap">
+              <div className="sfx-swap-main truncate text-sm font-bold leading-5 text-[var(--text-primary)] xl:text-[15px] xl:leading-6">
+                {name ? t('greeting', { name }) : t('welcome')}
+              </div>
+              <div data-shell-title-slot="wide" aria-hidden="true" className="sfx-swap-mini" />
             </div>
             <div className="mt-1 hidden items-center gap-2 text-[12px] leading-4 text-[var(--text-muted)] sm:flex xl:mt-1.5 xl:text-xs">
               <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full', health.tone === 'ok' ? 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.08)]' : health.tone === 'alert' ? 'bg-red-500' : 'bg-amber-500')} />

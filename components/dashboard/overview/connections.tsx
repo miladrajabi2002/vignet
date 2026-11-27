@@ -1,15 +1,14 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { AlarmClock, ShoppingBag, Smartphone } from 'lucide-react'
-import { CHANNEL_TONES } from '@/components/ui/channel-mark'
+import { ShoppingBag, Smartphone } from 'lucide-react'
+import { CHANNEL_TONES, type ChannelKey } from '@/components/ui/channel-mark'
 import { channelLabel } from '@/components/crm/channel-badge'
 import { ago, numberFormat, type OverviewChannel } from '@/lib/dashboard/overview'
 import type { StageStore } from '@/lib/dashboard/stage-modules'
 import { cn } from '@/lib/utils'
 import { ArrowLink, Chip, OvCard } from './parts'
-import styles from './overview.module.css'
 
-type State = 'ok' | 'warn' | 'bad'
+type State = 'on' | 'warn' | 'down' | 'off'
 
 interface Tile {
   key: string
@@ -17,204 +16,185 @@ interface Tile {
   state: State
   detail: string
   href: string
-  /** Shown when something needs doing: «اتصال دوباره». */
-  fix?: string
   mark: ReactNode
-  /** Drawn as a full-width row under the grid (the bank-SMS phones). */
+  /** Takes the whole row instead of half of it. */
   wide?: boolean
 }
 
-const DOT: Record<State, string> = { ok: 'bg-[#16a34a]', warn: 'bg-[#d97706]', bad: 'bg-[#dc2626]' }
-const TILE: Record<State, string> = { ok: '', warn: 'border-[#f2d79a] bg-[#fffcf3]', bad: 'border-[#f3b4ae] bg-[#fffafa]' }
-const DETAIL: Record<State, string> = { ok: 'text-[var(--text-muted)]', warn: 'text-[var(--warn-ink)]', bad: 'text-[var(--danger-ink)]' }
+/**
+ * Every app, always in the same place, so the card never grows or shrinks.
+ * WhatsApp is not offered yet and the API channel is not something a business
+ * connects from the panel, so neither gets a tile.
+ */
+const CHANNEL_ORDER: ChannelKey[] = ['INSTAGRAM', 'TELEGRAM', 'BALE', 'RUBIKA', 'WEB_WIDGET', 'CHAT_LINK']
+
+const TILE: Record<State, string> = {
+  on: 'border-[var(--border-subtle)] bg-white',
+  warn: 'border-[#f2d79a] bg-[#fffcf3]',
+  down: 'border-[#f3b4ae] bg-[#fffafa]',
+  off: 'border-[var(--border-subtle)] bg-white',
+}
+const DETAIL: Record<State, string> = {
+  on: 'text-[var(--text-muted)]',
+  warn: 'font-semibold text-[var(--warn-ink)]',
+  down: 'font-semibold text-[var(--danger-ink)]',
+  off: 'font-semibold text-[var(--danger-ink)]',
+}
+const DOT: Record<State, string> = {
+  on: 'bg-[#16a34a]',
+  warn: 'bg-[#d97706]',
+  down: 'bg-[#dc2626]',
+  off: 'border-2 border-[#dc2626]',
+}
 
 /**
- * «اتصالات»: every connected app with its health check, the store sync,
- * booking reminders and the bank-SMS phones. On desktop the apps sit two by
- * two when the card has room (an odd last one takes the whole row; see
- * overview.module.css) and each phone is a full-width row at the bottom. Phones list only what needs doing and name the healthy
- * ones in one line.
+ * «اتصالات»: the six apps in pairs, then the WooCommerce store and the
+ * bank-SMS phones on a row each, always in a fixed order. Connected ones show a green dot
+ * and their last message; the rest a red one and «وصل نیست», and open the
+ * page where they are connected.
  */
 export function Connections({
   lang,
   now,
   channels,
+  lastWidgetMessageAt,
+  chatLinks,
   store,
-  reminders,
   devices,
+  connectHref,
 }: {
   lang: 'fa' | 'en'
   now: Date
   channels: OverviewChannel[]
+  lastWidgetMessageAt: string | null
+  /** Enabled public chat links; they count as the «لینک گفتگو» connection. */
+  chatLinks: number
   store: StageStore | null
-  /** Booking reminders on/off; null when the business takes no bookings. */
-  reminders: boolean | null
   /** Bank-SMS phones of the live gateway; null when the gateway is not live. */
   devices: { id: string; name: string; lastSmsAt: string | null }[] | null
+  /** Where an app that is not connected yet is connected. */
+  connectHref: string
 }) {
   const fa = lang === 'fa'
   const nf = numberFormat(lang)
+  const offText = fa ? 'وصل نیست' : 'Not connected'
   const tiles: Tile[] = []
-  // Two connections of one app (two Telegram bots) get a number each.
-  const sameType = new Map<string, number>()
-  const typeTotal = new Map<string, number>()
-  for (const channel of channels) typeTotal.set(channel.type, (typeTotal.get(channel.type) ?? 0) + 1)
-  for (const channel of channels) {
-    const nth = (sameType.get(channel.type) ?? 0) + 1
-    sameType.set(channel.type, nth)
-    const tone = CHANNEL_TONES[channel.type] ?? CHANNEL_TONES.API
+
+  for (const type of CHANNEL_ORDER) {
+    const tone = CHANNEL_TONES[type]
     const Icon = tone.icon
-    const state: State = channel.health === 'down' ? 'bad' : channel.health === 'degraded' ? 'warn' : 'ok'
-    tiles.push({
-      key: channel.id,
-      name: (typeTotal.get(channel.type) ?? 0) > 1 ? `${channelLabel(channel.type, lang)} ${nf.format(nth)}` : channelLabel(channel.type, lang),
-      state,
-      detail: state === 'bad'
-        ? (fa ? 'قطع است؛ پیامی نمی‌رسد' : 'Down; no messages arrive')
+    const rows = channels.filter((channel) => channel.type === type)
+    const linkCount = type === 'CHAT_LINK' ? chatLinks : 0
+    const count = rows.length + linkCount
+    const state: State = count === 0
+      ? 'off'
+      : rows.some((row) => row.health === 'down') ? 'down'
+        : rows.some((row) => row.health === 'degraded') ? 'warn' : 'on'
+    const last = type === 'WEB_WIDGET'
+      ? lastWidgetMessageAt
+      : rows.map((row) => row.lastInboundAt).filter((at): at is string => Boolean(at)).sort().at(-1)
+    const emptyText = type === 'WEB_WIDGET' ? (fa ? 'وصل است' : 'Connected') : (fa ? 'هنوز پیامی نیامده' : 'No message yet')
+    const lastText = last ? (fa ? `آخرین پیام ${ago(last, now, lang)}` : `Last message ${ago(last, now, lang)}`) : emptyText
+    const detail = state === 'off'
+      ? offText
+      : state === 'down'
+        ? (fa ? 'قطع است' : 'Down')
         : state === 'warn'
-          ? (fa ? 'بررسی آخر با خطا بود' : 'The last check had errors')
-          : channel.lastInboundAt
-            ? (fa ? `آخرین پیام ${ago(channel.lastInboundAt, now, lang)}` : `Last message ${ago(channel.lastInboundAt, now, lang)}`)
-            : (fa ? 'هنوز پیامی نیامده' : 'No message yet'),
-      href: `/agents/${channel.agentId}/channels`,
-      fix: state === 'ok' ? undefined : (fa ? 'اتصال دوباره' : 'Reconnect'),
+          ? (fa ? 'بررسی آخر با خطا بود' : 'Last check failed')
+          : count > 1 ? `${nf.format(count)} ${fa ? 'اتصال' : 'connections'} · ${lastText}` : lastText
+    const broken = rows.find((row) => row.health === 'down' || row.health === 'degraded') ?? rows[0]
+    tiles.push({
+      key: type,
+      name: channelLabel(type, lang),
+      state,
+      detail,
+      href: broken ? `/agents/${broken.agentId}/channels` : connectHref,
       mark: (
-        <span className="grid h-6 w-6 place-items-center rounded-full" style={{ background: tone.tint, color: tone.color }}>
-          <Icon className="h-3 w-3" />
+        <span
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-[9px]"
+          style={state === 'off' ? { background: '#f0f0ee', color: '#8f8a84' } : { background: tone.tint, color: tone.color }}
+        >
+          <Icon className="h-3.5 w-3.5" />
         </span>
       ),
     })
   }
-  if (store && store.source === 'woo') {
-    const state: State = store.sync && !store.sync.ok ? 'bad' : store.resync ? 'warn' : 'ok'
+
+  {
+    const woo = store && store.source === 'woo' ? store : null
+    const state: State = !woo ? 'off' : woo.sync && !woo.sync.ok ? 'down' : woo.resync ? 'warn' : 'on'
     tiles.push({
       key: 'store',
       name: fa ? 'ووکامرس' : 'WooCommerce',
       state,
-      detail: state === 'bad'
-        ? (fa ? 'همگام‌سازی خطا داد' : 'Sync failed')
-        : state === 'warn'
-          ? (fa ? 'سقف محصولات پلن پر شد' : 'Plan product limit reached')
-          : store.sync?.at
-            ? (fa ? `${nf.format(store.products)} محصول · همگام ${ago(store.sync.at, now, lang)}` : `${store.products} products · synced ${ago(store.sync.at, now, lang)}`)
-            : (fa ? `${nf.format(store.products)} محصول` : `${store.products} products`),
-      href: '/integrations',
-      fix: state === 'bad' ? (fa ? 'بررسی' : 'Check') : state === 'warn' ? (fa ? 'ارتقا' : 'Upgrade') : undefined,
-      mark: <span className="grid h-6 w-6 place-items-center rounded-[7px] bg-[var(--signal-soft)] text-[#5b3de8]"><ShoppingBag className="h-3.5 w-3.5" /></span>,
-    })
-  }
-  if (reminders !== null) {
-    tiles.push({
-      key: 'reminders',
-      name: fa ? 'یادآور نوبت' : 'Booking reminders',
-      state: reminders ? 'ok' : 'warn',
-      detail: reminders ? (fa ? 'پیش از نوبت پیام می‌دهد' : 'Messages before each booking') : (fa ? 'خاموش' : 'Off'),
-      href: '/appointments',
-      fix: reminders ? undefined : (fa ? 'روشن کردن' : 'Turn on'),
-      mark: <span className={cn('grid h-6 w-6 place-items-center rounded-[7px]', reminders ? 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' : 'bg-[#f0f0ee] text-[var(--text-secondary)]')}><AlarmClock className="h-3.5 w-3.5" /></span>,
-    })
-  }
-  for (const device of devices ?? []) {
-    const silent = !device.lastSmsAt || now.getTime() - new Date(device.lastSmsAt).getTime() > 3 * 86_400_000
-    const base = fa ? 'گوشی پیامک بانک' : 'Bank SMS phone'
-    tiles.push({
-      key: `device-${device.id}`,
+      detail: !woo
+        ? offText
+        : state === 'down'
+          ? (fa ? 'همگام‌سازی خطا داد' : 'Sync failed')
+          : state === 'warn'
+            ? (fa ? 'سقف محصولات پلن پر شد' : 'Plan product limit reached')
+            : woo.sync?.at
+              ? (fa ? `${nf.format(woo.products)} محصول · همگام ${ago(woo.sync.at, now, lang)}` : `${woo.products} products · synced ${ago(woo.sync.at, now, lang)}`)
+              : (fa ? `${nf.format(woo.products)} محصول` : `${woo.products} products`),
+      href: '/store',
       wide: true,
-      // Two phones are told apart by their own names.
-      name: devices && devices.length > 1 && device.name.trim() ? `${fa ? 'پیامک بانک' : 'Bank SMS'} · ${device.name.trim()}` : base,
-      state: silent ? 'warn' : 'ok',
-      detail: device.lastSmsAt
-        ? (fa ? `آخرین پیامک ${ago(device.lastSmsAt, now, lang)}` : `Last SMS ${ago(device.lastSmsAt, now, lang)}`)
-        : (fa ? 'هنوز پیامکی نرسیده' : 'No SMS yet'),
-      href: '/payments/devices',
-      fix: silent ? (fa ? 'بررسی' : 'Check') : undefined,
-      mark: <span className="grid h-6 w-6 place-items-center rounded-[7px] bg-[var(--ok-soft)] text-[var(--ok-ink)]"><Smartphone className="h-3.5 w-3.5" /></span>,
+      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', woo ? 'bg-[var(--signal-soft)] text-[#8a6300]' : 'bg-[#f0f0ee] text-[#8f8a84]')}><ShoppingBag className="h-3.5 w-3.5" /></span>,
     })
   }
 
-  // Problems first.
-  const order: Record<State, number> = { bad: 0, warn: 1, ok: 2 }
-  tiles.sort((a, b) => order[a.state] - order[b.state])
-  const needs = tiles.filter((tile) => tile.state !== 'ok')
-  const healthy = tiles.filter((tile) => tile.state === 'ok')
-  const grid = tiles.filter((tile) => !tile.wide)
-  const rows = tiles.filter((tile) => tile.wide)
+  {
+    const phones = devices ?? []
+    const lastSms = phones.map((device) => device.lastSmsAt).filter((at): at is string => Boolean(at)).sort().at(-1)
+    const silent = phones.some((device) => !device.lastSmsAt || now.getTime() - new Date(device.lastSmsAt).getTime() > 3 * 86_400_000)
+    const state: State = !phones.length ? 'off' : silent ? 'warn' : 'on'
+    const countText = phones.length > 1 ? `${nf.format(phones.length)} ${fa ? 'گوشی' : 'phones'} · ` : ''
+    tiles.push({
+      key: 'sms',
+      name: fa ? 'پیامک بانک' : 'Bank SMS',
+      state,
+      detail: !phones.length
+        ? offText
+        : state === 'warn'
+          ? `${countText}${fa ? 'پیامکی نمی‌رسد' : 'No SMS arriving'}`
+          : `${countText}${lastSms ? (fa ? `آخرین پیامک ${ago(lastSms, now, lang)}` : `Last SMS ${ago(lastSms, now, lang)}`) : ''}`,
+      href: phones.length ? '/payments/devices' : '/payments',
+      wide: true,
+      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', phones.length ? 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' : 'bg-[#f0f0ee] text-[#8f8a84]')}><Smartphone className="h-3.5 w-3.5" /></span>,
+    })
+  }
+
+  const connected = tiles.filter((tile) => tile.state !== 'off').length
+  const broken = tiles.filter((tile) => tile.state === 'down' || tile.state === 'warn').length
 
   return (
-    <OvCard label={fa ? 'اتصالات' : 'Connections'} className="overflow-hidden lg:p-4">
-      <div className="flex items-center gap-2 px-3.5 pb-2 pt-3.5 lg:p-0">
+    <OvCard label={fa ? 'اتصالات' : 'Connections'} className="flex h-full flex-col p-3.5 lg:p-4">
+      <div className="flex items-center gap-2">
         <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'اتصالات' : 'Connections'}</h2>
-        {needs.length ? <Chip tone="warn" className="max-lg:hidden">{fa ? `${nf.format(needs.length)} نیاز به اقدام` : `${needs.length} need action`}</Chip> : null}
+        <Chip tone="ok">{fa ? `${nf.format(connected)} از ${nf.format(tiles.length)} وصل` : `${connected} of ${tiles.length} on`}</Chip>
+        {broken ? <Chip tone="bad">{fa ? `${nf.format(broken)} نیاز به اقدام` : `${broken} need action`}</Chip> : null}
         <ArrowLink href="/integrations" className="ms-auto max-lg:min-h-11">{fa ? 'همه' : 'All'}</ArrowLink>
       </div>
 
-      {tiles.length ? (
-        <>
-          <div className={cn('mt-3 max-lg:hidden', styles.tiles)}>
-            <div className={styles.tileGrid}>
-              {grid.map((tile, index) => (
-                <Link
-                  key={tile.key}
-                  href={tile.href}
-                  className={cn(
-                    'flex min-w-0 flex-col gap-[5px] rounded-[14px] border border-[var(--border-subtle)] bg-white px-3 py-[11px] text-[var(--text-primary)] hover:border-[rgba(17,17,17,.22)]',
-                    TILE[tile.state],
-                    grid.length % 2 === 1 && index === grid.length - 1 && styles.tileOddLast,
-                  )}
-                >
-                  <span className="flex items-center gap-[7px]">
-                    {tile.mark}
-                    <b className="min-w-0 flex-1 truncate text-[13px]">{tile.name}</b>
-                    <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', DOT[tile.state])} />
-                  </span>
-                  <span className={cn('truncate text-[12px] leading-[18px]', DETAIL[tile.state])}>{tile.detail}</span>
-                  {tile.fix ? <b className="text-[12px]">{tile.fix} {fa ? '←' : '→'}</b> : null}
-                </Link>
-              ))}
-              {rows.map((tile) => <WideTile key={tile.key} tile={tile} fa={fa} />)}
-            </div>
-          </div>
-
-          <div className="lg:hidden">
-            <div className="flex gap-1.5 px-3.5 pb-3">
-              <Chip tone="ok">{fa ? `${nf.format(healthy.length)} سالم` : `${healthy.length} healthy`}</Chip>
-              {needs.length ? <Chip tone="warn">{fa ? `${nf.format(needs.length)} نیاز به اقدام` : `${needs.length} need action`}</Chip> : null}
-            </div>
-            {needs.map((tile) => (
-              <Link key={tile.key} href={tile.href} className={cn('flex min-h-14 items-center gap-2.5 border-t border-[rgba(17,17,17,.055)] px-3.5 py-1.5 text-[var(--text-primary)]', tile.state === 'bad' && 'bg-[#fffafa]')}>
-                <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', DOT[tile.state])} />
-                <span className="min-w-0 flex-1 text-[13px] leading-5"><b>{tile.name}</b> <span className={DETAIL[tile.state]}>· {tile.detail}</span></span>
-                {tile.fix ? <b className="text-[12.5px]">{tile.fix}</b> : null}
-              </Link>
-            ))}
-            {healthy.length ? (
-              <p className="m-0 border-t border-[rgba(17,17,17,.055)] px-3.5 pb-3 pt-2.5 text-[12px] leading-5 text-[var(--text-muted)]">
-                {fa ? 'سالم: ' : 'Healthy: '}{healthy.map((tile) => tile.name).join(fa ? '، ' : ', ')}
-              </p>
-            ) : null}
-          </div>
-        </>
-      ) : (
-        <Link href="/agents" className="mx-3.5 mb-3.5 mt-1 flex min-h-14 items-center justify-center rounded-xl border border-dashed border-[var(--border-default)] text-[13px] font-semibold text-[var(--text-secondary)] lg:mx-0 lg:mb-0 lg:mt-3">
-          {fa ? 'هنوز اتصالی نیست؛ یک کانال وصل کنید' : 'Nothing connected yet — connect a channel'}
-        </Link>
-      )}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {tiles.map((tile) => (
+          <Link
+            key={tile.key}
+            href={tile.href}
+            className={cn(
+              'flex min-h-[54px] min-w-0 items-center gap-2 rounded-[14px] border px-2 py-2 text-[var(--text-primary)] hover:border-[rgba(17,17,17,.22)] lg:min-h-[52px] lg:gap-2.5 lg:px-2.5',
+              tile.wide && 'col-span-2',
+              TILE[tile.state],
+            )}
+          >
+            {tile.mark}
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-[12.5px] leading-[18px] lg:text-[13px] lg:leading-[19px]">{tile.name}</b>
+              <span className={cn('block truncate text-[11px] leading-4 lg:text-[11.5px] lg:leading-[17px]', DETAIL[tile.state])}>{tile.detail}</span>
+            </span>
+            <span aria-hidden className={cn('box-border h-2 w-2 shrink-0 rounded-full', DOT[tile.state])} />
+          </Link>
+        ))}
+      </div>
     </OvCard>
-  )
-}
-
-/** A bank-SMS phone: a whole row, name and state on one line. */
-function WideTile({ tile, fa }: { tile: Tile; fa: boolean }) {
-  return (
-    <Link href={tile.href} className={cn(styles.tileFull, 'flex min-h-[46px] min-w-0 items-center gap-2.5 rounded-[14px] border border-[var(--border-subtle)] bg-white px-3 py-2 text-[var(--text-primary)] hover:border-[rgba(17,17,17,.22)]', TILE[tile.state])}>
-      <span className="shrink-0">{tile.mark}</span>
-      {/* Name and state on one line when there is room; the state drops under the name when not. */}
-      <span className="min-w-0 flex-1 text-[12px] leading-5">
-        <b className="whitespace-nowrap text-[13px]">{tile.name}</b>{' '}
-        <span className={cn('whitespace-nowrap', DETAIL[tile.state])}>· {tile.detail}</span>
-      </span>
-      {tile.fix ? <b className="shrink-0 whitespace-nowrap text-[12px]">{tile.fix} {fa ? '←' : '→'}</b> : null}
-      <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', DOT[tile.state])} />
-    </Link>
   )
 }

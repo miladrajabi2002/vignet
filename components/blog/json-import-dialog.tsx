@@ -344,7 +344,7 @@ export function JsonImportDialog({ open, onClose, onImport }: JsonImportDialogPr
           </p>
 
           {/* Article prompt: one JSON with the Persian and English versions */}
-          <div className="space-y-2 rounded-lg border border-violet-200 bg-violet-50/60 p-3">
+          <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
             <div className="text-xs font-medium text-zinc-800">پرامپت تولید مقاله (فارسی + انگلیسی)</div>
             <p className="text-[12px] leading-relaxed text-zinc-500">
               موضوع را بنویسید و پرامپت را کپی کنید. خروجی Grok یک JSON است با نسخهٔ فارسی برای vigent.ir و بلوک <code className="rounded bg-white px-1">en</code> برای vigent.me؛ همین‌جا بچسبانید.
@@ -493,8 +493,8 @@ export function JsonImportDialog({ open, onClose, onImport }: JsonImportDialogPr
                   mono
                 />
                 {parsed.enTitle && parsed.enContent ? (
-                  <div dir="ltr" className="space-y-1 rounded-lg border border-violet-200 bg-violet-50/60 p-2.5 text-left">
-                    <div className="text-[12px] font-medium text-violet-700">English · vigent.me/blog/{parsed.slug}</div>
+                  <div dir="ltr" className="space-y-1 rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 text-left">
+                    <div className="text-[12px] font-medium text-amber-700">English · vigent.me/blog/{parsed.slug}</div>
                     <div className="text-xs font-medium text-zinc-800">{parsed.enTitle}</div>
                     <div className="text-[12px] text-zinc-500">{parsed.enContent.slice(0, 160)}{parsed.enContent.length > 160 ? '…' : ''}</div>
                   </div>

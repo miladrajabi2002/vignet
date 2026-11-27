@@ -84,6 +84,7 @@ export default async function AdminBlogPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        collapse
         title="مدیریت بلاگ"
         subtitle="مدیریت مقالات، دسته‌بندی‌ها و انتشار"
         icon={FileText}

@@ -21,22 +21,22 @@ function ago(date: Date): string {
 function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="min-w-0 rounded-2xl bg-[var(--bg-surface)] px-3 py-2.5">
-      <p className="truncate text-[12px] text-[var(--text-muted)]">{label}</p>
+      <p className="text-[12px] text-[var(--text-muted)]">{label}</p>
       <p className="mt-0.5 text-[17px] font-bold tabular-nums leading-7 text-[var(--text-primary)]">{value}</p>
-      {hint ? <p className="truncate text-[12px] text-[var(--text-hint)]">{hint}</p> : null}
+      {hint ? <p className="text-[12px] text-[var(--text-hint)]">{hint}</p> : null}
     </div>
   )
 }
 
 function Side({ icon: Icon, title, dot, children }: { icon: typeof Globe; title: string; dot: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 [container-type:inline-size]">
       <h3 className="mb-2.5 flex items-center gap-2 text-[14px] font-bold text-[var(--text-primary)]">
         <span aria-hidden className={cn('size-2.5 rounded-full', dot)} />
         <Icon className="size-4 text-[var(--text-muted)]" aria-hidden />
         {title}
       </h3>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{children}</div>
+      <div className="grid grid-cols-2 gap-2 [@container_(min-width:22rem)]:grid-cols-3">{children}</div>
     </div>
   )
 }
@@ -68,7 +68,7 @@ export function VigentoUsagePanel({ report }: { report: VigentoUsageReport }) {
         </p>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-5">
         <Side icon={Globe} title="صفحهٔ اصلی سایت" dot="bg-[var(--signal)]">
           <Metric label="بازدیدکنندهٔ پرسنده" value={nf(homepage.conversations)} hint={`${nf(homepage.engaged)} نفر بیش از یک سؤال`} />
           <Metric label="سؤال" value={nf(homepage.questions)} hint={homepage.conversations ? `${(homepage.questions / homepage.conversations).toLocaleString('fa-IR', { maximumFractionDigits: 1 })} در هر گفتگو` : undefined} />
@@ -96,7 +96,7 @@ export function VigentoUsagePanel({ report }: { report: VigentoUsageReport }) {
         <VigentoUsageChart data={report.series} />
       </div>
 
-      <div className="mt-5 grid gap-5 border-t border-[var(--border-subtle)] pt-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-5 border-t border-[var(--border-subtle)] pt-5">
         <div className="min-w-0">
           <h3 className="mb-2 text-[13px] font-bold text-[var(--text-secondary)]">تازه‌ترین سؤال‌های صفحهٔ اصلی</h3>
           {homepage.recent.length ? (

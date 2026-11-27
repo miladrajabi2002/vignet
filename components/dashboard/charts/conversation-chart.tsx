@@ -23,7 +23,7 @@ export interface TrendPoint {
 
 /**
  * Area chart for a daily metric trend, in the shared chart palette
- * (components/admin/chart-palette.ts): the total is iris with a soft area;
+ * (components/admin/chart-palette.ts): the total is gold with a soft area;
  * the optional `resolved` breakdown is a thin ink line and `handoff` a thin
  * amber one (amber is the app's colour for "handed to an operator").
  *

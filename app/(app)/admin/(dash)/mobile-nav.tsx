@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ExternalLink, LogOut, Menu, X } from 'lucide-react'
 import { adminLogout } from '../login/actions'
-import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS, ADMIN_PRIMARY_HREFS, isAdminNavActive } from './nav-items'
+import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS, ADMIN_PRIMARY_HREFS, isAdminNavActive, type AdminNavBadges } from './nav-items'
 import { cn } from '@/lib/utils'
 
 // Matches the sheet's exit transition in globals.css (.dashboard-more-sheet).
@@ -29,7 +29,7 @@ const SHEET_ITEMS = ADMIN_NAV_GROUPS.flatMap((group) => group.items).filter((ite
  * persistent bar whose last item opens a launcher sheet, no hamburger in the
  * header) in the console's ink, with the iris accent marking the current tab.
  */
-export function AdminMobileNav({ mailUnreadCount = 0 }: { mailUnreadCount?: number }) {
+export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -207,7 +207,7 @@ export function AdminMobileNav({ mailUnreadCount = 0 }: { mailUnreadCount?: numb
           >
             <span className={cn('relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', moreActive && 'bg-white/[0.12] text-[var(--admin-accent-on-ink)]')}>
               <Menu className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" strokeWidth={moreActive ? 2.2 : 1.9} />
-              {mailUnreadCount > 0 && (
+              {Object.values(badges).some((count) => (count ?? 0) > 0) && (
                 <span aria-hidden="true" className="absolute end-2.5 top-1 h-2 w-2 rounded-full bg-[var(--notif)] ring-2 ring-[#111]" />
               )}
             </span>
@@ -286,10 +286,10 @@ export function AdminMobileNav({ mailUnreadCount = 0 }: { mailUnreadCount?: numb
                             )}
                           >
                             <Icon className="h-[1.2rem] w-[1.2rem]" aria-hidden="true" strokeWidth={active ? 2.1 : 1.8} />
-                            {item.href === '/admin/mail' && mailUnreadCount > 0 && (
+                            {(badges[item.href] ?? 0) > 0 && (
                               <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--notif)] px-1 text-[12px] font-bold leading-none tabular-nums text-[var(--notif-ink)] ring-2 ring-[var(--bg-base)]">
-                                <span className="sr-only">خوانده‌نشده: </span>
-                                {Math.min(mailUnreadCount, 99).toLocaleString('fa-IR')}
+                                <span className="sr-only">{item.href === '/admin/mail' ? 'خوانده‌نشده: ' : 'در انتظار: '}</span>
+                                {Math.min(badges[item.href] ?? 0, 99).toLocaleString('fa-IR')}
                               </span>
                             )}
                           </span>

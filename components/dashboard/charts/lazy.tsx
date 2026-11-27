@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { Skeleton } from '@/components/ui/skeleton'
 
 /**
  * Client-side-only chart wrappers. Recharts is one of the heaviest client
@@ -11,11 +12,7 @@ import dynamic from 'next/dynamic'
 
 function ChartSkeleton({ height = 220 }: { height?: number }) {
   return (
-    <div
-      className="w-full animate-pulse rounded-xl bg-[var(--bg-muted)]"
-      style={{ height }}
-      aria-hidden="true"
-    />
+    <Skeleton className="w-full rounded-xl" style={{ height }} />
   )
 }
 

@@ -1,18 +1,28 @@
+'use client'
+
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
+import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
-import { Chip, OvCard } from './parts'
+import { ArrowLink, Chip, OvCard } from './parts'
 
 export interface Permission {
-  key: string
+  key: 'productAccessEnabled' | 'orderTrackingEnabled' | 'orderCaptureEnabled' | 'restockAlertsEnabled'
+    | 'payLinkEnabled' | 'cardPayEnabled' | 'remindersEnabled' | 'requireCustomerInfo' | 'voiceInputEnabled' | 'imageInputEnabled'
   label: string
   sub: string
   enabled: boolean
   /** An opt-in extra (billed, or a choice of how to sell): off is not a warning. */
   optional?: boolean
+  enableBlockedReason?: string
 }
 
-/** Shows permission status, with disabled required permissions first. */
-export function Permissions({ lang, items }: { lang: 'fa' | 'en'; items: Permission[] }) {
+export function Permissions({ lang, items, agentId, agentHref }: { lang: 'fa' | 'en'; items: Permission[]; agentId: string; agentHref: string }) {
+  const router = useRouter()
+  const [pending, startTransition] = useTransition()
+  const [savingKey, setSavingKey] = useState<Permission['key']>()
+  const [failed, setFailed] = useState(false)
   const fa = lang === 'fa'
   const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
   const missing = (item: Permission) => !item.enabled && !item.optional
@@ -20,40 +30,88 @@ export function Permissions({ lang, items }: { lang: 'fa' | 'en'; items: Permiss
   const other = items.filter((item) => !missing(item))
   const onCount = items.filter((item) => item.enabled).length
   const chip = fa ? `${nf.format(onCount)} از ${nf.format(items.length)} روشن` : `${onCount} of ${items.length} on`
+
+  function update(item: Permission, enabled: boolean) {
+    if (pending || (enabled && item.enableBlockedReason)) return
+    const { key } = item
+    const agentUrl = `/api/agents/${agentId}`
+    let url = agentUrl
+    let body: object = { [key]: enabled }
+    if (key === 'remindersEnabled') {
+      url = '/api/appointments/settings'
+    } else if (key === 'cardPayEnabled' || key === 'payLinkEnabled') {
+      url = '/api/payments/settings'
+      body = { agent: { id: agentId, [key]: enabled } }
+    } else if (key === 'requireCustomerInfo') {
+      url = `${agentUrl}/customer-form`
+      body = { mode: enabled ? 'required' : 'optional' }
+    }
+
+    setSavingKey(key)
+    setFailed(false)
+    startTransition(async () => {
+      try {
+        const response = await fetch(url, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+        if (!response.ok) throw new Error('Unable to save agent permission')
+        startTransition(() => router.refresh())
+      } catch {
+        setFailed(true)
+      }
+    })
+  }
+
+  function renderRow(item: Permission, boxed = false) {
+    return (
+      <PermissionRow
+        key={item.key}
+        item={item}
+        lang={lang}
+        boxed={boxed}
+        disabled={pending}
+        pending={pending && savingKey === item.key}
+        onChange={(enabled) => update(item, enabled)}
+      />
+    )
+  }
+
   return (
-    <OvCard label={fa ? 'دسترسی‌های ایجنت' : 'Agent permissions'} className="overflow-hidden lg:px-5 lg:py-[18px]">
+    <OvCard label={fa ? 'دسترسی‌های ایجنت' : 'Agent permissions'} className="flex h-full flex-col overflow-hidden lg:px-[18px] lg:py-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 pb-2.5 pt-3.5 lg:p-0">
-        <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">
-          <span className="lg:hidden">{fa ? 'دسترسی‌های ایجنت' : 'Agent permissions'}</span>
-          <span className="max-lg:hidden">{fa ? 'دسترسی‌هایی که ایجنت لازم دارد' : 'What the agent is allowed to do'}</span>
-        </h2>
+        <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'دسترسی‌های ایجنت' : 'Agent permissions'}</h2>
         <Chip tone="neutral">{chip}</Chip>
+        {off.length ? <Chip tone="warn" className="max-lg:hidden">{fa ? `${nf.format(off.length)} لازم و خاموش` : `${off.length} needed, off`}</Chip> : null}
+        <ArrowLink href={agentHref} className="ms-auto max-lg:hidden">{fa ? 'تنظیم ایجنت' : 'Agent settings'}</ArrowLink>
+      </div>
+      {failed && <p role="alert" className="px-3.5 pb-2 text-xs text-danger lg:mt-2 lg:px-0 lg:pb-0">{fa ? 'ذخیره نشد. دوباره تلاش کنید.' : 'Could not save. Try again.'}</p>}
+
+      {/* Beside the card: two columns up to four, else three; a short last
+          row leaves its cells empty rather than stretching one tile. */}
+      <div className={cn('mt-3 grid flex-1 auto-rows-[minmax(52px,1fr)] gap-2 max-lg:hidden', items.length <= 4 ? 'grid-cols-2' : 'grid-cols-3')}>
+        {[...off, ...other].map((item) => renderRow(item, true))}
       </div>
 
-      <div className="mt-3.5 grid grid-cols-1 gap-2 max-lg:hidden">
-        {[...off, ...other].map((item) => <PermissionRow key={item.key} item={item} lang={lang} boxed />)}
-      </div>
-
+      {/* Phone: the ones that need attention stay in view; the rest fold
+          behind one hairline row, the same list continuing underneath. */}
       <div className="lg:hidden">
-        {off.length ? (
-          <div className="divide-y divide-border-subtle border-t border-border-subtle px-3.5">
-            {off.map((item) => <PermissionRow key={item.key} item={item} lang={lang} />)}
-          </div>
-        ) : null}
+        {off.map((item) => renderRow(item))}
         {other.length ? (
-          <details className="group mx-3.5 mb-3.5 mt-2 rounded-xl border border-[var(--border-default)] bg-surface">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-xl px-3 py-2 text-center text-base font-semibold leading-6 text-text-primary hover:bg-hover group-open:rounded-b-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
-              <span className="group-open:hidden">
-                {off.length
-                  ? (fa ? `${nf.format(other.length)} دسترسی دیگر` : `${other.length} more permissions`)
-                  : (fa ? `دیدن ${nf.format(other.length)} دسترسی` : `See all ${other.length}`)}
+          <details className="group border-t border-[rgba(17,17,17,.055)]">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 text-[12.5px] font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 flex-1">
+                <span className="group-open:hidden">
+                  {off.length
+                    ? (fa ? `${nf.format(other.length)} دسترسی دیگر` : `${other.length} more permissions`)
+                    : (fa ? `دیدن ${nf.format(other.length)} دسترسی` : `See all ${other.length}`)}
+                </span>
+                <span className="hidden group-open:inline">{fa ? 'نمایش کمتر' : 'Show fewer'}</span>
               </span>
-              <span className="hidden group-open:inline">{fa ? 'نمایش کمتر' : 'Show fewer'}</span>
-              <ChevronDown aria-hidden className="size-4 shrink-0 text-text-muted motion-safe:transition-transform group-open:rotate-180" />
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-[var(--text-muted)] motion-safe:transition-transform group-open:rotate-180" />
             </summary>
-            <div className="divide-y divide-border-subtle rounded-b-xl border-t border-[var(--border-default)] bg-white px-3">
-              {other.map((item) => <PermissionRow key={item.key} item={item} lang={lang} />)}
-            </div>
+            {other.map((item) => renderRow(item))}
           </details>
         ) : null}
       </div>
@@ -61,29 +119,34 @@ export function Permissions({ lang, items }: { lang: 'fa' | 'en'; items: Permiss
   )
 }
 
-function PermissionRow({ item, lang, boxed }: { item: Permission; lang: 'fa' | 'en'; boxed?: boolean }) {
+function PermissionRow({ item, lang, boxed, disabled, pending, onChange }: {
+  item: Permission
+  lang: 'fa' | 'en'
+  boxed: boolean
+  disabled: boolean
+  pending: boolean
+  onChange: (enabled: boolean) => void
+}) {
   const warn = !item.enabled && !item.optional
-  const status = item.enabled ? (lang === 'fa' ? 'روشن' : 'On') : (lang === 'fa' ? 'خاموش' : 'Off')
+  const blockedReason = !item.enabled ? item.enableBlockedReason : undefined
   return (
     <div
       dir={lang === 'fa' ? 'rtl' : 'ltr'}
       className={cn(
-        'flex items-center gap-2.5 py-2 text-text-primary',
+        'flex items-center gap-3 text-[var(--text-primary)]',
         boxed
-          ? cn('min-h-[52px] rounded-[13px] border border-border-subtle px-3', warn && 'border-dashed')
-          : 'min-h-14',
+          ? cn(
+            'min-w-0 rounded-[14px] border px-3 py-2',
+            warn ? 'border-[#f2d79a] bg-[#fffcf3]' : 'border-[var(--border-subtle)] bg-white',
+          )
+          : cn('min-h-14 border-t border-[rgba(17,17,17,.055)] px-3.5 py-2', warn && 'bg-[#fffcf3]'),
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cn('flex h-[18px] w-[30px] shrink-0 items-center rounded-full px-0.5', item.enabled ? 'justify-end bg-success' : 'bg-[#d9d6d1]')}
-      >
-        <span className="size-3.5 rounded-full bg-white" />
-      </span>
       <span className="min-w-0 flex-1">
-        <b className="block text-[13px] leading-5">{item.label}<span className="sr-only"> ({status})</span></b>
-        <span className={cn('block text-xs', warn ? 'text-[var(--warn-ink)]' : 'text-text-muted')}>{item.sub}</span>
+        <b className={cn('block text-[13px] leading-5', boxed && 'truncate')}>{item.label}</b>
+        <span className={cn('block text-[12px] leading-[18px]', boxed && !blockedReason && 'truncate', warn ? 'text-[var(--warn-ink)]' : 'text-[var(--text-muted)]')}>{blockedReason ?? item.sub}</span>
       </span>
+      <Switch aria-label={item.label} checked={item.enabled} disabled={disabled || Boolean(blockedReason)} pending={pending} onChange={onChange} />
     </div>
   )
 }

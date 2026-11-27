@@ -135,8 +135,7 @@ export function Sidebar({ businessType, agentHref, capabilities = NO_CAPABILITIE
                                                                                 // Height is a flex basis, not a minimum: rows shrink to the floor
                                                                                 // (min-h) when the screen is short instead of overflowing.
                                                                                 'group relative flex min-h-[2.125rem] shrink basis-10 flex-col items-center justify-center gap-0.5 rounded-control py-0.5 text-[13px] transition-[background-color,color,transform] duration-150 active:scale-[0.98] lg:min-h-7 lg:basis-9 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:py-0',
-                                                                                // The rail is a white card, so the current page is an ink-tinted
-                                                                                // row with a bold ink label and icon.
+                                                                                // The current page is an ink-tinted row with a bold ink label and icon.
                                                                                 active
                                                                                         ? 'bg-black/[0.07] font-bold text-[var(--text-primary)]'
                                                                                         : 'text-[var(--text-secondary)] hover:bg-black/[0.035] hover:text-[var(--text-primary)]',

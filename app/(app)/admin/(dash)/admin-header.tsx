@@ -25,10 +25,15 @@ export function AdminHeader({ ownerName, mailUnreadCount }: { ownerName: string;
             <AdminPageTitle />
           </div>
           <div className="hidden min-w-0 sm:block">
-            <p className="flex min-w-0 items-center gap-2 text-sm font-bold leading-5 text-[var(--text-primary)] xl:text-[15px] xl:leading-6">
-              <span className="truncate">سلام، {ownerName}</span>
-              <span className="shrink-0 rounded-full bg-[var(--signal-soft)] px-2 text-[12px] font-bold leading-5 text-[var(--signal-strong)]">مالک</span>
-            </p>
+            {/* The greeting gives way to the page title on scroll; the status line stays.
+                Phones already name the page in the start slot, so they keep it. */}
+            <div className="sfx-swap">
+              <p className="sfx-swap-main flex min-w-0 items-center gap-2 text-sm font-bold leading-5 text-[var(--text-primary)] xl:text-[15px] xl:leading-6">
+                <span className="truncate">سلام، {ownerName}</span>
+                <span className="shrink-0 rounded-full bg-[var(--signal-soft)] px-2 text-[12px] font-bold leading-5 text-[var(--signal-strong)]">مالک</span>
+              </p>
+              <div data-shell-title-slot="wide" aria-hidden="true" className="sfx-swap-mini" />
+            </div>
             <p className="mt-1 flex items-center gap-2 text-[12px] leading-4 text-[var(--text-muted)] xl:mt-1.5 xl:text-xs">
               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.08)]" />
               <span className="truncate">پنل مدیریت پلتفرم · مرکز کنترل ویجنت</span>
@@ -54,7 +59,7 @@ export function AdminHeader({ ownerName, mailUnreadCount }: { ownerName: string;
           >
             <Mail aria-hidden="true" className="h-[1.05rem] w-[1.05rem]" />
             {mailUnreadCount > 0 && (
-              <span aria-hidden="true" className="absolute -end-1.5 -top-1.5 flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-[var(--notif)] px-1 text-[12px] font-bold tabular-nums text-[var(--notif-ink)] shadow-sm ring-2 ring-white">
+              <span aria-hidden="true" className="absolute -end-1.5 -top-1.5 flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-[var(--notif-strong)] px-1 text-[12px] font-bold tabular-nums text-white shadow-sm ring-2 ring-white">
                 {nf.format(Math.min(mailUnreadCount, 99))}
               </span>
             )}

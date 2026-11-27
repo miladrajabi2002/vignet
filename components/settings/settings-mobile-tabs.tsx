@@ -85,7 +85,7 @@ export function SettingsMobileTabs({
 
   return (
     <div className="space-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-4 lg:space-y-0" data-view={active}>
-      <div ref={barRef} className="sticky top-[5.25rem] z-30 -mx-1 lg:top-24 lg:mx-0">
+      <div ref={barRef} className="sticky-under-header z-30 -mx-1 lg:top-24 lg:mx-0">
         <div role="tablist" aria-label={navigationLabel} className="ui-seg ui-seg-solid improve-nav grid-cols-4">
           {tabs.map(({ key, icon: Icon }, index) => (
             <button

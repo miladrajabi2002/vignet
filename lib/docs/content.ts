@@ -166,12 +166,16 @@ const ALL_DOCS: DocPage[] = [
                                 type: 'list',
                                 items: [
                                         {
-                                                fa: 'اشتراک ماهانه، امکانات پلتفرم، تعداد اتصال‌های کانال و ظرفیت سرویس را پوشش می‌دهد؛ تعداد ایجنت محدود نیست.',
-                                                en: 'The monthly subscription covers platform features, channel connection limits, and service capacity; agent count is not limited.',
+                                                fa: 'اشتراک ماهانه امکانات پلتفرم، سقف اتصال کانال‌ها و ظرفیت سرویس را پوشش می‌دهد. هر کسب‌وکار یک ایجنت دارد که در همهٔ کانال‌های متصل پاسخ می‌دهد.',
+                                                en: 'The monthly subscription covers platform features, channel connection limits, and service capacity. Each business has one agent that replies across all its connected channels.',
                                         },
                                         {
                                                 fa: 'اعتبار پاسخ، موجودی پیش‌پرداخت برای درخواست‌های هوش مصنوعی مثل پاسخ، تحلیل گفتگو و تست پاسخ است؛ پلن مستقل یا بستهٔ پیام ماهانه نیست.',
                                                 en: 'Reply credit is a prepaid balance for AI requests such as replies, conversation analysis, and response tests; it is not a separate plan or monthly message bundle.',
+                                        },
+                                        {
+                                                fa: 'خرید یا تمدید پلن اعتبار هدیه ندارد. اعتبار اولیهٔ دورهٔ آزمایشی هنگام شروع آزمایش داده می‌شود.',
+                                                en: 'Buying or renewing a plan does not add bonus reply credit. Initial trial credit is granted when the trial begins.',
                                         },
                                         {
                                                 fa: 'اعتبار فقط بعد از درخواست موفق AI کم می‌شود. اگر درخواست ناموفق یا لغو شود، مبلغ رزروشده به موجودی برمی‌گردد.',
@@ -1244,17 +1248,9 @@ POST https://graph.instagram.com/v21.0/me/messages`,
                         },
                         { type: 'h2', fa: 'چگونه پاسخ دهید؟', en: 'How to reply' },
                         {
-                                type: 'list',
-                                items: [
-                                        {
-                                                fa: 'از داخل پنل ویجنت: کادر «پاسخ اپراتور» را پر کنید و ارسال بزنید. پیام مستقیم به مشتری در کانال اصلی (تلگرام/بله/روبیکا/...) می‌رود.',
-                                                en: 'From the Vigent panel: fill the “Operator reply” box and hit send. The message is pushed to the customer on their original channel.',
-                                        },
-                                        {
-                                                fa: 'از تلگرام: روی پیام هشدار reply بزنید و پاسخ را بنویسید. ویجنت آن را به مشتری ارسال می‌کند.',
-                                                en: 'From Telegram: reply to the alert message and type your answer. Vigent routes it back to the customer.',
-                                        },
-                                ],
+                                type: 'p',
+                                fa: 'در پنل ویجنت، پاسخ را در کادر «پاسخ اپراتور» بنویسید و ارسال کنید. مشتری پیام را در همان کانالی دریافت می‌کند که گفتگو را از آن شروع کرده است.',
+                                en: 'In the Vigent panel, enter your response in the “Operator reply” box and send it. The customer receives it on the channel where the conversation started.',
                         },
                         {
                                 type: 'callout',

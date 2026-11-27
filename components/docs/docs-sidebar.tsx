@@ -107,8 +107,8 @@ export function DocsSidebar() {
         {filteredItems.map(({ slug, href, icon: Icon, title }) => {
           const active = pathname === href
           return (
-            <Link key={slug} href={href} aria-current={active ? 'page' : undefined} className={cn('flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-[background-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]', active ? 'bg-[var(--signal-soft)] font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-black/[0.04] hover:text-[var(--text-primary)]')}>
-              <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-[var(--signal)]' : 'text-[var(--text-hint)]')} aria-hidden="true" />
+            <Link key={slug} href={href} aria-current={active ? 'page' : undefined} className={cn('flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-[background-color,color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]', active ? 'bg-[var(--bg-muted)] font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-black/[0.04] hover:text-[var(--text-primary)]')}>
+              <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-[var(--text-primary)]' : 'text-[var(--text-hint)]')} aria-hidden="true" />
               {locale === 'fa' ? title.fa : title.en}
             </Link>
           )
@@ -140,7 +140,7 @@ export function DocsSidebar() {
           {filteredItems.map(({ slug, href, icon: Icon, title }) => {
             const active = pathname === href
             return (
-              <Link key={slug} href={href} aria-current={active ? 'page' : undefined} className={cn('flex min-h-12 items-center gap-3 rounded-xl border px-3 text-sm font-semibold', active ? 'border-[var(--signal-border)] bg-[var(--signal-soft)] text-[var(--text-primary)]' : 'border-[var(--border-default)] bg-white text-[var(--text-primary)]')}>
+              <Link key={slug} href={href} aria-current={active ? 'page' : undefined} className={cn('flex min-h-12 items-center gap-3 rounded-xl border px-3 text-sm font-semibold', active ? 'border-[var(--border-hover)] bg-[var(--bg-muted)] text-[var(--text-primary)]' : 'border-[var(--border-default)] bg-white text-[var(--text-primary)]')}>
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {locale === 'fa' ? title.fa : title.en}
               </Link>

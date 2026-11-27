@@ -300,7 +300,7 @@ default: "ui-chip ui-chip-live",
 success: "ui-chip ui-chip-ok",
 warning: "ui-chip ui-chip-warn",
 danger: "ui-chip ui-chip-danger",
-info: "ui-chip ui-chip-signal",
+info: "ui-chip ui-chip-neutral",
 muted: "ui-chip ui-chip-neutral",
 };
 
@@ -441,6 +441,7 @@ export function PageHeader({
   back,
   breadcrumbs,
   icon,
+  collapse,
 }: {
   title: string;
   subtitle?: React.ReactNode;
@@ -450,6 +451,8 @@ export function PageHeader({
   breadcrumbs?: { label: string; href?: string }[];
   /** Optional ink tile beside the title — same as the user dashboard. */
   icon?: React.ComponentType<{ className?: string }>;
+  /** Long lists: the title fades as it scrolls away (see the dashboard PageHeader). */
+  collapse?: boolean;
 }) {
   // One header for both panels: the admin keeps its `action` prop name.
   return (
@@ -460,6 +463,7 @@ export function PageHeader({
       back={back}
       breadcrumbs={breadcrumbs}
       icon={icon}
+      collapse={collapse}
     />
   );
 }
@@ -483,7 +487,7 @@ export function Progress({
     success: "bg-emerald-500",
     warning: "bg-amber-500",
     danger: "bg-red-500",
-    info: "bg-[var(--signal)]",
+    info: "bg-[var(--admin-info)]",
   }[tone];
   return (
     <div

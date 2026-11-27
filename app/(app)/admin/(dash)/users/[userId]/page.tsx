@@ -33,6 +33,9 @@ import { displayPhone } from '@/lib/phone'
 import { readBusinessProfile } from '@/lib/verticals/profile'
 import { getVerticalPack } from '@/lib/verticals/registry'
 import { getOnboardingProgress } from '@/lib/onboarding-progress'
+import { INTAKE_KNOWLEDGE_NAME, intakeDoneFor } from '@/lib/onboarding/business-intake-server'
+import { intakeAnswerText, intakeQuestionByKey, intakeQuestionsFor } from '@/lib/onboarding/business-intake'
+import { PLATFORM_LABEL } from '@/lib/onboarding/platforms'
 import { TrendChart, type DailyPoint } from '@/components/admin/trend-chart'
 import { CHART_ACCENT } from '@/components/admin/chart-palette'
 import { conversationsDailyByWorkspace, paymentsDailyByWorkspace } from '@/lib/admin/charts'
@@ -95,6 +98,20 @@ const CHANNEL_LABEL: Record<string, string> = {
   WEB_WIDGET: 'ویجت وب',
   API: 'API',
   CHAT_LINK: 'لینک چت',
+}
+
+const SALES_CHANNEL_LABEL: Record<string, string> = {
+  site: 'سایت',
+  instagram: 'پیج اینستاگرام',
+  both: 'سایت و اینستاگرام',
+  none: 'هیچ‌کدام (نه سایت، نه پیج)',
+}
+
+const KB_STATUS_LABEL: Record<string, { label: string; tone: BadgeTone }> = {
+  READY: { label: 'آماده', tone: 'success' },
+  PROCESSING: { label: 'در حال پردازش', tone: 'info' },
+  PENDING: { label: 'در صف', tone: 'info' },
+  FAILED: { label: 'خطا', tone: 'danger' },
 }
 
 const GATEWAY_LABEL: Record<string, string> = {
@@ -317,6 +334,15 @@ export default async function AdminUserDetailPage(
       .then((rows) => rows.find((row) => row.pluginVersion) ?? rows[0] ?? null),
   ])
 
+  // ── setup answers: what the owner told the setup screen ──
+  const [setupInstagram, intakeKnowledge, knowledgeCount, firstAgentConfig, instagramRequest] = await Promise.all([
+    prisma.agentChannel.findFirst({ where: { type: 'INSTAGRAM', agent: { workspaceId } }, select: { id: true, active: true } }),
+    prisma.knowledgeBase.findFirst({ where: { workspaceId, name: INTAKE_KNOWLEDGE_NAME }, select: { status: true, chunkCount: true, updatedAt: true } }),
+    prisma.knowledgeBase.count({ where: { workspaceId } }),
+    prisma.agent.findFirst({ where: { workspaceId }, orderBy: { createdAt: 'asc' }, select: { promptConfig: true } }),
+    prisma.instagramAccessRequest.findUnique({ where: { workspaceId }, select: { username: true, status: true } }),
+  ])
+
   // ── overview-only queries ──
   const [overviewPayments, overviewConversations, overviewLogins, overviewSms] =
     tab === 'overview'
@@ -515,13 +541,52 @@ export default async function AdminUserDetailPage(
     || ws.onboardingKnowledgeSkipped
   const hasChannel = Boolean(journeySignals.channel)
     || ws.onboardingChannelSkipped
+  const setup = businessProfile?.setup
+  const intake = businessProfile?.intake
+  const aboutDone = intakeDoneFor(businessProfile, ws.businessType)
   const onboardingProgress = getOnboardingProgress({
     completed: ws.onboardingCompleted,
     hasProfile,
     hasAgent,
     hasKnowledge,
     hasChannel,
+    setup,
+    instagramConnected: Boolean(setupInstagram),
+    hasSourceKnowledge: knowledgeCount > 0 || ws._count.products > 0,
+    aboutDone,
   })
+  const aboutStepShown = onboardingProgress.steps.some((step) => step.key === 'about')
+  // Answers in the order the setup asked them; keys no longer asked last.
+  const intakeRows = intake
+    ? [
+        ...intakeQuestionsFor(intake.type).filter((question) => intake.answers[question.key] !== undefined).map((question) => question.key),
+        ...Object.keys(intake.answers).filter((key) => !intakeQuestionsFor(intake.type).some((question) => question.key === key)),
+      ].map((key) => {
+        const question = intakeQuestionByKey(intake.type, key)
+        return { key, label: question?.fa ?? key, value: intakeAnswerText(question, intake.answers[key]), long: question?.kind === 'long' }
+      })
+    : []
+  const formality = (firstAgentConfig?.promptConfig as { conversation?: { formality?: string } } | null)?.conversation?.formality
+  const siteStatus = !setup?.salesChannel || setup.salesChannel === 'instagram' || setup.salesChannel === 'none'
+    ? null
+    : setup.site === 'done'
+      ? { label: 'خوانده شد', tone: 'success' as BadgeTone }
+      : setup.site === 'skipped'
+        ? { label: 'بدون سایت ادامه داد', tone: 'warning' as BadgeTone }
+        : { label: 'هنوز تمام نشده', tone: 'muted' as BadgeTone }
+  const instagramStatus = !instagramRequest && (!setup?.salesChannel || setup.salesChannel === 'site' || setup.salesChannel === 'none')
+    ? null
+    : setupInstagram
+      ? { label: setupInstagram.active ? 'متصل' : 'متصل · غیرفعال', tone: 'success' as BadgeTone }
+      : instagramRequest?.status === 'APPROVED'
+        ? { label: 'به اپ متا اضافه شد · هنوز وصل نکرده', tone: 'info' as BadgeTone }
+      : instagramRequest?.status === 'NEEDS_CORRECTION'
+        ? { label: 'منتظر اصلاح آیدی پیج', tone: 'warning' as BadgeTone }
+      : instagramRequest || setup?.instagram === 'requested'
+        ? { label: 'منتظر افزودن به اپ متا', tone: 'warning' as BadgeTone }
+        : setup?.instagram === 'skipped'
+          ? { label: 'برای بعد گذاشت', tone: 'warning' as BadgeTone }
+          : { label: 'هنوز تمام نشده', tone: 'muted' as BadgeTone }
   const serviceNames = Array.from(new Set([
     ...(businessProfile?.services ?? []),
     ...ws.services.map((service) => service.name),
@@ -562,15 +627,16 @@ export default async function AdminUserDetailPage(
     { label: 'ساخت حساب', detail: 'ثبت‌نام و ایجاد فضای کاری', done: true, at: user.createdAt, icon: UserRoundCheck },
     { label: 'اطلاعات کسب‌وکار', detail: businessProfile ? `${businessProfile.businessName} · ${vertical.titleFa}` : 'پروفایل کسب‌وکار ثبت نشده', done: hasProfile, at: null, icon: Settings },
     { label: 'ساخت ایجنت', detail: journeySignals.agent ? journeySignals.agent.name : 'هنوز ایجنتی ساخته نشده', done: Boolean(journeySignals.agent), at: journeySignals.agent?.createdAt ?? null, icon: Bot },
-    { label: 'دانش و محصولات', detail: knowledgeDetail, done: hasKnowledge, at: journeySignals.knowledge?.createdAt ?? null, icon: Database },
+    { label: 'دانش و محصولات', detail: aboutDone && intakeKnowledge ? `معرفی کسب‌وکار · ${fa(intakeRows.length)} جواب` : knowledgeDetail, done: hasKnowledge, at: journeySignals.knowledge?.createdAt ?? null, icon: Database },
     { label: 'اتصال کانال', detail: channelDetail, done: hasChannel, at: journeySignals.channel?.createdAt ?? null, icon: Cable },
     { label: 'تأیید راه‌اندازی', detail: ws.onboardingCompleted ? 'راه‌اندازی نهایی شده' : onboardingProgress.readyToFinish ? 'فقط تأیید نهایی کاربر باقی مانده' : 'پیش‌نیازهای راه‌اندازی هنوز کامل نیست', done: ws.onboardingCompleted, at: null, icon: Check },
     { label: 'اولین گفتگو', detail: journeySignals.conversation ? 'ورود به فاز استفاده واقعی' : 'هنوز گفتگویی دریافت نشده', done: Boolean(journeySignals.conversation), at: journeySignals.conversation?.createdAt ?? null, icon: MessageSquare },
     { label: 'مصرف موفق AI', detail: journeySignals.firstUsage ? `${fmtIRR(journeySignals.firstUsage.chargedIRR)} کسر اعتبار` : 'درخواست موفق ثبت نشده', done: Boolean(journeySignals.firstUsage), at: journeySignals.firstUsage?.date ?? null, icon: Sparkles },
     { label: 'تبدیل به مشتری', detail: journeySignals.payment ? (journeySignals.payment.currency === 'IRR' ? fmtIRR(journeySignals.payment.amount) : fmtUSD(journeySignals.payment.amount)) : 'پرداخت موفق ثبت نشده', done: Boolean(journeySignals.payment), at: journeySignals.payment?.paidAt ?? journeySignals.payment?.createdAt ?? null, icon: CreditCard },
   ]
+  const finishStepIndex = journeySteps.findIndex((step) => step.label === 'تأیید راه‌اندازی')
   const currentStepIndex = ws.onboardingCompleted
-    ? journeySteps.findIndex((step, index) => index > 5 && !step.done)
+    ? journeySteps.findIndex((step, index) => index > finishStepIndex && !step.done)
     : journeySteps.findIndex((step) => !step.done)
   const completedSteps = journeySteps.filter((step) => step.done).length
   const journeyProgress = Math.round((completedSteps / journeySteps.length) * 100)
@@ -659,7 +725,7 @@ export default async function AdminUserDetailPage(
       {/* ─── tab bar (works on mobile: horizontal scroll) ─── */}
       <nav
         aria-label="بخش‌های پرونده کاربر"
-        className="ui-seg ui-seg-solid sticky z-20 grid-flow-col auto-cols-max justify-start overflow-x-auto [scrollbar-width:none] [top:calc(max(0.75rem,env(safe-area-inset-top))+4rem)] md:static md:w-fit md:max-w-full md:shadow-none [&::-webkit-scrollbar]:hidden"
+        className="ui-seg ui-seg-solid sticky-under-header z-20 grid-flow-col auto-cols-max justify-start overflow-x-auto [scrollbar-width:none] md:static md:w-fit md:max-w-full md:shadow-none [&::-webkit-scrollbar]:hidden"
       >
         {TABS.map(({ key, label }) => (
           <Link
@@ -779,7 +845,7 @@ export default async function AdminUserDetailPage(
                       <KV label="وضعیت راه‌اندازی">
                         {ws.onboardingCompleted
                           ? <Badge tone="success">فعال‌شده</Badge>
-                          : <Badge tone={onboardingProgress.readyToFinish ? 'info' : 'warning'}>{onboardingProgress.labelFa}</Badge>}
+                          : <Badge tone={onboardingProgress.readyToFinish ? 'info' : 'warning'}>{onboardingProgress.steps.length && !onboardingProgress.readyToFinish ? `قدم ${fa(onboardingProgress.completedMilestones + 1)} از ${fa(onboardingProgress.totalMilestones)} · ${onboardingProgress.labelFa}` : onboardingProgress.labelFa}</Badge>}
                       </KV>
                     </div>
                   </div>
@@ -806,6 +872,95 @@ export default async function AdminUserDetailPage(
                   ) : (
                     <p className="rounded-xl border border-dashed border-[var(--border-default)] px-4 py-5 text-center text-xs text-[var(--text-muted)]">هنوز خدمتی برای این کسب‌وکار ثبت نشده است</p>
                   )}
+                </div>
+              </Panel>
+
+              {/* What the owner entered in the setup screen, step by step */}
+              <Panel title="مشخصات راه‌اندازی" subtitle="هر چیزی که کاربر در مراحل راه‌اندازی وارد کرده، به ترتیب همان مراحل">
+                {onboardingProgress.steps.length > 0 ? (
+                  <ol className="flex flex-wrap gap-2" aria-label="مراحل راه‌اندازی این کاربر">
+                    {onboardingProgress.steps.map((step, index) => (
+                      <li
+                        key={step.key}
+                        className={cn(
+                          'inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold',
+                          step.status === 'done'
+                            ? 'border-transparent bg-[var(--ok-soft)] text-[var(--ok-ink)]'
+                            : step.status === 'current'
+                              ? 'border-amber-200 bg-amber-50 text-amber-800'
+                              : 'border-dashed border-[var(--border-default)] text-[var(--text-muted)]',
+                        )}
+                      >
+                        {step.status === 'done' ? <Check className="h-3.5 w-3.5" aria-hidden /> : <span className="tabular-nums">{fa(index + 1)}.</span>}
+                        {step.labelFa}
+                        {step.status === 'current' && <span className="sr-only">(مرحلهٔ فعلی)</span>}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="text-xs leading-6 text-[var(--text-muted)]">این کاربر پیش از راه‌اندازی مرحله‌ای جدید ثبت‌نام کرده؛ وضعیت از روی ایجنت، دانش و کانال تعیین می‌شود.</p>
+                )}
+
+                <div className="mt-5 grid gap-6 xl:grid-cols-2 xl:gap-8">
+                  <div>
+                    <SectionLabel>سایت، پیج و ایجنت</SectionLabel>
+                    <div className="divide-y divide-[var(--border-subtle)]">
+                      <KV label="سایت یا پیج دارد؟">{setup?.salesChannel ? SALES_CHANNEL_LABEL[setup.salesChannel] : <span className="text-[var(--text-muted)]">—</span>}</KV>
+                      {siteStatus && (
+                        <KV label="سایت">
+                          <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {businessProfile?.website ? <bdi dir="ltr" className="text-[13px]">{businessProfile.website.replace(/^https?:\/\//i, '')}</bdi> : null}
+                            {setup?.platform && setup.platform !== 'unknown' ? <Badge tone="muted">{PLATFORM_LABEL[setup.platform].fa}</Badge> : null}
+                            <Badge tone={siteStatus.tone}>{siteStatus.label}</Badge>
+                            {setup?.siteChange === 'used' ? <Badge tone="muted">آدرس یک بار عوض شد</Badge> : null}
+                          </span>
+                        </KV>
+                      )}
+                      {instagramStatus && (
+                        <KV label="اینستاگرام">
+                          <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {instagramRequest?.username || setup?.instagramHandle ? <bdi dir="ltr" className="text-[13px]">@{instagramRequest?.username || setup?.instagramHandle}</bdi> : null}
+                            <Badge tone={instagramStatus.tone}>{instagramStatus.label}</Badge>
+                            {instagramRequest?.status === 'PENDING' && !setupInstagram ? <Link href="/admin/instagram" className="ui-link text-[12px]">ثبت در پنل</Link> : null}
+                          </span>
+                        </KV>
+                      )}
+                      <KV label="گفتگوی آزمایشی">{setup?.test === 'seen' ? <Badge tone="success">انجام داد</Badge> : <span className="text-[var(--text-muted)]">هنوز نه</span>}</KV>
+                      <KV label="لحن ایجنت">{formality === 'formal' ? 'رسمی' : formality === 'casual' ? 'خودمانی' : <span className="text-[var(--text-muted)]">—</span>}</KV>
+                    </div>
+                  </div>
+
+                  <div>
+                    <SectionLabel>معرفی کسب‌وکار</SectionLabel>
+                    {intake ? (
+                      <>
+                        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                          <Badge tone="info">{getVerticalPack(intake.type).titleFa}</Badge>
+                          {!aboutDone && <Badge tone="warning">برای نوع قبلی کسب‌وکار؛ باید دوباره پاسخ دهد</Badge>}
+                          {intakeKnowledge ? (
+                            <Badge tone={KB_STATUS_LABEL[intakeKnowledge.status]?.tone ?? 'muted'}>
+                              دانش ایجنت: {KB_STATUS_LABEL[intakeKnowledge.status]?.label ?? intakeKnowledge.status}{intakeKnowledge.chunkCount ? ` · ${fa(intakeKnowledge.chunkCount)} بخش` : ''}
+                            </Badge>
+                          ) : (
+                            <Badge tone="danger">دانش ساخته نشد</Badge>
+                          )}
+                          <span className="ms-auto text-[12px] tabular-nums text-[var(--text-muted)]">{fmtDate(new Date(intake.at))}</span>
+                        </div>
+                        <dl className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)]">
+                          {intakeRows.map((row) => (
+                            <div key={row.key} className="px-3.5 py-3">
+                              <dt className="text-[12px] text-[var(--text-muted)]">{row.label}</dt>
+                              <dd className={cn('mt-1 text-[13px] font-medium leading-6 text-[var(--text-primary)] [overflow-wrap:anywhere]', row.long && 'whitespace-pre-line')}>{row.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </>
+                    ) : (
+                      <p className="rounded-xl border border-dashed border-[var(--border-default)] px-4 py-5 text-center text-xs leading-6 text-[var(--text-muted)]">
+                        {aboutStepShown ? 'هنوز به سؤال‌های معرفی کسب‌وکار پاسخ نداده است' : 'این قدم برای این کاربر لازم نشد؛ دانش ایجنت از سایت یا پیج آمده است'}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </Panel>
 

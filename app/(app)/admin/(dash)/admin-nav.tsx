@@ -6,7 +6,7 @@ import { ExternalLink, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Logo } from '@/components/ui/logo'
 import { adminLogout } from '../login/actions'
-import { ADMIN_NAV_GROUPS, isAdminNavActive } from './nav-items'
+import { ADMIN_NAV_GROUPS, isAdminNavActive, type AdminNavBadges } from './nav-items'
 
 /** The "ADMIN" tag that follows the wordmark wherever the console shows it. */
 export function AdminTag({ className }: { className?: string }) {
@@ -22,7 +22,7 @@ export function AdminTag({ className }: { className?: string }) {
  * tablets, 17rem with labels from lg) but in ink, so the owner can tell the
  * two panels apart at a glance. Phones use MobileNav instead.
  */
-export function AdminRail({ mailUnreadCount = 0, ownerName }: { mailUnreadCount?: number; ownerName: string }) {
+export function AdminRail({ badges = {}, ownerName }: { badges?: AdminNavBadges; ownerName: string }) {
   const pathname = usePathname()
 
   return (
@@ -48,6 +48,7 @@ export function AdminRail({ mailUnreadCount = 0, ownerName }: { mailUnreadCount?
             {group.items.map((item) => {
               const { href, label, icon: Icon, openInNewTab } = item
               const active = isAdminNavActive(pathname, item)
+              const count = badges[href] ?? 0
               return (
                 <Link
                   key={href}
@@ -60,11 +61,11 @@ export function AdminRail({ mailUnreadCount = 0, ownerName }: { mailUnreadCount?
                 >
                   <Icon className="h-[1.05rem] w-[1.05rem] shrink-0" strokeWidth={active ? 2.2 : 1.9} />
                   <span className="hidden min-w-0 flex-1 truncate lg:block">{label}</span>
-                  {href === '/admin/mail' && mailUnreadCount > 0 ? (
+                  {count > 0 ? (
                     <>
                       <span className="hidden h-5 min-w-5 items-center justify-center rounded-full bg-[var(--notif)] px-1 text-[12px] font-bold leading-none tabular-nums text-[var(--notif-ink)] lg:inline-flex">
-                        <span className="sr-only">ایمیل خوانده‌نشده: </span>
-                        {Math.min(mailUnreadCount, 99).toLocaleString('fa-IR')}
+                        <span className="sr-only">{href === '/admin/mail' ? 'ایمیل خوانده‌نشده: ' : 'در انتظار: '}</span>
+                        {Math.min(count, 99).toLocaleString('fa-IR')}
                       </span>
                       <span aria-hidden className="absolute end-2.5 top-2 h-2 w-2 rounded-full bg-[var(--notif)] ring-2 ring-[#111] lg:hidden" />
                     </>

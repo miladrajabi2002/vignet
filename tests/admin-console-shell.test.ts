@@ -66,7 +66,7 @@ describe('owner console shell', () => {
 
   it('keeps ink and white primary with the iris signal as the only accent', () => {
     const css = source('app/globals.css')
-    expect(css).toContain('--admin-accent: var(--signal, #5b3de8)')
+    expect(css).toContain('--admin-accent: var(--signal, #8a6300)')
     expect(css).not.toContain('--admin-accent: #0a84ff')
 
     for (const file of ADMIN_UI_FILES) {

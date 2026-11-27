@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Fragment, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { LiveDot } from '@/components/dashboard/page-header'
 
 /** One clause of the header sentence; `strong` parts are bold, `tone` colours them. */
 export type SentencePart = { text: string; strong?: boolean; tone?: 'warn' | 'bad'; href?: string }
@@ -24,7 +25,7 @@ export function OverviewHeader({
   return (
     <header className="min-w-0 px-0.5 pb-1.5 pt-1">
       <div className="flex items-baseline gap-2.5">
-        <h1 className="m-0 text-[20px] font-bold leading-[30px] text-[var(--text-primary)] lg:text-[22px] lg:leading-[34px]">{fa ? 'نمای کلی' : 'Overview'}</h1>
+        <h1 className="m-0 text-[20px] font-bold leading-[30px] text-[var(--text-primary)] lg:text-[22px] lg:leading-[34px]">{fa ? 'نمای کلی' : 'Overview'}<LiveDot label={fa ? 'به‌روزرسانی زنده' : 'Live updates'} className="ms-2" /></h1>
         <span className="text-[12.5px] text-[var(--text-muted)]">{date}</span>
       </div>
       {sentence.length ? (

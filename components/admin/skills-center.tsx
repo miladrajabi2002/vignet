@@ -7,6 +7,7 @@ import {
   AlertTriangle, BookOpen, CheckCircle2, EyeOff, HeartHandshake, HelpCircle, Loader2,
   Mic, Play, Radar, RotateCcw, Scale, ShieldCheck, ShoppingCart, Sparkles, Wrench,
 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import { Badge, Card, EmptyState, Panel, StatCard, fa, fmtDate } from '@/app/(app)/admin/(dash)/ui'
 import { SKILL_REGISTRY, skillNameFa, type SkillKey } from '@/lib/skills/registry'
 
@@ -289,7 +290,7 @@ export function SkillsCenter({ findings, runs, stats }: { findings: FindingView[
     <div className="space-y-6">
       {busyMode ? (
         <div role="status" className="flex items-center gap-3 rounded-control border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] font-medium text-amber-900">
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Spinner size={16} />
           اسکیل‌ها در حال اجرای {busyMode === 'DEEP' ? 'تحلیل عمیق' : 'رایگان'} هستند — این صفحه خودش تازه می‌شود.
         </div>
       ) : null}

@@ -5,6 +5,7 @@ import { Plus, Edit3, Trash2, Loader2, X, Image as ImageIcon, ExternalLink, Grip
 import { cn } from '@/lib/utils'
 import { NumberField } from '@/components/admin/number-field'
 import { Switch } from '@/components/ui/switch'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CUSTOMER_ROW_MIN, CustomerRowView } from '@/components/marketing/site/home/customer-row-view'
 import { Monitor, Smartphone } from 'lucide-react'
 
@@ -77,6 +78,8 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 	const [busy, setBusy] = useState(false)
 	const [uploading, setUploading] = useState(false)
 	const [error, setError] = useState<string | null>(null)
+	const [confirmRemove, setConfirmRemove] = useState<ShowcaseRow | null>(null)
+	const [removing, setRemoving] = useState(false)
 	const fileRef = useRef<HTMLInputElement>(null)
 
 	const reload = useCallback(async () => {
@@ -162,10 +165,19 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 		}
 	}
 
-	const remove = async (entry: ShowcaseRow) => {
-		if (!window.confirm(`«${entry.name}» حذف شود؟ این عمل قابل بازگشت نیست.`)) return
-		const res = await fetch(`/api/admin/showcase/${entry.id}`, { method: 'DELETE' })
-		if (res.ok) await reload()
+	const remove = (entry: ShowcaseRow) => setConfirmRemove(entry)
+
+	const doRemove = async () => {
+		const entry = confirmRemove
+		if (!entry) return
+		setRemoving(true)
+		try {
+			const res = await fetch(`/api/admin/showcase/${entry.id}`, { method: 'DELETE' })
+			if (res.ok) await reload()
+		} finally {
+			setRemoving(false)
+			setConfirmRemove(null)
+		}
 	}
 
 	const quickToggle = async (entry: ShowcaseRow, patch: Partial<FormState>) => {
@@ -183,6 +195,15 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 
 	return (
 		<div className="p-4 sm:p-6">
+			<ConfirmDialog
+				open={confirmRemove !== null}
+				title={confirmRemove ? `«${confirmRemove.name}» حذف شود؟` : ''}
+				description="این عمل قابل بازگشت نیست."
+				confirmLabel="حذف"
+				busy={removing}
+				onConfirm={() => void doRemove()}
+				onClose={() => { if (!removing) setConfirmRemove(null) }}
+			/>
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h2 className="text-sm font-bold text-[var(--text-primary)]">

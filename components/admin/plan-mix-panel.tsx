@@ -45,7 +45,6 @@ export function PlanMixPanel({ rows }: { rows: PlanMixRow[] }) {
       subtitle="تعداد مشتریان هر پلن و مجموع پرداخت‌های موفق آن‌ها تا امروز"
       href="/admin/revenue"
       linkLabel="جزئیات درآمد"
-      className="flex h-full flex-col"
     >
       <dl className="flex flex-wrap gap-2">
         <Figure label="کل مشتریان">{fa(totalCustomers)}</Figure>
@@ -79,15 +78,15 @@ export function PlanMixPanel({ rows }: { rows: PlanMixRow[] }) {
         </div>
       )}
 
-      <ul className="-mx-2 mt-2 flex flex-1 flex-col divide-y divide-[var(--border-subtle)]" aria-label="مشتریان و درآمد به تفکیک پلن">
+      <ul className="-mx-2 mt-2 divide-y divide-[var(--border-subtle)]" aria-label="مشتریان و درآمد به تفکیک پلن">
         {rows.map((row) => {
           const revenueShare = share(row.revenueIRR, totalRevenueIRR)
 
           return (
-            <li key={row.key} className="flex flex-1 items-stretch">
+            <li key={row.key}>
               <Link
                 href={`/admin/users?plan=${row.key}`}
-                className="flex w-full flex-col justify-center gap-1.5 rounded-control px-2 py-2.5 transition-colors hover:bg-[var(--bg-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                className="flex flex-col gap-1.5 rounded-control px-2 py-2.5 transition-colors hover:bg-[var(--bg-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
               >
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="flex min-w-0 items-center gap-2">

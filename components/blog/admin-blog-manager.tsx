@@ -10,7 +10,8 @@ import {
 } from '@/components/blog/blog-editor'
 import { JsonImportDialog } from '@/components/blog/json-import-dialog'
 import { PosterPromptDialog } from '@/components/blog/poster-prompt-dialog'
-import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
+import { ActionSheet } from '@/components/ui/action-sheet'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toPersianDigits } from '@/lib/blog/helpers'
 import { cn } from '@/lib/utils'
 
@@ -86,6 +87,7 @@ export function AdminBlogManager({
         const [editing, setEditing] = useState<AdminPostRow | null>(null)
         const [creating, setCreating] = useState(false)
         const [deleting, setDeleting] = useState<string | null>(null)
+        const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
         const [search, setSearch] = useState('')
         const [statusFilter, setStatusFilter] = useState('')
         const [filterSheetOpen, setFilterSheetOpen] = useState(false)
@@ -132,8 +134,13 @@ export function AdminBlogManager({
                 return () => window.removeEventListener('keydown', onKey)
         }, [editing, creating])
 
-        async function handleDelete(id: string) {
-                if (!confirm(isFa ? 'این پست حذف شود؟' : 'Delete this post?')) return
+        function handleDelete(id: string) {
+                setConfirmDeleteId(id)
+        }
+
+        async function confirmDelete() {
+                const id = confirmDeleteId
+                if (!id) return
                 setDeleting(id)
                 try {
                         const res = await fetch(`/api/admin/blog/posts/${id}`, { method: 'DELETE' })
@@ -142,6 +149,7 @@ export function AdminBlogManager({
                         }
                 } finally {
                         setDeleting(null)
+                        setConfirmDeleteId(null)
                 }
         }
 
@@ -222,7 +230,7 @@ export function AdminBlogManager({
         return (
                 <div className="space-y-4 p-4 sm:p-5">
                         {/* Action bar: search + buttons */}
-                        <div className="sticky top-[calc(max(0.75rem,env(safe-area-inset-top))+5rem)] z-20 -mx-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-default)] bg-white/95 p-2 backdrop-blur-xl md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+                        <div className="sticky-under-header z-20 -mx-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-default)] bg-white/95 p-2 backdrop-blur-xl md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
                                 <div className="relative min-w-0 flex-1 basis-48">
                                         <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
                                         <input
@@ -238,7 +246,7 @@ export function AdminBlogManager({
                                         ref={filterTriggerRef}
                                         type="button"
                                         onClick={() => setFilterSheetOpen(true)}
-                                        aria-haspopup="dialog"
+                                        aria-haspopup="menu"
                                         aria-expanded={filterSheetOpen}
                                         className={cn(
                                                 'relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold md:hidden',
@@ -279,60 +287,40 @@ export function AdminBlogManager({
                                 </div>
                         </div>
 
-                        <MobileBottomSheet
+                        <ActionSheet
                                 open={filterSheetOpen}
-                                title={isFa ? 'فیلتر نوشته‌ها' : 'Filter posts'}
-                                description={isFa ? 'وضعیت انتشار را انتخاب کنید' : 'Choose a publishing status'}
-                                closeLabel={isFa ? 'بستن فیلترها' : 'Close filters'}
-                                triggerRef={filterTriggerRef}
                                 onClose={() => setFilterSheetOpen(false)}
-                                footer={(
-                                        <div className="grid grid-cols-2 gap-2">
-                                                <button
-                                                        type="button"
-                                                        onClick={() => setStatusFilter('')}
-                                                        disabled={!statusFilter}
-                                                        className="min-h-11 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)] disabled:opacity-40"
-                                                >
-                                                        {isFa ? 'پاک‌کردن' : 'Clear'}
-                                                </button>
-                                                <button
-                                                        type="button"
-                                                        onClick={() => setFilterSheetOpen(false)}
-                                                        className="min-h-11 rounded-xl bg-black px-4 text-sm font-bold text-white"
-                                                >
-                                                        {isFa ? `نمایش ${toPersianDigits(filtered.length)} نتیجه` : `Show ${filtered.length} results`}
-                                                </button>
-                                        </div>
-                                )}
-                        >
-                                <fieldset>
-                                        <legend className="mb-2 text-sm font-bold text-[var(--text-primary)]">
-                                                {isFa ? 'وضعیت انتشار' : 'Publishing status'}
-                                        </legend>
-                                        <div className="grid grid-cols-2 gap-2">
-                                                {[
-                                                        ['', isFa ? 'همه وضعیت‌ها' : 'All statuses'],
-                                                        ...Object.entries(statusLabels),
-                                                ].map(([value, label]) => (
-                                                        <button
-                                                                key={value || 'all'}
-                                                                type="button"
-                                                                onClick={() => setStatusFilter(value)}
-                                                                aria-pressed={statusFilter === value}
-                                                                className={cn(
-                                                                        'inline-flex min-h-11 items-center justify-center rounded-xl border px-3 text-center text-xs font-semibold',
-                                                                        statusFilter === value
-                                                                                ? 'border-black bg-black text-white'
-                                                                                : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)]',
-                                                                )}
-                                                        >
-                                                                {label}
-                                                        </button>
-                                                ))}
-                                        </div>
-                                </fieldset>
-                        </MobileBottomSheet>
+                                title={isFa ? 'وضعیت انتشار' : 'Publishing status'}
+                                cancelLabel={isFa ? 'بستن' : 'Close'}
+                                actions={[
+                                        ['', isFa ? 'همه وضعیت‌ها' : 'All statuses'],
+                                        ...Object.entries(statusLabels),
+                                ].map(([value, label], index) => ({
+                                        key: value || 'all',
+                                        label,
+                                        checked: statusFilter === value,
+                                        separated: index === 1,
+                                        trailing: (() => {
+                                                const count = value ? posts.filter((p) => p.status === value).length : posts.length
+                                                return <span className="text-xs tabular-nums text-[var(--text-muted)]">{isFa ? toPersianDigits(count) : count}</span>
+                                        })(),
+                                        onSelect: () => setStatusFilter(value),
+                                }))}
+                        />
+
+                        <ConfirmDialog
+                                open={confirmDeleteId !== null}
+                                title={isFa ? 'این پست حذف شود؟' : 'Delete this post?'}
+                                description={(() => {
+                                        const post = posts.find((x) => x.id === confirmDeleteId)
+                                        return post ? `«${post.title}»` : undefined
+                                })()}
+                                confirmLabel={isFa ? 'حذف پست' : 'Delete post'}
+                                cancelLabel={isFa ? 'انصراف' : 'Cancel'}
+                                busy={deleting !== null}
+                                onConfirm={() => void confirmDelete()}
+                                onClose={() => { if (!deleting) setConfirmDeleteId(null) }}
+                        />
 
                         {/* List */}
                         {filtered.length === 0 ? (

@@ -96,7 +96,7 @@ export function OverviewWaiting({
       )}
 
       <p className="m-0 mt-auto flex min-h-10 items-center gap-2 border-t border-[rgba(17,17,17,.055)] text-[12.5px] leading-5 text-[var(--text-secondary)] max-lg:hidden">
-        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[#5b3de8]" />
+        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[#8a6300]" />
         {talkingNow > 0
           ? (fa ? `بقیه دست ایجنت است؛ الان با ${nf.format(talkingNow)} نفر حرف می‌زند` : `The rest is with the agent; it is talking to ${talkingNow} people now`)
           : (fa ? 'بقیه دست ایجنت است' : 'The rest is with the agent')}

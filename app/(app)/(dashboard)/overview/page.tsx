@@ -8,8 +8,8 @@ import { computeOnboarding } from '@/lib/onboarding'
 import { loadGatewayWeek, type GatewayWeek } from '@/lib/payments/card/dashboard'
 import { loadStageModules, type StageModules } from '@/lib/dashboard/stage-modules'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
+import { pluginSupportsCheckout } from '@/lib/commerce/checkout-link'
 import { workspaceCapabilities } from '@/lib/verticals/profile'
-import type { CapabilityKey } from '@/lib/verticals/registry'
 import { conversationsDailyByWorkspace } from '@/lib/dashboard/charts'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import {
@@ -18,6 +18,7 @@ import {
   dayMonth,
   loadFeed,
   loadHeroProducts,
+  loadLatestWidgetMessageAt,
   loadOverviewChannels,
   loadOverviewPulse,
   loadPendingEnrollments,
@@ -29,7 +30,6 @@ import {
   weekdayDate,
   ago,
   type OverviewChannel,
-  type OverviewFocus,
   type OverviewLang,
 } from '@/lib/dashboard/overview'
 import { channelLabel } from '@/components/crm/channel-badge'
@@ -39,17 +39,19 @@ import {
   type DashboardChecklistFacts,
   type SetupGap,
 } from '@/components/dashboard/completion-checklist'
-import { DashboardPanelSkeleton } from '@/components/dashboard/dashboard-skeletons'
+import { OverviewLowerSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import { OverviewHeader, type SentencePart } from '@/components/dashboard/overview/header'
 import { OverviewHero } from '@/components/dashboard/overview/hero'
 import { OverviewWaiting, type WaitingRow } from '@/components/dashboard/overview/waiting'
 import { KpiStrip, type Kpi } from '@/components/dashboard/overview/kpi-strip'
-import { ReceivingCards } from '@/components/dashboard/overview/receiving-cards'
+import { ReceivingCards, type IdleCard } from '@/components/dashboard/overview/receiving-cards'
 import { TrendCard, type TrendMark } from '@/components/dashboard/overview/trend-card'
 import { Connections } from '@/components/dashboard/overview/connections'
-import { ActivityFeed, type FeedItem } from '@/components/dashboard/overview/activity-feed'
+import type { FeedItem } from '@/components/dashboard/overview/activity-feed'
 import { Permissions, type Permission } from '@/components/dashboard/overview/permissions'
 import { cn } from '@/lib/utils'
+import { LiveRefreshProbe } from '@/components/crm/live-arrivals'
+import { pageLiveVersion } from '@/lib/live/page-version'
 
 export const generateMetadata = dashboardTitle('نمای کلی', 'Overview')
 
@@ -83,7 +85,7 @@ export default async function OverviewPage() {
     totalConversations,
     pendingImprovements,
     activeProducts,
-    activeChannels,
+    [activeAgentChannels, chatLinks],
     primaryAgent,
     readyKnowledgeSources,
     activeServices,
@@ -112,7 +114,7 @@ export default async function OverviewPage() {
     Promise.all([
       prisma.agentChannel.count({ where: { active: true, agent: { workspaceId } } }),
       prisma.chatLink.count({ where: { workspaceId, enabled: true } }),
-    ]).then(([agentChannels, chatLinks]) => agentChannels + chatLinks),
+    ]),
     prisma.agent.findFirst({
       where: { workspaceId },
       orderBy: { createdAt: 'asc' },
@@ -139,9 +141,10 @@ export default async function OverviewPage() {
     loadOverviewChannels(workspaceId),
   ])
 
+  const activeChannels = activeAgentChannels + chatLinks
   const capabilities = workspaceCapabilities(workspace)
   const focus = pickFocus(capabilities, workspace.businessType)
-  const [stageModules, commerce, pulse, heroProducts, enrollments, chats] = await Promise.all([
+  const [stageModules, commerce, pulse, heroProducts, enrollments, chats, feed] = await Promise.all([
     loadStageModules({ workspaceId, capabilities, businessType: workspace.businessType, gatewayLive: Boolean(gatewayWeek), now }),
     loadCommerceAttention(workspaceId),
     loadOverviewPulse(workspaceId, focus, now),
@@ -149,7 +152,16 @@ export default async function OverviewPage() {
     capabilities.includes('courses') ? loadPendingEnrollments(workspaceId) : Promise.resolve(null),
     // Chat-first businesses get them as the hero; the others under an empty hero.
     loadRecentChats(workspaceId, lang, 5),
+    // «چه گذشت» now sits inside the hero, so it loads with the top of the page.
+    loadFeed({ workspaceId, capabilities, lang, now }),
   ])
+  const todayStart = tehranDayStart(now)
+  const feedItems: FeedItem[] = feed.map((event) => {
+    const at = new Date(event.at)
+    const day = at >= todayStart ? (fa ? 'امروز' : 'Today') : at >= tehranDayStart(now, -1) ? (fa ? 'دیروز' : 'Yesterday') : weekdayDate(at, lang)
+    return { ...event, day, time: clock(at, lang) }
+  })
+  const saleLabel = focus === 'bookings' ? (fa ? 'نوبت' : 'Bookings') : focus === 'courses' ? (fa ? 'ثبت‌نام' : 'Sign-ups') : (fa ? 'فروش' : 'Sales')
 
   // ── First-run checklist, then the gaps that never go away by themselves.
   const hasConfiguredAgent = !!primaryAgent
@@ -349,17 +361,18 @@ export default async function OverviewPage() {
   const todayDelta = percentDelta(pulse.today, pulse.yesterdaySoFar)
   const sales7 = stageModules.store?.orders7.toman ?? gatewayWeek?.amount ?? 0
   const thirdKpi: Kpi = focus === 'bookings'
-    ? { href: '/appointments', label: fa ? 'نوبت‌های این هفته' : 'Bookings this week', value: nf.format(pulse.week?.total ?? 0), note: pulse.week?.byAgent ? (fa ? `${nf.format(pulse.week.byAgent)} را ایجنت گرفت` : `${pulse.week.byAgent} by the agent`) : undefined }
+    ? { href: '/appointments', label: fa ? 'نوبت‌های این هفته' : 'Bookings this week', value: nf.format(pulse.week?.total ?? 0), count: pulse.week?.total ?? 0, note: pulse.week?.byAgent ? (fa ? `${nf.format(pulse.week.byAgent)} را ایجنت گرفت` : `${pulse.week.byAgent} by the agent`) : undefined }
     : focus === 'products'
       ? { href: '/products/orders', label: fa ? 'فروش ۷ روز' : 'Sales, 7 days', value: tomanShort(sales7, lang), note: fa ? 'تومان' : 'toman' }
       : focus === 'courses'
-        ? { href: '/courses', label: fa ? 'ثبت‌نام این هفته' : 'Sign-ups this week', value: nf.format(pulse.week?.total ?? 0), note: pulse.week?.byAgent ? (fa ? `${nf.format(pulse.week.byAgent)} را ایجنت گرفت` : `${pulse.week.byAgent} by the agent`) : undefined }
-        : { href: '/contacts', label: fa ? 'مشتری تازه در ۷ روز' : 'New customers, 7d', value: nf.format(contacts7d) }
+        ? { href: '/courses', label: fa ? 'ثبت‌نام این هفته' : 'Sign-ups this week', value: nf.format(pulse.week?.total ?? 0), count: pulse.week?.total ?? 0, note: pulse.week?.byAgent ? (fa ? `${nf.format(pulse.week.byAgent)} را ایجنت گرفت` : `${pulse.week.byAgent} by the agent`) : undefined }
+        : { href: '/contacts', label: fa ? 'مشتری تازه در ۷ روز' : 'New customers, 7d', value: nf.format(contacts7d), count: contacts7d }
   const kpis: Kpi[] = [
     {
       href: '/conversations',
       label: fa ? 'گفتگوهای امروز' : 'Chats today',
       value: nf.format(pulse.today),
+      count: pulse.today,
       delta: todayDelta === null ? undefined : { value: todayDelta, text: `${nf.format(Math.abs(todayDelta))}${fa ? '٪' : '%'}`, hint: fa ? 'نسبت به دیروز تا همین ساعت' : 'vs yesterday at this hour' },
     },
     {
@@ -376,6 +389,7 @@ export default async function OverviewPage() {
     <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 lg:gap-4">
       {showChecklist ? <DashboardCompletionChecklist locale={lang} facts={checklistFacts} /> : <SetupGapsCard locale={lang} gaps={setupGaps} />}
 
+      <LiveRefreshProbe resource="overview" initialVersion={await pageLiveVersion('overview', workspaceId)} intervalMs={10_000} />
       <OverviewHeader
         lang={lang}
         date={weekdayDate(now, lang)}
@@ -399,6 +413,9 @@ export default async function OverviewPage() {
             conversationsToday={pulse.today}
             openConversations={openConversations}
             contacts7d={contacts7d}
+            // Chat-first businesses already list their chats in the hero; elsewhere
+            // «چه گذشت» follows the rows, and is left out when nothing happened.
+            recent={focus !== 'chats' && feedItems.length ? { items: feedItems, saleLabel } : null}
           />
         </Slot>
         <Slot className="max-lg:order-2 lg:col-span-4 [&>*]:h-full">
@@ -412,26 +429,32 @@ export default async function OverviewPage() {
       </Row>
 
       <div className="max-lg:order-3">
-        <KpiStrip items={kpis} label={fa ? 'شاخص‌های اصلی' : 'Key numbers'} />
+        <KpiStrip items={kpis} label={fa ? 'شاخص‌های اصلی' : 'Key numbers'} locale={fa ? 'fa-IR' : 'en-US'} />
       </div>
 
       <Suspense fallback={<LowerSkeleton />}>
         <OverviewLower
-          data={loadLowerData({ workspaceId, capabilities, lang, now, gatewayLive: Boolean(gatewayWeek) })}
+          data={loadLowerData({
+            workspaceId,
+            gatewayLive: Boolean(gatewayWeek),
+            cardsLive: Boolean(gatewayWeek?.cards.length),
+            widgetAgentIds: channels.filter((channel) => channel.type === 'WEB_WIDGET').map((channel) => channel.agentId),
+          })}
           lang={lang}
           now={now}
-          focus={focus}
           gatewayWeek={gatewayWeek}
           stageModules={stageModules}
           channels={channels}
-          workspace={{ bookingRemindersEnabled: workspace.bookingRemindersEnabled }}
-          capabilities={capabilities}
+          chatLinks={chatLinks}
+          agentId={primaryAgent?.id}
+          agentHref={agentBaseHref}
           permissions={primaryAgent ? permissionsFor({
             agent: primaryAgent,
             lang,
             hasSales: capabilities.includes('products'),
-            hasWooStore: stageModules.store?.source === 'woo',
-            gatewayLive: Boolean(gatewayWeek),
+            hasProducts: activeProducts > 0,
+            store: stageModules.store,
+            gatewayReady: gatewayWeek ? gatewayWeek.cards.length > 0 : null,
             reminders: capabilities.includes('bookings') ? workspace.bookingRemindersEnabled : null,
           }) : []}
         />
@@ -450,16 +473,22 @@ function Slot({ children, className }: { children: ReactNode; className?: string
 }
 
 /** Everything below the KPI strip, streamed in after the top of the page. */
-function loadLowerData(params: { workspaceId: string; capabilities: readonly CapabilityKey[]; lang: OverviewLang; now: Date; gatewayLive: boolean }) {
-  const { workspaceId, now } = params
+function loadLowerData(params: { workspaceId: string; gatewayLive: boolean; cardsLive: boolean; widgetAgentIds: string[] }) {
+  const { workspaceId } = params
   return Promise.all([
     conversationsDailyByWorkspace(workspaceId, 30).catch(() => ({ series: Array.from({ length: 30 }, () => 0), total: 0 })),
-    loadFeed(params),
     params.gatewayLive
       ? prisma.payDevice.findMany({ where: { workspaceId, active: true }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, lastSmsAt: true } })
         .then((rows) => rows.map((row) => ({ id: row.id, name: row.name, lastSmsAt: row.lastSmsAt?.toISOString() ?? null })))
         .catch(() => [])
       : Promise.resolve(null),
+    // The greyed card shown while the gateway is off: the workspace's own first card when it has one.
+    params.cardsLive
+      ? Promise.resolve(null)
+      : prisma.payCard.findFirst({ where: { workspaceId, deletedAt: null }, orderBy: { sortOrder: 'asc' }, select: { bankKey: true, bin: true, last4: true, holderName: true } })
+        .then((card): IdleCard | null => card ? { bankKey: card.bankKey, pan: `${card.bin.slice(0, 4)} ${card.bin.slice(4)}•• •••• ${card.last4}`, holder: card.holderName } : null)
+        .catch(() => null),
+    loadLatestWidgetMessageAt(workspaceId, params.widgetAgentIds),
   ])
 }
 
@@ -467,26 +496,26 @@ async function OverviewLower({
   data,
   lang,
   now,
-  focus,
   gatewayWeek,
   stageModules,
   channels,
-  workspace,
-  capabilities,
+  chatLinks,
+  agentId,
+  agentHref,
   permissions,
 }: {
   data: ReturnType<typeof loadLowerData>
   lang: OverviewLang
   now: Date
-  focus: OverviewFocus
   gatewayWeek: GatewayWeek | null
   stageModules: StageModules
   channels: OverviewChannel[]
-  workspace: { bookingRemindersEnabled: boolean }
-  capabilities: readonly CapabilityKey[]
+  chatLinks: number
+  agentId?: string
+  agentHref: string
   permissions: Permission[]
 }) {
-  const [trend, feed, devices] = await data
+  const [trend, devices, idleCard, lastWidgetMessageAt] = await data
   const fa = lang === 'fa'
   const todayStart = tehranDayStart(now)
 
@@ -502,27 +531,24 @@ async function OverviewLower({
     }))
     .sort((a, b) => a.index - b.index)
 
-  const feedItems: FeedItem[] = feed.map((event) => {
-    const at = new Date(event.at)
-    const day = at >= todayStart ? (fa ? 'امروز' : 'Today') : at >= tehranDayStart(now, -1) ? (fa ? 'دیروز' : 'Yesterday') : weekdayDate(at, lang)
-    return { ...event, day, time: clock(at, lang) }
-  })
-  const saleLabel = focus === 'bookings' ? (fa ? 'نوبت' : 'Bookings') : focus === 'courses' ? (fa ? 'ثبت‌نام' : 'Sign-ups') : (fa ? 'فروش' : 'Sales')
-
   const cards = gatewayWeek?.cards ?? []
 
   return (
     <>
-      <Row>
-        {cards.length ? (
-          <Slot className="max-lg:order-4 lg:col-span-7">
-            <ReceivingCards lang={lang} cards={cards} />
+      {/* The card as it is, with the agent's permissions in the room beside it. */}
+      <section className="flex gap-4 max-lg:contents">
+        <div className="flex shrink-0 flex-col justify-center max-lg:order-4 lg:w-[300px]">
+          <ReceivingCards lang={lang} cards={cards} idle={idleCard} />
+        </div>
+        {agentId && permissions.length ? (
+          <Slot className="flex-1 max-lg:order-5">
+            <Permissions key={agentId} lang={lang} items={permissions} agentId={agentId} agentHref={agentHref} />
           </Slot>
         ) : null}
-      </Row>
+      </section>
 
-      <Row>
-        <Slot className="max-lg:order-8 lg:col-span-7">
+      <Row className="lg:items-stretch">
+        <Slot className="max-lg:order-7 lg:col-span-7 [&>*]:h-full">
           <TrendCard lang={lang} series={trend.series} labels={labels} marks={marks} />
         </Slot>
         <Slot className="max-lg:order-6 lg:col-span-5">
@@ -530,22 +556,13 @@ async function OverviewLower({
             lang={lang}
             now={now}
             channels={channels}
+            lastWidgetMessageAt={lastWidgetMessageAt}
+            chatLinks={chatLinks}
             store={stageModules.store}
-            reminders={capabilities.includes('bookings') ? workspace.bookingRemindersEnabled : null}
             devices={devices}
+            connectHref={`${agentHref}/channels`}
           />
         </Slot>
-      </Row>
-
-      <Row>
-        <Slot className={cn('max-lg:order-9', permissions.length ? 'lg:col-span-7' : 'lg:col-span-12')}>
-          <ActivityFeed lang={lang} items={feedItems} saleLabel={saleLabel} />
-        </Slot>
-        {permissions.length ? (
-          <Slot className="max-lg:order-7 lg:col-span-5">
-            <Permissions lang={lang} items={permissions} />
-          </Slot>
-        ) : null}
       </Row>
     </>
   )
@@ -555,8 +572,9 @@ function permissionsFor({
   agent,
   lang,
   hasSales,
-  hasWooStore,
-  gatewayLive,
+  hasProducts,
+  store,
+  gatewayReady,
   reminders,
 }: {
   agent: {
@@ -572,54 +590,56 @@ function permissionsFor({
   }
   lang: OverviewLang
   hasSales: boolean
-  hasWooStore: boolean
-  gatewayLive: boolean
+  hasProducts: boolean
+  store: StageModules['store']
+  gatewayReady: boolean | null
   reminders: boolean | null
 }): Permission[] {
   const fa = lang === 'fa'
-  const permission = (key: string, enabled: boolean, label: [string, string], onSub: [string, string], offSub: [string, string], optional = false): Permission => ({
+  const permission = (key: Permission['key'], enabled: boolean, label: [string, string], onSub: [string, string], offSub: [string, string], optional = false): Permission => ({
     key,
     label: fa ? label[0] : label[1],
     sub: (enabled ? onSub : offSub)[fa ? 0 : 1],
     enabled,
     optional,
   })
+  const paymentBlockedReason = hasProducts && agent.productAccessEnabled && agent.orderCaptureEnabled
+    ? undefined
+    : fa ? 'اول دسترسی به محصولات و ثبت سفارش را فعال کنید.' : 'Enable product access and order taking first.'
   const items: Permission[] = []
   if (hasSales) {
     items.push(
-      permission('products', agent.productAccessEnabled, ['دیدن محصولات', 'See products'], ['قیمت و موجودی را می‌گوید', 'Shares prices and stock'], ['ایجنت به کاتالوگ دسترسی ندارد', 'The agent has no catalog access']),
-      permission('tracking', agent.orderTrackingEnabled, ['پیگیری سفارش', 'Order tracking'], ['وضعیت و کد رهگیری را می‌دهد', 'Shares order status and tracking codes'], ['مشتری باید از خودتان بپرسد', 'Customers must ask you']),
-      permission('capture', agent.orderCaptureEnabled, ['ثبت سفارش در گفتگو', 'Take orders in chat'], ['سبد خرید مشتری را می‌سازد', 'Builds the customer’s cart'], ['ایجنت سفارش ثبت نمی‌کند', 'The agent does not take orders']),
-      permission('restock', agent.restockAlertsEnabled, ['خبرم کن وقتی موجود شد', 'Back-in-stock alerts'], ['برای کالای ناموجود شماره می‌گیرد', 'Takes a number for sold-out items'], ['فقط می‌گوید ناموجود است', 'Only says it is sold out']),
+      permission('productAccessEnabled', agent.productAccessEnabled, ['دیدن محصولات', 'See products'], ['قیمت و موجودی را می‌گوید', 'Shares prices and stock'], ['ایجنت به کاتالوگ دسترسی ندارد', 'The agent has no catalog access']),
+      permission('orderTrackingEnabled', agent.orderTrackingEnabled, ['پیگیری سفارش', 'Order tracking'], ['وضعیت و کد رهگیری را می‌دهد', 'Shares order status and tracking codes'], ['مشتری باید از خودتان بپرسد', 'Customers must ask you']),
+      permission('orderCaptureEnabled', agent.orderCaptureEnabled, ['ثبت سفارش در گفتگو', 'Take orders in chat'], ['سبد خرید مشتری را می‌سازد', 'Builds the customer’s cart'], ['ایجنت سفارش ثبت نمی‌کند', 'The agent does not take orders']),
+      permission('restockAlertsEnabled', agent.restockAlertsEnabled, ['خبرم کن وقتی موجود شد', 'Back-in-stock alerts'], ['برای کالای ناموجود شماره می‌گیرد', 'Takes a number for sold-out items'], ['فقط می‌گوید ناموجود است', 'Only says it is sold out']),
     )
-    if (hasWooStore) {
-      items.push(permission('paylink', agent.payLinkEnabled, ['لینک پرداخت سایت', 'Site payment link'], ['لینک پرداخت سفارش را می‌فرستد', 'Sends the order’s payment link'], ['پرداخت سفارش در سایت را پیشنهاد نمی‌دهد', 'Does not offer payment on the site'], true))
+    if (store?.source === 'woo') {
+      items.push({
+        ...permission('payLinkEnabled', agent.payLinkEnabled, ['لینک پرداخت سایت', 'Site payment link'], ['لینک پرداخت سفارش را می‌فرستد', 'Sends the order’s payment link'], ['پرداخت سفارش در سایت را پیشنهاد نمی‌دهد', 'Does not offer payment on the site'], true),
+        enableBlockedReason: paymentBlockedReason ?? (pluginSupportsCheckout(store.plugin) ? undefined : fa ? 'افزونهٔ ویجنت در سایت را به‌روز کنید.' : 'Update the Vigent plugin on your site.'),
+      })
     }
   }
-  if (gatewayLive) {
-    items.push(permission('cardpay', agent.cardPayEnabled, ['پرداخت کارت‌به‌کارت در گفتگو', 'Card transfer in chat'], ['شماره کارت و مبلغ را به مشتری می‌دهد', 'Shares the card number and amount'], ['کارت‌به‌کارت را در گفتگو پیشنهاد نمی‌دهد', 'Does not offer card transfer in chat'], true))
+  if (gatewayReady !== null) {
+    items.push({
+      ...permission('cardPayEnabled', agent.cardPayEnabled, ['پرداخت کارت‌به‌کارت در گفتگو', 'Card transfer in chat'], ['شماره کارت و مبلغ را به مشتری می‌دهد', 'Shares the card number and amount'], ['کارت‌به‌کارت را در گفتگو پیشنهاد نمی‌دهد', 'Does not offer card transfer in chat'], true),
+      enableBlockedReason: paymentBlockedReason ?? (gatewayReady ? undefined : fa ? 'اول یک کارت دریافت فعال کنید.' : 'Activate a receiving card first.'),
+    })
   }
   if (reminders !== null) {
-    items.push(permission('reminders', reminders, ['یادآور نوبت', 'Booking reminders'], ['پیش از نوبت به مشتری پیام می‌دهد', 'Messages customers before their booking'], ['مشتری یادآوری نمی‌گیرد', 'Customers get no reminder']))
+    items.push(permission('remindersEnabled', reminders, ['یادآور نوبت', 'Booking reminders'], ['پیش از نوبت به مشتری پیام می‌دهد', 'Messages customers before their booking'], ['مشتری یادآوری نمی‌گیرد', 'Customers get no reminder']))
   }
   items.push(
-    permission('contact', agent.requireCustomerInfo, ['گرفتن نام و شماره', 'Ask for name and number'], ['پیش از گفتگو نام و شماره می‌گیرد', 'Asks before the chat starts'], ['وارد کردن نام و شماره اجباری نیست', 'Name and number are optional'], true),
-    permission('voice', agent.voiceInputEnabled, ['شنیدن پیام صوتی', 'Listen to voice notes'], ['پیام صوتی مشتری را می‌فهمد', 'Understands voice notes'], ['ایجنت پیام صوتی را پردازش نمی‌کند', 'The agent does not process voice notes']),
-    permission('image', agent.imageInputEnabled, ['دیدن عکس', 'See photos'], ['عکس مشتری را بررسی می‌کند', 'Looks at photos customers send'], ['ایجنت عکس مشتری را بررسی نمی‌کند', 'The agent does not process customer photos'], true),
+    permission('requireCustomerInfo', agent.requireCustomerInfo, ['گرفتن نام و شماره', 'Ask for name and number'], ['پیش از گفتگو نام و شماره می‌گیرد', 'Asks before the chat starts'], ['وارد کردن نام و شماره اجباری نیست', 'Name and number are optional'], true),
+    permission('voiceInputEnabled', agent.voiceInputEnabled, ['شنیدن پیام صوتی', 'Listen to voice notes'], ['پیام صوتی مشتری را می‌فهمد', 'Understands voice notes'], ['ایجنت پیام صوتی را پردازش نمی‌کند', 'The agent does not process voice notes']),
+    permission('imageInputEnabled', agent.imageInputEnabled, ['دیدن عکس', 'See photos'], ['عکس مشتری را بررسی می‌کند', 'Looks at photos customers send'], ['ایجنت عکس مشتری را بررسی نمی‌کند', 'The agent does not process customer photos'], true),
   )
   return items
 }
 
 function LowerSkeleton() {
-  return (
-    <div aria-hidden className="grid gap-4 max-lg:order-4 lg:grid-cols-12">
-      <DashboardPanelSkeleton rows={3} className="lg:col-span-5" />
-      <DashboardPanelSkeleton delay={-110} rows={2} className="lg:col-span-4" />
-      <DashboardPanelSkeleton delay={-220} chartHeight={150} className="lg:col-span-3" />
-      <DashboardPanelSkeleton delay={-130} chartHeight={190} className="lg:col-span-7" />
-      <DashboardPanelSkeleton delay={-240} rows={4} className="lg:col-span-5" />
-    </div>
-  )
+  return <OverviewLowerSkeleton className="max-lg:order-4" />
 }
 
 function percentDelta(current: number, previous: number): number | null {

@@ -14,6 +14,7 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { formatLocalizedDateTime } from '@/lib/localized-date'
 
 type HealthState = 'healthy' | 'warning' | 'down' | 'unconfigured'
@@ -89,6 +90,7 @@ export function ServiceHealthPanel() {
   const [loading, setLoading] = useState(true)
   const [offline, setOffline] = useState(false)
   const [queueAction, setQueueAction] = useState<string | null>(null)
+  const [confirmClearQueue, setConfirmClearQueue] = useState<string | null>(null)
 
   async function refresh() {
     setLoading(true)
@@ -110,8 +112,12 @@ export function ServiceHealthPanel() {
     return () => window.clearInterval(timer)
   }, [])
 
+  function requestQueueAction(queueName: string, action: 'retryFailed' | 'clearFailed') {
+    if (action === 'clearFailed') setConfirmClearQueue(queueName)
+    else void runQueueAction(queueName, action)
+  }
+
   async function runQueueAction(queueName: string, action: 'retryFailed' | 'clearFailed') {
-    if (action === 'clearFailed' && !window.confirm('لاگ همه پردازش‌های ناموفق این صف پاک شود؟')) return
     const actionKey = `${queueName}:${action}`
     setQueueAction(actionKey)
     try {
@@ -123,6 +129,7 @@ export function ServiceHealthPanel() {
       window.alert(`عملیات انجام نشد: ${error instanceof Error ? error.message : 'خطای نامشخص'}`)
     } finally {
       setQueueAction(null)
+      setConfirmClearQueue(null)
     }
   }
 
@@ -140,6 +147,15 @@ export function ServiceHealthPanel() {
 
   return (
     <div className="space-y-5">
+      <ConfirmDialog
+        open={confirmClearQueue !== null}
+        title="پاک‌سازی پردازش‌های ناموفق"
+        description={confirmClearQueue ? `لاگ همه پردازش‌های ناموفق صف «${confirmClearQueue}» پاک شود؟` : undefined}
+        confirmLabel="پاک‌سازی"
+        busy={confirmClearQueue !== null && queueAction === `${confirmClearQueue}:clearFailed`}
+        onConfirm={() => { if (confirmClearQueue) void runQueueAction(confirmClearQueue, 'clearFailed') }}
+        onClose={() => setConfirmClearQueue(null)}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="ui-h3">نقشه سلامت سرویس‌ها</h2>
@@ -250,8 +266,8 @@ export function ServiceHealthPanel() {
                 <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1"><p className="text-[13px] font-bold text-[var(--text-primary)]">لاگ ناموفق · {QUEUE_LABELS[queue.name] ?? queue.name}</p><p className="mt-0.5 text-[12px] text-[var(--text-muted)]">{queue.failedJobs.length.toLocaleString('fa-IR')} مورد اخیر برای بررسی</p></div>
                   <div className="flex flex-wrap justify-end gap-2">
-                    <button type="button" disabled={queueAction !== null} onClick={(event) => { event.preventDefault(); void runQueueAction(queue.name, 'retryFailed') }} className="admin-toolbar-button min-h-9 px-2.5 text-[12px]">{queueAction === `${queue.name}:retryFailed` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} تلاش مجدد</button>
-                    <button type="button" disabled={queueAction !== null} onClick={(event) => { event.preventDefault(); void runQueueAction(queue.name, 'clearFailed') }} className="admin-toolbar-button min-h-9 px-2.5 text-[12px]">پاک‌کردن لاگ</button>
+                    <button type="button" disabled={queueAction !== null} onClick={(event) => { event.preventDefault(); requestQueueAction(queue.name, 'retryFailed') }} className="admin-toolbar-button min-h-9 px-2.5 text-[12px]">{queueAction === `${queue.name}:retryFailed` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} تلاش مجدد</button>
+                    <button type="button" disabled={queueAction !== null} onClick={(event) => { event.preventDefault(); requestQueueAction(queue.name, 'clearFailed') }} className="admin-toolbar-button min-h-9 px-2.5 text-[12px]">پاک‌کردن لاگ</button>
                   </div>
                 </summary>
                 <div className="space-y-2 border-t border-red-200 p-3">

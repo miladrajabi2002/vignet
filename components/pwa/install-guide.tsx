@@ -23,6 +23,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
+import { LoadingBlock } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import {
   INSTALL_AVAILABLE_EVENT,
@@ -781,6 +782,7 @@ export function InstallGuideSheet({
       open={open}
       mobileOnly={false}
       size="large"
+      largeTitle
       title={copy?.title ?? (fa ? 'نصب ویجنت و روشن کردن اعلان‌ها' : 'Install Vigent and turn on notifications')}
       closeLabel={fa ? 'بستن' : 'Close'}
       triggerRef={triggerRef}
@@ -819,9 +821,9 @@ export function InstallGuideSheet({
           {copy.note && <p className="mt-4 border-t border-[var(--border-subtle)] pt-3 text-[12.5px] leading-6 text-[var(--text-muted)]">{copy.note}</p>}
         </div>
       ) : (
-        <div className="space-y-3" aria-hidden="true">
-          {[0, 1, 2].map((index) => <div key={index} className="h-12 animate-pulse rounded-2xl bg-[var(--bg-surface)]" />)}
-        </div>
+        // What comes next depends on this device (install steps, a done
+        // state or "not supported"), so a spinner, not a guessed list.
+        <LoadingBlock minHeight={168} label={fa ? 'در حال بررسی این دستگاه…' : 'Checking this device…'} />
       )}
     </MobileBottomSheet>
   )

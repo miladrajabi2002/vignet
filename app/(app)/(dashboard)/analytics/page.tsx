@@ -337,9 +337,9 @@ export default async function AnalyticsPage() {
         >
           <div className="space-y-3 py-2">
             {[
-              { label: fa ? 'گفتگو دریافت شد' : 'Conversations received', value: totalConversations, color: 'bg-[color-mix(in_srgb,var(--signal)_30%,white)]' },
-              { label: fa ? 'ایجنت جواب داد' : 'Answered by agent', value: totalConversations - handedOff, color: 'bg-[color-mix(in_srgb,var(--signal)_62%,white)]' },
-              { label: fa ? 'حل شد' : 'Resolved', value: resolvedConversations, color: 'bg-[var(--signal)]' },
+              { label: fa ? 'گفتگو دریافت شد' : 'Conversations received', value: totalConversations, color: 'bg-stone-300' },
+              { label: fa ? 'ایجنت جواب داد' : 'Answered by agent', value: totalConversations - handedOff, color: 'bg-stone-500' },
+              { label: fa ? 'حل شد' : 'Resolved', value: resolvedConversations, color: 'bg-[var(--text-primary)]' },
               { label: fa ? 'سپرده به شما' : 'Handed to you', value: handedOff, color: 'bg-amber-600' },
             ].map((step) => {
               const max = totalConversations || 1
@@ -405,7 +405,7 @@ export default async function AnalyticsPage() {
               {csat.dissatisfied > 0 && (
                 <Link
                   href="/conversations?sales=DISSATISFIED"
-                  className="ui-link mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--signal-strong)]"
+                  className="ui-link mt-3 inline-flex items-center gap-1 text-xs font-semibold"
                 >
                   {fa ? 'دیدن گفتگوهای ناراضی' : 'See dissatisfied conversations'}
                   <Arrow className="h-3.5 w-3.5" aria-hidden="true" />

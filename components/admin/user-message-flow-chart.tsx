@@ -14,14 +14,14 @@ import {
   ReferenceDot,
 } from 'recharts'
 import type { UserMessageFlowRow, UserMessageHour } from '@/lib/admin/charts'
-import { CHART_ACCENT, CHART_ACCENT_TINT, CHART_INK, PLAN_COLOR } from './chart-palette'
+import { CHART_ACCENT, CHART_GREY, CHART_INK, CHART_LIGHT_GREY, PLAN_COLOR } from './chart-palette'
 import { PlanChip, UNANSWERED, fa, rateTone } from './user-message-table'
 
 // Same axis and grid treatment as the other admin charts (trend-chart.tsx).
 const AXIS = { fill: '#6f6a64', fontSize: 12, fontFamily: 'IRANSansWeb' }
 const GRID = 'rgba(17, 17, 17, 0.07)'
-/** Iris 300: the incoming area's edge, so the agent's iris line stays the loudest mark. */
-const INCOMING_EDGE = '#b9adff'
+/** The incoming area's edge stays neutral alongside the gold agent line. */
+const INCOMING_EDGE = CHART_GREY
 /** Users that get their own chip; the rest are one menu away. */
 const CHIP_LIMIT = 8
 const ALL = '__all__'
@@ -124,8 +124,8 @@ function UserChip({ pressed, onClick, dot, label, count }: { pressed: boolean; o
 
 /**
  * The 24-hour message flow, hour by hour, for everyone together or for one
- * user picked from the chips: incoming messages (pale iris area), agent
- * replies (iris) and automation replies (dashed ink), the same colours as the
+ * user picked from the chips: incoming messages (grey area), agent
+ * replies (gold) and automation replies (dashed ink), the same colours as the
  * table above, with a summary beside it.
  */
 export function UserMessageFlowChart({
@@ -191,7 +191,7 @@ export function UserMessageFlowChart({
         <div className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ background: CHART_ACCENT_TINT, boxShadow: `inset 0 0 0 1px ${INCOMING_EDGE}` }} />
+              <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ background: CHART_LIGHT_GREY, boxShadow: `inset 0 0 0 1px ${INCOMING_EDGE}` }} />
               پیام ورودی
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -208,8 +208,8 @@ export function UserMessageFlowChart({
               <ComposedChart data={view.points} margin={{ top: 10, right: 4, bottom: 0, left: 0 }}>
                 <defs>
                   <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={CHART_ACCENT_TINT} stopOpacity={0.7} />
-                    <stop offset="100%" stopColor={CHART_ACCENT_TINT} stopOpacity={0.05} />
+                    <stop offset="0%" stopColor={CHART_LIGHT_GREY} stopOpacity={0.7} />
+                    <stop offset="100%" stopColor={CHART_LIGHT_GREY} stopOpacity={0.05} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 5" />
@@ -289,7 +289,7 @@ export function UserMessageFlowChart({
           <dl className="divide-y divide-[var(--border-subtle)] text-[13px]">
             {[
               { label: 'گفتگو', value: view.conversations },
-              { label: 'پیام ورودی', value: view.incoming, color: CHART_ACCENT_TINT },
+              { label: 'پیام ورودی', value: view.incoming, color: CHART_LIGHT_GREY },
               { label: 'پاسخ ایجنت', value: view.agent, color: CHART_ACCENT },
               { label: 'پاسخ اتوماسیون', value: view.automation, color: CHART_INK },
               { label: 'بی‌پاسخ', value: view.unanswered, color: UNANSWERED, alert: view.unanswered > 0 },

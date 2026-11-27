@@ -23,6 +23,7 @@ import { conversationsDailyByWorkspace } from '@/lib/admin/charts'
 import { displayPhone } from '@/lib/phone'
 import { readBusinessProfile } from '@/lib/verticals/profile'
 import { getOnboardingProgress } from '@/lib/onboarding-progress'
+import { intakeDoneFor } from '@/lib/onboarding/business-intake-server'
 import { AdminBroadcastDialog } from '@/components/admin/admin-broadcast-form'
 import { ADMIN_VISIBLE_USER_WHERE, ADMIN_VISIBLE_WORKSPACE_WHERE } from '@/lib/admin/reporting-scope'
 import { AdminFilterSheet } from '@/components/admin/admin-filter-sheet'
@@ -31,6 +32,7 @@ import { searchVariants } from '@/lib/search/persian'
 import { PlanRing, PlanRingLegend } from '@/components/ui/plan-ring'
 import { planStanding } from '@/lib/billing/plan-standing'
 import { countPlansEndingSoon, planEndingSoonWhere } from '@/lib/admin/user-switcher'
+import { EdgeFade } from '@/components/dashboard/scroll-fx'
 
 export const dynamic = 'force-dynamic'
 
@@ -118,6 +120,7 @@ export default async function AdminUsersPage(
               onboardingCompleted: true,
               onboardingKnowledgeSkipped: true,
               onboardingChannelSkipped: true,
+              businessType: true,
               businessProfile: true,
               onboardingStepUpdatedAt: true,
               agents: {
@@ -186,6 +189,32 @@ export default async function AdminUsersPage(
     )
   }
 
+  // Connected Instagram pages: the setup's Instagram step counts as done with one.
+  const instagramRows = workspaceIds.length
+    ? await prisma.agentChannel.findMany({
+        where: { type: 'INSTAGRAM', agent: { workspaceId: { in: workspaceIds } } },
+        select: { agent: { select: { workspaceId: true } } },
+      })
+    : []
+  const instagramWorkspaces = new Set(instagramRows.map((row) => row.agent.workspaceId))
+
+  // Where each workspace stands in the setup screen's own steps.
+  const onboardingOf = (ws: NonNullable<(typeof items)[number]['workspace']>) => {
+    const profile = readBusinessProfile(ws.businessProfile, ws.businessType)
+    const hasSourceKnowledge = ws._count.products > 0 || ws.agents.some((agent) => agent._count.knowledgeBases > 0)
+    return getOnboardingProgress({
+      completed: ws.onboardingCompleted,
+      hasProfile: Boolean(profile),
+      hasAgent: ws._count.agents > 0,
+      hasKnowledge: hasSourceKnowledge || ws.onboardingKnowledgeSkipped,
+      hasChannel: ws.onboardingChannelSkipped || ws.agents.some((agent) => agent._count.channels > 0),
+      setup: profile?.setup,
+      instagramConnected: instagramWorkspaces.has(ws.id),
+      hasSourceKnowledge,
+      aboutDone: intakeDoneFor(profile, ws.businessType),
+    })
+  }
+
   const sparks = workspaceIds.length
     ? await conversationsDailyByWorkspace(7)
     : new Map<string, { workspaceId: string; series: number[]; total: number }>()
@@ -238,13 +267,7 @@ export default async function AdminUsersPage(
     }
 
     const plan = PLAN_LABEL[workspace.plan] ?? { label: workspace.plan, tone: 'muted' as const }
-    const onboarding = getOnboardingProgress({
-      completed: workspace.onboardingCompleted,
-      hasProfile: Boolean(readBusinessProfile(workspace.businessProfile)),
-      hasAgent: workspace._count.agents > 0,
-      hasKnowledge: workspace._count.products > 0 || workspace.onboardingKnowledgeSkipped || workspace.agents.some((agent) => agent._count.knowledgeBases > 0),
-      hasChannel: workspace.onboardingChannelSkipped || workspace.agents.some((agent) => agent._count.channels > 0),
-    })
+    const onboarding = onboardingOf(workspace)
     const stalled = !workspace.onboardingCompleted && workspace.onboardingStepUpdatedAt < stalledSince
 
     return {
@@ -258,7 +281,13 @@ export default async function AdminUsersPage(
         planLabel: plan.label,
         planTone: plan.tone,
         standing: standingOf(workspace),
-        statusLabel: workspace.onboardingCompleted ? 'فعال' : stalled ? 'متوقف' : onboarding.labelFa,
+        statusLabel: workspace.onboardingCompleted
+          ? 'فعال'
+          : onboarding.readyToFinish
+            ? 'آماده تأیید نهایی'
+            : onboarding.steps.length
+              ? `${stalled ? 'متوقف · ' : ''}قدم ${fa(onboarding.completedMilestones + 1)} از ${fa(onboarding.totalMilestones)} · ${onboarding.labelFa}`
+              : stalled ? 'متوقف' : onboarding.labelFa,
         statusTone: workspace.onboardingCompleted ? 'success' : stalled ? 'warning' : 'info',
         counts: {
           connections: fa(connectionsByWorkspace.get(workspace.id) ?? 0),
@@ -273,6 +302,7 @@ export default async function AdminUsersPage(
   return (
     <div className="space-y-6">
       <PageHeader
+        collapse
         title="کاربران"
         subtitle="مدیریت کاربران و پلن‌های آن‌ها در یک نمای واحد"
         icon={Users}
@@ -296,7 +326,7 @@ export default async function AdminUsersPage(
           ariaLabel="جستجوی کاربرها"
         />
         {planFilter && <input type="hidden" name="plan" value={planFilter} />}
-        <div className="hidden shrink-0 overflow-x-auto md:block"><FilterPills options={filterPillOptions} /></div>
+        <EdgeFade className="hidden shrink-0 overflow-x-auto md:block"><FilterPills options={filterPillOptions} /></EdgeFade>
         <div className="md:hidden">
           <AdminFilterSheet
             title="فیلتر پلن"
@@ -367,18 +397,7 @@ export default async function AdminUsersPage(
               const ws = u.workspace
               const standing = ws ? standingOf(ws) : null
               const spark = ws ? sparks.get(ws.id) : undefined
-              const onboarding = ws
-                ? getOnboardingProgress({
-                    completed: ws.onboardingCompleted,
-                    hasProfile: Boolean(readBusinessProfile(ws.businessProfile)),
-                    hasAgent: ws._count.agents > 0,
-                    hasKnowledge: ws._count.products > 0
-                      || ws.onboardingKnowledgeSkipped
-                      || ws.agents.some((agent) => agent._count.knowledgeBases > 0),
-                    hasChannel: ws.onboardingChannelSkipped
-                      || ws.agents.some((agent) => agent._count.channels > 0),
-                  })
-                : null
+              const onboarding = ws ? onboardingOf(ws) : null
               const onboardingStalled = Boolean(
                 ws && !ws.onboardingCompleted && ws.onboardingStepUpdatedAt < stalledSince,
               )
@@ -406,7 +425,7 @@ export default async function AdminUsersPage(
                           ? 'فعال‌شده'
                           : onboarding?.readyToFinish
                             ? 'آماده تأیید نهایی'
-                            : `${onboardingStalled ? 'احتمال توقف' : 'در حال راه‌اندازی'} · ${onboarding?.labelFa}`}
+                            : `${onboardingStalled ? 'احتمال توقف' : 'در حال راه‌اندازی'} · ${onboarding?.labelFa}${onboarding?.steps.length ? ` (${fa(onboarding.completedMilestones + 1)} از ${fa(onboarding.totalMilestones)})` : ''}`}
                       </Badge>
                     ) : (
                       <span className="text-[var(--text-muted)]">بدون فضای کاری</span>

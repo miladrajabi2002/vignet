@@ -2,6 +2,7 @@ import {
   BarChart3,
   Bot,
   BrainCircuit,
+  Camera,
   Cpu,
   CreditCard,
   Database,
@@ -99,6 +100,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { href: '/admin/users', label: 'کاربران', short: 'کاربران', icon: Users },
       { href: '/admin/conversations', label: 'گفتگوها', short: 'گفتگوها', icon: MessagesSquare },
+      { href: '/admin/instagram', label: 'ثبت پیج اینستاگرام', short: 'اینستاگرام', icon: Camera },
       { href: '/admin/agents', label: 'ایجنت‌ها', short: 'ایجنت‌ها', icon: Bot },
       { href: '/admin/mail', label: 'صندوق ایمیل', short: 'ایمیل', icon: Mail },
     ],
@@ -122,6 +124,9 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
 ]
+
+/** Counts drawn on nav items, by href (unread mail, pages waiting to be added). */
+export type AdminNavBadges = Partial<Record<string, number>>
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = ADMIN_NAV_GROUPS.flatMap((group) => group.items)
 

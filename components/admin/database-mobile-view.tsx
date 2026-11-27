@@ -23,7 +23,7 @@ export function DatabaseModelPicker({
         <code dir="ltr" className="text-[12px] text-[var(--text-muted)]">{selected?.key}</code>
         <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
       </button>
-      <MobileBottomSheet open={open} title="مدل‌های Prisma" description="جدول موردنظر را برای مرور انتخاب کنید" closeLabel="بستن فهرست مدل‌ها" size="large" onClose={() => setOpen(false)}>
+      <MobileBottomSheet open={open} title="مدل‌های Prisma" description="جدول موردنظر را برای مرور انتخاب کنید" closeLabel="بستن فهرست مدل‌ها" size="large" largeTitle onClose={() => setOpen(false)}>
         <nav className="grid grid-cols-2 gap-2" aria-label="مدل‌های Prisma">
           {models.map((model) => (
             <Link key={model.key} href={`/admin/database?model=${model.key}`} onClick={() => setOpen(false)} aria-current={selectedKey === model.key ? 'page' : undefined} className={cn('flex min-h-12 min-w-0 flex-col justify-center rounded-xl border px-3', selectedKey === model.key ? 'border-[var(--signal-border)] bg-[var(--signal-soft)] text-[var(--signal-strong)]' : 'border-[var(--border-default)] bg-white text-[var(--text-primary)]')}>
@@ -61,7 +61,7 @@ export function DatabaseMobileRows({
           </button>
         ))}
       </div>
-      <MobileBottomSheet open={selected !== null} title={`${modelLabel} · رکورد ${(selectedIndex ?? 0) + 1}`} description="نمای کامل فیلدهای رکورد فقط‌خواندنی" closeLabel="بستن جزئیات رکورد" size="large" onClose={() => setSelectedIndex(null)}>
+      <MobileBottomSheet open={selected !== null} title={`${modelLabel} · رکورد ${(selectedIndex ?? 0) + 1}`} description="نمای کامل فیلدهای رکورد فقط‌خواندنی" closeLabel="بستن جزئیات رکورد" size="large" largeTitle onClose={() => setSelectedIndex(null)}>
         {selected && (
           <dl dir="ltr" className="space-y-2 text-left">
             {columns.map((column) => (

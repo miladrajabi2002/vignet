@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Bot,
   Check,
+  ChevronDown,
   Database,
   LoaderCircle,
   MessageCircleMore,
@@ -248,11 +249,18 @@ export function DashboardCompletionChecklist({
 
       {finished.length > 0 && (
         <details className="group/done border-t border-[var(--border-subtle)]">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 px-4 text-[12px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:px-5">
-            <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.6} />
-            {fa ? `انجام‌شده (${finished.length.toLocaleString('fa-IR')})` : `Done (${finished.length})`}
-            <span className="text-[var(--text-hint)]">· {fa ? 'کارهایی که در راه‌اندازی اولیه انجام دادید تیک خورده‌اند' : 'what you did during setup is ticked'}</span>
+          {/* One short line that never wraps: the explanation lives inside the
+              panel, so on a phone the row does not break into three lines. */}
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 whitespace-nowrap px-4 text-[12.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:px-5 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+              <Check className="h-3 w-3" strokeWidth={2.8} />
+            </span>
+            <span>{fa ? `انجام‌شده (${finished.length.toLocaleString('fa-IR')})` : `Done (${finished.length})`}</span>
+            <ChevronDown aria-hidden className="ms-auto h-4 w-4 shrink-0 transition-transform duration-200 group-open/done:rotate-180 motion-reduce:transition-none" />
           </summary>
+          <p className="m-0 px-4 pb-2 text-[12px] leading-5 text-[var(--text-hint)] sm:px-5">
+            {fa ? 'کارهایی که در راه‌اندازی اولیه انجام دادید تیک خورده‌اند' : 'what you did during setup is ticked'}
+          </p>
           <ul className="flex flex-wrap gap-1.5 px-4 pb-3 sm:px-5">
             {finished.map((item) => (
               <li key={item.key} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-800">

@@ -57,7 +57,7 @@ function parseAddress(value: string): { name: string; address: string } {
   return { name: value.trim().split('@')[0] || value.trim(), address: value.trim() }
 }
 
-const AVATAR_TONES = ['#5b3de8', '#0f766e', '#b45309', '#be185d', '#1d4ed8', '#4d7c0f', '#7c3aed', '#c2410c']
+const AVATAR_TONES = ['#55524c', '#0f766e', '#b45309', '#be185d', '#1d4ed8', '#4d7c0f', '#7c3aed', '#c2410c']
 function toneOf(seed: string): string {
   let h = 0
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0
@@ -266,7 +266,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
                     aria-current={active ? 'true' : undefined}
                     className={cn(
                       'relative flex w-full items-start gap-3 px-4 py-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]',
-                      active ? 'md:bg-[var(--signal-soft)]' : 'hover:bg-[var(--bg-surface)]',
+                      active ? 'md:bg-[var(--bg-muted)]' : 'hover:bg-[var(--bg-surface)]',
                     )}
                   >
                     {isUnread && <span className="absolute start-1.5 top-[1.35rem] size-2 rounded-full bg-[var(--signal)]" aria-label="خوانده‌نشده" />}
@@ -279,7 +279,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
                           {folder === 'out' && <span className="font-normal text-[var(--text-muted)]">به </span>}
                           {who.name}
                         </bdi>
-                        <time className={cn('shrink-0 text-[12px] tabular-nums', isUnread ? 'font-bold text-[var(--signal-strong)]' : 'text-[var(--text-muted)]')}>{shortWhen(item.receivedAt, now)}</time>
+                        <time className={cn('shrink-0 text-[12px] tabular-nums', isUnread ? 'font-bold text-[var(--text-secondary)]' : 'text-[var(--text-muted)]')}>{shortWhen(item.receivedAt, now)}</time>
                       </span>
                       <span className={cn('mt-0.5 block truncate text-[13px]', isUnread ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-primary)]')} dir="auto">
                         {item.subject}
@@ -476,7 +476,7 @@ function HtmlBody({ html }: { html: string }) {
   const remote = /<img[^>]+src\s*=\s*["']?https?:/i.test(html)
   const [images, setImages] = useState(false)
   const doc = useMemo(
-    () => `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: cid:${images ? ' https: http:' : ''}; style-src 'unsafe-inline'; font-src data:"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff}body{font:15px/1.8 Vazirmatn,Tahoma,system-ui,sans-serif;color:#1c1917;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%!important}a{color:#4c2fd0}pre{white-space:pre-wrap}</style></head><body dir="auto">${html}</body></html>`,
+    () => `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: cid:${images ? ' https: http:' : ''}; style-src 'unsafe-inline'; font-src data:"><base target="_blank"><style>html,body{margin:0;padding:0;background:#fff}body{font:15px/1.8 Vazirmatn,Tahoma,system-ui,sans-serif;color:#1c1917;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%!important}a{color:#5f4400}pre{white-space:pre-wrap}</style></head><body dir="auto">${html}</body></html>`,
     [html, images],
   )
   const measure = useCallback(() => {
@@ -507,7 +507,7 @@ function HtmlBody({ html }: { html: string }) {
         <div className="mb-3 flex items-center gap-2 rounded-xl bg-[var(--bg-surface)] px-3 py-2 text-[13px] text-[var(--text-muted)]">
           <ImageIcon className="size-4 shrink-0" />
           <span className="min-w-0 flex-1">تصاویر بیرونی برای حفظ حریم خصوصی نمایش داده نشد.</span>
-          <button type="button" onClick={() => setImages(true)} className="shrink-0 font-bold text-[var(--signal-strong)]">نمایش</button>
+          <button type="button" onClick={() => setImages(true)} className="ui-link shrink-0 font-bold">نمایش</button>
         </div>
       )}
       <iframe

@@ -17,12 +17,12 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
 	return (
 		<ScopedIntlProvider messagePaths={AUTH_CLIENT_MESSAGE_PATHS}>
 			<main className={`marketing-page-shell ${styles.page}`}>
-				<div className={`signup-sheet ${styles.frame}`}>
+				<div data-auth-frame="" className={`signup-sheet ${styles.frame}`}>
 					<div className={styles.support}>
 						<LoginSupport locale={locale} />
 					</div>
 					<LoginShowcase locale={locale} />
-					<section className={styles.formPane}>
+					<section data-auth-pane="" className={styles.formPane}>
 						<div className={styles.fields}>{children}</div>
 					</section>
 				</div>

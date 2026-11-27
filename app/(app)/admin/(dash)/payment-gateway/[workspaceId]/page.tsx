@@ -163,6 +163,7 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
             <KV label="مهلت پرداخت">{fa(settings.ttlMinutes)} دقیقه</KV>
             <KV label="دکمهٔ «پرداخت کردم»">{settings.manualClaim ? 'نمایش داده می‌شود' : 'خاموش'}</KV>
             <KV label="نام صاحب کارت">{settings.showHolderName ? 'نمایش' : 'پنهان'}</KV>
+            <KV label="پرداخت در دایرکت">{settings.dmDelivery === 'card' ? 'کارت و مبلغ در گفتگو' : 'لینک صفحهٔ پرداخت'}</KV>
             {agents.map((agent) => (
               <KV key={agent.id} label={`ایجنت ${agent.name}`}>
                 {agent.cardPayEnabled && agent.payLinkEnabled ? 'درگاه ویجنت + سایت' : agent.cardPayEnabled ? 'درگاه ویجنت' : agent.payLinkEnabled ? 'سایت ووکامرس' : agent.orderCaptureEnabled ? 'اپراتور' : 'سفارش در چت خاموش'}

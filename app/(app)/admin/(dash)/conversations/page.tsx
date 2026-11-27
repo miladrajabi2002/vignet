@@ -141,6 +141,7 @@ export default async function AdminConversationsPage(
   return (
     <div className="space-y-6">
       <PageHeader
+        collapse
         title="گفتگوها"
         subtitle="تاریخچه تمام گفتگوهای پلتفرم"
         icon={MessagesSquare}

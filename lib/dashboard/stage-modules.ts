@@ -6,6 +6,7 @@
  * and fails to nothing, so one broken table never hides the stage.
  */
 import { prisma } from '@/lib/prisma'
+import { stockFilterWhere } from '@/lib/products/stock-filter'
 import type { ChannelKey } from '@/components/ui/channel-mark'
 import type { CapabilityKey } from '@/lib/verticals/registry'
 import { getPlatformGatewaySettings } from '@/lib/payments/card/platform'
@@ -126,7 +127,7 @@ async function loadStore(workspaceId: string, since: Date): Promise<StageStore> 
     prisma.product.count({ where: { workspaceId, active: true } }),
     integration
       ? Promise.resolve(0)
-      : prisma.product.count({ where: { workspaceId, active: true, stock: { gt: 0 }, OR: [{ lowStockAlertedAt: { not: null } }, ...(level > 0 ? [{ lowStockThreshold: null, stock: { lte: level } }] : [])] } }),
+      : prisma.product.count({ where: { workspaceId, active: true, ...stockFilterWhere('low_stock', level) } }),
     prisma.storeOrder.findMany({ where: { workspaceId, deletedAt: null, createdAt: { gte: since } }, orderBy: { createdAt: 'desc' }, select: { externalOrderId: true, total: true, currency: true } }),
     prisma.orderDraft.count({ where: { workspaceId, submittedAt: { gte: since } } }),
     prisma.orderDraft.count({ where: { workspaceId, checkoutMode: 'PAY_LINK', linkSentAt: { gte: since } } }),

@@ -56,6 +56,17 @@ export default async function SettingsPage() {
   const businessProfile = workspace ? readBusinessProfile(workspace.businessProfile, workspace.businessType) : null
   const readiness = await getCapabilityReadiness(user.workspaceId, workspaceCapabilities(workspace))
   const modules = getDashboardModules(workspaceCapabilities(workspace))
+  // Offer topics this business can receive.
+  const sells = modules.includes('products') || modules.includes('store') || (workspace?._count.storeIntegrations ?? 0) > 0
+  const takesPayments = Boolean(workspace?.payGatewayEnabled) || modules.includes('payments')
+  const notificationTopics = notificationPreferences.filter((topic) => {
+    // A topic that was turned off stays visible so it can be turned back on.
+    if (!preferences[topic]) return true
+    if (topic === 'orderNotifications') return sells
+    if (topic === 'paymentNotifications') return takesPayments
+    if (topic === 'bookingNotifications') return modules.includes('appointments') || modules.includes('courses')
+    return true
+  })
 
   return (
     <div className="mx-auto max-w-none space-y-6">
@@ -86,6 +97,7 @@ export default async function SettingsPage() {
             devices={pushDevices}
             pushConfigured={webPushConfigured()}
             preferences={preferences}
+            topics={notificationTopics}
           />
         )}
         account={<AccountSettings name={user.name ?? null} phone={user.phone ?? null} email={user.email ?? null} payments={Boolean(workspace?.payGatewayEnabled) || modules.includes('payments')} store={(workspace?._count.storeIntegrations ?? 0) > 0} />}

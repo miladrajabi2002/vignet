@@ -90,13 +90,16 @@ export function MobileNav({
 		return item ? [item] : []
 	})
 	// Fourth slot: Instagram once it is actually connected (the daily inbox for
-	// those businesses); otherwise the vertical's own primary module.
+	// those businesses); otherwise the vertical's own primary module. A
+	// disconnected Instagram with no vertical module left the slot hollow and
+	// shoved «بیشتر» sideways, so «اتصال‌ها» — where reconnecting lives — fills
+	// the bar instead.
 	const contextualItem = instagramConnected
 		? nav.find(({ key }) => key === 'instagram') ?? getDashboardNavFromModules(['instagram'])[0]
 		: nav.find(({ key }) =>
 			['products', 'services', 'appointments', 'courses', 'agents'].includes(key) &&
 			!bottomNav.some((item) => item.key === key),
-		)
+		) ?? getDashboardNavFromModules(['integrations'])[0]
 	if (contextualItem) bottomNav.push(contextualItem)
 
 	// The sheet lists only what the bottom bar does not already show, in the
@@ -263,7 +266,7 @@ export function MobileNav({
 					<nav
 						data-mobile-nav
 						aria-label={t('mobileNavigation')}
-						className="fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 rounded-card border border-black/[0.08] bg-white/95 p-1 shadow-[var(--elev-2)] backdrop-blur-xl [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+						className="fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 rounded-card border border-black/[0.08] bg-white p-1 shadow-[var(--elev-2)] [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
 					>
 						{bottomNav.map(({ key, href, icon: Icon }) => {
 							const active = isDashboardNavActive(pathname, { key, href }, nav)

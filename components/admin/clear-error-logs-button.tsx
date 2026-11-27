@@ -3,17 +3,15 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, Trash2 } from 'lucide-react'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 
 export function ClearErrorLogsButton({ disabled = false }: { disabled?: boolean }) {
   const router = useRouter()
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState('')
+  const [confirming, setConfirming] = useState(false)
 
   async function clearLogs() {
-    if (!window.confirm('تمام رخدادهای سیستم (خطا، هشدار و اطلاعات) برای همیشه حذف می‌شوند. ادامه می‌دهید؟')) {
-      return
-    }
-
     setStatus('loading')
     setMessage('')
     try {
@@ -31,6 +29,8 @@ export function ClearErrorLogsButton({ disabled = false }: { disabled?: boolean 
     } catch {
       setStatus('error')
       setMessage('پاک‌سازی انجام نشد؛ دوباره تلاش کنید')
+    } finally {
+      setConfirming(false)
     }
   }
 
@@ -38,7 +38,7 @@ export function ClearErrorLogsButton({ disabled = false }: { disabled?: boolean 
     <div className="flex flex-wrap items-center gap-2">
       <button
         type="button"
-        onClick={clearLogs}
+        onClick={() => setConfirming(true)}
         disabled={disabled || status === 'loading'}
         className="inline-flex min-h-11 items-center gap-2 rounded-control border border-red-200 bg-red-50 px-3 text-xs font-medium text-red-700 transition-colors hover:border-red-300 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 disabled:cursor-not-allowed disabled:opacity-45"
       >
@@ -57,6 +57,15 @@ export function ClearErrorLogsButton({ disabled = false }: { disabled?: boolean 
           {message}
         </span>
       ) : null}
+      <ConfirmDialog
+        open={confirming}
+        title="پاک‌سازی همه رخدادها"
+        description="تمام رخدادهای سیستم (خطا، هشدار و اطلاعات) برای همیشه حذف می‌شوند."
+        confirmLabel={status === 'loading' ? 'در حال پاک‌سازی…' : 'پاک‌سازی رخدادها'}
+        busy={status === 'loading'}
+        onConfirm={() => void clearLogs()}
+        onClose={() => setConfirming(false)}
+      />
     </div>
   )
 }

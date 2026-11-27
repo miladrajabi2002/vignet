@@ -19,35 +19,25 @@ export interface PosterColor {
 }
 
 // ── Poster color variants ───────────────────────────────────────────
-// The brand palette comes first: the public site is ink and iris, and covers
-// lit in gold or orange read as a second identity beside it. The three older
-// palettes stay at the end for a post that really needs a different mood.
+// Put the Vigent palettes first. Keep the existing keys for callers that
+// refer to a palette by key.
 export const POSTER_COLORS: PosterColor[] = [
   {
     key: 'iris',
-    labelFa: 'آیریس ویجنت',
-    labelEn: 'Iris Violet',
-    hex: '#5B3DE8',
+    labelFa: 'طلایی تیره',
+    labelEn: 'Dark Gold',
+    hex: '#8a6300',
     moodFa: 'رنگ برند؛ پیش‌فرض همهٔ مقاله‌ها',
     moodEn: 'brand colour, the default',
     brand: true,
   },
   {
     key: 'lilac',
-    labelFa: 'یاسی روشن',
-    labelEn: 'Soft Lilac',
-    hex: '#B9ADFF',
+    labelFa: 'طلایی روشن',
+    labelEn: 'Light Gold',
+    hex: '#f2c85b',
     moodFa: 'آرام، آموزشی، راهنمای قدم‌به‌قدم',
     moodEn: 'calm, educational, how-to',
-    brand: true,
-  },
-  {
-    key: 'violet',
-    labelFa: 'بنفش عمیق',
-    labelEn: 'Deep Violet',
-    hex: '#3D27A6',
-    moodFa: 'تحلیلی، مقایسه، گزارش',
-    moodEn: 'analysis, comparison, report',
     brand: true,
   },
   {
@@ -58,6 +48,14 @@ export const POSTER_COLORS: PosterColor[] = [
     moodFa: 'تک‌رنگ؛ اطلاعیه و خبر محصول',
     moodEn: 'monochrome; announcements and product news',
     brand: true,
+  },
+  {
+    key: 'violet',
+    labelFa: 'بنفش عمیق',
+    labelEn: 'Deep Violet',
+    hex: '#3D27A6',
+    moodFa: 'تحلیلی، مقایسه، گزارش',
+    moodEn: 'analysis, comparison, report',
   },
   {
     key: 'coral',

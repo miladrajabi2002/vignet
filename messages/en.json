@@ -471,19 +471,31 @@
         }
       },
       "initiative": {
-        "label": "Initiative",
+        "label": "Suggest the next step",
+        "hint": "Whether the agent offers a next step after answering, such as a buy link or booking.",
         "options": {
           "answer_only": "Answer only",
-          "guided": "Guide when useful",
+          "guided": "When needed",
           "proactive": "Proactive"
+        },
+        "descriptions": {
+          "answer_only": "Answers the question and suggests nothing extra.",
+          "guided": "Mentions the next step only when the request needs it to finish.",
+          "proactive": "After answering, offers one relevant suggestion, such as an add-on or a buy link."
         }
       },
       "empathy": {
-        "label": "Empathy",
+        "label": "Customer feelings",
+        "hint": "When a customer is upset, angry or worried, whether the agent acknowledges it first or goes straight to the fix.",
         "options": {
-          "neutral": "Solution-focused",
-          "balanced": "Balanced",
+          "neutral": "Fix only",
+          "balanced": "Brief",
           "warm": "Warm"
+        },
+        "descriptions": {
+          "neutral": "Goes straight to solving the problem.",
+          "balanced": "Acknowledges a worried or upset customer in one short line, then gives the fix.",
+          "warm": "Acknowledges how the customer feels warmly, without canned sympathy."
         }
       },
       "followUp": {
@@ -774,6 +786,11 @@
     "connectionLostInstagram": "Access to this Instagram account is no longer valid — usually after a password change or removing the app's access. Sign in with Instagram again.",
     "connectionLostGeneric": "This channel did not respond to several checks in a row. Reconnect it.",
     "connectionLostImpact": "Until it is reconnected, customer messages on this channel go unanswered.",
+    "igAccessInterrupted": "Vigent lost access to this account and its automations are paused.",
+    "igSelectSameAccount": "Select the same account on Instagram and grant Vigent access again.",
+    "igErrorAccountMismatch": "You selected a different account. Select the same Instagram account to reconnect.",
+    "igErrorWebhookSubscription": "Meta could not enable message delivery. Try connecting again.",
+    "igErrorAccountLimit": "Four accounts are connected. Disconnect one before connecting another.",
     "healthReasonUnreachable": "The messenger's service was unreachable at the last check. Your connection is intact and there is nothing you need to do.",
     "reconnect": "Reconnect",
     "igConnectedTitle": "Instagram account connected.",
@@ -801,7 +818,6 @@
     "send": "Send",
     "sending": "Sending…",
     "operatorBadge": "Operator",
-    "replyHint": "Sending a message here hands the replies over to you.",
     "replyNoChannel": "This channel can't be replied to from the panel (widget/API only).",
     "replyFailed": "Failed to send message",
     "anonymous": "Anonymous user",
@@ -844,6 +860,7 @@
     "aiControlDescription": "Choose whether the agent sends the next replies automatically or the conversation stays with the operator only.",
     "aiControlAutomatic": "Automatic agent replies are on; the conversation is handed to an operator when needed.",
     "aiControlOperatorOnly": "Automatic agent replies are paused; only operator replies are sent to the customer.",
+    "aiControlTookOver": "Your reply went out and the agent stepped back; only you reply from now on.",
     "aiControlClosed": "The conversation is closed. Reopen it before enabling replies.",
     "aiControlHint": "On: the agent replies — Off: only the operator replies",
     "aiControlError": "The reply mode could not be changed. Please try again.",
@@ -1028,7 +1045,7 @@
     "currentPlanBadge": "Your current plan",
     "featChannelLimit": "{count} active channel connections",
     "featChannels": "Access to every supported channel type (Telegram, Instagram, web widget, …)",
-    "featUnlimitedAgents": "Create agents without a plan limit",
+    "featOneAgent": "One agent across all connected channels",
     "featManagedAi": "Managed AI — no separate key or account"
   },
   "integrations": {
@@ -1230,7 +1247,7 @@
       "sku": "SKU",
       "stock": "Stock",
       "stockHint": "Leave blank for unlimited.",
-      "lowStockThreshold": "Low-stock alert at",
+      "lowStockThreshold": "Low-stock threshold",
       "lowStockThresholdPlaceholder": "e.g. 3 (blank = store default)",
       "category": "Category",
       "noCategory": "No category",
@@ -1745,7 +1762,7 @@
       "tomanPerMonth": "per month",
       "channelLimit": "Up to {count} active channel connections",
       "channelLimitUnlimited": "Unlimited active channel connections",
-      "unlimitedAgents": "Create agents without a plan limit",
+      "oneAgent": "One agent across all connected channels",
       "allChannels": "Access to every channel type",
       "managedAi": "Choose Fast, Balanced or Premium with central service management",
       "planCta": "Choose {plan}",

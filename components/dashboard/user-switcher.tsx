@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 import { Check, ChevronsUpDown, LoaderCircle, Search, ShieldCheck, Undo2 } from 'lucide-react'
+import { Spinner } from '@/components/ui/spinner'
 import {
   loadSwitchableUsers,
   openAdminPanel,
@@ -225,7 +226,7 @@ export function UserSwitcher({
           </p>
         ) : users === null ? (
           <div className="grid place-items-center py-8 text-[var(--text-muted)]" role="status">
-            <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin motion-reduce:animate-none" />
+            <Spinner size={20} />
             <span className="sr-only">{fa ? 'در حال بارگذاری' : 'Loading'}</span>
           </div>
         ) : visible.length === 0 ? (

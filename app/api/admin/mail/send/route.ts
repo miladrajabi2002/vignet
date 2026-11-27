@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (!form) return NextResponse.json({ error: 'INVALID_MAIL' }, { status: 400 })
 
   const from = String(form.get('from') ?? '')
-  const to = String(form.get('to') ?? '').split(/[,\s;،]+/).filter(Boolean).slice(0, 20)
+  const to = String(form.get('to') ?? '').replaceAll('،', ',').split(/[,\s;]+/).filter(Boolean).slice(0, 20)
   const subject = String(form.get('subject') ?? '').trim()
   const text = String(form.get('text') ?? '').trim()
   if (!to.length || !subject || !text || text.length > 50_000) {

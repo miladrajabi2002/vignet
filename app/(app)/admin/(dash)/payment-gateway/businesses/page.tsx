@@ -3,6 +3,7 @@ import { AdminUsersSearchForm } from '@/components/admin/admin-users-search-form
 import { filterGatewayBusinesses, loadGatewayBusinesses, type GatewayBusinessFilter } from '@/lib/admin/payment-gateway'
 import { EmptyState, FilterPills, Toolbar, fa } from '../../ui'
 import { GatewayBusinessesTable } from '../shared'
+import { EdgeFade } from '@/components/dashboard/scroll-fx'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,7 @@ export default async function AdminGatewayBusinessesPage(props: { searchParams: 
         <div className="min-w-[14rem] flex-1">
           <AdminUsersSearchForm defaultQuery={q} placeholder="نام کسب‌وکار یا شمارهٔ مالک" ariaLabel="جستجوی کسب‌وکار" basePath="/admin/payment-gateway/businesses" />
         </div>
-        <div className="max-w-full overflow-x-auto"><FilterPills options={FILTERS.map(([key, label]) => ({ label: `${label}${key === 'all' ? ` · ${fa(all.length)}` : ''}`, href: href(key), active: filter === key }))} /></div>
+        <EdgeFade className="max-w-full overflow-x-auto"><FilterPills options={FILTERS.map(([key, label]) => ({ label: `${label}${key === 'all' ? ` · ${fa(all.length)}` : ''}`, href: href(key), active: filter === key }))} /></EdgeFade>
       </Toolbar>
       {rows.length ? <GatewayBusinessesTable rows={rows} /> : <EmptyState icon={<Store />}>{all.length ? 'کسب‌وکاری با این فیلتر نیست.' : 'هنوز هیچ کسب‌وکاری درگاه پرداخت را راه نینداخته است.'}</EmptyState>}
     </div>

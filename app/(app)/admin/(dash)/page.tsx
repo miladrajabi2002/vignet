@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
 import {
   Wallet,
@@ -10,12 +9,9 @@ import {
   LayoutDashboard,
   PlugZap,
   UserPlus,
-  Clock3,
 } from 'lucide-react'
 import {
-  Badge,
   PageHeader,
-  Panel,
   StatCard,
   fmtIRR,
   fmtUSD,
@@ -43,7 +39,6 @@ import {
   revenueIRRMonthly,
   planMix,
   revenueNetDaily,
-  topActiveUsers,
   messageFlow24h,
   messageFlowByUser24h,
 } from '@/lib/admin/charts'
@@ -65,28 +60,6 @@ function parseRange(value: string | undefined): RangeKind {
   if (value === '30d') return '30d'
   if (value === 'monthly') return 'monthly'
   return '7d'
-}
-
-/** Relative "last seen" label, e.g. "۳ ساعت پیش", "۲ روز پیش". */
-function relativeFromNow(date: Date | null): string {
-  if (!date) return '—'
-  const diffMs = Date.now() - date.getTime()
-  const minutes = Math.floor(diffMs / 60_000)
-  if (minutes < 1) return 'همین الان'
-  if (minutes < 60) return `${fa(minutes)} دقیقه پیش`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${fa(hours)} ساعت پیش`
-  const days = Math.floor(hours / 24)
-  if (days < 30) return `${fa(days)} روز پیش`
-  const months = Math.floor(days / 30)
-  return `${fa(months)} ماه پیش`
-}
-
-const PLAN_LABEL: Record<string, string> = {
-  TRIAL: 'آزمایشی',
-  STARTER: 'استارتر',
-  PRO: 'حرفه‌ای',
-  BUSINESS: 'سازمانی',
 }
 
 export default async function AdminOverviewPage(
@@ -154,7 +127,6 @@ export default async function AdminOverviewPage(
     kpiTrends,
     aiOverview,
     openRouterAccount,
-    activeUsersList,
     newUsersToday,
     channelHealth,
     responseHealth,
@@ -184,8 +156,6 @@ export default async function AdminOverviewPage(
     })),
     getAiOverview(30),
     getOpenRouterAccountUsage(),
-    // Top 5 most recently active users in the last 30 days.
-    topActiveUsers(5, 30),
     prisma.user.count({ where: { ...ADMIN_VISIBLE_USER_WHERE, createdAt: { gte: startToday } } }),
     Promise.all([
       prisma.agentChannel.count({ where: { agent: ADMIN_VISIBLE_RELATED_WHERE } }),
@@ -336,74 +306,8 @@ export default async function AdminOverviewPage(
         rows={userMessageFlow.rows}
       />
 
-      {/* ─── Vigent's own assistant: homepage chat + panel Vigento ─── */}
-      {vigentoUsage ? <VigentoUsagePanel report={vigentoUsage} /> : null}
-
-      {/* ─── Active users list + customers and revenue per plan ─── */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel
-          title="کاربران فعال"
-          subtitle="برترین کاربران بر اساس آخرین گفتگو — ۳۰ روز اخیر"
-          href="/admin/users"
-          linkLabel="همه کاربران"
-          className="flex h-full flex-col"
-        >
-          {activeUsersList.length === 0 ? (
-            <p className="flex flex-1 items-center justify-center py-10 text-center text-xs text-[var(--text-muted)]">
-              در ۳۰ روز اخیر گفتگویی ثبت نشده است.
-            </p>
-          ) : (
-            <ul className="-mx-2 flex flex-1 flex-col divide-y divide-[var(--border-subtle)]" aria-label="رتبه‌بندی کاربران فعال">
-              {activeUsersList.map((user, index) => {
-                const displayName = user.name || user.phone
-                const showWorkspace = user.workspaceName !== displayName
-
-                return (
-                  <li key={user.userId} className="flex min-h-[4rem] flex-1 items-stretch">
-                    <Link
-                      href={`/admin/users/${user.userId}`}
-                      className="grid w-full grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 rounded-control px-2 py-2 transition-colors hover:bg-[var(--bg-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
-                    >
-                      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-chip text-xs font-bold tabular-nums ${index === 0 ? 'bg-[#111] text-white' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]'}`}>
-                        {fa(index + 1)}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="truncate text-sm font-medium text-[var(--text-primary)]">
-                            {displayName}
-                          </span>
-                          <Badge tone="muted" className="shrink-0">{PLAN_LABEL[user.plan] ?? user.plan}</Badge>
-                        </div>
-                        {(showWorkspace || user.name) && (
-                          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
-                            {showWorkspace && (
-                              <>
-                                <span className="truncate">{user.workspaceName}</span>
-                                {user.name && <span aria-hidden className="text-[var(--text-hint)]">·</span>}
-                              </>
-                            )}
-                            {user.name && <bdi dir="ltr" className="shrink-0 tabular-nums">{user.phone}</bdi>}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="inline-flex items-baseline gap-1 text-[var(--text-primary)]">
-                          <strong className="text-sm font-bold tabular-nums">{fa(user.conversationCount)}</strong>
-                          <span className="text-[12px] text-[var(--text-muted)]">مکالمه</span>
-                        </span>
-                        <span className="inline-flex items-center gap-1 text-[12px] text-[var(--text-muted)]" title="آخرین گفتگو">
-                          <Clock3 className="h-3 w-3" aria-hidden="true" />
-                          {relativeFromNow(user.lastActivityAt)}
-                        </span>
-                      </div>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Panel>
-
+      <div className={vigentoUsage ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]' : undefined}>
+        {vigentoUsage ? <VigentoUsagePanel report={vigentoUsage} /> : null}
         <PlanMixPanel rows={planMixRows} />
       </div>
 

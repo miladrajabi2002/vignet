@@ -186,6 +186,7 @@ export default async function AdminPaymentsPage(
   return (
     <div className="space-y-6">
       <PageHeader
+        collapse
         title="فاکتورها و پرداخت‌ها"
         subtitle="تاریخچه تمام پرداخت‌های پلتفرم"
         icon={CreditCard}

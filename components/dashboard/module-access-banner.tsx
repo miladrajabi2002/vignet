@@ -71,19 +71,19 @@ export function ModuleAccessBanner({
   }
 
   return (
-    <div className="mx-auto mb-4 flex max-w-none flex-col gap-3 rounded-2xl border border-[var(--signal-border)] bg-[var(--signal-soft)] px-4 py-3 sm:flex-row sm:items-center" role="status">
-      <PanelRightOpen className="hidden h-5 w-5 shrink-0 text-[var(--signal-strong)] sm:block" />
-      <div className="min-w-0 flex-1 text-[var(--signal-strong)]">
+    <div className="mx-auto mb-4 flex max-w-none flex-col gap-3 rounded-2xl border border-[var(--border-default)] bg-white px-4 py-3 sm:flex-row sm:items-center" role="status">
+      <PanelRightOpen className="hidden h-5 w-5 shrink-0 text-[var(--text-primary)] sm:block" />
+      <div className="min-w-0 flex-1 text-[var(--text-primary)]">
         <p className="text-[13px] font-bold">{t('moduleOffTitle', { capability: optionLabel })}</p>
-        <p className="text-[12px] leading-6 opacity-80">
+        <p className="text-[12px] leading-6 text-[var(--text-secondary)]">
           {failed ? t('moduleOffFailed') : t('moduleOffBody', { section: sectionLabel })}
         </p>
       </div>
       <div className="flex gap-2">
-        <Link href="/settings#settings-business-profile" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 text-xs font-bold text-[var(--signal-strong)] hover:bg-[var(--signal-tint)] sm:flex-none">
+        <Link href="/settings#settings-business-profile" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] sm:flex-none">
           {t('moduleOffSettings')}
         </Link>
-        <button type="button" onClick={() => void add()} disabled={busy} className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--signal-strong)] px-3.5 text-xs font-bold text-white disabled:opacity-60 sm:flex-none">
+        <button type="button" onClick={() => void add()} disabled={busy} className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-3.5 text-xs font-bold text-white disabled:opacity-60 sm:flex-none">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Power className="h-3.5 w-3.5" />}
           {t('moduleOffEnable')}
         </button>

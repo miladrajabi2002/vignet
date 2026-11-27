@@ -17,7 +17,7 @@ import {
 	CartesianGrid,
 } from 'recharts'
 import { PERSIAN_DATE_LOCALE } from '@/lib/localized-date'
-import { CHART_ACCENT, CHART_ACCENT_TINT, CHART_COLORS, CHART_INK } from './chart-palette'
+import { CHART_ACCENT, CHART_COLORS, CHART_INK, CHART_LIGHT_GREY } from './chart-palette'
 
 export interface DailyPoint {
   day: string
@@ -34,7 +34,7 @@ const AXIS = { fill: '#6f6a64', fontSize: 12, fontFamily: 'IRANSansWeb' }
 const GRID = 'rgba(17, 17, 17, 0.07)'
 const CURSOR = { fill: 'rgba(17, 17, 17, 0.04)' }
 const INK = CHART_INK
-const ACCENT_TINT = CHART_ACCENT_TINT
+const SECONDARY_FILL = CHART_LIGHT_GREY
 
 // ── Date formatters for X-axis ticks + tooltip labels ──────────────────────
 // Converts ISO date strings ("2026-07-13") to Persian ("۲۱ تیر") so all
@@ -439,7 +439,7 @@ export function NetRevenueChart({
           سود خالص (پس از کسر هزینه AI)
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: ACCENT_TINT }} />
+          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: SECONDARY_FILL }} />
           هزینه OpenRouter
         </span>
         <span className="text-[var(--text-muted)]">
@@ -492,7 +492,7 @@ export function NetRevenueChart({
             <Bar
               dataKey="cost"
               stackId="rev"
-              fill={ACCENT_TINT}
+              fill={SECONDARY_FILL}
               radius={[5, 5, 0, 0]}
               isAnimationActive={false}
               barSize={26}

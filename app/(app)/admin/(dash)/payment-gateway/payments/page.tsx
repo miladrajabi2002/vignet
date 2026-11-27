@@ -4,6 +4,7 @@ import { AdminUsersSearchForm } from '@/components/admin/admin-users-search-form
 import { adminPaymentWhere, type AdminPaymentFilter } from '@/lib/admin/payment-gateway'
 import { AdminPagination, EmptyState, FilterPills, Toolbar } from '../../ui'
 import { AdminPaymentsTable, paymentCountLabel } from '../payments-table'
+import { EdgeFade } from '@/components/dashboard/scroll-fx'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,7 +42,7 @@ export default async function AdminGatewayPaymentsPage(props: { searchParams: Pr
         <div className="min-w-[14rem] flex-1">
           <AdminUsersSearchForm defaultQuery={q} placeholder="کد، مبلغ، نام یا شمارهٔ مشتری، کسب‌وکار" ariaLabel="جستجوی تراکنش" basePath="/admin/payment-gateway/payments" />
         </div>
-        <div className="max-w-full overflow-x-auto"><FilterPills options={FILTERS.map(([key, label]) => ({ label, href: href({ filter: key }), active: filter === key }))} /></div>
+        <EdgeFade className="max-w-full overflow-x-auto"><FilterPills options={FILTERS.map(([key, label]) => ({ label, href: href({ filter: key }), active: filter === key }))} /></EdgeFade>
       </Toolbar>
       <p className="text-[12.5px] text-[var(--text-muted)]">{paymentCountLabel(total)}</p>
       {rows.length ? <AdminPaymentsTable rows={rows.slice(0, PAGE_SIZE)} showBusiness /> : <EmptyState icon={<ListChecks />}>تراکنشی پیدا نشد.</EmptyState>}

@@ -81,3 +81,100 @@
 		padding-block: 1.5rem;
 	}
 }
+
+/*
+ * Hand-off into setup: a new account finishing its profile, or a returning
+ * owner whose setup is still open, sees the page morph into the onboarding
+ * card (--setup-* in app/ui-system.css) before the browser swaps documents —
+ * the picture stays put, only its content changes.
+ * Phones: the sheet slides up over the photo to where the card sits (a
+ * transform, so a slow phone keeps every frame) and the photo dims into the
+ * setup header's canvas. Desktop: the photo column closes and the card takes
+ * its size.
+ */
+.frame,
+.formPane,
+.support,
+.fields {
+	transition-timing-function: var(--setup-ease);
+}
+
+.formPane {
+	transition-property: border-radius, transform;
+	transition-duration: 640ms;
+}
+
+.support {
+	transition-property: opacity;
+	transition-duration: 200ms;
+}
+
+.fields {
+	transition-property: opacity, transform;
+	transition-duration: 240ms;
+}
+
+:global(html[data-setup-morph]) .support {
+	opacity: 0;
+	pointer-events: none;
+}
+
+:global(html[data-setup-morph]) .fields {
+	opacity: 0;
+	transform: translate3d(0, -10px, 0);
+	pointer-events: none;
+}
+
+/* The faded-out fields still take up room while the card shrinks around
+   them; without this the pane shows a scrollbar (on the left in RTL) for the
+   length of the morph, and the view-transition snapshot keeps it. */
+:global(html[data-setup-morph]) .formPane {
+	overflow: hidden;
+	scrollbar-width: none;
+	border-start-start-radius: var(--setup-radius);
+	border-start-end-radius: var(--setup-radius);
+}
+
+@media (max-width: 1023.98px) {
+	/* The sheet's top is the photo's height (login-showcase.module.css) less
+	   its 1.5rem overlap; the setup card's top is the header's height. */
+	:global(html[data-setup-morph]) .formPane {
+		/* As tall as the card, so its footer lands on the screen's bottom edge. */
+		block-size: var(--setup-card-h);
+		transform: translate3d(0, calc(var(--setup-header-h) + 1.5rem - clamp(15rem, 36svh, 21rem)), 0);
+	}
+}
+
+@media (min-width: 1024px) {
+	.frame {
+		grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+		transition-property: inline-size, block-size, grid-template-columns, border-radius, border-color, box-shadow;
+		transition-duration: 620ms;
+	}
+
+	:global(html[data-setup-morph]) .frame {
+		inline-size: var(--setup-card-w);
+		block-size: var(--setup-card-h);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+		border-color: rgb(0 0 0 / 0.05);
+		border-radius: var(--setup-radius);
+		box-shadow: var(--elev-1, 0 1px 2px rgb(0 0 0 / 0.04)), 0 24px 48px -24px rgb(17 17 17 / 0.12);
+	}
+
+	:global(html[data-setup-morph]) .formPane {
+		border-radius: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.frame,
+	.formPane {
+		transition-duration: 0ms;
+	}
+
+	/* Content still cross-fades; nothing travels. */
+	.fields {
+		transition-property: opacity;
+		transition-duration: 160ms;
+	}
+}

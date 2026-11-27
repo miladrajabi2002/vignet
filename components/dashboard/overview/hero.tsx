@@ -22,6 +22,8 @@ import { CHANNEL_TONES, type ChannelKey } from '@/components/ui/channel-mark'
 import { cn } from '@/lib/utils'
 import { ArrowLink, Chip, OvButton, OvCard, type Tone } from './parts'
 import styles from './overview.module.css'
+import type { FeedItem } from './activity-feed'
+import { HeroRecent } from './hero-recent'
 
 /*
  * The hero: the main work of this business at the top of the page. Bookings
@@ -105,6 +107,8 @@ export interface HeroProps {
   conversationsToday: number
   openConversations: number
   contacts7d: number
+  /** «چه گذشت», shown on the same rail under the business's own rows. */
+  recent?: { items: FeedItem[]; saleLabel: string } | null
 }
 
 export function OverviewHero(props: HeroProps) {
@@ -128,27 +132,6 @@ export function OverviewHero(props: HeroProps) {
         ) : null}
       </div>
 
-      {view.band ? (
-        <div className="mt-3 rounded-[14px] bg-[#f5f5f3] lg:mt-3.5 lg:flex lg:min-h-[60px] lg:flex-wrap">
-          <span className="flex min-w-0 flex-col justify-center px-3 py-2.5 lg:flex-[2_1_250px] lg:px-3.5 lg:py-2">
-            <span className="text-[11.5px] leading-[18px] text-[var(--text-muted)]">{view.band.lead.label}</span>
-            <span className="truncate text-[17px] font-bold leading-[26px] text-[var(--text-primary)]">
-              {view.band.lead.value}
-              {view.band.lead.detail ? <span className="text-[13px] font-normal text-[var(--text-secondary)] max-lg:hidden"> · {view.band.lead.detail}</span> : null}
-            </span>
-            {view.band.lead.detail ? <span className="truncate text-[12.5px] leading-5 text-[var(--text-secondary)] lg:hidden">{view.band.lead.detail}</span> : null}
-          </span>
-          <span className="grid grid-cols-3 border-t border-[rgba(17,17,17,.08)] lg:contents">
-            {view.band.stats.map((stat) => (
-              <span key={stat.label} className="flex min-w-0 flex-col justify-center border-s border-[rgba(17,17,17,.08)] px-2.5 py-2 first:border-s-0 lg:flex-[1_1_110px] lg:px-3.5 lg:first:border-s">
-                <b className="whitespace-nowrap text-[18px] font-bold leading-6 tabular-nums text-[var(--text-primary)] lg:text-[20px] lg:leading-[26px]">{stat.value}</b>
-                <span className="truncate text-[11.5px] leading-[18px] text-[var(--text-muted)]">{stat.label}</span>
-              </span>
-            ))}
-          </span>
-        </div>
-      ) : null}
-
       {view.notice ? (
         <p className="m-0 mt-3 flex items-center gap-2 px-1 text-[13px] leading-6 text-[var(--text-secondary)] lg:px-1.5">
           {view.notice.done
@@ -164,6 +147,11 @@ export function OverviewHero(props: HeroProps) {
             ? <ItemLine key={row.key} row={row} first={index === 0 || view.rows[index - 1].type === 'section'} />
             : row.type === 'row' ? <TimeLine key={row.key} row={row} /> : <Divider key={row.key} row={row} />)}
         </div>
+      ) : view.empty && props.recent?.items.length ? (
+        <p className="m-0 mt-3 flex items-center gap-2 rounded-xl bg-[#f7f7f5] px-3.5 py-3 text-[13px] leading-6 text-[var(--text-secondary)]">
+          <Inbox aria-hidden className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+          <span className="min-w-0"><b className="text-[var(--text-primary)]">{view.empty.title}</b> · {view.empty.hint}</span>
+        </p>
       ) : view.empty ? (
         <div className="mt-3 flex flex-1 flex-col items-start justify-center gap-2 rounded-[14px] border border-dashed border-[var(--border-default)] px-4 py-6 lg:px-5">
           <p className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{view.empty.title}</p>
@@ -171,6 +159,8 @@ export function OverviewHero(props: HeroProps) {
           {view.empty.action ? <OvButton href={view.empty.action.href} className="mt-1">{view.empty.action.label}</OvButton> : null}
         </div>
       ) : null}
+
+      {props.recent ? <HeroRecent lang={props.lang} items={props.recent.items} saleLabel={props.recent.saleLabel} /> : null}
 
       {view.footer || view.link || view.footerLink ? (
         <p className="m-0 mt-auto flex items-center gap-2.5 pt-2.5 text-[12.5px] leading-5 text-[var(--text-muted)] max-lg:min-h-11">

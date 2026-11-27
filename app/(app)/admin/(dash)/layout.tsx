@@ -1,7 +1,12 @@
-import { ADMIN_OWNER_NAME, requireAdmin } from '@/lib/admin/auth'
+import { redirect } from 'next/navigation'
+import { ADMIN_OWNER_NAME, isAdminAuthed } from '@/lib/admin/auth'
+import { canSwitchUsers } from '@/lib/admin/user-switcher'
+import { getCurrentUser } from '@/lib/session'
+import { AdminAutoEnter } from './admin-auto-enter'
 import { AdminRail } from './admin-nav'
 import { AdminHeader } from './admin-header'
 import { AdminMobileNav } from './mobile-nav'
+import { ScrollFx } from '@/components/dashboard/scroll-fx'
 import { ScopedIntlProvider } from '@/components/i18n/scoped-intl-provider'
 import { ADMIN_CLIENT_MESSAGE_PATHS } from '@/lib/i18n/client-messages'
 import { prisma } from '@/lib/prisma'
@@ -13,9 +18,18 @@ export const metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Standalone admin guard — separate from the OTP/next-auth user session.
-  await requireAdmin()
-  const mailUnreadCount = await prisma.adminMailboxMessage.count({ where: { readAt: null } })
+  // Standalone admin guard — separate from the OTP/next-auth user session,
+  // except that the owner signed in to the dashboard enters without the form.
+  if (!(await isAdminAuthed())) {
+    const current = await getCurrentUser()
+    if (current && canSwitchUsers(current)) return <AdminAutoEnter />
+    redirect('/admin/login')
+  }
+  const [mailUnreadCount, instagramPendingCount] = await Promise.all([
+    prisma.adminMailboxMessage.count({ where: { readAt: null } }),
+    prisma.instagramAccessRequest.count({ where: { status: 'PENDING' } }),
+  ])
+  const badges = { '/admin/mail': mailUnreadCount, '/admin/instagram': instagramPendingCount }
 
   return (
     <ScopedIntlProvider messagePaths={ADMIN_CLIENT_MESSAGE_PATHS}>
@@ -27,7 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         >
           پرش به محتوای اصلی
         </a>
-        <AdminRail mailUnreadCount={mailUnreadCount} ownerName={ADMIN_OWNER_NAME} />
+        <AdminRail badges={badges} ownerName={ADMIN_OWNER_NAME} />
 
         <div className="flex min-w-0 flex-1 flex-col">
           <AdminHeader ownerName={ADMIN_OWNER_NAME} mailUnreadCount={mailUnreadCount} />
@@ -36,7 +50,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <div className="dashboard-main">{children}</div>
           </main>
         </div>
-        <AdminMobileNav mailUnreadCount={mailUnreadCount} />
+        <AdminMobileNav badges={badges} />
+        {/* Title hand-off, hide-on-scroll and sticking bars (components/dashboard/scroll-fx.tsx). */}
+        <ScrollFx />
     </div>
     </ScopedIntlProvider>
   )

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { UserMessageFlowRow, UserMessageHour } from '@/lib/admin/charts'
-import { CHART_ACCENT, CHART_ACCENT_TINT, CHART_GREY, CHART_INK, PLAN_COLOR } from './chart-palette'
+import { CHART_ACCENT, CHART_GREY, CHART_INK, CHART_LIGHT_GREY, PLAN_COLOR } from './chart-palette'
 
 type Plan = UserMessageFlowRow['plan']
 type SortKey = 'name' | 'plan' | 'conversations' | 'incoming' | 'agent' | 'automation' | 'unanswered' | 'rate'
@@ -22,7 +22,7 @@ export const PLAN_LABEL: Record<Plan, string> = {
 const PLAN_CHIP: Record<Plan, { background: string; color: string }> = {
   BUSINESS: { background: PLAN_COLOR.BUSINESS, color: '#ffffff' },
   PRO: { background: PLAN_COLOR.PRO, color: '#ffffff' },
-  STARTER: { background: '#e6e1ff', color: '#3d27a6' },
+  STARTER: { background: 'var(--bg-muted)', color: PLAN_COLOR.STARTER },
   TRIAL: { background: '#eeeeec', color: '#55524c' },
 }
 const COLLAPSED_ROWS = 10
@@ -84,7 +84,7 @@ function Swatch({ color }: { color: string }) {
 
 const NUMBER_COLUMNS: { key: Exclude<SortKey, 'name' | 'plan' | 'rate'>; label: string; color: string }[] = [
   { key: 'conversations', label: 'گفتگو', color: CHART_GREY },
-  { key: 'incoming', label: 'پیام ورودی', color: CHART_ACCENT_TINT },
+  { key: 'incoming', label: 'پیام ورودی', color: CHART_LIGHT_GREY },
   { key: 'agent', label: 'پاسخ ایجنت', color: CHART_ACCENT },
   { key: 'automation', label: 'پاسخ اتوماسیون', color: CHART_INK },
   { key: 'unanswered', label: 'بی‌پاسخ', color: UNANSWERED },
@@ -243,7 +243,7 @@ export function UserMessageTable({ title, subtitle, rows }: { title: string; sub
 
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-[var(--text-secondary)]">
         <span className="inline-flex items-center gap-1.5">
-          <Swatch color={CHART_ACCENT_TINT} />
+          <Swatch color={CHART_LIGHT_GREY} />
           پیام ورودی: <strong className="tabular-nums text-[var(--text-primary)]">{fa(totals.incoming)}</strong>
         </span>
         <span className="inline-flex items-center gap-1.5">

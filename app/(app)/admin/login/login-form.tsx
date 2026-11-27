@@ -32,10 +32,10 @@ export function AdminLoginForm({ totpEnabled }: { totpEnabled: boolean }) {
           <div className="admin-vigento-grid absolute inset-0 opacity-60" />
           <div className="relative flex items-center gap-2.5">
             <Logo variant="white" className="h-7 w-28" />
-            <span className="rounded-full bg-[var(--signal)] px-2 py-0.5 text-[12px] font-bold leading-5 tracking-wide">ADMIN</span>
+            <span className="rounded-full border border-[color:color-mix(in_srgb,var(--admin-accent-on-ink)_40%,transparent)] px-2 text-[12px] font-bold leading-5 tracking-wide text-[var(--admin-accent-on-ink)]">ADMIN</span>
           </div>
           <div className="relative mt-24">
-            <span className="grid h-12 w-12 place-items-center rounded-control bg-[var(--signal)]"><Sparkles className="h-5 w-5" /></span>
+            <span className="grid h-12 w-12 place-items-center rounded-control border border-white/[0.15] bg-[var(--text-primary)]"><Sparkles className="h-5 w-5" /></span>
             <h2 className="mt-6 text-3xl font-bold leading-[1.45]">تمام پلتفرم،<br />در یک مرکز فرمان.</h2>
             <p className="mt-4 max-w-sm text-[13px] leading-7 text-white/65">آمار زنده، هزینه‌ها، کاربران، فایل‌های امن و عملیات تأییدشونده فقط برای مالک ویجنت.</p>
           </div>
@@ -45,7 +45,7 @@ export function AdminLoginForm({ totpEnabled }: { totpEnabled: boolean }) {
           <div className="flex flex-col items-center text-center">
             <div className="mb-5 flex items-center gap-2 lg:hidden">
               <Logo className="h-6 w-24" />
-              <span className="rounded-full bg-[var(--signal)] px-2 py-0.5 text-[12px] font-bold leading-5 tracking-wide text-white">ADMIN</span>
+              <span className="rounded-full border border-[var(--signal-border)] bg-[var(--signal-soft)] px-2 text-[12px] font-bold leading-5 tracking-wide text-[var(--signal-strong)]">ADMIN</span>
             </div>
             <div className="grid h-12 w-12 place-items-center rounded-control bg-[#111] text-white shadow-[var(--shadow-control)]">
               <ShieldCheck className="h-6 w-6" />
