@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_E164, UK_PHONE_DISPLAY, UK_PHONE_E164 } from '@/lib/marketing/contact'
 import { cn } from '@/lib/utils'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
@@ -44,21 +44,7 @@ export const btnLight = cn(BTN_BASE, BTN_ON_DARK, 'vg-btn-light bg-white text-vg
 export const btnGhostDark = cn(BTN_BASE, BTN_ON_DARK, 'vg-btn-ghost-dark border border-white/[0.18] bg-white/[0.06] text-white')
 export const btnLg = 'h-[52px] rounded-full px-7 text-[15px] lg:h-14 lg:text-base'
 
-/** Dark announcement pill above an H1 (orbiting spark ring). */
-export function HeroPill({ children, className }: { children: ReactNode; className?: string }) {
-	return (
-		<span className={cn('vg-hp', className)}>
-			<span aria-hidden className="vg-hp-spark" />
-			<span aria-hidden className="vg-hp-surface" />
-			<span className="relative inline-flex min-h-9 items-center gap-2 whitespace-nowrap px-4 text-[12px] font-medium text-white lg:min-h-[42px] lg:px-5 lg:text-[13px]">
-				<Sparkles aria-hidden className="size-3.5 text-[#f2c85b]" strokeWidth={1.8} />
-				{children}
-			</span>
-		</span>
-	)
-}
-
-/** Light label above a section title (thin rotating violet outline). */
+/** Label above a heading with a thin rotating gold outline. */
 export function SectionPill({ children, icon: Icon, iconClassName, dark = false, className }: { children: ReactNode; icon?: IconType; iconClassName?: string; dark?: boolean; className?: string }) {
 	return (
 		<span className={cn('vg-sp', dark && 'vg-sp-dark', className)}>

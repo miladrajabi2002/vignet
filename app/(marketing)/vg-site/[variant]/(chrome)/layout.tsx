@@ -24,7 +24,7 @@ export default async function MarketingLayout({ children, params }: { children: 
 			    Without JS (or if hydration fails) that text would stay invisible on
 			    the white page — force it visible. */}
 			<noscript>
-				<style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}.vg-anim *,.vg-anim *::after,.vg-sp>*,.vg-hp>*,.vg-sheen::after,.vg-ping>*{animation-play-state:running!important}`}</style>
+				<style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}.vg-anim *,.vg-anim *::after,.vg-sp>*,.vg-sheen::after,.vg-ping>*{animation-play-state:running!important}`}</style>
 			</noscript>
 			<a href="#marketing-main" className="fixed start-4 top-3 z-[100] -translate-y-20 rounded-xl bg-black px-4 py-2 text-sm text-white transition-transform focus:translate-y-0">
 				{locale === 'fa' ? 'رفتن به محتوای اصلی' : 'Skip to main content'}

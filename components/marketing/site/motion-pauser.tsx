@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 const REVEAL = '.vg-rv, .vg-rv-group'
 /* Everything that loops: demo blocks plus the standalone loops (pill borders,
    button sheens, status pings) that used to run forever, even off-screen. */
-const LOOPS = '.vg-anim, .vg-sp, .vg-hp, .vg-sheen, .vg-ping'
+const LOOPS = '.vg-anim, .vg-sp, .vg-sheen, .vg-ping'
 const ENTRANCE_MS = 1400
 /* Phone motion budget (public site): only the hero keeps looping; any other
    loop plays one cycle the first time it is seen and then rests on its
@@ -17,7 +17,7 @@ const ENTRANCE_MS = 1400
    as frozen. They still pause off-screen and under reduced motion. */
 const PHONE = '(max-width: 1023px)'
 const HERO = '[data-vg-hero], #dashboard-main'
-const PILLS = '.vg-sp, .vg-hp'
+const PILLS = '.vg-sp'
 const REST_AT = 0.9
 const MAX_CYCLE_MS = 14_000
 /* Where a loop rests. Sequenced scenes are complete at 90% of their clock;

@@ -102,20 +102,6 @@
 .vg-noscroll::-webkit-scrollbar { display: none; }
 
 /* ── Pills ───────────────────────────────────────────────────────────── */
-.vg-hp {
-	position: relative; isolation: isolate; display: inline-grid; overflow: hidden;
-	border-radius: 9999px; padding: 1px; background: #17171a;
-	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), 0 8px 28px rgba(34, 21, 66, .13);
-}
-.vg-hp-spark {
-	position: absolute; inset: -250%; z-index: -2;
-	background: conic-gradient(from 0deg, transparent 0deg 342deg, rgba(255, 255, 255, .98) 356deg, #f2c85b 360deg);
-	animation: vg-spin 4.2s linear infinite;
-}
-.vg-hp-surface {
-	position: absolute; inset: 1px; z-index: -1; border-radius: inherit;
-	background: radial-gradient(circle at 15% 120%, rgba(138, 99, 0, .3), transparent 48%), #0b0b0e;
-}
 .vg-sp { position: relative; isolation: isolate; display: inline-grid; overflow: hidden; border-radius: 9999px; padding: 1.5px; background: rgba(17, 17, 17, .08); }
 /* Two opposed comets: a long soft tail that sharpens into a bright head, so
    some light is always visible on the outline wherever the orbit is. */
@@ -200,7 +186,6 @@
 .vg-anim:not(.vg-on) *,
 .vg-anim:not(.vg-on) *::after,
 .vg-sp:not(.vg-on) > .vg-sp-spin,
-.vg-hp:not(.vg-on) > .vg-hp-spark,
 .vg-sheen:not(.vg-on)::after,
 .vg-ping:not(.vg-on) > * { animation-play-state: paused; }
 

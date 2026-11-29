@@ -4,7 +4,7 @@ import { ArrowLeftRight, CalendarDays, CircleCheck, MoonStar, PackageCheck, Shop
 import { cn } from '@/lib/utils'
 import { ChannelBadge, channelsFor, type ChannelId } from '../channels'
 import { HeroAskButton } from './hero-ask-button'
-import { ForwardArrow, HeroPill, SIGNUP_HREF, btnDark, btnGhost, btnLg, type IconType, type SiteLocale } from '../ui'
+import { ForwardArrow, SectionPill, SIGNUP_HREF, btnDark, btnGhost, btnLg, type IconType, type SiteLocale } from '../ui'
 
 const COPY = {
 	fa: {
@@ -122,7 +122,7 @@ export function Hero({ locale }: { locale: SiteLocale }) {
 		// data-vg-hero: the one block allowed to keep looping on phones (MotionPauser).
 		<section data-vg-hero className="relative flex flex-col items-center px-4 pt-[88px] text-center lg:pt-[142px]">
 			<div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[470px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(242,200,91,0.30),rgba(245,245,243,0))] lg:top-10 lg:h-[520px] lg:w-[900px]" />
-			<HeroPill className="relative">{copy.pill}</HeroPill>
+			<SectionPill icon={Sparkles}>{copy.pill}</SectionPill>
 			<h1 className="relative mt-[18px] text-[36px] font-bold leading-[1.35] md:text-[48px] md:leading-[1.3] lg:mt-7 lg:text-[52px] lg:leading-[1.25] xl:text-[60px] xl:leading-[1.22]">
 				{copy.h1a}
 				<br className="md:hidden" /> {copy.h1b}
