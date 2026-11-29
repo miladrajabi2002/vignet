@@ -10,7 +10,7 @@ export type SwitchableUser = {
   workspaceName: string
   /** The plan, whether it still grants access, and the days left in its period. */
   standing: PlanStanding
-  /** ISO timestamp of the newest sign-in or conversation activity. */
+  /** ISO timestamp of the latest account creation, sign-in, or inbox message. */
   lastActivityAt: string
 }
 
@@ -30,8 +30,9 @@ export function canSwitchUsers(user: {
 }
 
 /**
- * Customer accounts ordered by their most recent activity — the newest of the
- * last panel sign-in and the last conversation update in their workspace.
+ * Customer accounts ordered by their latest panel sign-in or inbox message,
+ * with account creation as the initial timestamp. Conversation status changes
+ * must not move an account up the list.
  * Excludes admin-hidden workspaces, like every other admin listing.
  */
 export async function listSwitchableUsers(): Promise<SwitchableUser[]> {
@@ -56,7 +57,7 @@ export async function listSwitchableUsers(): Promise<SwitchableUser[]> {
            GREATEST(
              u."createdAt",
              COALESCE(u."lastLoginAt", u."createdAt"),
-             COALESCE(lc."updatedAt", u."createdAt")
+             COALESCE(lc."lastMessageAt", u."createdAt")
            ) AS "lastActivityAt"
     FROM "User" u
     JOIN "Workspace" w
@@ -66,11 +67,11 @@ export async function listSwitchableUsers(): Promise<SwitchableUser[]> {
       ON s."workspaceId" = w."id"
      AND s."status" = 'ACTIVE'
     LEFT JOIN LATERAL (
-      SELECT c."updatedAt"
+      SELECT MAX(c."lastMessageAt") AS "lastMessageAt"
       FROM "Conversation" c
       WHERE c."workspaceId" = u."workspaceId"
-      ORDER BY c."updatedAt" DESC
-      LIMIT 1
+        AND c."deletedAt" IS NULL
+        AND c."isPlayground" = false
     ) lc ON true
     WHERE u."platformRole" = 'USER'
     ORDER BY "lastActivityAt" DESC
