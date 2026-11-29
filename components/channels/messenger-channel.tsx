@@ -280,6 +280,7 @@ export function MessengerChannel({
   botAvatar,
   weekConversations = 0,
   instagramAccess,
+  instagramConnectionGuide = 'tester',
   instagramFeedback,
 }: {
   agentId: string
@@ -306,6 +307,7 @@ export function MessengerChannel({
   botAvatar?: string | null
   /** Instagram before a page is connected: whether its page is in the app's testers. */
   instagramAccess?: InstagramAccess
+  instagramConnectionGuide?: 'standard' | 'tester'
   instagramFeedback?: ReactNode
   /** Conversations on this channel that had a message in the last 7 days. */
   weekConversations?: number
@@ -452,7 +454,7 @@ export function MessengerChannel({
 
   const botMaker = BOT_MAKER_URL[type]
   const connectForm = isInstagram ? (
-    <InstagramConnectFlow agentId={agentId} returnTo={instagramReturnTo} embedded />
+    <InstagramConnectFlow agentId={agentId} returnTo={instagramReturnTo} embedded inlineActions={Boolean(instagramAccess)} />
   ) : (
     <StepList
       label={t('setupGuide')}
@@ -650,7 +652,11 @@ export function MessengerChannel({
           <div id={`channel-details-${type.toLowerCase()}`} className="space-y-5">
             {instagramFeedback}
             {!isInstagram && <ChannelLead title={t('connectLeadTitle', { channel: label })} body={t('connectLeadBody')} />}
-            {isInstagram && instagramAccess ? <InstagramAccessGate initialAccess={instagramAccess}>{connectForm}</InstagramAccessGate> : connectForm}
+            {isInstagram && instagramAccess ? (
+              <InstagramAccessGate initialAccess={instagramAccess} connectionGuide={instagramConnectionGuide}>
+                {connectForm}
+              </InstagramAccessGate>
+            ) : connectForm}
           </div>
         </ChannelLayout>
       )}

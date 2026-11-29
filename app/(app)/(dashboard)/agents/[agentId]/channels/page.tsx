@@ -28,7 +28,7 @@ import { ChannelMark } from '@/components/ui/channel-mark'
 import { loadChatLinkShowcase } from '@/lib/chat-link/showcase'
 import { PlanLimitNotice, type PlanLimitInfo } from '@/components/billing/plan-limit-notice'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
-import { readInstagramAccess } from '@/lib/instagram/access'
+import { instagramApprovalRequired, readInstagramAccess } from '@/lib/instagram/access'
 import { ChannelsTabs } from '@/components/integrations/channels-tabs'
 
 export const generateMetadata = dashboardTitle('اتصال‌های ایجنت', 'Agent connections')
@@ -302,6 +302,7 @@ export default async function AgentChannelsPage(
             quickReplies={quickReplies}
             botAvatar={botAvatar || null}
             instagramAccess={isInstagram && !channel ? instagramAccess : undefined}
+            instagramConnectionGuide={isInstagram && !channel ? (instagramApprovalRequired() ? 'tester' : 'standard') : undefined}
             instagramFeedback={isInstagram && initialOpen === 'INSTAGRAM' ? instagramFeedback : undefined}
           />
         ),

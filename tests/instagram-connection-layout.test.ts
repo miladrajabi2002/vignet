@@ -64,4 +64,26 @@ describe('Instagram connection controls', () => {
     expect(html).not.toContain('قطع اتصال</button>')
     expect(html).not.toContain('بررسی شرایط و اتصال')
   })
+
+  it.each(['tester', 'standard'] as const)('shows the %s guide and direct connect action in the connections sheet', (guide) => {
+    const html = renderPersian(jsx(MessengerChannel, {
+      agentId: account.agentId,
+      agentName: 'دستیار',
+      type: 'INSTAGRAM',
+      label: 'اینستاگرام',
+      enabled: false,
+      channelId: null,
+      botUsername: null,
+      instagramAccess: { status: 'approved', username: 'example' },
+      instagramConnectionGuide: guide,
+    }))
+
+    const actions = html.match(/<section\b[^>]*>[\s\S]*?<\/section>/g)
+      ?.find((section) => section.includes('حساب اینستاگرامتان را حرفه‌ای کنید')) ?? ''
+    expect(actions).toContain('Chrome')
+    expect(actions).toContain('VPN را روشن کنید')
+    expect(actions.includes('Tester invites')).toBe(guide === 'tester')
+    expect(actions).toContain('>اتصال</button>')
+    expect(html).not.toContain('بررسی شرایط و اتصال')
+  })
 })
