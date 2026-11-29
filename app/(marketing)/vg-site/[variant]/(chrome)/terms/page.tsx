@@ -110,14 +110,15 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 		eyebrow: 'Vigent Terms',
 		h1: 'Terms of Service',
 		heroDescription: 'Clear rules for using Vigent responsibly, protecting your account and managing AI services and connected channels.',
-		updatedAt: 'Last updated: 9 November 2026',
+		updatedAt: 'Last updated 29 November 2026',
 		sections: [
 			{
 				title: 'Accepting the terms',
 				paragraphs: [
 					`These terms are an agreement between you and ${COMPANY_NAME}, a company registered in England and Wales (company number ${COMPANY_NUMBER}) whose registered office is at ${COMPANY_ADDRESS} ("Vigent", "we").`,
-					'By creating an account or using the Vigent website and services, you accept these terms and the privacy policy. If you act on behalf of a business, you confirm that you are authorized to accept these terms.',
+					'By creating an account or using the Vigent website and services, you accept these terms. If you act on behalf of a business, you confirm that you are authorized to accept them for that business.',
 				],
+				links: [{ href: '/privacy', label: 'Privacy Policy' }],
 			},
 			{
 				title: 'Nature of the service',
@@ -141,6 +142,20 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 					'Sending spam, circumventing technical limits, disrupting the service or attempting unauthorized access is prohibited.',
 					'Vigent must not be used for high-stakes medical, legal, financial or safety decisions without review by a qualified human expert.',
 					'Uploaded content and the way connected channels are used must comply with the rules and terms of those platforms.',
+				],
+			},
+			{
+				title: 'Connecting Instagram',
+				paragraphs: [
+					'Connect only an Instagram professional account you are authorised to manage. By connecting it, you authorise Vigent to act for your business within the permissions you grant through Meta. You agree to follow the applicable Meta and Instagram terms when you use the integration or process data obtained through it.',
+					'Use the integration for your business’s authorised conversations and comment management. Obtain any permission required before contacting people, honour requests to stop receiving messages, and follow the messaging windows and permitted message types set by Meta.',
+				],
+				links: [
+					{ href: 'https://www.facebook.com/terms.php', label: 'Meta Terms of Service' },
+					{ href: 'https://help.instagram.com/581066165581870', label: 'Instagram Terms of Use' },
+					{ href: 'https://developers.facebook.com/terms/', label: 'Meta Platform Terms' },
+					{ href: 'https://developers.facebook.com/devpolicy/', label: 'Meta Developer Policies' },
+					{ href: 'https://transparency.meta.com/policies/community-standards/', label: 'Meta Community Standards' },
 				],
 			},
 			{

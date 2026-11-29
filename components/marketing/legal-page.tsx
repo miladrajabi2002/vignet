@@ -7,6 +7,7 @@ export type LegalSection = {
 	title: string
 	paragraphs?: string[]
 	items?: string[]
+	links?: { href: string; label: string }[]
 }
 
 export function LegalPage({
@@ -107,6 +108,11 @@ function LegalSectionBlock({
 							))}
 						</ul>
 					)}
+				{section.links?.map(({ href, label }) => (
+					<p key={href} className="mt-3 text-sm leading-7">
+						<a href={href} className="font-medium text-black underline underline-offset-4">{label}</a>
+					</p>
+				))}
 				</div>
 			</div>
 		</section>

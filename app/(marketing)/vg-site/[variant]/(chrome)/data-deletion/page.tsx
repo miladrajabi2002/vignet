@@ -49,34 +49,35 @@ const COPY: Record<'fa' | 'en', Copy> = {
 	},
 	en: {
 		title: 'Data Deletion Instructions',
-		description: 'How to delete your data from Vigent: automatically from your Instagram settings, by disconnecting in the dashboard, or by email.',
+		description: 'How to request deletion of data held by Vigent, including data received through the Instagram integration.',
 		eyebrow: 'Data deletion',
 		h1: 'Data Deletion Instructions',
-		hero: 'You can delete your connections and data from Vigent at any time. There are three ways to do it.',
-		updatedAt: 'Last updated: 9 November 2026',
+		hero: 'Ask us to delete data held by Vigent, including data received through the Instagram integration.',
+		updatedAt: 'Last updated 29 November 2026',
 		sections: [
 			{
-				title: 'From your Instagram or Facebook settings',
-				items: [
-					'In Instagram, open Settings → Website permissions → Apps and websites (on Facebook: Settings & privacy → Settings → Apps and websites).',
-					'Select Vigent, choose Remove, and request that your data be deleted.',
-					'Meta sends us the request. The connection, its access tokens and the Instagram conversations from that account are deleted straight away, and you receive a confirmation code that this page confirms.',
-				],
-			},
-			{
-				title: 'From the Vigent dashboard',
-				items: [
-					'Go to Agents → Channels and disconnect the channel; its access tokens are deleted immediately.',
-					'Delete conversations from the inbox.',
-					'To close your account and delete all workspace data, send a request through support in the dashboard.',
-				],
-			},
-			{
-				title: 'By email',
+				title: 'Request deletion',
 				paragraphs: [
-					`Email ${CONTACT_EMAIL.en} with your Instagram username or the email address of your account. We delete the data and confirm within 30 days.`,
-					`Postal requests: ${COMPANY_NAME}, ${COMPANY_ADDRESS}. Billing records that UK law requires us to keep are retained until that period ends.`,
+					`Email ${CONTACT_EMAIL.en} with the subject “Instagram Data Deletion Request”. You can request deletion of data Vigent received through Instagram, such as messages, comments and related profile information, even if you do not have a Vigent account or can no longer sign in.`,
+					'Include your Instagram username, the business’s Instagram username if known, and what you want deleted. If you have a reference code from Meta, include it. If the request concerns your Vigent workspace, include the email address you use to sign in. Keep passwords and access tokens private.',
+					'You can also contact support from the Vigent dashboard to request deletion of Instagram data or closure of your workspace.',
 				],
+				links: [{ href: `mailto:${CONTACT_EMAIL.en}?subject=Instagram%20Data%20Deletion%20Request`, label: 'Email a deletion request' }],
+			},
+			{
+				title: 'What happens to your request',
+				paragraphs: [
+					'We may ask for information needed to verify the request. If a business controls the data you ask us to delete, we will direct the request to that business or help it respond.',
+					'We handle verified requests promptly and tell you the outcome. If we must keep information for a legal obligation, we will explain what we keep and why.',
+					`You can also write to ${COMPANY_NAME} at ${COMPANY_ADDRESS}.`,
+				],
+			},
+			{
+				title: 'Disconnect an Instagram account',
+				paragraphs: [
+					'If you manage a connected account, go to Agents → Channels in Vigent and disconnect Instagram to stop the connection. To request deletion of data already held by Vigent, use the instructions above.',
+				],
+				links: [{ href: '/privacy', label: 'Privacy Policy' }],
 			},
 		],
 	},

@@ -101,7 +101,7 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 		eyebrow: 'Vigent Privacy',
 		h1: 'Privacy Policy',
 		heroDescription: 'We state plainly which data the service needs, why it is processed, who receives it and the rights you have.',
-		updatedAt: 'Last updated: 9 November 2026',
+		updatedAt: 'Last updated 29 November 2026',
 		sections: [
 			{
 				title: 'Who we are',
@@ -134,33 +134,36 @@ const COPY: Record<'fa' | 'en', LegalCopy> = {
 			{
 				title: 'Data from Meta platforms',
 				paragraphs: [
-					'When you connect an Instagram professional account, Vigent receives, through Meta’s official APIs, the messages, comments and basic profile information needed to answer your customers. This data is used only to provide the features you turned on for your own account. It is not sold, not used for advertising and not shared with anyone outside the service providers listed below.',
-					'You can disconnect Instagram at any time in the dashboard, or remove Vigent from your Instagram or Facebook settings; Vigent then stops receiving data and deletes the stored access tokens. How to request deletion of the data itself is described on our Data Deletion page.',
+					'When a business connects an Instagram professional account, we use the permissions it grants through Meta to obtain account identifiers and profile details, information about its posts and reels, and the direct messages, comments, attachments and sender details available through the integration. We store access tokens to keep the connection working.',
+					'We use this information on behalf of the connected business to show conversations and contact records in its workspace, let its team reply, and run the comment and messaging automations it configures. When the business uses AI features such as automatic replies or conversation review, relevant parts of the conversation and supported attachments may be processed by AI service providers to perform that task.',
+					'If the business uses campaign tools, Vigent can use selected contact records and existing conversations to identify recipients and deliver messages for that business. Meta’s messaging rules govern which Instagram messages the business may send.',
+					'The business can disconnect the account in the Vigent dashboard. If you want to delete data already stored in Vigent, follow the deletion instructions below. You can make a request even if you do not have a Vigent account.',
 				],
+				links: [{ href: '/data-deletion', label: 'Data Deletion Instructions' }],
 			},
 			{
 				title: 'Who receives data',
 				paragraphs: [
-					'We use service providers for hosting and databases, AI model inference, messaging platforms (Meta, Telegram), transactional email and payments. Each receives only the data needed for its part of the service and processes it under contract and its own policies.',
-					`${COMPANY_NAME} does not sell personal data. We disclose it otherwise only when required by law, or to protect the rights and safety of our users.`,
+					'We use providers for hosting, databases, messaging, transactional email and payments. For AI features, OpenRouter routes requests to model providers. Depending on the feature, a request may include message text, relevant conversation history, or a supported attachment. The connected business can access its own conversations and contact records in Vigent.',
+					`${COMPANY_NAME} does not sell personal data. We may disclose information where the law requires it. For other disclosures of data received from Meta, the applicable Meta terms govern what we can share.`,
 				],
 			},
 			{
 				title: 'International transfers',
 				paragraphs: [
-					'Some providers process data outside the UK. Where they do, we rely on UK adequacy regulations or the UK International Data Transfer Agreement / Addendum to the EU Standard Contractual Clauses, so the data keeps an equivalent level of protection.',
+					`Some providers may process personal data outside the UK. Contact ${CONTACT_EMAIL.en} for details about the countries and safeguards relevant to the processing of your data.`,
 				],
 			},
 			{
 				title: 'How long we keep it',
 				paragraphs: [
-					'Account data is kept while your account is active. Conversation data is kept while it is needed to provide the service and is deleted when you delete it, disconnect the channel and ask us to, or close your workspace. Unused trial workspaces are purged automatically after a warning. Billing records are kept for as long as UK accounting law requires (usually six years).',
+					'We keep account data while your account is active and conversation records while they are needed to provide the service. Removing a conversation from the inbox moves it to a seven-day recovery period before it becomes eligible for permanent removal from the active database. To request erasure of Instagram data or closure of a workspace, follow the Data Deletion Instructions. We keep billing records for as long as the law requires.',
 				],
 			},
 			{
 				title: 'Security',
 				paragraphs: [
-					'We use access controls, encryption in transit, encrypted storage of channel tokens, event logging and proportionate technical measures to reduce the risk of unauthorised access. No internet-connected system can guarantee absolute security; if a breach affects your data we will tell you and the regulator where the law requires it.',
+					`We use access controls, encryption in transit, encrypted storage of channel tokens and event logging. You can report suspected security issues to ${CONTACT_EMAIL.en}. If a breach affects your data, we will notify you and the regulator where the law requires it.`,
 				],
 			},
 			{
