@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Vigent_Woo_Ajax {
         /** Release this file shipped in; vigent-woo.php will not boot a mix of releases. */
-        const RELEASE = '5.3.0';
+        const RELEASE = '5.3.1';
 
         private static $instance = null;
 
@@ -449,7 +449,7 @@ class Vigent_Woo_Ajax {
          *       "current_version": "4.1.0",
          *       "latest_version":  "4.2.0",
          *       "message": "نسخه جدید 4.2.0 موجود است...",
-         *       "download_url": "https://vigent.ir/...",
+         *       "download_url": "https://vigent.me/...",
          *       "install_url": "https://example.com/wp-admin/update-core.php?action=upgrade-plugin&plugin=vigent-woo/vigent-woo.php&_wpnonce=..."
          *     }
          *   }

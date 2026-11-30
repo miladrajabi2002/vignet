@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Vigent_Woo_REST {
 	/** Release this file shipped in; vigent-woo.php will not boot a mix of releases. */
-	const RELEASE = '5.3.0';
+	const RELEASE = '5.3.1';
 
 	const SIGNATURE_SKEW = 300;
 

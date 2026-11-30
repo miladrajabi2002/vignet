@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Vigent_Woo_Core {
         /** Release this file shipped in; vigent-woo.php will not boot a mix of releases. */
-        const RELEASE = '5.3.0';
+        const RELEASE = '5.3.1';
 
         private static $instance = null;
 
@@ -42,6 +42,11 @@ class Vigent_Woo_Core {
                         $saved = array();
                 }
                 $merged = array_merge( $defaults, $saved );
+                foreach ( array( 'webhook_url', 'widget_script_url' ) as $url_key ) {
+                        if ( isset( $merged[ $url_key ] ) && is_string( $merged[ $url_key ] ) ) {
+                                $merged[ $url_key ] = preg_replace( '#^https://(?:www\.)?vigent\.ir(?=/|$)#i', 'https://vigent.me', $merged[ $url_key ] );
+                        }
+                }
 
                 // Decrypt the webhook secret on read. The secret is stored
                 // encrypted at rest (see `update_settings`) so that a leaked
@@ -211,7 +216,7 @@ class Vigent_Woo_Core {
                         5 * MINUTE_IN_SECONDS
                 );
 
-                $panel_url = 'https://vigent.ir/api/integrations/lookup';
+                $panel_url = 'https://vigent.me/api/integrations/lookup';
                 $lookup_url = add_query_arg(
                         array(
                                 'site_url'     => $site_url,
@@ -287,7 +292,7 @@ class Vigent_Woo_Core {
                         return array( 'success' => false, 'message' => __( 'ابتدا افزونه را به ویجنت وصل کنید.', 'vigent-woo' ) );
                 }
                 $parts = wp_parse_url( $s['webhook_url'] );
-                $base  = ( isset( $parts['scheme'] ) ? $parts['scheme'] : 'https' ) . '://' . ( isset( $parts['host'] ) ? $parts['host'] : 'vigent.ir' ) . ( isset( $parts['port'] ) ? ':' . $parts['port'] : '' );
+                $base  = ( isset( $parts['scheme'] ) ? $parts['scheme'] : 'https' ) . '://' . ( isset( $parts['host'] ) ? $parts['host'] : 'vigent.me' ) . ( isset( $parts['port'] ) ? ':' . $parts['port'] : '' );
                 $body  = wp_json_encode( array( 'site_url' => untrailingslashit( home_url() ), 'enable' => (bool) $enable ), JSON_UNESCAPED_SLASHES );
                 $response = wp_remote_post( $base . '/api/integrations/woo-widget', array(
                         'timeout' => 20,

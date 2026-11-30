@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin updater — checks https://vigent.ir/api/wordpress-plugin/info for new
+ * Plugin updater — checks https://vigent.me/api/wordpress-plugin/info for new
  * versions and integrates with WordPress's native update system.
  *
  * How it works:
@@ -36,7 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Vigent_Woo_Updater {
         /** Release this file shipped in; vigent-woo.php will not boot a mix of releases. */
-        const RELEASE = '5.3.0';
+        const RELEASE = '5.3.1';
 
         private static $instance = null;
 
@@ -45,7 +45,7 @@ class Vigent_Woo_Updater {
          * Must match the route registered in the Next.js app:
          * app/api/wordpress-plugin/info/route.ts
          */
-        const API_URL = 'https://vigent.ir/api/wordpress-plugin/info';
+        const API_URL = 'https://vigent.me/api/wordpress-plugin/info';
 
         /**
          * Plugin slug (folder name). Used by WordPress to match installed
@@ -327,7 +327,7 @@ class Vigent_Woo_Updater {
                         $no_update->slug      = self::SLUG;
 			$no_update->plugin    = self::plugin_file();
                         $no_update->new_version = self::installed_version();
-                        $no_update->url       = isset( $info['homepage'] ) ? $info['homepage'] : 'https://vigent.ir';
+                        $no_update->url       = isset( $info['homepage'] ) ? $info['homepage'] : 'https://vigent.me';
                         $no_update->package   = '';
                         $no_update->tested    = isset( $info['tested'] ) ? $info['tested'] : '';
                         $no_update->requires  = isset( $info['requires'] ) ? $info['requires'] : '';
@@ -343,7 +343,7 @@ class Vigent_Woo_Updater {
                 $obj->slug            = self::SLUG;
 		$obj->plugin          = self::plugin_file();
                 $obj->new_version     = sanitize_text_field( $info['version'] );
-                $obj->url             = isset( $info['homepage'] ) ? esc_url_raw( $info['homepage'] ) : 'https://vigent.ir';
+                $obj->url             = isset( $info['homepage'] ) ? esc_url_raw( $info['homepage'] ) : 'https://vigent.me';
                 $obj->package         = isset( $info['download_url'] ) ? esc_url_raw( $info['download_url'] ) : '';
                 $obj->tested          = isset( $info['tested'] ) ? sanitize_text_field( $info['tested'] ) : '';
                 $obj->requires        = isset( $info['requires'] ) ? sanitize_text_field( $info['requires'] ) : '';
@@ -385,8 +385,8 @@ class Vigent_Woo_Updater {
                 $obj->slug            = self::SLUG;
                 $obj->version         = isset( $info['version'] ) ? $info['version'] : '';
                 $obj->author          = isset( $info['author'] ) ? $info['author'] : 'Vigent';
-                $obj->author_profile  = isset( $info['author_profile'] ) ? $info['author_profile'] : 'https://vigent.ir';
-                $obj->homepage        = isset( $info['homepage'] ) ? $info['homepage'] : 'https://vigent.ir';
+                $obj->author_profile  = isset( $info['author_profile'] ) ? $info['author_profile'] : 'https://vigent.me';
+                $obj->homepage        = isset( $info['homepage'] ) ? $info['homepage'] : 'https://vigent.me';
                 $obj->download_link   = isset( $info['download_url'] ) ? $info['download_url'] : '';
                 $obj->tested          = isset( $info['tested'] ) ? $info['tested'] : '';
                 $obj->requires        = isset( $info['requires'] ) ? $info['requires'] : '';

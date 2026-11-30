@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Vigent_Woo_Admin {
         /** Release this file shipped in; vigent-woo.php will not boot a mix of releases. */
-        const RELEASE = '5.3.0';
+        const RELEASE = '5.3.1';
 
         private static $instance = null;
 
@@ -933,7 +933,7 @@ class Vigent_Woo_Admin {
 
                         // ─── Check for plugin updates (manual button) ───────────
                         // Calls the `vigent_woo_check_update` AJAX endpoint which
-                        // hits https://vigent.ir/api/wordpress-plugin/info and
+                        // hits https://vigent.me/api/wordpress-plugin/info and
                         // compares the remote version with VIGENT_WOO_VERSION.
                         //
                         // Three outcomes handled:
