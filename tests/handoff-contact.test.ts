@@ -9,12 +9,14 @@ const mocks = vi.hoisted(() => ({
   persistPrompt: vi.fn(),
   persistHandoff: vi.fn(),
   persistInbound: vi.fn(),
+  judge: vi.fn(),
 }))
 vi.mock('@/lib/prisma', () => ({ prisma: { conversation: { findFirst: mocks.findConversation } } }))
 vi.mock('@/lib/ai/customer-identification', async (original) => ({
   ...await original<typeof import('@/lib/ai/customer-identification')>(),
   applyExtractedIdentity: mocks.applyIdentity,
 }))
+vi.mock('@/lib/ai/llm/aux', () => ({ auxCompletion: mocks.judge }))
 vi.mock('@/lib/agent/turn/persist', () => ({
   persistHandoff: mocks.persistHandoff,
   persistHandoffContactReply: mocks.persistPrompt,
@@ -54,6 +56,12 @@ describe('contact details at operator handoff', () => {
     })
     mocks.persistPrompt.mockResolvedValue({ messageId: 'prompt-1' })
     mocks.persistHandoff.mockResolvedValue({ messageId: 'notice-1', alertId: 'alert-1' })
+    // The model judge recognises only the real names used in these tests.
+    mocks.judge.mockImplementation(async ({ messages }: { messages: { content: string }[] }) => {
+      const reply = messages[1].content
+      const hit = [name, 'سارا', 'علی'].find((known) => reply === known || reply.startsWith(`${known} `))
+      return { content: JSON.stringify({ name: hit ?? null }) }
+    })
   })
 
   it('keeps required transfers pending through split details and then alerts with the saved contact', async () => {
@@ -165,6 +173,97 @@ describe('contact details at operator handoff', () => {
     expect(result.reply).toContain('گفتگو به واحد فروش ارجاع شد.')
     expect(result.reply.split('نام و شمارهٔ تماس')).toHaveLength(2)
     expect(result.reply).toContain('اگه پیگیری تلفنی رو ترجیح می‌دید')
+  })
+
+  it('replaces a request left from an earlier transfer instead of dropping the new handoff', async () => {
+    const stale = pending('optional')
+    mocks.findConversation.mockImplementation(async () => ({ contact: stored, metadata: { handoffContact: stale } }))
+    const result = await beginContactHandoff(input(base.message, false), 'conv-1', context)
+    expect(result.reply).toContain(context.replyText)
+    expect(mocks.persistHandoff).toHaveBeenCalledWith(expect.objectContaining({
+      contactTransition: expect.objectContaining({ expected: stale }),
+    }))
+
+    await beginContactHandoff(input(base.message), 'conv-1', context)
+    expect(mocks.persistPrompt).toHaveBeenLastCalledWith(expect.objectContaining({
+      expected: stale, next: expect.objectContaining({ mode: 'required' }),
+    }))
+  })
+
+  it('keeps a Direct request that is still waiting for details when a comment or media turn hands off', async () => {
+    const waiting = { ...pending('required'), reminded: true }
+    mocks.findConversation.mockImplementation(async () => ({ contact: stored, metadata: { handoffContact: waiting } }))
+    const comment = { ...input(base.message), channel: 'INSTAGRAM' as const,
+      inboundMetadata: { vigentoInbound: { channel: 'INSTAGRAM', kind: 'COMMENT' } } }
+    await beginContactHandoff(comment, 'conv-1', context)
+    expect(mocks.persistPrompt).toHaveBeenLastCalledWith(expect.objectContaining({ expected: waiting, next: waiting }))
+    await beginContactHandoff(input(''), 'conv-1', context, { silent: true })
+    expect(mocks.persistPrompt).toHaveBeenLastCalledWith(expect.objectContaining({ expected: waiting, next: waiting }))
+    expect(mocks.persistHandoff).not.toHaveBeenCalled()
+  })
+
+  it('does not save complaints, times or places sent in reply to the name question', async () => {
+    stored = { id: 'contact-1', name: null, phone }
+    for (const message of ['منتظرم', 'سفارشم نرسیده', 'تهران', 'فردا صبح']) {
+      expect(await continueContactHandoff(input(message, false), 'conv-1', pending('optional'), true, true)).toBeNull()
+      const reply = await continueContactHandoff(input(message), 'conv-1', pending('required'), false, true)
+      expect(reply?.reply).toContain('اسم')
+    }
+    expect(mocks.applyIdentity).not.toHaveBeenCalled()
+    expect(mocks.persistHandoff).not.toHaveBeenCalled()
+  })
+
+  it('takes a bare name the judge confirms, and a cue name without asking the judge', async () => {
+    stored = { id: 'contact-1', name: null, phone }
+    const bare = await continueContactHandoff(input('سارا', false), 'conv-1', pending('optional'), true, true)
+    expect(bare?.reply).toBe('اطلاعات تماس به درخواستتون اضافه شد.')
+    expect(stored).toEqual({ id: 'contact-1', name: 'سارا', phone })
+
+    stored = { id: 'contact-1', name: null, phone }
+    mocks.judge.mockClear()
+    await continueContactHandoff(input('اسمم نازنین کریمی هست', false), 'conv-1', pending('optional'), true, true)
+    expect(stored).toEqual({ id: 'contact-1', name, phone })
+    expect(mocks.judge).not.toHaveBeenCalled()
+  })
+
+  it('saves the number but not the word next to it', async () => {
+    await continueContactHandoff(input('شمارم ۰۹۰۰۰۰۰۰۰۰۰'), 'conv-1', pending('required'), false, true)
+    expect(stored).toEqual({ id: 'contact-1', name: null, phone })
+    expect(mocks.persistHandoff).not.toHaveBeenCalled()
+  })
+
+  it('does not call a time an incomplete phone number', async () => {
+    stored = { id: 'contact-1', name, phone: null }
+    const reply = await continueContactHandoff(input('امروز ساعت ۵'), 'conv-1', pending('required'), false, true)
+    expect(reply?.reply).not.toContain('کامل به نظر')
+    const short = await continueContactHandoff(input('شماره‌ام ۰۹۰۰'), 'conv-1', pending('required'), false, true)
+    expect(short?.reply).toContain('کامل به نظر')
+  })
+
+  it('reads a name out of a short sentence reply', async () => {
+    stored = { id: 'contact-1', name: null, phone }
+    await continueContactHandoff(input('علی هستم', false), 'conv-1', pending('optional'), true, true)
+    expect(stored).toEqual({ id: 'contact-1', name: 'علی', phone })
+  })
+
+  it('treats a stored Instagram display name as known instead of asking forever', async () => {
+    stored = { id: 'contact-1', name: 'Sara ✨', phone: null }
+    const first = await beginContactHandoff(input(base.message), 'conv-1', context)
+    expect(first.reply).toContain('شمارهٔ تماس')
+    expect(first.reply).not.toContain('نام و')
+    const done = await continueContactHandoff(input(phone), 'conv-1', pending('required'), false, true)
+    expect(done?.reply).toBe(context.replyText)
+    expect(mocks.persistHandoff).toHaveBeenCalledWith(expect.objectContaining({ contactName: 'Sara ✨', contactPhone: phone }))
+  })
+
+  it('without a verdict, skips an optional name but still lets a required transfer through', async () => {
+    mocks.judge.mockRejectedValue(new Error('NO_BUDGET'))
+    stored = { id: 'contact-1', name: null, phone }
+    expect(await continueContactHandoff(input('نسرین', false), 'conv-1', pending('optional'), true, true)).toBeNull()
+    expect(mocks.applyIdentity).not.toHaveBeenCalled()
+    const result = await continueContactHandoff(input('نسرین'), 'conv-1', pending('required'), false, true)
+    expect(result?.reply).toBe(context.replyText)
+    expect(stored).toEqual({ id: 'contact-1', name: 'نسرین', phone })
   })
 
   it('keeps playground identity in the preview rather than writing a real CRM contact', async () => {

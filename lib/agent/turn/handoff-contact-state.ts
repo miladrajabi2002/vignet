@@ -30,6 +30,13 @@ export function handoffContactMetadata(
   return next ? { ...rest, handoffContact: next } : rest
 }
 
+/** Drop a pending request atomically, e.g. when an operator closes the chat or returns it to the AI. */
+export function clearHandoffContact(db: Pick<Tx, '$executeRaw'>, conversationId: string) {
+  return db.$executeRaw`
+    UPDATE "Conversation" SET metadata = metadata - 'handoffContact'
+    WHERE id = ${conversationId} AND metadata IS NOT NULL`
+}
+
 /** Compare and update the request under the same row lock as the reply or ownership change. */
 export async function lockHandoffContact(
   tx: Tx,

@@ -1,4 +1,5 @@
 import { applyExtractedIdentity, extractIdentity, looksLikePersonName, type ExtractedIdentity } from '@/lib/ai/customer-identification'
+import { judgeCustomerName } from '@/lib/ai/name-judge'
 import { customerAuthoredText } from '@/lib/ai/handoff'
 import { normalizeSalesText } from '@/lib/ai/sales-intelligence'
 import type { StartChatParams } from '@/lib/ai/chat-types'
@@ -9,7 +10,7 @@ import { cleanContactName } from '@/lib/crm/display'
 import { normalizeContactPhone, toEnglishDigits } from '@/lib/phone'
 import { prisma } from '@/lib/prisma'
 import { persistHandoff, persistHandoffContactReply, persistInboundTurnMessage } from '@/lib/agent/turn/persist'
-import type { HandoffContactRequest } from '@/lib/agent/turn/handoff-contact-state'
+import { readHandoffContact, type HandoffContactRequest } from '@/lib/agent/turn/handoff-contact-state'
 
 type Turn = { reply: string; messageId?: string; awaitingContact?: boolean }
 type Contact = ExtractedIdentity & { id: string | null }
@@ -38,20 +39,66 @@ function contactName(value: string | null | undefined): string | null {
   return name
 }
 
-export function extractHandoffIdentity(text: string, pending = false) {
+/** A name already on the CRM contact counts as known even when it would not
+ *  pass as a typed reply («Sara ✨», an Instagram display name): the CRM never
+ *  replaces it, so asking again would loop forever. */
+function storedName(value: string | null | undefined): string | null {
+  return cleanContactName(value)?.slice(0, 60) ?? null
+}
+
+/**
+ * Name and callback number from one customer message.
+ *
+ * - `identify` (chat engine, during customer identification): a cue name;
+ *   the words next to a number («علی رضایی ۰۹۱۲…», «شمارم ۰۹۱۲…») come back
+ *   as `candidate` for the chat engine to have judged.
+ * - `request` (the message that asked for an operator): only a name the
+ *   customer introduced with a cue («اسمم…», "my name is…"). Numbers are
+ *   stripped first, otherwise «شمارم ۰۹۱۲…» became a contact named «شمارم».
+ * - `reply` (an answer to our contact question): a cue name, or else the short
+ *   reply itself as `candidate`. «منتظرم», «سفارشم نرسیده», «تهران» and
+ *   «نازنین کریمی» all look alike, so continueContactHandoff has a candidate
+ *   judged before anything reaches the CRM. `shapeName` is the old shape-only
+ *   reading, the fallback when no verdict can be had.
+ */
+export function extractHandoffIdentity(text: string, mode: 'identify' | 'request' | 'reply' = 'identify') {
   const message = customerAuthoredText(text)
   const numberText = toEnglishDigits(message)
   const normalized = normalizeSalesText(message)
   const otherNumber = NUMBER_OTHER_PURPOSES.some((phrase) => normalized.includes(phrase))
-  const candidates = [...numberText.matchAll(PHONE_SHAPE)]
-  const phones = new Set(candidates.map(([number]) => normalizeContactPhone(number.trim())).filter(Boolean))
+  const candidates = [...numberText.matchAll(PHONE_SHAPE)].map(([number]) => number.trim())
+  const phones = new Set(candidates.map((number) => normalizeContactPhone(number)).filter(Boolean))
   const phone = otherNumber || phones.size !== 1 ? null : [...phones][0] ?? null
-  const explicitName = contactName(extractIdentity(message).name)
-  const remainder = pending && !otherNumber
-    ? numberText.replace(PHONE_SHAPE, '').trim().replaceAll('،', ',').replace(/^[,:]+|[,:]+$/g, '').trim()
-    : null
-  const name = explicitName ?? contactName(remainder)
-  return { name, phone, invalidNumber: !phone && !otherNumber && candidates.length > 0 }
+  const withoutNumbers = numberText.replace(PHONE_SHAPE, ' ').replace(/\s+/g, ' ').trim()
+  const name = contactName(extractIdentity(withoutNumbers).name)
+  // extractIdentity's own fallback reads the words next to a number as a name
+  // («علی رضایی ۰۹۱۲…», but also «شمارم ۰۹۱۲…»); identification has it judged.
+  const besideNumber = mode === 'identify' && !name ? contactName(extractIdentity(message).name) : null
+  const remainder = mode === 'reply' && !otherNumber && !name
+    ? withoutNumbers.replaceAll('،', ' ').replace(/[,:.!]+/g, ' ').replace(/\s+/g, ' ').trim()
+    : ''
+  const shortReply = remainder.split(/\s+/).length <= 5 && NAME_SHAPE.test(remainder.replaceAll('\u200c', ' ')) &&
+    !bareReplyKind(remainder) && !isGreetingOnlyMessage(remainder)
+  // «امروز ساعت ۵» is not a phone attempt; «شماره‌ام ۰۹۰۰» is.
+  const phoneAttempt = candidates.some((number) => /^(?:\+|0|9)/.test(number) && number.replace(/\D/g, '').length >= 4)
+  return {
+    name,
+    candidate: shortReply ? remainder : besideNumber,
+    shapeName: contactName(remainder),
+    phone,
+    invalidNumber: !phone && !otherNumber && phoneAttempt,
+  }
+}
+
+/** The shared name judge, plus this flow's own name rules on its answer. */
+async function judgeBareName(params: StartChatParams, conversationId: string, candidate: string): Promise<string | null | undefined> {
+  const verdict = await judgeCustomerName({
+    workspaceId: params.workspaceId,
+    agentId: params.agent.id,
+    conversationId: params.playground ? null : conversationId,
+    candidate,
+  })
+  return verdict === undefined ? undefined : contactName(verdict)
 }
 
 function language(params: StartChatParams): Language {
@@ -91,21 +138,39 @@ export function isPublicHandoffInput(params: Pick<StartChatParams, 'channel' | '
   return params.channel === 'INSTAGRAM' && readInboundSource(params.inboundMetadata)?.kind === 'COMMENT'
 }
 
+async function loadConversation(params: StartChatParams, conversationId: string) {
+  return prisma.conversation.findFirst({
+    where: { id: conversationId, workspaceId: params.workspaceId, agentId: params.agent.id },
+    select: { metadata: true, contact: { select: { id: true, name: true, phone: true } } },
+  })
+}
+
 async function loadContact(params: StartChatParams, conversationId: string, state?: HandoffContactRequest): Promise<Contact> {
   if (params.playground) return {
     id: null,
     name: contactName(state?.previewContact?.name),
     phone: normalizeContactPhone(state?.previewContact?.phone),
   }
-  const row = await prisma.conversation.findFirst({
-    where: { id: conversationId, workspaceId: params.workspaceId, agentId: params.agent.id },
-    select: { contact: { select: { id: true, name: true, phone: true } } },
-  })
+  const row = await loadConversation(params, conversationId)
   return {
     id: row?.contact?.id ?? null,
-    name: contactName(row?.contact?.name),
+    name: storedName(row?.contact?.name),
     phone: normalizeContactPhone(row?.contact?.phone),
   }
+}
+
+/** The contact plus any request left over from an earlier transfer (an
+ *  unanswered optional question, or a chat the operator returned to the AI).
+ *  A new transfer replaces that request; passing null as `expected` would fail
+ *  the row check and silently drop the whole handoff. */
+async function loadTransfer(params: StartChatParams, conversationId: string) {
+  const row = await loadConversation(params, conversationId)
+  const contact: Contact = params.playground ? { id: null, name: null, phone: null } : {
+    id: row?.contact?.id ?? null,
+    name: storedName(row?.contact?.name),
+    phone: normalizeContactPhone(row?.contact?.phone),
+  }
+  return { contact, previous: readHandoffContact(row?.metadata) }
 }
 
 async function capture(
@@ -205,8 +270,8 @@ export async function beginContactHandoff(
   options: { silent?: boolean } = {},
 ): Promise<Turn> {
   const publicComment = isPublicHandoffInput(params)
-  const known = await loadContact(params, conversationId)
-  const contact = publicComment ? known : await capture(params, conversationId, known, extractHandoffIdentity(params.message))
+  const { contact: known, previous } = await loadTransfer(params, conversationId)
+  const contact = publicComment ? known : await capture(params, conversationId, known, extractHandoffIdentity(params.message, 'request'))
   const missing = !contact.name || !contact.phone
   if (params.agent.promptConfig?.requireHandoffContact && missing) {
     const reply = options.silent ? '' : publicComment
@@ -214,13 +279,16 @@ export async function beginContactHandoff(
         ? 'Please message us in Direct to continue your request privately.'
         : 'برای ادامهٔ درخواستتون، لطفاً در دایرکت پیام بدید.'
       : ask(language(params), contact, true)
+    // A Direct request still waiting for details keeps its reason and reminder
+    // state; a public comment or a media turn must not erase or restart it.
+    const waiting = previous?.mode === 'required' ? previous : null
     const result = await saveReply(params, conversationId, {
-      expected: null, next: publicComment ? null : pendingRequest('required', notice), reply, contact,
+      expected: previous, next: waiting ?? (publicComment ? null : pendingRequest('required', notice)), reply, contact,
     })
     return { ...result, awaitingContact: true }
   }
-  if (options.silent) return handOff(params, conversationId, contact, { ...notice, replyText: '' }, null, false)
-  return handOff(params, conversationId, contact, notice, null, !publicComment && missing && !declined(params.message))
+  if (options.silent) return handOff(params, conversationId, contact, { ...notice, replyText: '' }, previous, false)
+  return handOff(params, conversationId, contact, notice, previous, !publicComment && missing && !declined(params.message))
 }
 
 /** Take a contact reply before the plan/model gates or a messenger automation can consume it. */
@@ -233,9 +301,18 @@ export async function continueContactHandoff(
 ): Promise<Turn | null> {
   if (isPublicHandoffInput(params) || (state.mode === 'optional') !== humanOwned) return null
   const current = await loadContact(params, conversationId, state)
-  const offered = extractHandoffIdentity(params.message, true)
+  const offered = extractHandoffIdentity(params.message, 'reply')
   const required = state.mode === 'required' && params.agent.promptConfig?.requireHandoffContact === true
   const refused = !required && declined(params.message)
+  // An optional question left unanswered for a day no longer costs a model
+  // call on every short message of the operator's chat.
+  const fresh = state.mode === 'required' || Date.now() - Date.parse(state.startedAt) < 24 * 3_600_000
+  if (!current.name && !offered.name && offered.candidate && !refused && fresh) {
+    const verdict = await judgeBareName(params, conversationId, offered.candidate)
+    // Without a verdict a required transfer keeps the old shape check, so an
+    // outage never blocks it; an optional one simply skips the name.
+    offered.name = verdict === undefined ? (required ? offered.shapeName : null) : verdict
+  }
   const provided = !refused && ((!current.name && offered.name) || (!current.phone && offered.phone))
   const invalid = !current.phone && offered.invalidNumber
   if (state.mode === 'optional' && !provided && !refused && (!invalid || state.reminded)) return null

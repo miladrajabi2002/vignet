@@ -4,6 +4,7 @@ import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { dispatchSummary } from '@/lib/queue/jobs'
 import { resumeAiForConversation } from '@/lib/instagram/automation'
+import { clearHandoffContact } from '@/lib/agent/turn/handoff-contact-state'
 
 type Params = { params: Promise<{ conversationId: string }> }
 
@@ -47,6 +48,9 @@ export async function PATCH(req: Request, props: Params) {
         where: { id: existing.id },
         data: { status: 'OPEN', handedOff: false, resolvedReason: null },
       }),
+      // A contact question from the earlier transfer must not come back to
+      // the customer once the AI owns the chat again.
+      clearHandoffContact(prisma, existing.id),
       prisma.handoffAlert.updateMany({
         where: {
           conversationId: existing.id,
@@ -80,6 +84,7 @@ export async function PATCH(req: Request, props: Params) {
     })
 
     if (parsed.data.status === 'RESOLVED') {
+      await clearHandoffContact(tx, params.conversationId)
       await tx.handoffAlert.updateMany({
         where: {
           conversationId: params.conversationId,

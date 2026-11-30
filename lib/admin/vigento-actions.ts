@@ -2,6 +2,7 @@ import crypto from 'crypto'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { ADMIN_OWNER_PHONE } from '@/lib/admin/auth'
+import { clearHandoffContact } from '@/lib/agent/turn/handoff-contact-state'
 
 export type AdminActionPayload =
   | {
@@ -211,6 +212,7 @@ export async function executeAdminAction(token: string) {
       where: { id: conversation.id },
       data: { status: 'RESOLVED', handedOff: false },
     })
+    await clearHandoffContact(tx, conversation.id)
     await tx.handoffAlert.updateMany({
       where: { conversationId: conversation.id, state: { in: ['open', 'claimed'] } },
       data: { state: 'resolved', resolvedAt: new Date() },

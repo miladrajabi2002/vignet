@@ -34,6 +34,7 @@ import { previousSessionPlanningRows } from '@/lib/ai/conversation-memory'
 import { extractTurnSignal, visibleWhileStreaming, type TurnSignal } from '@/lib/ai/turn-signal'
 import { extractIdentity, applyExtractedIdentity } from '@/lib/ai/customer-identification'
 import { extractIdentityWithAi } from '@/lib/ai/ai-identity-extractor'
+import { judgeCustomerName } from '@/lib/ai/name-judge'
 import {
   resolveConversation,
   loadHistory,
@@ -340,8 +341,24 @@ async function prepareTurn(params: StartChatParams): Promise<
                 conversation.customerInfoState === 'pending' ||
                 Boolean(params.contactName?.trim() || params.contactPhone?.trim())
         const publicComment = isPublicHandoffInput(params)
-        const extracted = publicComment ? { name: null, phone: null } : extractHandoffIdentity(message)
+        const extracted: { name: string | null; phone: string | null; candidate: string | null } = publicComment
+                ? { name: null, phone: null, candidate: null }
+                : extractHandoffIdentity(message)
         if (!identificationActive) extracted.name = null
+        // «علی رضایی ۰۹۱۲…» names the customer, «شمارم ۰۹۱۲…» does not: words
+        // next to a number become the name only after the name judge agrees.
+        // Without a verdict (no key/budget, timeout) the old reading stands.
+        let nameJudged = false
+        if (identificationActive && !extracted.name && extracted.candidate && !params.contactName?.trim()) {
+                const verdict = await judgeCustomerName({
+                        workspaceId,
+                        agentId: agent.id,
+                        conversationId: params.playground ? null : conversationId,
+                        candidate: extracted.candidate,
+                })
+                nameJudged = verdict !== undefined
+                extracted.name = verdict === undefined ? extracted.candidate : verdict
+        }
         // The structured lead-form name is trusted input; it outranks the
         // heuristic (v1 let junk override the real form name).
         if (params.contactName?.trim()) {
@@ -375,7 +392,7 @@ async function prepareTurn(params: StartChatParams): Promise<
         // customer's reply never waits on it, and the extractor applies what it
         // finds through the same locked find-or-create path, so concurrent
         // regex/AI outcomes converge on one merged contact row.
-        if (!params.playground && !publicComment && identificationActive && !extracted.name && message.trim().length >= 3) {
+        if (!params.playground && !publicComment && identificationActive && !extracted.name && !nameJudged && message.trim().length >= 3) {
                 void extractIdentityWithAi({
                         workspaceId,
                         conversationId,
