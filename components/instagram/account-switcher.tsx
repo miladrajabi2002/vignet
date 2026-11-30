@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Plus, RefreshCw } from 'lucide-react'
 import { requestInstagramOAuth } from '@/components/channels/instagram-connect-wizard'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { PRIVATE_INSTAGRAM_ACCOUNT_LIMIT, PRIVATE_INSTAGRAM_MONTHLY_CHARGE_IRR, type InstagramConnectChoice } from '@/lib/instagram/accounts'
+import { PRIVATE_INSTAGRAM_ACCOUNT_LIMIT, PRIVATE_INSTAGRAM_EXTRA_SLOTS, PRIVATE_INSTAGRAM_MONTHLY_CHARGE_IRR, type InstagramConnectChoice } from '@/lib/instagram/accounts'
 
 export function InstagramAccountSwitcher({
   accounts, selectedId, agentId, returnTo, fa, testerApprovalRequired, showReconnect,
@@ -27,6 +27,7 @@ export function InstagramAccountSwitcher({
   const full = activeCount >= PRIVATE_INSTAGRAM_ACCOUNT_LIMIT
   const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
   const fee = nf.format(PRIVATE_INSTAGRAM_MONTHLY_CHARGE_IRR / 10)
+  const extraSlots = nf.format(PRIVATE_INSTAGRAM_EXTRA_SLOTS)
   const label = fa ? 'اتصال پیج جدید' : 'Connect another account'
 
   function open(next: InstagramConnectChoice) {
@@ -88,7 +89,7 @@ export function InstagramAccountSwitcher({
         title={choice?.mode === 'reconnect' ? (fa ? 'اتصال مجدد به ' : 'Reconnect ') + (selected?.username ?? '') : label}
         description={[
           fa ? 'در اینستاگرام همان پیجی را انتخاب کنید که می‌خواهید وصل شود.' : 'Sign in to the Instagram account you want to connect.',
-          fa ? `هزینهٔ ثابت سه جای اضافه در هر تمدید ${fee} تومان است.` : `The three extra slots cost a fixed ${fee} toman at each renewal.`,
+          fa ? `هزینهٔ ثابت ${extraSlots} جای اضافه در هر تمدید ${fee} تومان است.` : `The ${extraSlots} extra slots cost a fixed ${fee} toman at each renewal.`,
           testerApprovalRequired && choice?.mode === 'add' ? (fa ? 'پیج جدید باید دعوت تستر اپ ویجنت را در اینستاگرام پذیرفته باشد.' : 'The new account must have accepted Vigent’s Instagram tester invitation.') : null,
         ].filter(Boolean).join(' ')}
         tone="primary"

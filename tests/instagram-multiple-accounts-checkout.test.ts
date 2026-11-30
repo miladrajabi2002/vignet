@@ -61,13 +61,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs())
 
 describe('checkout for private Instagram accounts', () => {
-  it.each([0, 1, 4])('bills a fixed price at %i connected pages without counting them for renewal', async (connected) => {
+  it.each([0, 1, 5])('bills a fixed price at %i connected pages without counting them for renewal', async (connected) => {
     mocks.connected.mockResolvedValue(connected)
     expect((await checkout('VIGENTPAY')).status).toBe(200)
     expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ amount: 32_900_000, currency: 'IRR' }),
+      data: expect.objectContaining({ amount: 40_900_000, currency: 'IRR' }),
     }))
-    expect(mocks.cardGateway).toHaveBeenCalledWith(expect.objectContaining({ amount: 32_900_000, orderId: 'payment' }))
+    expect(mocks.cardGateway).toHaveBeenCalledWith(expect.objectContaining({ amount: 40_900_000, orderId: 'payment' }))
     expect(mocks.connected).not.toHaveBeenCalled()
   })
 
@@ -88,8 +88,8 @@ describe('checkout for private Instagram accounts', () => {
     mocks.commercialConfig.mockResolvedValue({ financeUsdToIRR: 1_000_000 })
     expect((await checkout('NOWPAYMENTS')).status).toBe(200)
     expect(mocks.createPayment).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ amount: 30, currency: 'USD' }),
+      data: expect.objectContaining({ amount: 38, currency: 'USD' }),
     }))
-    expect(mocks.cryptoGateway).toHaveBeenCalledWith(expect.objectContaining({ amountUsd: 30, orderId: 'payment' }))
+    expect(mocks.cryptoGateway).toHaveBeenCalledWith(expect.objectContaining({ amountUsd: 38, orderId: 'payment' }))
   })
 })

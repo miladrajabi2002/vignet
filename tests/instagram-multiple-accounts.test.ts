@@ -30,7 +30,7 @@ vi.mock('@/lib/billing/entitlements', () => ({
 }))
 
 import { checkInstagramConnection, saveInstagramConnection } from '@/lib/instagram/account-connections'
-import { dashboardInstagramChannelFilter, disconnectedInstagramConfig, instagramAccountCharge, instagramThreadRef } from '@/lib/instagram/accounts'
+import { dashboardInstagramChannelFilter, disconnectedInstagramConfig, hasMultipleInstagramAccounts, instagramAccountCharge, instagramThreadRef } from '@/lib/instagram/accounts'
 
 const primary = {
   id: 'primary-channel',
@@ -73,6 +73,15 @@ describe('private Instagram account connections', () => {
       .toEqual({ type: 'INSTAGRAM', accountKey: 'primary', id: extra.id })
     expect(dashboardInstagramChannelFilter('private-workspace', extra.id))
       .toEqual({ type: 'INSTAGRAM', id: extra.id, active: true })
+  })
+
+  it('grants every workspace in a comma-separated list and nothing else', () => {
+    vi.stubEnv('INSTAGRAM_MULTI_ACCOUNT_WORKSPACE_ID', ' private-workspace, second-workspace ,')
+    expect(hasMultipleInstagramAccounts('private-workspace')).toBe(true)
+    expect(hasMultipleInstagramAccounts('second-workspace')).toBe(true)
+    expect(hasMultipleInstagramAccounts('private')).toBe(false)
+    expect(hasMultipleInstagramAccounts('')).toBe(false)
+    expect(instagramAccountCharge('second-workspace')).toBe(32_000_000)
   })
 
   it('creates a separate channel under the lock for a new Meta account', async () => {
@@ -128,8 +137,8 @@ describe('private Instagram account connections', () => {
     expect(mocks.standardAllowance).not.toHaveBeenCalled()
   })
 
-  it('blocks a fifth active page before starting OAuth and while holding the persistence lock', async () => {
-    mocks.count.mockResolvedValue(4)
+  it('blocks a sixth active page before starting OAuth and while holding the persistence lock', async () => {
+    mocks.count.mockResolvedValue(5)
     await expect(checkInstagramConnection('private-workspace', 'agent', true))
       .resolves.toEqual({ allowed: false, reason: 'INSTAGRAM_ACCOUNT_LIMIT' })
     mocks.count.mockClear()
@@ -142,15 +151,15 @@ describe('private Instagram account connections', () => {
     expect(mocks.create).not.toHaveBeenCalled()
   })
 
-  it('admits the fourth active page', async () => {
-    mocks.count.mockResolvedValue(3)
+  it('admits the fifth active page (four extra slots)', async () => {
+    mocks.count.mockResolvedValue(4)
     await expect(saveInstagramConnection(connection)).resolves.toMatchObject({ ok: true })
     expect(mocks.create).toHaveBeenCalledTimes(1)
   })
 
   it('refreshes an active page at capacity while keeping inactive pages disconnected', async () => {
     const reconnect = { ...connection, choice: { mode: 'reconnect', channelId: extra.id } as const }
-    mocks.count.mockResolvedValue(4)
+    mocks.count.mockResolvedValue(5)
     mocks.findMany.mockResolvedValueOnce([primary, extra])
       .mockResolvedValueOnce([primary, { ...extra, active: false }])
     await expect(saveInstagramConnection(reconnect)).resolves.toMatchObject({ ok: true })
@@ -203,6 +212,16 @@ describe('reconnecting the primary Instagram account', () => {
     expect(mocks.create).not.toHaveBeenCalled()
   })
 
+  it('keeps the current primary page when a Unified connection returns a different page', async () => {
+    await expect(saveInstagramConnection({
+      ...reconnect,
+      choice: undefined,
+      config: { ...connection.config, oauthProvider: 'UNIFIED' },
+    })).resolves.toEqual({ ok: false, error: 'account_mismatch' })
+    expect(mocks.update).not.toHaveBeenCalled()
+    expect(mocks.create).not.toHaveBeenCalled()
+  })
+
   it('rejects a reconnect for a channel that disappeared during authorization', async () => {
     mocks.findMany.mockResolvedValue([])
     await expect(saveInstagramConnection(reconnect)).resolves.toEqual({ ok: false, error: 'account_mismatch' })
@@ -212,7 +231,7 @@ describe('reconnecting the primary Instagram account', () => {
 
 describe('private Instagram renewal amount', () => {
   it('sets a fixed charge for three extra slots without looking at connected pages', () => {
-    expect(instagramAccountCharge('private-workspace')).toBe(24_000_000)
+    expect(instagramAccountCharge('private-workspace')).toBe(32_000_000)
     expect(instagramAccountCharge('public-workspace')).toBe(0)
     expect(mocks.count).not.toHaveBeenCalled()
   })

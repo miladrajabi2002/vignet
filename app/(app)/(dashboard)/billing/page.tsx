@@ -1,4 +1,4 @@
-import { instagramAccountCharge, instagramChargeInUsd } from '@/lib/instagram/accounts'
+import { instagramAccountCharge, instagramChargeInUsd, PRIVATE_INSTAGRAM_EXTRA_SLOTS } from '@/lib/instagram/accounts'
 import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
 import { getTranslations, getLocale } from 'next-intl/server'
 import { Cpu, Wallet, Check, Sparkles, CircleAlert, RefreshCw } from 'lucide-react'
@@ -449,8 +449,8 @@ export default async function BillingPage(
                 {instagramCharge > 0 && (
                   <p className="mt-1 text-xs text-[var(--text-secondary)]">
                     {locale === 'fa'
-                      ? `شامل ${nf.format(instagramCharge / 10)} تومان هزینهٔ ثابت سه جای اضافهٔ اینستاگرام`
-                      : `Includes a fixed ${nf.format(instagramCharge / 10)} toman for three extra Instagram slots`}
+                      ? `شامل ${nf.format(instagramCharge / 10)} تومان هزینهٔ ثابت ${nf.format(PRIVATE_INSTAGRAM_EXTRA_SLOTS)} جای اضافهٔ اینستاگرام`
+                      : `Includes a fixed ${nf.format(instagramCharge / 10)} toman for ${nf.format(PRIVATE_INSTAGRAM_EXTRA_SLOTS)} extra Instagram slots`}
                   </p>
                 )}
                 {downgradeLocked && planFitsAudience(p, audience) && subscription && (

@@ -3,12 +3,20 @@ import type { ChannelType, Prisma } from '@prisma/client'
 export type InstagramConnectChoice = { mode: 'add' } | { mode: 'reconnect'; channelId: string }
 
 export const PRIMARY_CHANNEL_ACCOUNT = 'primary'
-export const PRIVATE_INSTAGRAM_ACCOUNT_LIMIT = 4
-export const PRIVATE_INSTAGRAM_MONTHLY_CHARGE_IRR = (PRIVATE_INSTAGRAM_ACCOUNT_LIMIT - 1) * 8_000_000
+/** Pages a granted workspace may keep connected: the plan's one page plus the extra slots. */
+export const PRIVATE_INSTAGRAM_ACCOUNT_LIMIT = 5
+export const PRIVATE_INSTAGRAM_EXTRA_SLOTS = PRIVATE_INSTAGRAM_ACCOUNT_LIMIT - 1
+export const PRIVATE_INSTAGRAM_SLOT_PRICE_IRR = 8_000_000
+export const PRIVATE_INSTAGRAM_MONTHLY_CHARGE_IRR = PRIVATE_INSTAGRAM_EXTRA_SLOTS * PRIVATE_INSTAGRAM_SLOT_PRICE_IRR
 
-/** One workspace has one owner. The exact internal ID opts that owner in. */
+/**
+ * One workspace has one owner. Exact internal workspace IDs opt owners in;
+ * the variable holds one ID or several separated by commas or spaces.
+ */
 export function hasMultipleInstagramAccounts(workspaceId: string): boolean {
-  return !!workspaceId && workspaceId === process.env.INSTAGRAM_MULTI_ACCOUNT_WORKSPACE_ID?.trim()
+  if (!workspaceId) return false
+  const granted = process.env.INSTAGRAM_MULTI_ACCOUNT_WORKSPACE_ID?.split(/[\s,]+/) ?? []
+  return granted.includes(workspaceId)
 }
 
 export function instagramAccountCharge(workspaceId: string): number {
