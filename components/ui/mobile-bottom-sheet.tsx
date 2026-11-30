@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { X } from 'lucide-react'
 import { ActionSheet } from '@/components/ui/action-sheet'
-import { useSheetLayer } from '@/lib/sheet-stack'
+import { useSheetLayerState } from '@/lib/sheet-stack'
 import { cn } from '@/lib/utils'
 
 const frameVariants = {
@@ -178,7 +178,7 @@ export function MobileBottomSheet({
   const scrimFade = useMotionValue(0)
   const scrimOpacity = useTransform(() => scrimFade.get() * overlayOpacity.get())
   // Stacked sheets: step back while another sheet is open on top of this one.
-  const covered = useSheetLayer(open)
+  const { covered, stacked } = useSheetLayerState(open)
   const stackDepth = useMotionValue(0)
   const stackScale = useTransform(stackDepth, [0, 1], [1, STACKED_SCALE])
   useEffect(() => {
@@ -235,7 +235,11 @@ export function MobileBottomSheet({
 
   useEffect(() => {
     if (open) {
-      dragY.set(0)
+      // Not on the animated paths: the panel's mount animation already runs
+      // this value from '100%' to 0, and a set() here cancels that slide-up.
+      // Reduced motion (and the opacity-only detail variant) never writes y,
+      // so clear any offset a drag-dismiss left behind.
+      if (reduceMotion) dragY.set(0)
       scrollY.set(0)
     } else setAskDiscard(false)
     animate(scrimFade, open ? 1 : 0, reduceMotion ? { duration: 0 } : { duration: open ? 0.16 : 0.12, ease: open ? 'easeOut' : 'easeIn' })
@@ -464,7 +468,7 @@ export function MobileBottomSheet({
             <motion.span
               aria-hidden="true"
               style={{ opacity: scrimOpacity }}
-              className="sheet-scrim-blur absolute inset-0 bg-black/40"
+              className={cn('absolute inset-0 bg-black/40', !stacked && 'sheet-scrim-blur')}
             />
           </button>
 
@@ -527,7 +531,7 @@ export function MobileBottomSheet({
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               className={cn(
-                'shrink-0 touch-none select-none border-b border-[var(--border-subtle)] bg-white/95 px-4 pb-3 pt-2 backdrop-blur-xl',
+                'shrink-0 touch-none select-none border-b border-[var(--border-subtle)] bg-white px-4 pb-3 pt-2',
                 !mobileOnly && 'md:touch-auto md:select-auto',
               )}
             >
@@ -596,7 +600,7 @@ export function MobileBottomSheet({
             </div>
 
             {footer && (
-              <div ref={footerRef} className="shrink-0 border-t border-[var(--border-subtle)] bg-white/95 px-4 pt-3 backdrop-blur-xl [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]">
+              <div ref={footerRef} className="shrink-0 border-t border-[var(--border-subtle)] bg-white px-4 pt-3 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]">
                 {footer}
               </div>
             )}

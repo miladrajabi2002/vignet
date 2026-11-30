@@ -46,7 +46,7 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { Check, Loader2 } from 'lucide-react'
 import { haptic } from '@/lib/haptics'
-import { useSheetLayer } from '@/lib/sheet-stack'
+import { useSheetLayerState } from '@/lib/sheet-stack'
 import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'
 import { EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -270,7 +270,7 @@ function SheetPanel({
   const [listScrolls, setListScrolls] = useState(false)
   const hasHints = actions.some((action) => action.hint)
   // Mounted only while open: any sheet under this one steps back.
-  useSheetLayer(true)
+  const { stacked } = useSheetLayerState(true)
 
   useEffect(() => {
     haptic('open')
@@ -394,7 +394,7 @@ function SheetPanel({
           if (!lockedRef.current) onClose()
         }}
       >
-        <motion.span style={{ opacity: scrimOpacity }} className="sheet-scrim-blur absolute inset-0 bg-black/40" />
+        <motion.span style={{ opacity: scrimOpacity }} className={cn('absolute inset-0 bg-black/40', !stacked && 'sheet-scrim-blur')} />
       </button>
 
       <motion.div
