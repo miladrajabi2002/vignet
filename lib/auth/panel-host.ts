@@ -88,7 +88,7 @@ export function redirectToPanel(req: NextRequest, isDashboardPath: (path: string
   if (req.method !== 'GET' && req.method !== 'HEAD') return null
   const { pathname, search } = req.nextUrl
   if (pathname.startsWith('/api/')) return null
-  if (pathname !== '/login' && !pathname.startsWith('/login/') && !isDashboardPath(pathname)) return null
+  if (pathname !== '/login' && pathname !== '/en/login' && !pathname.startsWith('/login/') && !isDashboardPath(pathname)) return null
 
   const target = new URL(`${pathname}${search}`, panel)
   const res = NextResponse.redirect(target, 307)

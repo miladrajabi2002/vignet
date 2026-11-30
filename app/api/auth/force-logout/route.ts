@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 import { signOut } from '@/auth'
+import { getLocale } from 'next-intl/server'
+import { loginPathForLocale } from '@/lib/locale'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,7 +56,8 @@ async function doSignOut(request: Request) {
         const next = requestedNext?.startsWith('/') && !requestedNext.startsWith('//')
                 ? requestedNext
                 : null
-        const loginPath = next ? `/login?next=${encodeURIComponent(next)}` : '/login'
+        const path = loginPathForLocale(await getLocale())
+        const loginPath = next ? `${path}?next=${encodeURIComponent(next)}` : path
         // signOut() in NextAuth v5 returns a Redirect response (to the
         // configured signOut page or `/` by default). We pass `redirectTo`
         // so the user lands on the login form, ready to sign in again.

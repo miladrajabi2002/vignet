@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
-import { isLocale, LOCALE_COOKIE } from '@/lib/locale'
-
-const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365
+import { isLocale, LOCALE_COOKIE, LOCALE_MAX_AGE, SITE_LOCALE_COOKIE } from '@/lib/locale'
+import { SITE_LOCALE_DOMAIN } from '@/lib/marketing/language-preference'
+import { isEnglishHost } from '@/lib/marketing/site-urls'
 
 export async function POST(request: Request) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
@@ -25,11 +25,13 @@ export async function POST(request: Request) {
   }
 
   const cookieStore = await cookies()
-  cookieStore.set(LOCALE_COOKIE, locale, {
+  const currentSite = isEnglishHost(request.headers.get('host'))
+  cookieStore.set(currentSite ? SITE_LOCALE_COOKIE : LOCALE_COOKIE, locale, {
     path: '/',
-    maxAge: ONE_YEAR_SECONDS,
+    maxAge: LOCALE_MAX_AGE,
     sameSite: 'lax',
-    httpOnly: true,
+    httpOnly: !currentSite,
+    ...(currentSite ? { domain: SITE_LOCALE_DOMAIN } : {}),
     secure: process.env.NODE_ENV === 'production',
   })
 

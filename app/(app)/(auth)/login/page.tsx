@@ -1,18 +1,17 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
+import { getLocale } from 'next-intl/server'
 import { PhoneOtpForm } from '@/components/auth/phone-otp-form'
 import { getPendingSignup } from '@/lib/auth/pending-signup'
-import { isEnglishHost } from '@/lib/marketing/site-urls'
+import { siteHref } from '@/lib/marketing/site-urls'
 import { displayPhone } from '@/lib/phone'
 
 const PAID_PLANS = new Set(['STARTER', 'PRO', 'BUSINESS'])
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://vigent.ir'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const english = isEnglishHost((await headers()).get('host'))
+  const english = (await getLocale()) === 'en'
   return {
     title: english ? 'Sign in' : 'ورود و ثبت‌نام',
-    alternates: { canonical: `${SITE_URL}/login` },
+    alternates: { canonical: siteHref(english ? 'en' : 'fa', '/login') },
     robots: { index: false, follow: true, noarchive: true, nosnippet: true },
   }
 }
@@ -28,8 +27,8 @@ export default async function LoginPage({
     ? query.next
     : undefined
 
-  // panel.vigent.me signs in by email: SMS codes are only sent to Iranian numbers.
-  const channel = isEnglishHost((await headers()).get('host')) ? 'email' : 'phone'
+  // The English route uses email. SMS codes are sent to Iranian numbers.
+  const channel = (await getLocale()) === 'en' ? 'email' : 'phone'
   const signup = await getPendingSignup()
   const verifiedContact = signup?.channel === channel
     ? (channel === 'phone' ? displayPhone(signup.contact) : signup.contact)

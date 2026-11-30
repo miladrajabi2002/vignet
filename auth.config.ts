@@ -1,5 +1,7 @@
 import type { NextAuthConfig } from 'next-auth'
-import { sessionCookieDomain, sessionCookieName } from '@/lib/auth/panel-host'
+import { panelOrigin, sessionCookieDomain, sessionCookieName } from '@/lib/auth/panel-host'
+import { loginPathForLocale, SITE_LOCALE_COOKIE } from '@/lib/locale'
+import { isEnglishHost } from '@/lib/marketing/site-urls'
 
 /**
  * Top-level page route prefixes that require an authenticated session.
@@ -60,11 +62,11 @@ export const authConfig = {
   trustHost: true,
   providers: [],
   callbacks: {
-    authorized({ auth, request: { nextUrl } }) {
+    authorized({ auth, request: { nextUrl, headers, cookies } }) {
       const isLoggedIn = !!auth?.user
       const path = nextUrl.pathname
 
-      if (path.startsWith('/login')) {
+      if (path.startsWith('/login') || path === '/en/login') {
         if (isLoggedIn) {
           return Response.redirect(new URL('/overview', nextUrl))
         }
@@ -74,7 +76,16 @@ export const authConfig = {
       const isProtected = PROTECTED_PREFIXES.some(
         (prefix) => path === prefix || path.startsWith(`${prefix}/`),
       )
-      if (isProtected) return isLoggedIn // false → redirect to signIn page
+      if (isProtected && !isLoggedIn) {
+        const locale = cookies.get(SITE_LOCALE_COOKIE)?.value
+        const host = headers.get('host')
+        if (locale === 'en' && isEnglishHost(host)) {
+          const login = new URL(loginPathForLocale(locale), panelOrigin(host) ?? nextUrl)
+          login.searchParams.set('next', nextUrl.pathname + nextUrl.search)
+          return Response.redirect(login, 307)
+        }
+        return false // Auth.js redirects to the default sign-in page.
+      }
 
       return true
     },

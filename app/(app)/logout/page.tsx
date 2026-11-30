@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { signOut } from '@/auth'
+import { getLocale } from 'next-intl/server'
+import { loginPathForLocale } from '@/lib/locale'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,7 +27,7 @@ export default async function LogoutPage() {
   // into an HTTP redirect. We catch it just to be safe — if it actually
   // completes without throwing, we render the fallback page below.
   try {
-    await signOut({ redirectTo: '/login', redirect: true })
+    await signOut({ redirectTo: loginPathForLocale(await getLocale()), redirect: true })
     // Unreachable in normal flow — signOut throws NEXT_REDIRECT.
     return null
   } catch (e) {

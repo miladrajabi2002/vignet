@@ -6,12 +6,13 @@ import { notify } from '@/lib/notify'
 const SIGN_IN_NOTICE = 'vigent:sign-in-notice'
 
 // Sign-in loads a fresh document so the server can read the session cookie.
-export function announceSignIn(message: string) {
-  notify.success(message, { id: SIGN_IN_NOTICE })
+// The form shows its own success state until then, so the toast waits for the
+// page after the reload instead of flashing on both sides of it.
+export function announceSignIn() {
   try {
     sessionStorage.setItem(SIGN_IN_NOTICE, String(Date.now()))
   } catch {
-    // The notice is already visible on the sign-in page if storage is unavailable.
+    // Storage is optional; the form's success state still confirms the sign-in.
   }
 }
 

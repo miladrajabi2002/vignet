@@ -2,8 +2,10 @@ import { NextResponse, type NextFetchEvent, type NextMiddleware, type NextReques
 import NextAuth from 'next-auth'
 import { authConfig, PROTECTED_PREFIXES, sessionCookiesFor } from '@/auth.config'
 import { SITE_ROUTE_PREFIX } from '@/lib/marketing/site-variant'
-import { redirectToPanel } from '@/lib/auth/panel-host'
+import { panelOrigin, redirectToPanel } from '@/lib/auth/panel-host'
 import { isEnglishHost } from '@/lib/marketing/site-urls'
+import { isLocale, loginPathForLocale, LOCALE_MAX_AGE, SITE_LOCALE_COOKIE } from '@/lib/locale'
+import { SITE_LOCALE_DOMAIN } from '@/lib/marketing/language-preference'
 
 // The session cookie's Domain follows the host (see auth.config sessionCookiesFor):
 // one static instance per domain. NextAuth's lazy (function) config cannot be
@@ -13,9 +15,8 @@ const enAuth = NextAuth({ ...authConfig, ...sessionCookiesFor('vigent.me') }).au
 
 // ── Public site ─────────────────────────────────────────────────────────
 // next.config.mjs (siteRewrites) serves /pricing from /vg-site/<variant>/pricing,
-// the page prerendered for this host's locale (vigent.me → English) and the
-// visitor's signed-in state; its redirects send the old vigent.ir/en/* URLs to
-// vigent.me. Middleware only keeps the internal /vg-site paths from being
+// the page prerendered for the URL's locale and visitor's signed-in state.
+// Middleware keeps the internal /vg-site paths from being
 // public URLs (they would duplicate every page for crawlers).
 function routePublicSite(req: NextRequest): NextResponse | null {
   const { pathname } = req.nextUrl
@@ -35,6 +36,9 @@ function routePublicSite(req: NextRequest): NextResponse | null {
 function forwardPathname(req: NextRequest) {
   const requestHeaders = new Headers(req.headers)
   requestHeaders.set('x-pathname', req.nextUrl.pathname)
+  requestHeaders.delete('x-vigent-locale')
+  const locale = loginLocale(req)
+  if (locale) requestHeaders.set('x-vigent-locale', locale)
 
   return NextResponse.next({ request: { headers: requestHeaders } })
 }
@@ -44,8 +48,35 @@ const enAuthMiddleware = enAuth(forwardPathname) as unknown as NextMiddleware
 const isDashboardPath = (path: string) =>
   PROTECTED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 
+function loginLocale(req: NextRequest) {
+  if (!isEnglishHost(req.headers.get('host'))) return null
+  if (req.nextUrl.pathname === '/en/login') return 'en'
+  return req.nextUrl.pathname === '/login' ? 'fa' : null
+}
+
+function redirectLoginQuery(req: NextRequest) {
+  if (!['GET', 'HEAD'].includes(req.method) || !loginLocale(req)) return null
+  const legacyLocale = req.nextUrl.searchParams.get('lang')
+  if (!isLocale(legacyLocale)) return null
+  const target = req.nextUrl.clone()
+  if (target.pathname === '/login') target.pathname = loginPathForLocale(legacyLocale)
+  target.searchParams.delete('lang')
+  return NextResponse.redirect(new URL(target.pathname + target.search, panelOrigin(req.headers.get('host')) ?? req.url), 307)
+}
+
+function redirectLegacyPanel(req: NextRequest) {
+  const host = req.headers.get('host')?.split(':')[0].toLowerCase()
+  if ((host !== 'vigent.ir' && host !== 'panel.vigent.ir') || !['GET', 'HEAD'].includes(req.method)) return null
+  const { pathname, search } = req.nextUrl
+  if (pathname !== '/login' && pathname !== '/en/login' && !isDashboardPath(pathname) && pathname !== '/admin' && !pathname.startsWith('/admin/')) return null
+  const target = new URL(pathname + search, process.env.PANEL_ORIGIN_EN ?? 'https://panel.vigent.me')
+  const response = NextResponse.redirect(target, 307)
+  response.headers.set('Referrer-Policy', 'no-referrer')
+  return response
+}
+
 export default async function middleware(req: NextRequest, event: NextFetchEvent) {
-  const redirect = routePublicSite(req) ?? redirectToPanel(req, isDashboardPath)
+  const redirect = routePublicSite(req) ?? redirectLegacyPanel(req) ?? redirectToPanel(req, isDashboardPath) ?? redirectLoginQuery(req)
   if (redirect) return redirect
 
   const checkSession = isEnglishHost(req.headers.get('host')) ? enAuthMiddleware : faAuthMiddleware
@@ -58,6 +89,10 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
     !req.headers.get('sec-purpose')?.includes('prefetch') &&
     (req.headers.get('sec-fetch-mode') === 'navigate' || req.headers.get('accept')?.includes('text/html'))
   if (!documentRequest || req.nextUrl.pathname.startsWith('/api/')) response?.headers.delete('set-cookie')
+  const locale = loginLocale(req)
+  if (locale && documentRequest && response instanceof NextResponse) response.cookies.set(SITE_LOCALE_COOKIE, locale, {
+    domain: SITE_LOCALE_DOMAIN, path: '/', maxAge: LOCALE_MAX_AGE, sameSite: 'lax', secure: true,
+  })
   return response
 }
 
@@ -68,6 +103,8 @@ export const config = {
   runtime: 'nodejs',
   matcher: [
         '/login',
+        '/en/login',
+        '/admin/:path*',
         '/overview/:path*',
         '/agents/:path*',
         '/products/:path*',

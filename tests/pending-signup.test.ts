@@ -1,7 +1,7 @@
 import type { NextAuthConfig } from 'next-auth'
 import { NextIntlClientProvider } from 'next-intl'
 import type { NextRequest } from 'next/server'
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -37,6 +37,9 @@ vi.mock('next/headers', () => ({
     get: (key: string) => ({ value: mocks.browserCookies.get(key) }),
     set: mocks.cookieSet,
   }),
+}))
+vi.mock('next-intl/server', () => ({
+  getLocale: async () => mocks.browserCookies.get('vigent_locale') ?? (mocks.host.endsWith('.me') ? 'en' : 'fa'),
 }))
 vi.mock('@/lib/redis', () => ({
   getRedis: () => ({
@@ -81,6 +84,10 @@ const phone = '09123456789'
 const code = '123456'
 const name = 'Sara Ahmadi'
 const loginPage = () => LoginPage({ searchParams: Promise.resolve({ plan: 'PRO' }) })
+async function loginForm() {
+  // The page renders the form directly.
+  return await loginPage() as ReactElement<{ channel: string; verifiedContact: string | null; preferredPlan?: string }>
+}
 
 async function renderPersianLogin() {
   return renderToStaticMarkup(createElement(NextIntlClientProvider, {
@@ -140,7 +147,7 @@ describe('verified registration', () => {
     expect(mocks.cookieSet).toHaveBeenCalledWith(
       expect.any(String), expect.stringMatching(/^[a-f0-9]{64}$/), expect.objectContaining({ httpOnly: true }),
     )
-    expect((await loginPage()).props).toMatchObject({ verifiedContact: phone, preferredPlan: 'PRO' })
+    expect((await loginForm()).props).toMatchObject({ verifiedContact: phone, preferredPlan: 'PRO' })
     expect(await renderPersianLogin()).toContain(fa.auth.profileTitle)
     expect(mocks.createUser).not.toHaveBeenCalled()
 
@@ -153,7 +160,7 @@ describe('verified registration', () => {
       data: { phone: '+989123456789', name, workspaceId: 'workspace-1', platformRole: 'USER' },
     })
     expect(mocks.verifyPhone).toHaveBeenCalledExactlyOnceWith('+989123456789', code)
-    expect((await loginPage()).props.verifiedContact).toBeNull()
+    expect((await loginForm()).props.verifiedContact).toBeNull()
 
     for (const [key, value] of savedCookie) mocks.browserCookies.set(key, value)
     expect((await (await submitName()).json()).url).toContain('error=CredentialsSignin')
@@ -171,8 +178,16 @@ describe('verified registration', () => {
   it('also restores the name step for email registration', async () => {
     mocks.host = 'panel.vigent.me'
     await checkOtp({ email: 'Sara@Example.com' })
-    expect((await loginPage()).props).toMatchObject({ channel: 'email', verifiedContact: 'sara@example.com' })
+    expect((await loginForm()).props).toMatchObject({ channel: 'email', verifiedContact: 'sara@example.com' })
     expect(mocks.verifyEmail).toHaveBeenCalledExactlyOnceWith('sara@example.com', code)
+  })
+
+  it('uses the same SMS sign-in for the Persian version on vigent.me', async () => {
+    mocks.host = 'panel.vigent.me'
+    mocks.browserCookies.set('vigent_locale', 'fa')
+    expect(await renderPersianLogin()).not.toContain('Sign in with email')
+    await checkOtp({ phone })
+    expect((await loginForm()).props).toMatchObject({ channel: 'phone', verifiedContact: phone })
   })
 
   it('accepts the prior registration form when it sends the code again', async () => {
@@ -187,7 +202,7 @@ describe('verified registration', () => {
   it('leaves the login form at the start after an incorrect code', async () => {
     mocks.verifyPhone.mockResolvedValueOnce(false)
     expect((await checkOtp({ phone })).status).toBe(401)
-    expect((await loginPage()).props.verifiedContact).toBeNull()
+    expect((await loginForm()).props.verifiedContact).toBeNull()
   })
 
   it('keeps the OTP for normal sign-in when the user already exists', async () => {

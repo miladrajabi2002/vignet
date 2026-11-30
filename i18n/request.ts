@@ -1,6 +1,6 @@
 import { getRequestConfig } from 'next-intl/server'
 import { cookies, headers } from 'next/headers'
-import { DEFAULT_LOCALE, isLocale } from '@/lib/locale'
+import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE, SITE_LOCALE_COOKIE } from '@/lib/locale'
 import { isEnglishHost } from '@/lib/marketing/site-urls'
 
 export default getRequestConfig(async ({ requestLocale }) => {
@@ -22,11 +22,13 @@ export default getRequestConfig(async ({ requestLocale }) => {
   //   3. Default (fa).
   const headerStore = await headers()
   const cookieStore = await cookies()
-  const cookieLocale = cookieStore.get('locale')?.value
+  const currentSite = isEnglishHost(headerStore.get('host'))
+  const cookieLocale = cookieStore.get(currentSite ? SITE_LOCALE_COOKIE : LOCALE_COOKIE)?.value
+  const requestedLocale = headerStore.get('x-vigent-locale')
 
-  const locale = isLocale(cookieLocale)
+  const locale = currentSite && isLocale(requestedLocale) ? requestedLocale : isLocale(cookieLocale)
     ? cookieLocale
-    : isEnglishHost(headerStore.get('host'))
+    : currentSite
       ? 'en'
       : DEFAULT_LOCALE
 

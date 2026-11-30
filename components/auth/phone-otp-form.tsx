@@ -325,7 +325,7 @@ export function PhoneOtpForm({
         setDestination(SIGNUP_ONBOARDING_PATH)
         return
       }
-      announceSignIn(t('signedIn'))
+      announceSignIn()
       setDestination(next)
     } catch {
       setError('GENERIC')
@@ -508,7 +508,7 @@ export function PhoneOtpForm({
               <AuthItem>
               <p className="mt-4 text-center text-xs leading-6 text-[var(--text-muted)] sm:mt-6">
                 {t.rich('agreement', {
-                  terms: (label) => <Link href="/terms" className="font-medium text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]">{label}</Link>,
+                  terms: (label) => <Link href={channel === 'email' ? '/en/terms' : '/terms'} className="font-medium text-[var(--text-secondary)] underline underline-offset-4 hover:text-[var(--text-primary)]">{label}</Link>,
                 })}
               </p>
               </AuthItem>
