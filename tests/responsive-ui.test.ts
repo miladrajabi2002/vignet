@@ -223,6 +223,14 @@ describe('shared adaptive mobile UI contract', () => {
     expect(dashboardHeader).not.toContain('percentLabel')
   })
 
+  it('keeps the dashboard header greeting and plan visible while scrolling', () => {
+    const dashboardHeader = source('components/dashboard/header.tsx')
+
+    expect(dashboardHeader).toContain("t('greeting', { name })")
+    expect(dashboardHeader).toContain('<HeaderPlan')
+    expect(dashboardHeader).not.toContain('data-shell-title-slot')
+  })
+
   it('keeps navigation counts inside tabs instead of overlapping their edges', () => {
     const agentTabs = source('components/agents/agent-tabs.tsx')
     const performanceNav = source('components/agents/performance-nav.tsx')
