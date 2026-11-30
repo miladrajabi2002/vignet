@@ -1,3 +1,4 @@
+import { readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import { dashboardInstagramChannelFilter } from '@/lib/instagram/accounts'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
@@ -91,7 +92,7 @@ export async function GET(req: Request, props: Params) {
   const igUserId = readIgUserId(channel.config)
   if (!token || !igUserId) return NextResponse.json({ error: 'IG_RECONNECT_REQUIRED' }, { status: 409 })
 
-  const graph = await resolveInstagramHost(token)
+  const graph = await resolveInstagramHost(token, readUnifiedInstagramAccountId(channel.config))
   if (!graph) return NextResponse.json({ error: 'IG_RECONNECT_REQUIRED' }, { status: 409 })
 
   const fields =

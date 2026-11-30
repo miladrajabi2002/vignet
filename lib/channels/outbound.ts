@@ -98,7 +98,7 @@ export async function sendOutbound(
   if (!target.ok) return target.result
 
   try {
-    await getAdapter(target.channel, target.token).sendText(target.recipient, text)
+    await getAdapter(target.channel, target.token, target.config).sendText(target.recipient, text)
     return { status: 'sent' }
   } catch (cause) {
     return { status: 'failed', reason: classifyProviderFailure(cause), cause }
@@ -139,7 +139,7 @@ export async function sendOutboundProducts(params: {
     return { status: 'unavailable', reason: 'products_need_dm' }
   }
 
-  const adapter = getAdapter(target.channel, target.token)
+  const adapter = getAdapter(target.channel, target.token, target.config)
   const text = params.text.trim()
   const products = params.products
   let delivered = false

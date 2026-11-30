@@ -1,3 +1,4 @@
+import { readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import { NextResponse, after } from 'next/server'
 import { z } from 'zod'
 import type { Prisma } from '@prisma/client'
@@ -8,7 +9,8 @@ import { invalidateWidgetConfig } from '@/lib/widget/cache'
 import { normalizeMessengerSettings } from '@/lib/channels/config'
 import { isMessengerType } from '@/lib/channels/registry'
 import { disconnectedInstagramConfig, hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
-import { readIgUserId, readUserToken } from '@/lib/instagram/config'
+import { readIgUserId, readPageToken, readUserToken } from '@/lib/instagram/config'
+import { unsubscribeUnifiedInstagram } from '@/lib/instagram/unified-login'
 import { unsubscribeIgUserFromWebhook } from '@/lib/instagram/oauth'
 import { captureError } from '@/lib/errors/capture'
 
@@ -118,15 +120,16 @@ export async function DELETE(_req: Request, props: Params) {
     // Direct Instagram Login stores igUserId + userTokenEnc. Legacy Facebook
     // Login connections use a different subscription edge and are left alone.
     if (channel.type === 'INSTAGRAM') {
+                const unifiedId = readUnifiedInstagramAccountId(channel.config)
                 const config = channel.config as Record<string, unknown> | null
-                if (config?.igUserId && config.userTokenEnc) {
-                        const igUserId = readIgUserId(channel.config)
-                        const token = readUserToken(channel.config)
+                if (unifiedId || (config?.igUserId && config.userTokenEnc)) {
+                        const igUserId = unifiedId ?? readIgUserId(channel.config)
+                        const token = unifiedId ? readPageToken(channel.config) : readUserToken(channel.config)
                         if (igUserId && token) {
                                 after(async () => {
                                         const current = await prisma.agentChannel.findUnique({ where: { id: channel.id }, select: { active: true } })
                                         if (current?.active) return
-                                        const removed = await unsubscribeIgUserFromWebhook(igUserId, token)
+                                        const removed = await (unifiedId ? unsubscribeUnifiedInstagram : unsubscribeIgUserFromWebhook)(igUserId, token)
                                         if (!removed) {
                                                 captureError(
                                                         'instagram:webhook-unsubscribe',

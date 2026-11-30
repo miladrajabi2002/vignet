@@ -4,6 +4,7 @@ import { metaVerifyToken } from '@/lib/instagram/oauth'
 import { captureError } from '@/lib/errors/capture'
 import { logWebhookPayload } from '@/lib/channels/webhook-debug'
 import { verifyMetaWebhookSignature } from '@/lib/security/meta-webhook'
+import { getUnifiedAppSecret, UNIFIED_WEBHOOK_URL } from '@/lib/instagram/unified-login'
 import {
   readBoundedRequestBody,
   RequestBodyTooLargeError,
@@ -62,7 +63,11 @@ export async function POST(req: Request) {
   // The verify-token handshake authenticates only GET. Every POST must carry
   // Meta's HMAC or anyone could forge an inbound DM/comment and trigger replies.
   const appSecret = process.env.INSTAGRAM_APP_SECRET ?? process.env.META_APP_SECRET
-  if (!verifyMetaWebhookSignature(rawBody, req.headers.get('x-hub-signature-256'), appSecret)) {
+  const signature = req.headers.get('x-hub-signature-256')
+  const legacy = verifyMetaWebhookSignature(rawBody, signature, appSecret)
+  const unified = !legacy && (req.headers.get('host') ?? new URL(req.url).host) === new URL(UNIFIED_WEBHOOK_URL).host &&
+    verifyMetaWebhookSignature(rawBody, signature, getUnifiedAppSecret())
+  if (!legacy && !unified) {
     return NextResponse.json({ error: 'BAD_SIGNATURE' }, { status: 401 })
   }
 
@@ -90,7 +95,7 @@ export async function POST(req: Request) {
   // Fire-and-forget inline processing lost messages on every deploy/restart
   // after the 200 ACK. When the queue is down we answer 503 so Meta redelivers.
   try {
-    await dispatchGlobalInbound({ global: 'INSTAGRAM', body })
+    await dispatchGlobalInbound({ global: 'INSTAGRAM', body, ...(unified ? { unified: true } : {}) })
   } catch (e) {
     captureError('webhook:INSTAGRAM:global:enqueue', e)
     return NextResponse.json({ error: 'QUEUE_UNAVAILABLE' }, { status: 503 })

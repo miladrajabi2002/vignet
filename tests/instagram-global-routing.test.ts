@@ -199,6 +199,19 @@ describe('Instagram global webhook routing', () => {
       .toEqual(['extra-page', 'primary-page'])
   })
 
+  it('routes Unified events to the approved channel using that provider', async () => {
+    const row = channelRow('pilot-channel', '17841473935194423', 'pilot-workspace')
+    Object.assign(row.config, { oauthProvider: 'UNIFIED', pageTokenEnc: 'unified-token' })
+    mocks.findFirst.mockResolvedValue(row)
+    const event = { entry: [{ id: '17841473935194423', messaging: [] }] }
+
+    await handleInstagramGlobalInbound(event)
+    expect(mocks.update).not.toHaveBeenCalled()
+
+    await handleInstagramGlobalInbound(event, true)
+    expect(mocks.update.mock.calls.map(([update]) => update.where.id)).toEqual(['pilot-channel'])
+  })
+
   it('refuses to attach an unknown webhook identity to a private account', async () => {
     vi.stubEnv('INSTAGRAM_MULTI_ACCOUNT_WORKSPACE_ID', 'private-workspace')
     try {

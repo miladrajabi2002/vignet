@@ -1,3 +1,4 @@
+import { UNIFIED_GRAPH_BASE } from '@/lib/instagram/unified-account'
 import { checkoutCardText, type CheckoutCard } from '@/lib/commerce/checkout-link'
 import { cardPayInvoiceText, cardPayLinkLabel, type CardPayView } from '@/lib/payments/card/pay-card'
 import type { InboundMessage, MessengerAdapter, SendOptions } from '@/lib/channels/types'
@@ -138,16 +139,16 @@ interface ResolvedHost {
  *   - tokens starting with "IGAA"/"IGQ" → try graph.instagram.com first
  *   - anything else                     → try graph.facebook.com first
  */
-export async function resolveInstagramHost(token: string): Promise<ResolvedHost | null> {
+export async function resolveInstagramHost(token: string, accountId?: string): Promise<ResolvedHost | null> {
         if (!token) return null
 
         const looksLikeIgToken = /^(IGAA|IGQ)/i.test(token)
-        const order: IgHost[] = looksLikeIgToken ? ['instagram', 'facebook'] : ['facebook', 'instagram']
+        const order: IgHost[] = accountId ? ['facebook'] : looksLikeIgToken ? ['instagram', 'facebook'] : ['facebook', 'instagram']
 
         for (const host of order) {
-                const base = host === 'facebook' ? FB_BASE : IG_BASE
+                const base = accountId ? UNIFIED_GRAPH_BASE : host === 'facebook' ? FB_BASE : IG_BASE
                 try {
-                        const res = await fetch(`${base}/me?fields=username,name`, {
+                        const res = await fetch(`${base}/${accountId ?? 'me'}?fields=username,name`, {
                                 headers: { Authorization: `Bearer ${token}` },
                         })
                         if (!res.ok) continue
@@ -179,11 +180,11 @@ export type InstagramTokenProbe =
  * enough for `ok`, and a single host that could not be checked makes the
  * whole probe inconclusive (`unreachable`), never `rejected`.
  */
-export async function probeInstagramToken(token: string): Promise<InstagramTokenProbe> {
+export async function probeInstagramToken(token: string, accountId?: string): Promise<InstagramTokenProbe> {
         let inconclusive: string | null = null
-        for (const base of [FB_BASE, IG_BASE]) {
+        for (const base of accountId ? [UNIFIED_GRAPH_BASE] : [FB_BASE, IG_BASE]) {
                 try {
-                        const res = await fetch(`${base}/me?fields=username,name`, {
+                        const res = await fetch(`${base}/${accountId ?? 'me'}?fields=username,name`, {
                                 headers: { Authorization: `Bearer ${token}` },
                                 signal: AbortSignal.timeout(10_000),
                         })
@@ -204,14 +205,15 @@ export async function probeInstagramToken(token: string): Promise<InstagramToken
         return inconclusive ? { status: 'unreachable', detail: inconclusive } : { status: 'rejected' }
 }
 
-export function instagramAdapter(token: string): MessengerAdapter {
+export function instagramAdapter(token: string, accountId?: string): MessengerAdapter {
+        const messageTarget = accountId ?? 'me'
         // Lazily resolve the working host on the first outbound call, then cache it
         // for the adapter's lifetime so we don't re-probe /me on every message.
         let resolved: ResolvedHost | null | undefined
 
         async function host(): Promise<ResolvedHost | null> {
                 if (resolved !== undefined) return resolved
-                resolved = await resolveInstagramHost(token)
+                resolved = await resolveInstagramHost(token, accountId)
                 return resolved
         }
 
@@ -577,7 +579,7 @@ export function instagramAdapter(token: string): MessengerAdapter {
                                 } else {
                                         recipient = { id: chatId }
                                 }
-                                let res = await fetch(`${h.base}/me/messages`, {
+                                let res = await fetch(`${h.base}/${messageTarget}/messages`, {
                                         method: 'POST',
                                         headers: {
                                                 'Content-Type': 'application/json',
@@ -596,7 +598,7 @@ export function instagramAdapter(token: string): MessengerAdapter {
                                         await sleep(Number.isFinite(retryAfter) && retryAfter > 0
                                                 ? Math.min(retryAfter * 1000, 5_000)
                                                 : 3_000)
-                                        res = await fetch(`${h.base}/me/messages`, {
+                                        res = await fetch(`${h.base}/${messageTarget}/messages`, {
                                                 method: 'POST',
                                                 headers: {
                                                         'Content-Type': 'application/json',
@@ -613,7 +615,7 @@ export function instagramAdapter(token: string): MessengerAdapter {
                                 // an earlier automation message claimed it). If we know the
                                 // IGSID, retry as a normal DM — succeeds when a thread exists.
                                 if (!res.ok && privateReply?.userId && recipient.comment_id) {
-                                        res = await fetch(`${h.base}/me/messages`, {
+                                        res = await fetch(`${h.base}/${messageTarget}/messages`, {
                                                 method: 'POST',
                                                 headers: {
                                                         'Content-Type': 'application/json',
@@ -676,7 +678,7 @@ export function instagramAdapter(token: string): MessengerAdapter {
                                                 if (!token) throw new Error('INSTAGRAM invalid credentials')
                                                 const h = await host()
                                                 if (!h) throw new Error('INSTAGRAM invalid credentials (token rejected by both Meta Graph hosts)')
-                                                const res = await fetch(`${h.base}/me/messages`, {
+                                                const res = await fetch(`${h.base}/${messageTarget}/messages`, {
                                                         method: 'POST',
                                                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                                                         body: JSON.stringify({
@@ -709,7 +711,7 @@ export function instagramAdapter(token: string): MessengerAdapter {
                                                 if (!token) throw new Error('INSTAGRAM invalid credentials')
                                                 const h = await host()
                                                 if (!h) throw new Error('INSTAGRAM invalid credentials (token rejected by both Meta Graph hosts)')
-                                                const res = await fetch(`${h.base}/me/messages`, {
+                                                const res = await fetch(`${h.base}/${messageTarget}/messages`, {
                                                         method: 'POST',
                                                         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                                                         body: JSON.stringify({
@@ -738,7 +740,7 @@ export function instagramAdapter(token: string): MessengerAdapter {
                                                 if (!token) throw new Error('INSTAGRAM invalid credentials')
                                                 const h = await host()
                                                 if (!h) throw new Error('INSTAGRAM invalid credentials (token rejected by both Meta Graph hosts)')
-                                                const res = await fetch(`${h.base}/me/messages`, {
+                                                const res = await fetch(`${h.base}/${messageTarget}/messages`, {
                                                         method: 'POST',
                                                         headers: {
                                                                 'Content-Type': 'application/json',
@@ -763,7 +765,7 @@ export function instagramAdapter(token: string): MessengerAdapter {
                         if (!token || chatId.startsWith(COMMENT_PREFIX) || chatId.startsWith(PRIVATE_REPLY_PREFIX)) return
                         const h = await host()
                         if (!h) return
-                        await fetch(`${h.base}/me/messages`, {
+                        await fetch(`${h.base}/${messageTarget}/messages`, {
                                 method: 'POST',
                                 headers: {
                                         'Content-Type': 'application/json',
@@ -783,7 +785,7 @@ export function instagramAdapter(token: string): MessengerAdapter {
                         if (!token || chatId.startsWith(COMMENT_PREFIX) || chatId.startsWith(PRIVATE_REPLY_PREFIX)) return
                         const h = await host()
                         if (!h) return
-                        await fetch(`${h.base}/me/messages`, {
+                        await fetch(`${h.base}/${messageTarget}/messages`, {
                                 method: 'POST',
                                 headers: {
                                         'Content-Type': 'application/json',

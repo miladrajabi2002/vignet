@@ -7,6 +7,8 @@ import { checkInstagramConnection } from '@/lib/instagram/account-connections'
 import { hasMultipleInstagramAccounts, instagramChannelFilter } from '@/lib/instagram/accounts'
 import { instagramConnectAllowed } from '@/lib/instagram/access'
 import { INSTAGRAM_NOT_APPROVED } from '@/lib/instagram/access-shared'
+import { buildUnifiedInstagramAuthUrl, getUnifiedAppSecret, getUnifiedConfigId, isUnifiedInstagramTarget } from '@/lib/instagram/unified-login'
+import { isEnglishHost } from '@/lib/marketing/site-urls'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,22 +65,32 @@ export async function POST(req: Request) {
     if (!connection) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
     needsSlot = !connection.active
   }
+  const account: OAuthState['account'] = choice?.mode === 'add'
+    ? { mode: 'add' }
+    : choice?.mode === 'reconnect' && choice.channelId
+      ? { mode: 'reconnect', channelId: choice.channelId }
+      : undefined
   const gate = await checkInstagramConnection(user.workspaceId, agent.id, needsSlot)
   if (!gate.allowed) {
     return NextResponse.json({ error: gate.reason }, { status: gate.reason === 'INSTAGRAM_ACCOUNT_LIMIT' ? 409 : 402 })
   }
 
   const nonce = crypto.randomUUID()
+  const unified = isUnifiedInstagramTarget(user, account)
+  const unifiedConfigId = unified ? getUnifiedConfigId() : undefined
+  const canonicalPanel = isEnglishHost(req.headers.get('host') ?? new URL(req.url).host)
+  if (unified && !canonicalPanel) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+  if (unified && (!unifiedConfigId || !getUnifiedAppSecret())) {
+    return NextResponse.json({ error: 'INSTAGRAM_UNIFIED_NOT_CONFIGURED' }, { status: 503 })
+  }
   const state: OAuthState = {
     userId: user.id,
     agentId: agent.id,
     workspaceId: user.workspaceId,
     nonce,
-    account: choice?.mode === 'add'
-      ? { mode: 'add' }
-      : choice?.mode === 'reconnect' && choice.channelId
-        ? { mode: 'reconnect', channelId: choice.channelId }
-        : undefined,
+    ...(unified ? { provider: 'unified' } : {}),
+    ...(canonicalPanel ? { canonicalPanel: true } : {}),
+    account,
     returnTo:
       typeof json.returnTo === 'string' &&
       json.returnTo.startsWith('/') &&
@@ -102,6 +114,9 @@ export async function POST(req: Request) {
     )
   }
 
-  const url = buildInstagramAuthUrl(signState(state), !!state.account)
+  const signedState = signState(state)
+  const url = unifiedConfigId
+    ? buildUnifiedInstagramAuthUrl(signedState, unifiedConfigId)
+    : buildInstagramAuthUrl(signedState, !!state.account)
   return NextResponse.json({ url })
 }

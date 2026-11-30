@@ -655,7 +655,7 @@ export async function deliverAssistantNotice(conversation: {
   const cardPaySplit = parseCardPayDirective(content)
   const { text, checkout } = parseCheckoutDirective(cardPaySplit.text)
   try {
-    const adapter = getAdapter(conversation.channel, token)
+    const adapter = getAdapter(conversation.channel, token, channel.config)
     if (cardPaySplit.cardPay) {
       if (text) await adapter.sendText(recipient, text)
       await sendCardPay(adapter, recipient, cardPaySplit.cardPay)

@@ -1,3 +1,4 @@
+import { UNIFIED_GRAPH_BASE, readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import { hasMultipleInstagramAccounts, instagramChannelFilter, instagramThreadRef, PRIMARY_CHANNEL_ACCOUNT } from '@/lib/instagram/accounts'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
@@ -22,12 +23,7 @@ import {
         type ProductShowcase,
         type ButtonAction,
 } from '@/lib/instagram/media'
-import {
-        readAutomationPolicy,
-        readUserToken,
-        readPageToken,
-        type InstagramReplyPolicy,
-} from '@/lib/instagram/config'
+import { readAutomationPolicy, readUserToken, readPageToken, type InstagramReplyPolicy } from '@/lib/instagram/config'
 import {
         DEFAULT_OPENER_BUTTON,
         DEFAULT_OPENER_TEXT,
@@ -1858,9 +1854,15 @@ async function checkUserFollows(
   const token = readUserToken(channelConfig) ?? readPageToken(channelConfig)
   if (!token || !senderId) return null
   try {
-    const url = `https://graph.instagram.com/v22.0/${senderId}?fields=is_user_follow_business,is_business_follow_user&access_token=${token}`
+    const unified = !!readUnifiedInstagramAccountId(channelConfig)
+    const base = unified ? UNIFIED_GRAPH_BASE : 'https://graph.instagram.com/v22.0'
+    const fields = 'fields=is_user_follow_business,is_business_follow_user'
+    const url = `${base}/${senderId}?${fields}${unified ? '' : `&access_token=${token}`}`
     console.log(`[ig-gate] checking follow status for sender=${senderId}`)
-    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+    const res = await fetch(url, {
+      ...(unified ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+      signal: AbortSignal.timeout(10_000),
+    })
     const text = await res.text().catch(() => '')
     if (!res.ok) {
       console.warn(`[ig-gate] follow check failed (${res.status}): ${text.slice(0, 300)}`)
@@ -2554,6 +2556,7 @@ export async function resumeAiForConversation(
   delete next.aiPaused
   delete next.pausedAt
   delete next.pausedBy
+  delete next.handoffContact
   await prisma.conversation.update({
     where: { id: conv.id },
     data: {

@@ -7,6 +7,7 @@ import {
   exchangeCodeForUserToken,
   exchangeForLongLivedToken,
   getInstagramProfile,
+  instagramRedirectUri,
   subscribeIgUserToWebhook,
   unsubscribeIgUserFromWebhook,
 } from '@/lib/instagram/oauth'
@@ -22,6 +23,9 @@ import { hasMultipleInstagramAccounts, PRIMARY_CHANNEL_ACCOUNT } from '@/lib/ins
 import { connectAudienceBlock } from '@/lib/billing/instagram-audience'
 import { readInstagramForAgent } from '@/lib/onboarding/site-reader'
 import { enableWorkspaceCapability } from '@/lib/verticals/workspace-capabilities'
+import { connectUnifiedInstagram, isUnifiedInstagramTarget, subscribeUnifiedInstagram, UNIFIED_CALLBACK_URL, UNIFIED_WEBHOOK_URL } from '@/lib/instagram/unified-login'
+import { storeLegacyInstagramCallback, takeLegacyInstagramCallback } from '@/lib/instagram/oauth-handoff'
+import { isEnglishHost } from '@/lib/marketing/site-urls'
 
 export const dynamic = 'force-dynamic'
 
@@ -51,7 +55,7 @@ function appUrl(): string {
  */
 export async function GET(req: Request) {
   const url = new URL(req.url)
-  const code = url.searchParams.get('code')
+  let code = url.searchParams.get('code')
   const stateRaw = url.searchParams.get('state')
   const error = url.searchParams.get('error')
 
@@ -89,22 +93,44 @@ export async function GET(req: Request) {
     })
   }
 
+  const unified = state.provider === 'unified'
+  const host = req.headers.get('host') ?? url.host
+  const panel = new URL(process.env.PANEL_ORIGIN_EN ?? 'https://panel.vigent.me')
+  const registeredLegacyHost = new URL(instagramRedirectUri()).host
+  const legacyRelay = !unified && state.canonicalPanel === true && !isEnglishHost(registeredLegacyHost)
+  if (unified && host !== new URL(UNIFIED_CALLBACK_URL).host) return new Response(null, { status: 404 })
+  if (legacyRelay && host === registeredLegacyHost) {
+    const target = new URL('/api/instagram/oauth/callback', panel)
+    try {
+      await storeLegacyInstagramCallback(state.nonce, error ? '' : code ?? '')
+      target.searchParams.set('state', stateRaw)
+    } catch {
+      target.pathname = '/instagram'
+      target.searchParams.set('ig_error', 'exchange')
+    }
+    // The existing Meta app still has its old registered callback. The .me
+    // panel authenticates the same workspace without carrying the code in the URL.
+    return NextResponse.redirect(target, { status: 303, headers: { 'Referrer-Policy': 'no-referrer' } })
+  }
+
+  const returnBase = unified || state.canonicalPanel ? panel.origin : base
+
   const back = (params: Record<string, string>) => {
-    const target = new URL(returnPath(state.agentId), base)
-    const destination = target.origin === new URL(base).origin ? target : new URL(channelsPath(state.agentId), base)
+    const target = new URL(returnPath(state.agentId), returnBase)
+    const destination = target.origin === new URL(returnBase).origin ? target : new URL(channelsPath(state.agentId), returnBase)
     for (const [key, value] of Object.entries(params)) destination.searchParams.set(key, value)
-    return NextResponse.redirect(destination, { status: 303 })
+    return NextResponse.redirect(destination, { status: 303, headers: { 'Referrer-Policy': 'no-referrer' } })
   }
 
   const user = await getCurrentUser()
   const bindingMatches =
     !!user &&
     user.id === state.userId &&
-    user.workspaceId === state.workspaceId
+    user.workspaceId === state.workspaceId &&
+    (!legacyRelay || host === panel.host) &&
+    (!unified || isUnifiedInstagramTarget(user, state.account))
   if (!bindingMatches) {
-    return NextResponse.redirect(new URL(`/?ig_error=state`, base), {
-      status: 303,
-    })
+    return back({ ig_error: 'state' })
   }
 
   const agent = await prisma.agent.findFirst({
@@ -112,9 +138,7 @@ export async function GET(req: Request) {
     select: { id: true },
   })
   if (!agent) {
-    return NextResponse.redirect(new URL(`/?ig_error=state`, base), {
-      status: 303,
-    })
+    return back({ ig_error: 'state' })
   }
 
   let stateConsumed = false
@@ -128,9 +152,16 @@ export async function GET(req: Request) {
     console.error('[instagram:oauth:callback] state store failed:', consumeError)
   }
   if (!stateConsumed) {
-    return NextResponse.redirect(new URL(`/?ig_error=state`, base), {
-      status: 303,
-    })
+    return back({ ig_error: 'state' })
+  }
+
+  if (legacyRelay) {
+    try {
+      code = await takeLegacyInstagramCallback(state.nonce)
+    } catch {
+      return back({ ig_error: 'exchange' })
+    }
+    if (code === '') return back({ ig_error: 'denied' })
   }
 
   // A denied flow still consumes the nonce so it cannot be replayed later.
@@ -143,58 +174,64 @@ export async function GET(req: Request) {
 
   const multiple = hasMultipleInstagramAccounts(state.workspaceId)
   if (state.account?.mode === 'add' && !multiple) {
-    return NextResponse.redirect(new URL('/instagram', base), { status: 303 })
+    return NextResponse.redirect(new URL('/instagram', returnBase), { status: 303 })
   }
   const gate = await checkInstagramConnection(state.workspaceId, state.agentId)
   if (!gate.allowed) return back({ ig_error: gate.reason.toLowerCase() })
 
   try {
-    // 1) code → short-lived IG token (+ igUserId)
-    const shortTok = await exchangeCodeForUserToken(code)
-
-    // 2) short-lived → long-lived (60 days)
-    const longTok = await exchangeForLongLivedToken(shortTok.token)
-
-    // 3) fetch the IG profile (username, avatar, followers)
-    const profile = await getInstagramProfile(longTok.token)
+    let credentials: { accountId: string; token: string; config: ReturnType<typeof buildInstagramOAuthConfig> } | null
+    if (unified) {
+      credentials = await connectUnifiedInstagram(code)
+    } else {
+      const shortTok = await exchangeCodeForUserToken(code)
+      const longTok = await exchangeForLongLivedToken(shortTok.token)
+      const profile = await getInstagramProfile(longTok.token)
+      credentials = {
+        accountId: profile.igUserId,
+        token: longTok.token,
+        config: buildInstagramOAuthConfig({
+          userToken: longTok.token,
+          userTokenExpiresAt: longTok.expiresAt,
+          igUserId: profile.igUserId,
+          webhookIgId: profile.webhookIgId,
+          username: profile.username,
+          profilePictureUrl: profile.profilePictureUrl,
+          followersCount: profile.followersCount,
+          biography: profile.biography,
+        }),
+      }
+    }
+    if (!credentials) return back({ ig_error: 'account_mismatch' })
+    const { accountId, token, config } = credentials
 
     // A live Starter/Pro plan cannot take a page bigger than it serves —
     // refused before anything is saved, so the plan has to grow first.
-    if (await connectAudienceBlock(state.workspaceId, profile.followersCount)) {
+    if (await connectAudienceBlock(state.workspaceId, config.igFollowersCount)) {
       return back({ ig_error: 'audience_limit' })
     }
 
-    const config = buildInstagramOAuthConfig({
-      userToken: longTok.token,
-      userTokenExpiresAt: longTok.expiresAt,
-      igUserId: profile.igUserId,
-      webhookIgId: profile.webhookIgId,
-      username: profile.username,
-      profilePictureUrl: profile.profilePictureUrl,
-      followersCount: profile.followersCount,
-      biography: profile.biography,
-    })
     const connection = {
       agentId: state.agentId,
       workspaceId: state.workspaceId,
       choice: state.account,
-      providerId: profile.igUserId,
+      providerId: accountId,
       config: config as unknown as Prisma.InputJsonObject,
-      webhookUrl: new URL('/api/webhook/instagram', base).toString(),
+      webhookUrl: unified ? UNIFIED_WEBHOOK_URL : new URL('/api/webhook/instagram', instagramRedirectUri()).toString(),
     }
-    const requireWebhookSubscription = multiple || state.account?.mode === 'reconnect'
+    const requireWebhookSubscription = unified || multiple || state.account?.mode === 'reconnect'
     if (requireWebhookSubscription) {
       const target = await validateInstagramConnection(connection)
       if (!target.ok) return back({ ig_error: target.error })
-      // Only a successful Meta subscription uses a connection slot.
-      if (!await subscribeIgUserToWebhook(profile.igUserId, longTok.token)) {
+      const subscribed = await (unified ? subscribeUnifiedInstagram : subscribeIgUserToWebhook)(accountId, token)
+      if (!subscribed) {
         return back({ ig_error: 'webhook_subscription' })
       }
     }
     const saved = await saveInstagramConnection(connection)
     if (!saved.ok) return back({ ig_error: saved.error })
 
-    if (!requireWebhookSubscription) await subscribeIgUserToWebhook(profile.igUserId, longTok.token)
+    if (!requireWebhookSubscription) await subscribeIgUserToWebhook(accountId, token)
     if (saved.replacedConfig) {
       const previousId = readIgUserId(saved.replacedConfig)
       const previousToken = readUserToken(saved.replacedConfig)

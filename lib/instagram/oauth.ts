@@ -96,6 +96,8 @@ export interface OAuthState {
   /** Optional: where to send the user after a successful connect. */
   returnTo?: string
   account?: InstagramConnectChoice
+  provider?: 'unified'
+  canonicalPanel?: true
 }
 
 function stateSecret(): string {
@@ -155,6 +157,8 @@ export function verifyState(raw: string): OAuthState | null {
       !state.workspaceId ||
       !/^[A-Za-z0-9_-]{16,128}$/.test(state.nonce) ||
       (state.returnTo !== undefined && typeof state.returnTo !== 'string') ||
+      (state.provider !== undefined && state.provider !== 'unified') ||
+      (state.canonicalPanel !== undefined && state.canonicalPanel !== true) ||
       (state.account !== undefined && state.account?.mode !== 'add' &&
         (state.account?.mode !== 'reconnect' || typeof state.account.channelId !== 'string'))
     ) {
@@ -168,6 +172,8 @@ export function verifyState(raw: string): OAuthState | null {
 
 /** The public callback URL Instagram redirects to after the user authorizes. */
 export function instagramRedirectUri(): string {
+  const registered = process.env.INSTAGRAM_LEGACY_OAUTH_REDIRECT_URL?.trim()
+  if (registered) return registered
   const base =
     process.env.NEXT_PUBLIC_APP_URL ??
     process.env.NEXTAUTH_URL ??

@@ -1,3 +1,4 @@
+import { readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getRedis } from '@/lib/redis'
@@ -456,9 +457,11 @@ export async function readInstagramForAgent(params: { workspaceId: string; agent
     })
     const token = channel ? readPageToken(channel.config) : null
     if (!channel || !token) throw new Error('NO_INSTAGRAM')
+    const accountId = readUnifiedInstagramAccountId(channel.config)
+    const target = accountId ?? 'me'
     const [profile, media] = await Promise.all([
-      igGraphGet<{ username?: string; name?: string; biography?: string }>(token, 'me?fields=username,name,biography'),
-      igGraphGet<{ data?: { caption?: string; timestamp?: string }[] }>(token, 'me/media?fields=caption,timestamp&limit=30'),
+      igGraphGet<{ username?: string; name?: string; biography?: string }>(token, `${target}?fields=username,name,biography`, 8_000, !!accountId),
+      igGraphGet<{ data?: { caption?: string; timestamp?: string }[] }>(token, `${target}/media?fields=caption,timestamp&limit=30`, 8_000, !!accountId),
     ])
     const captions = (media?.data ?? []).map((item) => item.caption?.trim()).filter((caption): caption is string => Boolean(caption))
     setRow(state, 'instagram', 'done', `بیو و ${nf(captions.length)} پست`)

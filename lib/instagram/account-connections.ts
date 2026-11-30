@@ -95,7 +95,7 @@ async function resolveConnection(
   const identifyingPrimary = primaryNeedsIdentity && previous === primary && !owned.some(matches)
     && (multiple || !reconnecting || matchesLegacyUsername)
   const sameAccount = !!previous && (matches(previous) || identifyingPrimary)
-  if (!sameAccount && (reconnecting || (multiple && previous))) {
+  if (!sameAccount && (reconnecting || (previous && (multiple || config.oauthProvider === 'UNIFIED')))) {
     return { ok: false, error: 'account_mismatch' }
   }
   if (multiple && !previous?.active && !await hasInstagramSlot(db, workspaceId)) {

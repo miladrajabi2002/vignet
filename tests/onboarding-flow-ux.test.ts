@@ -87,7 +87,7 @@ describe('onboarding in one card', () => {
     expect(platforms).toContain('static\\.portal\\.ir')
     // A 3 MB shop home page is read cut short instead of failing.
     expect(read('lib/security/safe-http.ts')).toContain('if (options.truncate) {')
-    expect(reader).toContain("igGraphGet<{ data?: { caption?: string; timestamp?: string }[] }>(token, 'me/media?fields=caption,timestamp&limit=30')")
+    expect(reader).toContain('igGraphGet<{ data?: { caption?: string; timestamp?: string }[] }>(token, `${target}/media?fields=caption,timestamp&limit=30`')
     expect(read('app/api/instagram/oauth/callback/route.ts')).toContain('readInstagramForAgent(')
   })
 

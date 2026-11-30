@@ -1,4 +1,5 @@
-import type { ChannelType } from '@prisma/client'
+import { readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
+import type { ChannelType, Prisma } from '@prisma/client'
 import type { MessengerAdapter } from '@/lib/channels/types'
 import {
   telegramAdapter,
@@ -34,6 +35,7 @@ export function isMessengerType(type: ChannelType): type is MessengerType {
 export function getAdapter(
   type: MessengerType,
   token: string,
+  config?: Prisma.JsonValue,
 ): MessengerAdapter {
   switch (type) {
     case 'TELEGRAM':
@@ -43,7 +45,7 @@ export function getAdapter(
     case 'RUBIKA':
       return rubikaAdapter(token)
     case 'INSTAGRAM':
-      return instagramAdapter(token)
+      return instagramAdapter(token, readUnifiedInstagramAccountId(config ?? null))
   }
 }
 

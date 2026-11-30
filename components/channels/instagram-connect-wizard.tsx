@@ -66,6 +66,7 @@ export async function requestInstagramOAuth(
     if (code === 'UNAUTHORIZED') return { code, error: 'اول وارد حسابتان شوید.' }
     if (code === 'NOT_FOUND') return { code, error: 'این ایجنت پیدا نشد.' }
     if (code === 'INSTAGRAM_NOT_APPROVED') return { code, error: 'پیج شما هنوز به اپ ویجنت اضافه نشده؛ بعد از تأیید پشتیبانی خبرتان می‌کنیم.' }
+    if (code === 'INSTAGRAM_UNIFIED_NOT_CONFIGURED') return { code, error: 'تنظیمات اپ جدید متا روی سرور ویجنت کامل نیست.' }
     if (code === 'INSTAGRAM_ACCOUNT_LIMIT') return { code, error: 'چهار پیج متصل است. برای اتصال پیج دیگری، اول یکی را قطع کنید.' }
     if (code === 'CHANNEL_LIMIT') return { code, error: 'تعداد اتصال‌های پلن شما پر شده. یکی را حذف کنید یا پلن را بالاتر ببرید.' }
     if (code === 'TRIAL_EXPIRED' || code === 'SUBSCRIPTION_EXPIRED') return { code, error: 'اشتراک فعالی ندارید؛ برای اتصال، پلن را تمدید کنید.' }

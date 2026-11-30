@@ -282,7 +282,7 @@ async function deliverToConversation(alerts: AlertRow[]): Promise<{ status: 'sen
     })),
   }).catch(() => [])
   try {
-    const adapter = getAdapter(channel, token)
+    const adapter = getAdapter(channel, token, agentChannel.config)
     await adapter.sendText(recipient, text)
     if (showcases.length) {
       try {

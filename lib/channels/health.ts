@@ -1,3 +1,4 @@
+import { readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import type { Prisma, ChannelType } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getRedis } from '@/lib/redis'
@@ -8,6 +9,7 @@ import { TELEGRAM_BASE } from '@/lib/channels/telegram'
 import { BALE_BASE } from '@/lib/channels/bale'
 import { getRubikaBotInfo } from '@/lib/channels/rubika'
 import { probeInstagramToken } from '@/lib/channels/instagram'
+import { readPageToken } from '@/lib/instagram/config'
 
 /**
  * Real channel health monitoring (A20).
@@ -107,7 +109,8 @@ async function probeMessengerChannel(
         config: Prisma.JsonValue,
 ): Promise<ProbeResult> {
         // Instagram OAuth channels carry `userTokenEnc` instead of `botTokenEnc`.
-        let token: string | null = readBotToken(config)
+        const unifiedId = type === 'INSTAGRAM' ? readUnifiedInstagramAccountId(config) : undefined
+        let token = unifiedId ? readPageToken(config) : readBotToken(config)
         if (!token) {
                 const cfg = (config as Record<string, unknown> | null) ?? {}
                 if (typeof cfg.userTokenEnc === 'string') {
@@ -135,7 +138,7 @@ async function probeMessengerChannel(
                                 // A failed check is not a rejected token: Meta timeouts,
                                 // throttling and outages used to tell owners their
                                 // still-working account was disconnected.
-                                const probe = await probeInstagramToken(token)
+                                const probe = await probeInstagramToken(token, unifiedId)
                                 if (probe.status === 'unreachable') {
                                         return { status: 'degraded', reason: 'UNREACHABLE', error: `UNREACHABLE: ${probe.detail}` }
                                 }

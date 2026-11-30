@@ -10,7 +10,7 @@ import { StatusChip } from '@/components/ui/status-chip'
 type RelativeTimestamp = { dateTime: string; label: string }
 
 export function InstagramReconnectCard({
-  agentId, channelId, username, returnTo, checked, lastMessage, canDisconnect, fa,
+  agentId, channelId, username, returnTo, checked, lastMessage, canDisconnect, unifiedLogin, fa,
 }: {
   agentId: string
   channelId: string
@@ -19,6 +19,7 @@ export function InstagramReconnectCard({
   checked?: RelativeTimestamp
   lastMessage?: RelativeTimestamp
   canDisconnect: boolean
+  unifiedLogin: boolean
   fa: boolean
 }) {
   const router = useRouter()
@@ -26,6 +27,9 @@ export function InstagramReconnectCard({
   const [disconnecting, setDisconnecting] = useState(false)
   const [disconnectError, setDisconnectError] = useState<string>()
   const disconnectLabel = fa ? 'قطع اتصال' : 'Disconnect'
+  const reconnectHint = unifiedLogin
+    ? (fa ? 'در صفحهٔ ورود متا، گزینهٔ Continue with Instagram را بزنید و دسترسی همین پیج را تأیید کنید.' : 'On the Meta login page, choose Continue with Instagram and grant access to this account.')
+    : (fa ? 'برای ادامهٔ اتوماسیون، همین حساب را در اینستاگرام انتخاب کنید و دسترسی ویجنت را دوباره تأیید کنید.' : 'To resume automations, select this same account on Instagram and grant Vigent access again.')
 
   function confirmDisconnect() {
     setDisconnectError(undefined)
@@ -80,12 +84,10 @@ export function InstagramReconnectCard({
           </p>
         </div>
         <p className="mt-2.5 text-[13px] leading-6 text-[var(--text-secondary)]">
-          {fa
-            ? 'برای ادامهٔ اتوماسیون، همین حساب را در اینستاگرام انتخاب کنید و دسترسی ویجنت را دوباره تأیید کنید.'
-            : 'To resume automations, select this same account on Instagram and grant Vigent access again.'}
+          {reconnectHint}
         </p>
         <div className="mt-4 flex flex-wrap items-start justify-center gap-2">
-          <InstagramReconnectButton agentId={agentId} channelId={channelId} returnTo={returnTo} />
+          <InstagramReconnectButton agentId={agentId} channelId={channelId} returnTo={returnTo} unifiedLogin={unifiedLogin} />
           {canDisconnect && (
             <button
               type="button"

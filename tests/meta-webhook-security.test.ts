@@ -67,6 +67,22 @@ describe('Meta webhook signatures', () => {
     })
   })
 
+  it('accepts the new app signature only on the registered vigent.me webhook', async () => {
+    vi.stubEnv('INSTAGRAM_UNIFIED_APP_SECRET', 'unified-app-secret')
+    try {
+      const body = '{"entry":[{"id":"17841473935194423"}]}'
+      const sig = signature(body, 'unified-app-secret')
+      const currentHost = new Request('https://vigent.me/api/webhook/instagram', {
+        method: 'POST', body, headers: { 'x-hub-signature-256': sig },
+      })
+      expect((await postInstagram(request('/api/webhook/instagram', body, sig))).status).toBe(401)
+      expect((await postInstagram(currentHost)).status).toBe(200)
+      expect(mocks.dispatch).toHaveBeenCalledWith({ global: 'INSTAGRAM', unified: true, body: JSON.parse(body) })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('answers 503 when the queue is unavailable so Meta redelivers', async () => {
     mocks.dispatch.mockRejectedValueOnce(new Error('redis down'))
     const body = '{"entry":[{"id":"account-1"}]}'

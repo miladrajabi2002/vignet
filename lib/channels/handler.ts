@@ -1,3 +1,4 @@
+import { readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import { hasMultipleInstagramAccounts, instagramThreadRef, PRIMARY_CHANNEL_ACCOUNT } from '@/lib/instagram/accounts'
 import { composeCheckoutFallback, parseCheckoutDirective } from '@/lib/commerce/checkout-link'
 import { parseCardPayDirective } from '@/lib/payments/card/pay-card'
@@ -176,7 +177,7 @@ async function resolveChannel(
                 accountKey: channel.accountKey,
                 config: channel.config,
                 agent: channel.agent,
-                adapter: getAdapter(type, token),
+                adapter: getAdapter(type, token, channel.config),
                 settings: normalizeMessengerSettings(channel.config),
         }
 }
@@ -261,7 +262,7 @@ async function resolveInstagramChannelById(
                 accountKey: channel.accountKey,
                 config: channel.config,
                 agent: channel.agent,
-                adapter: getAdapter('INSTAGRAM', token),
+                adapter: getAdapter('INSTAGRAM', token, channel.config),
                 settings: normalizeInstagramSettings(channel.config),
         }
 }
@@ -2271,7 +2272,7 @@ function entryOwnerIds(e: IgWebhookEntry): string[] {
         return Array.from(ids)
 }
 
-export async function handleInstagramGlobalInbound(body: unknown): Promise<void> {
+export async function handleInstagramGlobalInbound(body: unknown, unified = false): Promise<void> {
         const entries = (body as { entry?: IgWebhookEntry[] })?.entry
         if (!entries?.length) return
 
@@ -2302,6 +2303,7 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                         }
                 }
                 if (resolved && matchedId) {
+                        if (unified !== !!readUnifiedInstagramAccountId(resolved.config)) continue
                         const g = groups.get(resolved.channelId)
                         if (g) g.entries.push(entry)
                         else groups.set(resolved.channelId, { resolved, matchedId, entries: [entry] })
@@ -2310,7 +2312,7 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                 }
         }
 
-        if (unresolvedEntries.length) {
+        if (!unified && unresolvedEntries.length) {
                 // No channel matched an entry's owner-side ids. Older Instagram
                 // Login channels may only have the app-scoped `GET /me.id`, while
                 // Meta sends `GET /me.user_id` in entry[].id / recipient.id.
@@ -2343,7 +2345,7 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                                         })
                                 : []
 
-                if (allIgChannels.length === 1 && !hasMultipleInstagramAccounts(allIgChannels[0].agent.workspaceId)) {
+                if (allIgChannels.length === 1 && !readUnifiedInstagramAccountId(allIgChannels[0].config) && !hasMultipleInstagramAccounts(allIgChannels[0].agent.workspaceId)) {
                         const only = allIgChannels[0]
                         const onlyConfig = (only.config as Record<string, unknown> | null) ?? {}
                         const ignoredWebhookIds = Array.isArray(onlyConfig.ignoredWebhookIds)
@@ -2360,7 +2362,7 @@ export async function handleInstagramGlobalInbound(body: unknown): Promise<void>
                                         accountKey: only.accountKey,
                                         config: only.config,
                                         agent: only.agent,
-                                        adapter: getAdapter('INSTAGRAM', token),
+                                        adapter: getAdapter('INSTAGRAM', token, only.config),
                                         settings: normalizeInstagramSettings(only.config),
                                 }
                                 const g = groups.get(only.id)

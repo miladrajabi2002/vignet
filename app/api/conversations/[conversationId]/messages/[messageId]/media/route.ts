@@ -1,3 +1,4 @@
+import { readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import { conversationChannelTarget } from '@/lib/instagram/accounts'
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
@@ -125,7 +126,7 @@ async function resolveFreshInstagramMediaUrl(
   })
   const token = channelRow ? readPageToken(channelRow.config) : null
   if (!token) return null
-  const host = await resolveInstagramHost(token)
+  const host = await resolveInstagramHost(token, readUnifiedInstagramAccountId(channelRow?.config ?? null))
   if (!host) return null
   try {
     const res = await fetch(

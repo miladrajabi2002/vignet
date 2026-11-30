@@ -1,3 +1,4 @@
+import { UNIFIED_GRAPH_BASE, readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import type { Prisma } from '@prisma/client'
 import { readPageToken } from '@/lib/instagram/config'
 import { GRAPH_BASE } from '@/lib/instagram/oauth'
@@ -127,7 +128,8 @@ function isOwnOriginUrl(url: string): boolean {
         const base = publicBaseUrl()
         if (!base) return false
         try {
-                return new URL(url).hostname === new URL(base).hostname
+                const hostname = new URL(url).hostname
+                return hostname === new URL(base).hostname || hostname === 'vigent.ir'
         } catch {
                 return false
         }
@@ -148,7 +150,7 @@ function publicOwnOriginImageUrl(url: string): string {
                 const legacyPrefix = LEGACY_PRODUCT_MEDIA_PATHS.find((prefix) =>
                         parsed.pathname.startsWith(prefix),
                 )
-                if (!legacyPrefix) return safe
+                if (!legacyPrefix) return parsed.hostname === 'vigent.ir' ? `${base}${parsed.pathname}${parsed.search}${parsed.hash}` : safe
 
                 const key = parsed.pathname.slice(legacyPrefix.length)
                 return `${base}${PUBLIC_PRODUCT_MEDIA_PATH}${key}${parsed.search}${parsed.hash}`
@@ -209,8 +211,8 @@ export async function templateImageUrl(rawUrl: string): Promise<string> {
 }
 
 /** Build the absolute /me/messages URL for the configured Graph version. */
-function messagesUrl(): string {
-        return `${GRAPH_BASE}/me/messages`
+function messagesUrl(accountId?: string): string {
+        return accountId ? `${UNIFIED_GRAPH_BASE}/${accountId}/messages` : `${GRAPH_BASE}/me/messages`
 }
 
 /** The 24h messaging window tag for replies to user-initiated messages. */
@@ -369,6 +371,7 @@ async function uploadMediaAttachment(
         mediaUrl: string,
         type: 'image' | 'video' | 'audio',
         prepared: PreparedMedia,
+        accountId?: string,
 ): Promise<{ id: string | null; error: string | null }> {
         const mediaBuf = prepared.body
         if (mediaBuf.byteLength === 0) return { id: null, error: 'empty body' }
@@ -420,7 +423,7 @@ async function uploadMediaAttachment(
 
         try {
                 const res = await fetch(
-                        `https://graph.instagram.com/v21.0/me/message_attachments`,
+                        accountId ? `${UNIFIED_GRAPH_BASE}/${accountId}/message_attachments` : `${GRAPH_BASE}/me/message_attachments`,
                         {
                                 method: 'POST',
                                 headers: {
@@ -462,9 +465,10 @@ async function sendMediaTwoStep(
         prepared: PreparedMedia,
         caption?: string,
         workspaceId?: string,
+        accountId?: string,
 ): Promise<void> {
         // Strategy 1: Two-step (upload → attachment_id → send)
-        const uploaded = await uploadMediaAttachment(token, mediaUrl, type, prepared)
+        const uploaded = await uploadMediaAttachment(token, mediaUrl, type, prepared, accountId)
         let strategy1Error: string | null = uploaded.error
         if (uploaded.id) {
                 const message: Record<string, unknown> = {
@@ -475,7 +479,7 @@ async function sendMediaTwoStep(
                 }
                 if (caption && type === 'image') message.text = caption
 
-                const res = await fetch(messagesUrl(), {
+                const res = await fetch(messagesUrl(accountId), {
                         method: 'POST',
                         headers: {
                                 'Content-Type': 'application/json',
@@ -516,7 +520,7 @@ async function sendMediaTwoStep(
         }
         if (caption && type === 'image') message.text = caption
 
-        const res = await fetch(messagesUrl(), {
+        const res = await fetch(messagesUrl(accountId), {
                 method: 'POST',
                 headers: {
                         'Content-Type': 'application/json',
@@ -558,7 +562,7 @@ export async function sendImage(
         if (!token) throw new Error('INSTAGRAM sendImage: missing access token')
 
         const prepared = await preflightMedia(imageUrl, 'IMAGE')
-        await sendMediaTwoStep(token, chatId, imageUrl, 'image', prepared, caption, workspaceId)
+        await sendMediaTwoStep(token, chatId, imageUrl, 'image', prepared, caption, workspaceId, readUnifiedInstagramAccountId(channelConfig))
 }
 
 /**
@@ -575,7 +579,7 @@ export async function sendAudio(
         if (!token) throw new Error('INSTAGRAM sendAudio: missing access token')
 
         const prepared = await preflightMedia(audioUrl, 'AUDIO')
-        await sendMediaTwoStep(token, chatId, audioUrl, 'audio', prepared, undefined, workspaceId)
+        await sendMediaTwoStep(token, chatId, audioUrl, 'audio', prepared, undefined, workspaceId, readUnifiedInstagramAccountId(channelConfig))
 }
 
 /**
@@ -592,7 +596,7 @@ export async function sendVideo(
         if (!token) throw new Error('INSTAGRAM sendVideo: missing access token')
 
         const prepared = await preflightMedia(videoUrl, 'VIDEO')
-        await sendMediaTwoStep(token, chatId, videoUrl, 'video', prepared, undefined, workspaceId)
+        await sendMediaTwoStep(token, chatId, videoUrl, 'video', prepared, undefined, workspaceId, readUnifiedInstagramAccountId(channelConfig))
 }
 
 /**
@@ -663,7 +667,7 @@ export async function sendProductCard(
                 element.image_url = safeImageUrl
         }
 
-        const res = await fetch(messagesUrl(), {
+        const res = await fetch(messagesUrl(readUnifiedInstagramAccountId(channelConfig)), {
                 method: 'POST',
                 headers: {
                         'Content-Type': 'application/json',
@@ -768,7 +772,7 @@ export async function sendProductCarousel(
 
         console.log(`[ig-product] sending product carousel: count=${elements.length}`)
 
-        const res = await fetch(messagesUrl(), {
+        const res = await fetch(messagesUrl(readUnifiedInstagramAccountId(channelConfig)), {
                 method: 'POST',
                 headers: {
                         'Content-Type': 'application/json',
@@ -809,7 +813,7 @@ export async function sendInstagramText(
 ): Promise<void> {
         const token = resolveToken(channelConfig)
         if (!token) throw new Error('INSTAGRAM sendInstagramText: missing access token')
-        const res = await fetch(messagesUrl(), {
+        const res = await fetch(messagesUrl(readUnifiedInstagramAccountId(channelConfig)), {
                 method: 'POST',
                 headers: {
                         'Content-Type': 'application/json',
@@ -854,7 +858,7 @@ export async function sendButtonMessage(
                 }
         })
 
-        const res = await fetch(messagesUrl(), {
+        const res = await fetch(messagesUrl(readUnifiedInstagramAccountId(channelConfig)), {
                 method: 'POST',
                 headers: {
                         'Content-Type': 'application/json',

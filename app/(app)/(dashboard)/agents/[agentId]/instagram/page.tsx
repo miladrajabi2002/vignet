@@ -12,6 +12,7 @@ import { InstagramAccessGate } from '@/components/channels/instagram-access-gate
 import { instagramApprovalRequired, readInstagramAccess } from '@/lib/instagram/access'
 import { InstagramStateHint } from '@/components/instagram/instagram-state-hint'
 import { InstagramReconnectCard } from '@/components/instagram/reconnect-card'
+import { isUnifiedInstagramTarget } from '@/lib/instagram/unified-login'
 import {
         DEFAULT_SETTINGS,
         type Automation,
@@ -244,6 +245,7 @@ async function InstagramAutomationContent({
                         checked={relativeTimestamp(igChannel.healthCheckedAt)}
                         lastMessage={relativeTimestamp(igChannel.lastInboundAt)}
                         canDisconnect={igChannel.active || igChannel.healthStatus === 'down'}
+                        unifiedLogin={isUnifiedInstagramTarget(user, { mode: 'reconnect', channelId: igChannel.id })}
                         fa={fa}
                 />
         )

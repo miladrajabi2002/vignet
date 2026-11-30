@@ -21,6 +21,7 @@ export interface InboundMessageJobData {
 export interface GlobalInboundJobData {
   global: 'INSTAGRAM'
   body: unknown
+  unified?: boolean
 }
 
 export interface WooWebhookEvent {
@@ -267,7 +268,7 @@ export async function dispatchGlobalInbound(data: GlobalInboundJobData): Promise
     const q = await getQueue(QUEUE_NAMES.inboundMessage)
     const idHash = crypto
       .createHash('sha256')
-      .update(`${data.global}:${JSON.stringify(data.body)}`)
+      .update(`${data.global}:${data.unified ? 'unified:' : ''}${JSON.stringify(data.body)}`)
       .digest('hex')
     const jobId = `global-${idHash}`
     const existing = await q.getJob(jobId)
@@ -295,7 +296,7 @@ export async function dispatchGlobalInbound(data: GlobalInboundJobData): Promise
 
 async function runInlineGlobalInbound(data: GlobalInboundJobData): Promise<void> {
   const { handleInstagramGlobalInbound } = await import('@/lib/channels/handler')
-  await handleInstagramGlobalInbound(data.body)
+  await handleInstagramGlobalInbound(data.body, data.unified)
 }
 
 async function handleEnqueueFailure(

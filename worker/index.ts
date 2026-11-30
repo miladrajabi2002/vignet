@@ -68,6 +68,7 @@ const inboundWorker = new Worker(
     console.log(`[worker] inbound-message job ${job.id}`)
     const data = job.data as {
       global?: 'INSTAGRAM'
+      unified?: boolean
       type?: Parameters<typeof handleInbound>[0]
       token?: string
       body: unknown
@@ -75,7 +76,7 @@ const inboundWorker = new Worker(
     // Global Meta webhooks (signature already verified at the route) carry no
     // per-channel token — they demux to the owning tenant inside the handler.
     if (data.global === 'INSTAGRAM') {
-      await handleInstagramGlobalInbound(data.body)
+      await handleInstagramGlobalInbound(data.body, data.unified)
     } else if (data.type && data.token) {
       await handleInbound(data.type, data.token, data.body)
     }

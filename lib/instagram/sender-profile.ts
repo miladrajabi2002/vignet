@@ -1,5 +1,6 @@
+import { UNIFIED_GRAPH_BASE, readUnifiedInstagramAccountId } from '@/lib/instagram/unified-account'
 import type { Prisma } from '@prisma/client'
-import { readUserToken } from '@/lib/instagram/config'
+import { readPageToken, readUserToken } from '@/lib/instagram/config'
 
 /**
  * Fetch the DM sender's profile (name, username, avatar).
@@ -26,7 +27,8 @@ export async function fetchInstagramSenderProfile(
 ): Promise<{ name?: string; username?: string; avatarUrl?: string } | null> {
 	if (!senderId || senderId.startsWith('comment:')) return null
 
-	const userToken = readUserToken(channelConfig)
+	const unified = !!readUnifiedInstagramAccountId(channelConfig)
+	const userToken = unified ? readPageToken(channelConfig) : readUserToken(channelConfig)
 	if (!userToken) return null
 
 	// Try a few field combinations on graph.instagram.com (the ONLY host that
@@ -41,7 +43,8 @@ export async function fetchInstagramSenderProfile(
 
 	for (const fields of fieldSets) {
 		try {
-			const url = `https://graph.instagram.com/v21.0/${senderId}?fields=${fields}`
+			const base = unified ? UNIFIED_GRAPH_BASE : 'https://graph.instagram.com/v21.0'
+			const url = `${base}/${senderId}?fields=${fields}`
 			const res = await fetch(url, {
 				headers: { Authorization: `Bearer ${userToken}` },
 				signal: AbortSignal.timeout(7_000),

@@ -29,6 +29,7 @@ export interface InstagramOAuthConfig {
   webhookToken: string
   /** Connection model: 'OAUTH' (platform-managed) | 'LEGACY' (user-pasted token). */
   mode: 'OAUTH' | 'LEGACY'
+  oauthProvider?: 'UNIFIED'
   /** Encrypted long-lived Instagram User Access Token (60-day, refreshed by the worker). */
   userTokenEnc?: string
   /** ISO time when the long-lived user token expires (≈ now + 60 days). */
