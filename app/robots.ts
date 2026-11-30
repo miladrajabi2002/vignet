@@ -1,12 +1,12 @@
 import type { MetadataRoute } from 'next'
-import { headers } from 'next/headers'
-import { isEnglishHost, siteUrl } from '@/lib/marketing/site-urls'
+import { SITE_ORIGIN } from '@/lib/marketing/site-urls'
 
-// Each domain names its own sitemap and host (vigent.ir / vigent.me).
+// One site (vigent.me) for both languages; vigent.ir serves the same file so
+// crawlers keep following its permanent redirects.
 export const dynamic = 'force-dynamic'
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
-	const base = siteUrl(isEnglishHost((await headers()).get('host')) ? 'en' : 'fa')
+	const base = SITE_ORIGIN
 	return {
 		rules: [
 			{

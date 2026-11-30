@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { useSitePathname } from '@/components/marketing/site/use-site-pathname'
 import { useLocale } from 'next-intl'
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react'

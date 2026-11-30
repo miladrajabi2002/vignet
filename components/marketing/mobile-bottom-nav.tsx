@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { useState } from 'react'
 import { Mic, Sparkles } from 'lucide-react'
 import { ASK_QUESTIONS, AskCycleText, openAskVigent, useAskCycle } from '@/components/marketing/ask-link'

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { DocMotion, DocPage, Locale } from '@/lib/docs/content'
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { docsNavFor } from '@/lib/docs/nav'
 import { CopyButton } from '@/components/ui/copy-button'

@@ -6,7 +6,7 @@ import { Providers } from '@/components/providers'
 import { dirForLocale, type Locale } from '@/lib/locale'
 import { ChunkLoadRecovery } from '@/components/system/chunk-load-recovery'
 import { ServiceWorkerRegister } from '@/components/system/service-worker-register'
-import { siteUrl } from '@/lib/marketing/site-urls'
+import { SITE_ORIGIN } from '@/lib/marketing/site-urls'
 import { socialCard } from '@/lib/seo/social-card'
 
 /*
@@ -60,8 +60,7 @@ export function rootMetadata(requestLocale: string): Metadata {
         const image = socialCard(locale)
 
         return {
-        // Each language has its own domain: relative URLs resolve on it.
-        metadataBase: new URL(siteUrl(locale)),
+        metadataBase: new URL(SITE_ORIGIN),
         title: {
                         default: copy.title,
                 template: '%s — Vigent',
@@ -82,7 +81,7 @@ export function rootMetadata(requestLocale: string): Metadata {
                 images: [image],
         },
         robots: { index: true, follow: true },
-        manifest: '/site.webmanifest',
+        manifest: locale === 'fa' ? '/panel.webmanifest' : '/site.webmanifest',
         appleWebApp: {
                 capable: true,
                 statusBarStyle: 'default',
@@ -99,7 +98,7 @@ export function rootMetadata(requestLocale: string): Metadata {
         }
 }
 
-export function RootDocument({ locale, children }: { locale: Locale; children: ReactNode }) {
+export function RootDocument({ locale, children, head }: { locale: Locale; children: ReactNode; head?: ReactNode }) {
         return (
                 <html
                         lang={locale}
@@ -111,6 +110,7 @@ export function RootDocument({ locale, children }: { locale: Locale; children: R
                         suppressHydrationWarning
                                                 className={`${geistSans.variable} ${geistMono.variable}`}
                 >
+                        {head && <head>{head}</head>}
                         <body className="antialiased">
                                 <ChunkLoadRecovery />
                                 <ServiceWorkerRegister />

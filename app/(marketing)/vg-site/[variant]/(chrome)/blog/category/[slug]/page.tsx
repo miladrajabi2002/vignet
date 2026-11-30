@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { notFound } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { PublicPostCard } from '@/components/blog/public-post-card'

@@ -1,18 +1,15 @@
 import type { MetadataRoute } from 'next'
-import { headers } from 'next/headers'
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { SOLUTIONS, hasEnglishSolution } from '@/lib/marketing/solutions'
 import { DOCS_NAV, FA_ONLY_DOCS } from '@/lib/docs/nav'
 import { getMainWorkspaceId } from '@/lib/blog/workspace'
-import { isEnglishHost, siteHref } from '@/lib/marketing/site-urls'
+import { siteHref } from '@/lib/marketing/site-urls'
 import type { Locale } from '@/lib/locale'
 
 // Stays dynamic (a static sitemap would need the DB at build time), but the
 // DB reads below are cached for an hour — crawlers hit sitemaps aggressively.
-// Each domain serves its own sitemap: vigent.ir/sitemap.xml lists the Persian
-// pages, vigent.me/sitemap.xml the English ones, and every page that exists in
-// both languages carries its hreflang pair.
+// Both languages share a sitemap. Translated pages point to one another.
 export const dynamic = 'force-dynamic'
 
 // The platform's own blog workspace. Shared with every blog page and the admin
@@ -46,12 +43,12 @@ const getBlogEntries = unstable_cache(
 type Freq = NonNullable<MetadataRoute.Sitemap[number]['changeFrequency']>
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-        const locale: Locale = isEnglishHost((await headers()).get('host')) ? 'en' : 'fa'
         const entries: MetadataRoute.Sitemap = []
 
         /** One page of this site; `paired` adds its hreflang counterpart. */
         const add = (path: string, changeFrequency: Freq, priority: number, paired = true, lastModified: Date = new Date()) => {
-                entries.push({
+                const locales: Locale[] = paired ? ['fa', 'en'] : ['fa']
+                for (const locale of locales) entries.push({
                         url: siteHref(locale, path),
                         lastModified,
                         changeFrequency,
@@ -69,17 +66,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         add('/privacy', 'yearly', 0.2)
         add('/terms', 'yearly', 0.2)
         add('/data-deletion', 'yearly', 0.2)
+        add('/status', 'daily', 0.3)
 
         for (const s of SOLUTIONS) {
                 const english = hasEnglishSolution(s.slug)
-                if (locale === 'en' && !english) continue
                 add(`/solutions/${s.slug}`, 'monthly', 0.8, english)
         }
 
         for (const doc of DOCS_NAV) {
                 if (doc.href === '/docs') continue
                 const english = !FA_ONLY_DOCS.has(doc.slug)
-                if (locale === 'en' && !english) continue
                 add(doc.href, 'monthly', 0.55, english)
         }
 
@@ -88,7 +84,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         try {
                 const { posts, categories } = await getBlogEntries()
                 for (const p of posts) {
-                        if (locale === 'en' && !p.english) continue
                         add(`/blog/${p.slug}`, 'monthly', 0.7, p.english, p.updatedAt)
                 }
                 for (const c of categories) {

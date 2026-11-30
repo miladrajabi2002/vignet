@@ -4,23 +4,21 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 
 // ── Static public site routing ───────────────────────────────────────────
 // Public pages are prerendered once per locale × signed-in state under
-// /vg-site/<variant> (lib/marketing/site-variant.ts). The host picks the
-// locale: vigent.me (and its subdomains) serves English, every other host
-// Persian. The session cookie picks the signed-in variant. The browser URL
-// never changes. Keep the paths in sync with MARKETING_ROOTS there.
+// /vg-site/<variant> (lib/marketing/site-variant.ts). The public path picks
+// the locale. The session cookie picks the signed-in variant.
+// Keep these paths in sync with MARKETING_ROOTS in lib/marketing/site-variant.ts.
 const SITE_PATHS = ['/', '/pricing', '/privacy', '/terms', '/about', '/data-deletion', '/status', '/solutions/:path*', '/docs/:path*', '/blog/:path*']
-// Status is Persian-only; vigent.me/status redirects to vigent.ir/status.
-const EN_SITE_PATHS = SITE_PATHS.filter((path) => path !== '/status')
 // Any Auth.js session cookie (a large session is split into .0, .1 …).
 const SESSION_COOKIES = ['authjs.session-token', 'authjs.session-token.0', '__Secure-authjs.session-token', '__Secure-authjs.session-token.0']
 
 const siteOrigin = (value, fallback) => (value?.trim() || fallback).replace(/\/+$/, '')
-const FA_SITE_URL = siteOrigin(process.env.NEXT_PUBLIC_SITE_URL, 'https://vigent.ir')
-const EN_SITE_URL = siteOrigin(process.env.NEXT_PUBLIC_EN_SITE_URL, 'https://vigent.me')
+const SITE_ORIGIN = siteOrigin(process.env.NEXT_PUBLIC_EN_SITE_URL, 'https://vigent.me')
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 // vigent.me, www.vigent.me and panel.vigent.me (lib/marketing/site-urls.ts isEnglishHost).
-const EN_DOMAIN = new URL(EN_SITE_URL).hostname.split('.').slice(-2).join('.')
+const EN_DOMAIN = new URL(SITE_ORIGIN).hostname.split('.').slice(-2).join('.')
 const EN_HOST = { type: 'host', value: `(?:.+\\.)?${escapeRegex(EN_DOMAIN)}` }
+const LEGACY_HOST = { type: 'host', value: '(?:www\\.)?vigent\\.ir' }
+const enPath = (path) => path === '/' ? '/en' : `/en${path}`
 
 function siteRewrites() {
         const target = (variant, path) => `/vg-site/${variant}${path === '/' ? '' : path}`
@@ -30,27 +28,31 @@ function siteRewrites() {
                 { source, destination: target(locale, path), has: condition.length ? condition : undefined, missing: SESSION_COOKIES.map((key) => ({ type: 'cookie', key })) },
         ].map((rule) => (rule.has ? rule : { source: rule.source, destination: rule.destination, missing: rule.missing }))
         return [
-                ...EN_SITE_PATHS.flatMap((path) => forVariant(path, 'en', path, [EN_HOST])),
+                ...SITE_PATHS.flatMap((path) => forVariant(enPath(path), 'en', path, [EN_HOST])),
                 ...SITE_PATHS.flatMap((path) => forVariant(path, 'fa', path)),
+                { source: '/onboarding-videos/:path*', destination: '/uploads/onboarding-videos/:path*' },
         ]
 }
 
-// The English site used to live at vigent.ir/en/*. Those URLs are indexed, so
-// each one now redirects permanently to its single home on vigent.me. Blog
-// posts and the status page were always Persian behind /en, so they stay on
-// vigent.ir.
+// Preserve indexed links from vigent.ir and the old /fa prefix. The old
+// .ir/en blog posts and status page served Persian content.
 function domainRedirects() {
-        const notEnglishHost = [EN_HOST]
         return [
-                // vigent.me never had a /en prefix; strip any stray one.
-                { source: '/en', has: [EN_HOST], destination: '/', permanent: true },
-                { source: '/en/:path*', has: [EN_HOST], destination: '/:path*', permanent: true },
-                { source: '/status', has: [EN_HOST], destination: `${FA_SITE_URL}/status`, permanent: false },
-                // vigent.ir/en/blog/<post> was a Persian post; /en/status too.
-                { source: '/en/blog/:slug', missing: notEnglishHost, destination: '/blog/:slug', permanent: true },
-                { source: '/en/status', missing: notEnglishHost, destination: '/status', permanent: true },
-                { source: '/en', missing: notEnglishHost, destination: EN_SITE_URL, permanent: true },
-                { source: '/en/:path*', missing: notEnglishHost, destination: `${EN_SITE_URL}/:path*`, permanent: true },
+                { source: '/en/blog/:slug', has: [LEGACY_HOST], destination: `${SITE_ORIGIN}/blog/:slug`, permanent: true },
+                { source: '/en/status', has: [LEGACY_HOST], destination: `${SITE_ORIGIN}/status`, permanent: true },
+                { source: '/en/:path*', has: [LEGACY_HOST], destination: `${SITE_ORIGIN}/en/:path*`, permanent: true },
+                ...SITE_PATHS.map((path) => ({ source: path, has: [LEGACY_HOST], destination: `${SITE_ORIGIN}${path}`, permanent: true })),
+                { source: '/fa/:path*', has: [LEGACY_HOST], destination: `${SITE_ORIGIN}/:path*`, permanent: true },
+                { source: '/fa/:path*', has: [EN_HOST], destination: '/:path*', permanent: true },
+                { source: '/sitemap.xml', has: [LEGACY_HOST], destination: `${SITE_ORIGIN}/sitemap.xml`, permanent: true },
+                { source: '/c/:slug', has: [LEGACY_HOST], destination: `${SITE_ORIGIN}/c/:slug`, permanent: true },
+                { source: '/pay/:authority', has: [LEGACY_HOST], destination: `${SITE_ORIGIN}/pay/:authority`, permanent: true },
+                // Images indexed by Google Images and shared link previews. /api, /widget and
+                // /uploads/instagram stay on vigent.ir for webhooks, embeds and Meta fetches.
+                { source: '/uploads/blog/:path*', has: [LEGACY_HOST], destination: `${SITE_ORIGIN}/uploads/blog/:path*`, permanent: true },
+                ...['/og-image.png', '/og-image-en.png', '/social-avatar.png', '/logo.svg', '/logo-white.svg'].map((path) => ({
+                        source: path, has: [LEGACY_HOST], destination: `${SITE_ORIGIN}${path}`, permanent: true,
+                })),
         ]
 }
 
@@ -69,8 +71,9 @@ const nextConfig = {
                 return { beforeFiles: siteRewrites() }
         },
         async redirects() {
-                return [
+                const redirects = [
                         ...domainRedirects(),
+                        { source: '/en/signup', destination: '/en/login', permanent: true },
                         {
                                 source: '/signup',
                                 destination: '/login',
@@ -111,6 +114,12 @@ const nextConfig = {
                                 destination: '/solutions/instagram',
                                 permanent: true,
                         },
+                ]
+                return [
+                        ...redirects.filter(({ source, destination }) => source.startsWith('/blog/') && destination.startsWith('/')).map((rule) => ({
+                                ...rule, source: enPath(rule.source), destination: enPath(rule.destination),
+                        })),
+                        ...redirects,
                 ]
         },
         async headers() {

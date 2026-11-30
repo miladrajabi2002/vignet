@@ -1,12 +1,11 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { useSitePathname } from '@/components/marketing/site/use-site-pathname'
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useLocale } from 'next-intl'
 import { Check, Globe, House } from 'lucide-react'
 import { SisterSiteLink } from '@/components/marketing/sister-site-link'
-import { FA_SITE_URL } from '@/lib/marketing/site-urls'
 import { Logo } from '@/components/ui/logo'
 import { MarketingMobileBottomNav } from '@/components/marketing/mobile-bottom-nav'
 import { ForwardArrow, SIGNUP_HREF, toSiteLocale } from '@/components/marketing/site/ui'
@@ -60,7 +59,7 @@ const COPY = {
 		dashboardAria: 'Go to dashboard',
 		login: 'Log in',
 		primaryNav: 'Primary navigation',
-		lang: 'فارسی',
+		lang: 'FA',
 		langAria: 'فارسی',
 	},
 } as const
@@ -256,12 +255,10 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				</Link>
 
 				<div className="col-start-3 row-start-1 hidden min-w-0 items-center justify-end gap-1.5 md:flex lg:gap-2">
-					{locale === 'en' ? (
-						<SisterSiteLink origin={FA_SITE_URL} lang="fa" className="vg-navlink vg-press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[13px] text-vg-sub lg:px-3">
+						<SisterSiteLink lang={locale === 'en' ? 'fa' : 'en'} className="vg-navlink vg-press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[13px] text-vg-sub lg:px-3">
 							<Globe aria-hidden className="size-4" strokeWidth={1.8} />
-							<span lang="fa">{copy.lang}</span>
+							{copy.lang}
 						</SisterSiteLink>
-					) : null}
 					{authenticated ? (
 						<Link href="/overview" prefetch={false} aria-label={copy.dashboardAria} className="vg-press vg-btn-dark inline-flex h-11 items-center gap-2 rounded-control bg-vg-ink px-4 text-[15px] font-medium text-white">
 							<span aria-hidden className="flex size-4 items-center justify-center rounded-full bg-emerald-500"><Check className="size-2.5" strokeWidth={3} /></span>

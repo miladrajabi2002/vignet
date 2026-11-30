@@ -1,10 +1,9 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { useEffect, useRef, type CSSProperties, type RefObject } from 'react'
 import { Globe } from 'lucide-react'
 import { SisterSiteLink } from '@/components/marketing/sister-site-link'
-import { FA_SITE_URL } from '@/lib/marketing/site-urls'
 import { cn } from '@/lib/utils'
 
 export type MobileMenuLink = { id: string; href: string; label: string; active: boolean }
@@ -81,21 +80,17 @@ export function MarketingMobileMenu({
 						</li>
 					))}
 				</ul>
-				{!authenticated || locale === 'en' ? (
 					<div className="vg-menu-row mt-1 flex gap-2 border-t border-black/[0.06] px-1 pt-2" style={{ '--i': links.length } as CSSProperties}>
 						{!authenticated ? (
 							<Link href="/login" prefetch={false} onClick={onClose} className="vg-press inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-black/10 text-[15px] font-medium">
 								{copy.login}
 							</Link>
 						) : null}
-						{locale === 'en' ? (
-							<SisterSiteLink origin={FA_SITE_URL} lang="fa" className="vg-press inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-black/10 text-[15px] font-medium">
+							<SisterSiteLink lang={locale === 'en' ? 'fa' : 'en'} className="vg-press inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-black/10 text-[15px] font-medium">
 								<Globe aria-hidden className="size-4" strokeWidth={1.8} />
-								<span lang="fa">{copy.lang}</span>
+								{copy.lang}
 							</SisterSiteLink>
-						) : null}
 					</div>
-				) : null}
 			</div>
 		</div>
 	)

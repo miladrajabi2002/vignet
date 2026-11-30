@@ -39,6 +39,6 @@ export const COMPANY_POSTAL_ADDRESS = {
 export const COMPANY_URL = `https://find-and-update.company-information.service.gov.uk/company/${COMPANY_NUMBER}`
 
 /** Public contact mailbox of each site (both land in the admin Mail page). */
-export const CONTACT_EMAIL = { fa: 'info@vigent.ir', en: 'info@vigent.me' } as const
+export const CONTACT_EMAIL = { fa: 'info@vigent.me', en: 'info@vigent.me' } as const
 /** @deprecated use CONTACT_EMAIL[locale] */
 export const COMPANY_EMAIL = CONTACT_EMAIL.fa

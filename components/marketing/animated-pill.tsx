@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 

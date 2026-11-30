@@ -10,9 +10,10 @@ import { englishPostFields } from '@/lib/blog/helpers'
 import { localizePost, categoryName } from '@/lib/blog/localized'
 import { planPriceLabel, replyPriceUsd } from '@/lib/marketing/prices'
 import { blogPostSchema } from '@/lib/blog/validations'
+import { firstVisitLocaleScript } from '@/lib/marketing/language-preference'
 
 describe('two domains', () => {
-	it('treats vigent.me and its subdomains as the English site', () => {
+	it('recognizes the current site and panel hosts', () => {
 		expect(isEnglishHost('vigent.me')).toBe(true)
 		expect(isEnglishHost('panel.vigent.me')).toBe(true)
 		expect(isEnglishHost('www.vigent.me:443')).toBe(true)
@@ -22,19 +23,45 @@ describe('two domains', () => {
 		expect(isEnglishHost(null)).toBe(false)
 	})
 
-	it('gives each page a self canonical and the other domain as hreflang', () => {
+	it('gives each language its own canonical on vigent.me', () => {
 		expect(siteAlternates('fa', '/pricing')).toEqual({
-			canonical: 'https://vigent.ir/pricing',
-			languages: { fa: 'https://vigent.ir/pricing', en: 'https://vigent.me/pricing', 'x-default': 'https://vigent.me/pricing' },
+			canonical: 'https://vigent.me/pricing',
+			languages: { fa: 'https://vigent.me/pricing', en: 'https://vigent.me/en/pricing', 'x-default': 'https://vigent.me/en/pricing' },
 		})
-		expect(siteAlternates('en', '/').canonical).toBe('https://vigent.me')
-		expect(siteHref('fa', '/')).toBe('https://vigent.ir')
+		expect(siteAlternates('en', '/').canonical).toBe('https://vigent.me/en')
+		expect(siteHref('fa', '/')).toBe('https://vigent.me')
 	})
 
 	it('lists a Persian-only page alone', () => {
 		expect(siteAlternates('fa', { fa: '/solutions/card-to-card', en: null })).toEqual({
-			canonical: 'https://vigent.ir/solutions/card-to-card',
+			canonical: 'https://vigent.me/solutions/card-to-card',
 		})
+	})
+})
+
+function visit(path: string, zone: string, cookie = '') {
+	const document = { cookie }
+	const location = { hostname: 'vigent.me', pathname: path, search: '', hash: '', replace: vi.fn() }
+	const intl = { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: zone }) }) }
+	new Function('location', 'document', 'Intl', firstVisitLocaleScript)(location, document, intl)
+	return { document, location }
+}
+
+describe('first visit language', () => {
+	it('defaults the homepage to Persian for Tehran and English for other time zones', () => {
+		const { location, document } = visit('/', 'Asia/Tehran')
+		expect(location.replace).not.toHaveBeenCalled()
+		expect(document.cookie).toContain('vigent_locale=fa')
+		expect(visit('/', 'Europe/London').location.replace).toHaveBeenCalledWith('/en')
+	})
+
+	it('honors saved preferences and keeps direct localized links on their paths', () => {
+		expect(visit('/', 'Asia/Tehran', 'vigent_locale=en').location.replace).toHaveBeenCalledWith('/en')
+		expect(visit('/', 'Europe/London', 'vigent_locale=fa').location.replace).not.toHaveBeenCalled()
+		expect(visit('/solutions/card-to-card', 'Europe/London').location.replace).not.toHaveBeenCalled()
+		const direct = visit('/en/status', 'Asia/Tehran')
+		expect(direct.location.replace).not.toHaveBeenCalled()
+		expect(direct.document.cookie).toContain('vigent_locale=en')
 	})
 })
 

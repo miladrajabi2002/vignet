@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { getLocale } from 'next-intl/server'
 import { ArrowDown, Check, Clock, CreditCard, Layers, MessageSquare, Moon, Phone, Sparkles, UserRound, X } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY } from '@/lib/marketing/contact'

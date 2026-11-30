@@ -963,14 +963,14 @@ const ALL_DOCS: DocPage[] = [
                                 type: 'list',
                                 items: [
                                         { fa: 'Display Name: vigent-IG', en: 'Display Name: vigent-IG' },
-                                        { fa: 'App Domains: vigent.ir', en: 'App Domains: vigent.ir' },
+                                        { fa: 'App Domains: vigent.me', en: 'App Domains: vigent.me' },
                                         {
-                                                fa: 'Privacy Policy URL: https://vigent.ir/privacy',
-                                                en: 'Privacy Policy URL: https://vigent.ir/privacy',
+                                                fa: 'Privacy Policy URL: https://vigent.me/privacy',
+                                                en: 'Privacy Policy URL: https://vigent.me/en/privacy',
                                         },
                                         {
-                                                fa: 'Terms of Service URL: https://vigent.ir/terms',
-                                                en: 'Terms of Service URL: https://vigent.ir/terms',
+                                                fa: 'Terms of Service URL: https://vigent.me/terms',
+                                                en: 'Terms of Service URL: https://vigent.me/en/terms',
                                         },
                                         { fa: 'App Icon (1024×1024)', en: 'App Icon (1024×1024)' },
                                 ],
@@ -988,18 +988,18 @@ const ALL_DOCS: DocPage[] = [
                         {
                                 type: 'code',
                                 caption: { fa: 'OAuth Redirect URI اینستاگرام', en: 'Instagram OAuth Redirect URI' },
-                                code: `https://vigent.ir/api/instagram/oauth/callback`,
+                                code: `https://vigent.me/api/instagram/oauth/callback`,
                         },
                         {
                                 type: 'list',
                                 items: [
                                         {
-                                                fa: 'Deauthorize Callback URL: https://vigent.ir/api/instagram/deauthorize',
-                                                en: 'Deauthorize Callback URL: https://vigent.ir/api/instagram/deauthorize',
+                                                fa: 'Deauthorize Callback URL: https://vigent.me/api/instagram/deauthorize',
+                                                en: 'Deauthorize Callback URL: https://vigent.me/api/instagram/deauthorize',
                                         },
                                         {
-                                                fa: 'Data Deletion Request URL: https://vigent.ir/api/instagram/data-deletion',
-                                                en: 'Data Deletion Request URL: https://vigent.ir/api/instagram/data-deletion',
+                                                fa: 'Data Deletion Request URL: https://vigent.me/api/instagram/data-deletion',
+                                                en: 'Data Deletion Request URL: https://vigent.me/api/instagram/data-deletion',
                                         },
                                 ],
                         },
@@ -1015,8 +1015,8 @@ const ALL_DOCS: DocPage[] = [
                         },
                         {
                                 type: 'p',
-                                fa: 'وب‌هوک را یک‌بار در اپ تنظیم کنید. Callback URL: https://vigent.ir/api/webhook/instagram — Verify Token: مقدار META_APP_VERIFY_TOKEN که در env تنظیم کرده‌اید. فیلدهای subscribe: messages، messaging_postbacks، comments، mentions. منشن استوری از طریق messages و به‌شکل attachment با نوع story_mention دریافت می‌شود. در جریان Instagram Login، وقتی کاربر اکانت خود را وصل می‌کند، اکانت اینستاگرام او به‌صورت خودکار به این وب‌هوک subscribe می‌شود — هیچ فراخوانی subscribePageToApp لازم نیست (برخلاف جریان قدیمی فیسبوک).',
-                                en: 'Configure the webhook once in the app. Callback URL: https://vigent.ir/api/webhook/instagram — Verify Token: the value of META_APP_VERIFY_TOKEN from your env. Subscribe to fields: messages, messaging_postbacks, comments, mentions. Story mentions arrive through messages as attachments with type story_mention. With the Instagram Login flow, when the user connects their account, their Instagram account is automatically subscribed to this webhook — no subscribePageToApp call is needed (unlike the old Facebook flow).',
+                                fa: 'وب‌هوک را یک‌بار در اپ تنظیم کنید. Callback URL: https://vigent.me/api/webhook/instagram — Verify Token: مقدار META_APP_VERIFY_TOKEN که در env تنظیم کرده‌اید. فیلدهای subscribe: messages، messaging_postbacks، comments، mentions. منشن استوری از طریق messages و به‌شکل attachment با نوع story_mention دریافت می‌شود. در جریان Instagram Login، وقتی کاربر اکانت خود را وصل می‌کند، اکانت اینستاگرام او به‌صورت خودکار به این وب‌هوک subscribe می‌شود — هیچ فراخوانی subscribePageToApp لازم نیست (برخلاف جریان قدیمی فیسبوک).',
+                                en: 'Configure the webhook once in the app. Callback URL: https://vigent.me/api/webhook/instagram — Verify Token: the value of META_APP_VERIFY_TOKEN from your env. Subscribe to fields: messages, messaging_postbacks, comments, mentions. Story mentions arrive through messages as attachments with type story_mention. With the Instagram Login flow, when the user connects their account, their Instagram account is automatically subscribed to this webhook — no subscribePageToApp call is needed (unlike the old Facebook flow).',
                         },
                         {
                                 type: 'h2',
@@ -1067,8 +1067,8 @@ const ALL_DOCS: DocPage[] = [
                         },
                         {
                                 type: 'p',
-                                fa: 'متا الزام می‌کند که URLی برای حذف داده کاربر تعریف کنید. در App Settings ← Advanced ← Data Deletion Callback URL: https://vigent.ir/api/instagram/data-deletion. این endpoint باید POST با signed_request دریافت کند و یک confirmation code برگرداند. (این endpoint توسط تیم ویجنت پیاده‌سازی می‌شود.)',
-                                en: 'Meta requires a URL for user data deletion. In App Settings → Advanced → Data Deletion Callback URL, set https://vigent.ir/api/instagram/data-deletion. This endpoint must receive a POST with signed_request and return a confirmation code. (This endpoint is implemented by the Vigent team.)',
+                                fa: 'متا الزام می‌کند که URLی برای حذف داده کاربر تعریف کنید. در App Settings ← Advanced ← Data Deletion Callback URL: https://vigent.me/api/instagram/data-deletion. این endpoint باید POST با signed_request دریافت کند و یک confirmation code برگرداند. (این endpoint توسط تیم ویجنت پیاده‌سازی می‌شود.)',
+                                en: 'Meta requires a URL for user data deletion. In App Settings → Advanced → Data Deletion Callback URL, set https://vigent.me/api/instagram/data-deletion. This endpoint must receive a POST with signed_request and return a confirmation code. (This endpoint is implemented by the Vigent team.)',
                         },
                         {
                                 type: 'h2',
@@ -1081,7 +1081,7 @@ const ALL_DOCS: DocPage[] = [
                                 code: `META_APP_ID=1234567890
 META_APP_SECRET=abcdef1234567890...
 META_APP_VERIFY_TOKEN=your_random_verify_token_string
-NEXT_PUBLIC_APP_URL=https://vigent.ir
+NEXT_PUBLIC_APP_URL=https://vigent.me
 ENCRYPTION_KEY=<openssl rand -hex 32>`,
                         },
                         {
@@ -1100,7 +1100,7 @@ ENCRYPTION_KEY=<openssl rand -hex 32>`,
                                 code: `# 1) Authorize (browser)
 GET https://api.instagram.com/oauth/authorize
     ?client_id={META_APP_ID}
-    &redirect_uri=https://vigent.ir/api/instagram/oauth/callback
+    &redirect_uri=https://vigent.me/api/instagram/oauth/callback
     &scope=instagram_business_basic,instagram_business_manage_messages,instagram_business_manage_comments
     &response_type=code
 
@@ -1578,7 +1578,7 @@ POST https://graph.instagram.com/v21.0/me/messages`,
                         { type: 'p', fa: 'در ویرایش هر خدمت قابل رزرو یا هر دوره، «پیش‌پرداخت با درگاه پرداخت» را روی مبلغ ثابت، درصدی از قیمت یا کل مبلغ بگذارید. ایجنت بعد از ثبت نوبت یا ثبت‌نام، کارت و مبلغ دقیق را در همان گفتگو می‌فرستد و نوبت یا جا تا پایان مهلت نگه داشته می‌شود. با رسیدن پیامک واریز خودکار قطعی می‌شود و اگر در مهلت پرداخت نشود، آزاد می‌شود. تا وقتی درگاه آماده نباشد، مثل قبل بدون پیش‌پرداخت ثبت می‌شود.', en: 'In each bookable service or course, set “Advance payment via the gateway” to a fixed amount, a share of the price or the full price. After booking or sign-up the agent sends the card and exact amount in the chat and the time or seat is held until the deadline. The deposit SMS confirms it automatically; unpaid, it is released. While the gateway is not ready, bookings work as before without payment.' },
                         { type: 'h2', fa: 'API برای سایت', en: 'API for websites' },
                         { type: 'p', fa: 'در «سایت و API» برای هر سایت یک کلید بسازید. دو درخواست سازگار با زرین‌پی است و مبلغ به ریال:', en: 'Create one key per site in Sites & API. The two requests are ZarinPay-compatible and amounts are in rials:' },
-                        { type: 'code', code: 'POST https://vigent.ir/api/pay/v1/create\nAuthorization: Bearer YOUR_KEY\n{ "amount": 12500000, "order_id": "ORD123", "callback_url": "https://your-site.ir/pay/callback", "return_url": "https://your-site.ir/thanks" }\n\nPOST https://vigent.ir/api/pay/v1/verify\n{ "authority": "P…" }   →   100 paid · 101 already verified · -55 waiting · -1 failed' },
+                        { type: 'code', code: 'POST https://vigent.me/api/pay/v1/create\nAuthorization: Bearer YOUR_KEY\n{ "amount": 12500000, "order_id": "ORD123", "callback_url": "https://your-site.ir/pay/callback", "return_url": "https://your-site.ir/thanks" }\n\nPOST https://vigent.me/api/pay/v1/verify\n{ "authority": "P…" }   →   100 paid · 101 already verified · -55 waiting · -1 failed' },
                         { type: 'p', fa: 'اگر پرداخت ساخته نشود، پاسخ success: false است با code (مثلاً AMOUNT_TOO_LOW یا AMOUNT_TOO_HIGH)، message به انگلیسی و message_fa آمادهٔ نمایش به مشتری؛ برای مبلغ کم یا زیاد، min_amount یا max_amount هم به ریال می‌آید. حداقل مبلغ ۱۰٬۰۰۰ ریال (۱٬۰۰۰ تومان) است.', en: 'When a payment cannot be made the answer is success: false with a code (e.g. AMOUNT_TOO_LOW or AMOUNT_TOO_HIGH), an English message and a message_fa ready for a Persian customer; an amount out of range also carries min_amount or max_amount in rials. The minimum is 10,000 rials (1,000 toman).' },
                         { type: 'p', fa: 'بعد از واریز، ویجنت به callback_url یک POST امضاشده می‌فرستد (هدر X-Vigent-Signature = sha256=HMAC(راز، «timestamp.body»)) و تا ۵ بار تکرار می‌کند. سایت باید وضعیت را با verify دوباره بپرسد.', en: 'After the transfer Vigent sends a signed POST to callback_url (header X-Vigent-Signature = sha256=HMAC(secret, “timestamp.body”)) and retries up to 5 times. Your site should ask again with verify.' },
                 ],
@@ -1801,7 +1801,7 @@ POST https://graph.instagram.com/v21.0/me/messages`,
                         {
                                 type: 'code',
                                 caption: { fa: 'نمونه برای نوار پایین ۸۸ پیکسلی', en: 'Example for an 88px bottom bar' },
-                                code: '<script src="https://vigent.ir/widget/loader.js" data-agent-id="YOUR_AGENT_ID" data-mobile-bottom-offset="88"></script>',
+                                code: '<script src="https://vigent.me/widget/loader.js" data-agent-id="YOUR_AGENT_ID" data-mobile-bottom-offset="88"></script>',
                         },
                         { type: 'h2', fa: 'فرم معرفی قبل از چت', en: 'Pre-chat form' },
                         {

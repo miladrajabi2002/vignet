@@ -1,16 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
-
-const host = vi.hoisted(() => ({ value: 'vigent.ir' }))
-vi.mock('next/headers', () => ({ headers: async () => new Headers({ host: host.value }) }))
+import { describe, expect, it } from 'vitest'
 
 import robots from '@/app/robots'
 
 describe('robots product media access', () => {
-	it('names each domain\'s own sitemap', async () => {
-		host.value = 'vigent.me'
+	it('names the bilingual sitemap on vigent.me', async () => {
 		expect((await robots()).sitemap).toBe('https://vigent.me/sitemap.xml')
-		host.value = 'vigent.ir'
-		expect((await robots()).sitemap).toBe('https://vigent.ir/sitemap.xml')
 	})
 
 	it('allows public product images while keeping the rest of /api blocked', async () => {

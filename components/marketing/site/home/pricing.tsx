@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { getTranslations } from 'next-intl/server'
 import { Check, InstagramGlyph, Sparkles } from '@/components/marketing/site/sprite-icons'
 import { ShieldCheck } from 'lucide-react'

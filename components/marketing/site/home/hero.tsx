@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import type { CSSProperties } from 'react'
 import { ArrowLeftRight, CalendarDays, CircleCheck, MoonStar, PackageCheck, ShoppingBag, Sparkles, UserRound } from '@/components/marketing/site/sprite-icons'
 import { cn } from '@/lib/utils'

@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { unstable_cache } from 'next/cache'
 import { getLocale } from 'next-intl/server'
 import { BookOpen, Eye } from '@/components/marketing/site/sprite-icons'

@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'

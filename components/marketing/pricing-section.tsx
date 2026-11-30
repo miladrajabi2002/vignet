@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Check, ChevronDown, MessageSquareText } from 'lucide-react'
 import { getEffectivePlanDefs, isUnlimitedPlanLimit, PAID_PLANS, type PaidPlan } from '@/lib/billing/plans'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { Check, CircleAlert, Sparkles } from 'lucide-react'
 import { cn } from '@/lib/utils'
 

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { Target } from 'lucide-react'
 import { Container, ForwardArrow, SectionPill, type SiteLocale } from '../ui'
 import { SOLUTION_CARDS, SOLUTION_ORDER } from '../solution-meta'

@@ -1,6 +1,8 @@
 import { Activity, AlertTriangle, CheckCircle2, Clock3, Server, XCircle } from 'lucide-react'
 import { runHealthChecks, runServiceChecks, type HealthReport, type ServiceCheck } from '@/lib/health'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, relativeTime } from '@/lib/format'
+import type { Locale } from '@/lib/locale'
+import { siteAlternates } from '@/lib/marketing/site-urls'
 import { MarketingHeroPill } from '@/components/marketing/animated-pill'
 import { enterSite, type SiteParams } from '@/lib/marketing/enter-site'
 
@@ -41,11 +43,22 @@ const STATUS_COPY = {
         sms: 'پیامک بانکی درگاه',
 } as const
 
+const EN_STATUS_COPY: Record<keyof typeof STATUS_COPY, string> = {
+        title: 'System status', subtitle: 'Live health of the Vigent platform',
+        operational: 'All systems operational', degraded: 'Partial outage', down: 'Major outage',
+        lastChecked: 'Last checked', database: 'Database', redis: 'Cache and queue (Redis)',
+        ms: 'ms', unreachable: 'Unreachable', healthyServices: 'Healthy services', averageResponse: 'Average response',
+        infraTitle: 'Vigent infrastructure', infraSubtitle: 'Live connectivity and response time',
+        servicesTitle: 'Connected services', servicesSubtitle: 'Based on recent activity on Vigent',
+        ai: 'AI replies', instagram: 'Instagram (Meta)', telegram: 'Telegram', bale: 'Bale', rubika: 'Rubika', sms: 'Payment SMS',
+}
+
 const SERVICE_STATE: Record<ServiceCheck['state'], string> = {
         ok: 'عادی',
         degraded: 'اختلال در سرویس‌دهنده',
         idle: 'بدون فعالیت اخیر',
 }
+const EN_SERVICE_STATE: Record<ServiceCheck['state'], string> = { ok: 'Operational', degraded: 'Provider disruption', idle: 'No recent activity' }
 
 const HEART_TRACE = 'M0 20 H130 L142 20 L150 8 L160 33 L170 4 L180 27 L188 20 H270 L278 20 L284 13 L290 26 L296 20 H400'
 const FLAT_TRACE = 'M0 20 H400'
@@ -56,10 +69,16 @@ const META: Record<HealthReport['status'], { color: string; Icon: typeof CheckCi
         down: { color: 'var(--danger)', Icon: XCircle, tone: 'border-red-600/20 bg-red-50 text-red-800' },
 }
 
+export async function generateMetadata({ params }: { params: SiteParams }) {
+        const { locale } = await enterSite(params)
+        const t = locale === 'fa' ? STATUS_COPY : EN_STATUS_COPY
+        return { title: t.title, description: t.subtitle, alternates: siteAlternates(locale, '/status') }
+}
+
 export default async function StatusPage({ params }: { params: SiteParams }) {
-        await enterSite(params)
-        const t = STATUS_COPY
-        const locale = 'fa' as const
+        const { locale } = await enterSite(params)
+        const t = locale === 'fa' ? STATUS_COPY : EN_STATUS_COPY
+        const format = locale === 'fa' ? 'fa-IR' : 'en-US'
         const [report, services] = await Promise.all([runHealthChecks(), runServiceChecks()])
         const { color, Icon, tone } = META[report.status]
         const healthy = report.checks.filter((check) => check.ok).length
@@ -72,7 +91,7 @@ export default async function StatusPage({ params }: { params: SiteParams }) {
                                 <header className="marketing-page-hero px-1 pb-10 pt-2 sm:px-2 sm:pb-12 sm:pt-4">
                                         <div className="relative z-10 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
                                                 <div>
-                                                <MarketingHeroPill><span className="inline-flex items-center gap-2"><Activity className="h-3.5 w-3.5" />وضعیت سرویس‌ها</span></MarketingHeroPill>
+                                                <MarketingHeroPill><span className="inline-flex items-center gap-2"><Activity className="h-3.5 w-3.5" />{locale === 'fa' ? 'وضعیت سرویس‌ها' : 'Service status'}</span></MarketingHeroPill>
                                                         <h1 className="mt-5 text-[clamp(1.75rem,7.6vw,2.25rem)] font-bold tracking-[-0.04em] sm:text-5xl rtl:tracking-normal">{t.title}</h1>
                                                         <p className="mt-4 max-w-2xl text-[15px] leading-8 text-vg-sub">{t.subtitle}</p>
                                                         {/* A live trace: the pulse runs while services answer; a
@@ -93,8 +112,8 @@ export default async function StatusPage({ params }: { params: SiteParams }) {
                                 </header>
 
                                 <section className="relative z-10 mt-6 grid grid-cols-3 gap-2 sm:mt-8 sm:gap-3">
-                                        <Metric icon={Server} label={t.healthyServices} value={`${healthy.toLocaleString('fa-IR')} از ${report.checks.length.toLocaleString('fa-IR')}`} />
-                                        <Metric icon={Activity} label={t.averageResponse} value={`${averageLatency.toLocaleString('fa-IR')} ${t.ms}`} />
+                                        <Metric icon={Server} label={t.healthyServices} value={`${healthy.toLocaleString(format)} ${locale === 'fa' ? 'از' : 'of'} ${report.checks.length.toLocaleString(format)}`} />
+                                        <Metric icon={Activity} label={t.averageResponse} value={`${averageLatency.toLocaleString(format)} ${t.ms}`} />
                                         <Metric icon={Clock3} label={t.lastChecked} value={checkedAt} small />
                                 </section>
 
@@ -116,14 +135,14 @@ export default async function StatusPage({ params }: { params: SiteParams }) {
                                                                         <span className="truncate text-sm font-medium text-black">{t[check.name as keyof typeof STATUS_COPY] ?? check.name}</span>
                                                                 </div>
                                                                 <span className="shrink-0 rounded-full bg-black/[0.035] px-3 py-1.5 font-mono text-xs text-black/50">
-                                                                        {check.ok ? `${check.latencyMs.toLocaleString('fa-IR')} ${t.ms}` : t.unreachable}
+                                                                        {check.ok ? `${check.latencyMs.toLocaleString(format)} ${t.ms}` : t.unreachable}
                                                                 </span>
                                                         </div>
                                                 ))}
                                         </div>
                                 </section>
 
-                                <ServicesSection services={services} />
+                                <ServicesSection services={services} locale={locale} />
                         </div>
                 </div>
         )
@@ -139,8 +158,9 @@ function ago(iso: string | null): string {
         return `${Math.round(hours / 24).toLocaleString('fa-IR')} روز پیش`
 }
 
-function ServicesSection({ services }: { services: ServiceCheck[] }) {
-        const t = STATUS_COPY
+function ServicesSection({ services, locale }: { services: ServiceCheck[]; locale: Locale }) {
+        const t = locale === 'fa' ? STATUS_COPY : EN_STATUS_COPY
+        const states = locale === 'fa' ? SERVICE_STATE : EN_SERVICE_STATE
         return (
                 <section className="mt-6 overflow-hidden rounded-sheet border border-black/[0.08] bg-white shadow-[var(--elev-2)]">
                         <div className="border-b border-black/[0.07] px-5 py-4 sm:px-6">
@@ -155,8 +175,8 @@ function ServicesSection({ services }: { services: ServiceCheck[] }) {
                                                         <span className="truncate text-sm font-medium text-black">{t[service.name]}</span>
                                                 </span>
                                                 <span className="shrink-0 text-end text-xs text-black/50">
-                                                        <span className={service.state === 'degraded' ? 'font-bold text-amber-700' : ''}>{SERVICE_STATE[service.state]}</span>
-                                                        <span className="block">{ago(service.lastActivityAt)}</span>
+                                                        <span className={service.state === 'degraded' ? 'font-bold text-amber-700' : ''}>{states[service.state]}</span>
+                                                        <span className="block">{locale === 'fa' ? ago(service.lastActivityAt) : service.lastActivityAt ? (relativeTime(service.lastActivityAt, locale) || '—') : '—'}</span>
                                                 </span>
                                         </li>
                                 ))}

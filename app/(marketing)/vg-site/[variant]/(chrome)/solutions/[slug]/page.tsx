@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { notFound } from 'next/navigation'
 import { ArrowLeftRight, Bot, FileText, Inbox, Phone, Plug, Rocket, Sparkles, Store, UserRound } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY } from '@/lib/marketing/contact'

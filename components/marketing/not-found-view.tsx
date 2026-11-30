@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { Logo } from '@/components/ui/logo'
 import { ForwardArrow, faNum, type SiteLocale } from '@/components/marketing/site/ui'
 

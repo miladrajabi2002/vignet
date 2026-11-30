@@ -9,7 +9,7 @@ import {
 	SUPPORT_PHONE_E164,
 	UK_PHONE_E164,
 } from '@/lib/marketing/contact'
-import { EN_SITE_URL, FA_SITE_URL, ORGANIZATION_ID, siteUrl } from '@/lib/marketing/site-urls'
+import { EN_SITE_URL, FA_SITE_URL, ORGANIZATION_ID, SITE_ORIGIN, siteUrl } from '@/lib/marketing/site-urls'
 
 /*
  * One brand, two sites. Both vigent.ir and vigent.me print an Organization
@@ -19,7 +19,7 @@ import { EN_SITE_URL, FA_SITE_URL, ORGANIZATION_ID, siteUrl } from '@/lib/market
  * differ: each site lists the channels it serves.
  */
 
-const LOGO_URL = `${FA_SITE_URL}/android-chrome-512x512.png`
+const LOGO_URL = `${SITE_ORIGIN}/android-chrome-512x512.png`
 
 export function organizationJsonLd(locale: Locale) {
 	const contactPoint = [

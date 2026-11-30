@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { BookOpen, MessagesSquare, Plus } from '@/components/marketing/site/sprite-icons'
 import { CircleHelp, Phone } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY } from '@/lib/marketing/contact'

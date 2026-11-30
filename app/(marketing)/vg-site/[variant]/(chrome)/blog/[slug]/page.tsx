@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getMainWorkspaceId as getWorkspaceId } from '@/lib/blog/workspace'
-import Link from 'next/link'
+import Link from '@/components/marketing/marketing-link'
 import { prisma } from '@/lib/prisma'
 import {
         renderMarkdown,

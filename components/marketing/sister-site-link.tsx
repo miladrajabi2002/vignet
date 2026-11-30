@@ -1,6 +1,10 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import type { Locale } from '@/lib/locale'
+import { rememberSiteLocale } from '@/lib/marketing/language-preference'
+import { siteHref } from '@/lib/marketing/site-urls'
+import { useSitePathname } from '@/components/marketing/site/use-site-pathname'
 
 /**
  * A link to the same page on the other domain (vigent.me → vigent.ir). The
@@ -10,14 +14,15 @@ import { useEffect, useState, type ReactNode } from 'react'
  * share their slug), and a page without a counterpart 404s into that site's
  * own navigation.
  */
-export function SisterSiteLink({ origin, className, children, lang }: { origin: string; className?: string; children: ReactNode; lang: string }) {
-	const [href, setHref] = useState(origin)
+export function SisterSiteLink({ className, children, lang }: { className?: string; children: ReactNode; lang: Locale }) {
+	const pathname = useSitePathname()
+	const target = siteHref(lang, pathname)
+	const [suffix, setSuffix] = useState('')
 	useEffect(() => {
-		const { pathname, search, hash } = window.location
-		setHref(`${origin}${pathname === '/' ? '' : pathname}${search}${hash}`)
-	}, [origin])
+		setSuffix(window.location.search + window.location.hash)
+	}, [target])
 	return (
-		<a href={href} hrefLang={lang} lang={lang} className={className}>
+		<a href={target + suffix} onClick={() => rememberSiteLocale(lang)} hrefLang={lang} lang={lang} className={className}>
 			{children}
 		</a>
 	)

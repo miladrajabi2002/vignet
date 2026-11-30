@@ -1,28 +1,12 @@
 import type { Locale } from '@/lib/locale'
 
-/*
- * Two domains, one product:
- *   vigent.ir — the Persian site (RTL, Iranian contact details, toman prices);
- *   vigent.me — the English site (UK company details, USD prices).
- *
- * Every public page has exactly one home per language: the Persian page lives
- * on vigent.ir, its English counterpart on vigent.me, and each declares the
- * other through hreflang so search engines treat them as one site in two
- * languages instead of two competing sites. vigent.ir/en/* (the old English
- * URLs) redirects to vigent.me in middleware.
- *
- * Edge-safe: no Node APIs, imported by middleware and next.config.mjs's
- * runtime counterparts.
- */
-
 function origin(value: string | undefined, fallback: string): string {
 	return (value?.trim() || fallback).replace(/\/+$/, '')
 }
 
-/** https://vigent.ir */
-export const FA_SITE_URL = origin(process.env.NEXT_PUBLIC_SITE_URL, 'https://vigent.ir')
-/** https://vigent.me */
-export const EN_SITE_URL = origin(process.env.NEXT_PUBLIC_EN_SITE_URL, 'https://vigent.me')
+export const SITE_ORIGIN = origin(process.env.NEXT_PUBLIC_EN_SITE_URL, 'https://vigent.me')
+export const FA_SITE_URL = SITE_ORIGIN
+export const EN_SITE_URL = `${SITE_ORIGIN}/en`
 
 export const FA_SITE_HOST = new URL(FA_SITE_URL).host
 export const EN_SITE_HOST = new URL(EN_SITE_URL).host
@@ -34,7 +18,7 @@ function registrableDomain(host: string): string {
 
 const EN_DOMAIN = registrableDomain(EN_SITE_HOST)
 
-/** True for vigent.me and any of its subdomains (www, panel). */
+/** The current site's domain, used to keep its session separate from legacy .ir cookies. */
 export function isEnglishHost(host: string | null | undefined): boolean {
 	if (!host) return false
 	const bare = host.toLowerCase().split(':')[0]
@@ -45,21 +29,20 @@ export function siteUrl(locale: Locale): string {
 	return locale === 'en' ? EN_SITE_URL : FA_SITE_URL
 }
 
-/** Absolute URL of a path on the site of `locale` ('/' → the bare origin). */
+/** Absolute URL of an unprefixed path in the requested language. */
 export function siteHref(locale: Locale, path: string): string {
 	return `${siteUrl(locale)}${path === '/' ? '' : path}`
 }
 
 export interface AlternatePaths {
-	/** Path of the Persian page on vigent.ir; null when there is none. */
+	/** Unprefixed path of the Persian page; null when there is none. */
 	fa: string | null
 	/** Path of the English page on vigent.me; null when there is none. */
 	en: string | null
 }
 
 /**
- * Metadata `alternates` for a page: a self-referencing absolute canonical on
- * its own domain plus hreflang links to its counterpart on the other domain.
+ * Metadata `alternates` for a page: a self-referencing canonical and the translated URL.
  * A page with no translation only lists itself. x-default points at the
  * English page (the one for visitors whose language matches neither).
  */
@@ -78,7 +61,6 @@ export function siteAlternates(locale: Locale, paths: AlternatePaths | string) {
 }
 
 /**
- * The one Organization node both sites describe. Its @id is the same string on
- * vigent.ir and vigent.me, so Google merges the two into a single entity.
+ * Both languages describe the same Organization node.
  */
-export const ORGANIZATION_ID = `${FA_SITE_URL}/#organization`
+export const ORGANIZATION_ID = `${SITE_ORIGIN}/#organization`

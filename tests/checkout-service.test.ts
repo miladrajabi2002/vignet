@@ -157,7 +157,7 @@ describe('store redeems a link', () => {
     drafts.push(draft())
     const result = await resolveCheckoutSlug(signed({ slug: 'abcdefghijklmnopqrstuvwx', site_url: 'https://shop.example' }))
     expect(result.status).toBe(200)
-    expect(result.body).toMatchObject({ ok: true, code: 'A7K2Q9', coupons: ['vigent10'], shipping_rate_id: 'free_shipping:4', return_url: 'https://vigent.ir/c/my-shop' })
+    expect(result.body).toMatchObject({ ok: true, code: 'A7K2Q9', coupons: ['vigent10'], shipping_rate_id: 'free_shipping:4', return_url: expect.stringMatching(/^https:\/\/vigent\.(ir|me)\/c\/my-shop$/) })
     expect(result.body.items).toEqual([
       { product_id: 12, variation_id: 13, quantity: 1, name: 'میز تلویزیون آرتا — رنگ: گردویی' },
       { product_id: 19, variation_id: 20, quantity: 2, name: 'پاف مخمل — رنگ: طوسی' },

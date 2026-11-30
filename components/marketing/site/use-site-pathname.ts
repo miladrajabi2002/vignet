@@ -11,6 +11,8 @@ import { SITE_ROUTE_PREFIX } from '@/lib/marketing/site-variant'
  */
 export function useSitePathname(): string {
 	const pathname = usePathname() ?? '/'
+	if (pathname === '/en') return '/'
+	if (pathname.startsWith('/en/')) return pathname.slice(3)
 	if (!pathname.startsWith(`${SITE_ROUTE_PREFIX}/`)) return pathname
 	const rest = pathname.slice(SITE_ROUTE_PREFIX.length + 1)
 	const slash = rest.indexOf('/')
