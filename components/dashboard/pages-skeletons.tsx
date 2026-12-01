@@ -93,9 +93,9 @@ export function IntegrationCardSkeleton({ delay = 0 }: { delay?: number }) {
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {[0, 1, 2, 3].map((index) => (
             <div key={index} className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2">
-              <Skeleton delay={delay - 120 - index * 60} className="h-3.5 w-3.5 shrink-0 rounded-full" />
-              <Skeleton delay={delay - 120 - index * 60} className="h-3.5 w-20 rounded-md" />
-              <Skeleton delay={delay - 120 - index * 60} className="h-3.5 w-12 rounded-md" />
+              <Skeleton delay={delay - 120 + index * 60} className="h-3.5 w-3.5 shrink-0 rounded-full" />
+              <Skeleton delay={delay - 120 + index * 60} className="h-3.5 w-20 rounded-md" />
+              <Skeleton delay={delay - 120 + index * 60} className="h-3.5 w-12 rounded-md" />
             </div>
           ))}
         </div>
@@ -146,10 +146,10 @@ export function CollapsibleSettingsCardSkeleton({ delay = 0 }: { delay?: number 
         <div className="grid grid-cols-2 gap-1.5 rounded-card border border-black/[0.05] bg-black/[0.035] p-1.5 sm:grid-cols-4">
           {[0, 1, 2, 3].map((index) => (
             <div key={index} className="flex min-h-[3.75rem] items-center gap-2.5 rounded-control bg-white px-3 py-2.5">
-              <Skeleton delay={delay - index * 80} className="h-4 w-4 shrink-0 rounded-md" />
+              <Skeleton delay={delay + index * 60} className="h-4 w-4 shrink-0 rounded-md" />
               <div className="min-w-0 space-y-1">
-                <Skeleton delay={delay - index * 80} className="h-3.5 w-16 max-w-full rounded-md" />
-                <Skeleton delay={delay - index * 80} className="h-3 w-20 max-w-full rounded-md" />
+                <Skeleton delay={delay + index * 60} className="h-3.5 w-16 max-w-full rounded-md" />
+                <Skeleton delay={delay + index * 60} className="h-3 w-20 max-w-full rounded-md" />
               </div>
             </div>
           ))}
@@ -160,10 +160,10 @@ export function CollapsibleSettingsCardSkeleton({ delay = 0 }: { delay?: number 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {[0, 1, 2].map((index) => (
               <div key={index} className="flex min-h-[8.5rem] flex-col items-start gap-2 rounded-2xl border border-black/[0.07] bg-white p-4">
-                <Skeleton delay={delay - index * 90} className="h-8 w-8 rounded-lg" />
+                <Skeleton delay={delay + index * 60} className="h-8 w-8 rounded-lg" />
                 <div className="space-y-1.5">
-                  <Skeleton delay={delay - index * 90} className="h-3.5 w-20 max-w-full rounded-md" />
-                  <Skeleton delay={delay - index * 90} className="h-3 w-28 max-w-full rounded-md" />
+                  <Skeleton delay={delay + index * 60} className="h-3.5 w-20 max-w-full rounded-md" />
+                  <Skeleton delay={delay + index * 60} className="h-3 w-28 max-w-full rounded-md" />
                 </div>
               </div>
             ))}
@@ -174,7 +174,7 @@ export function CollapsibleSettingsCardSkeleton({ delay = 0 }: { delay?: number 
           <Skeleton delay={delay} className="h-3.5 w-20 rounded-md" />
           <div className="flex min-h-12 flex-wrap items-center gap-1.5 rounded-2xl border border-black/[0.08] bg-white px-3 py-2.5">
             {[0, 1].map((index) => (
-              <Skeleton key={index} delay={delay - index * 70} className="h-6 w-16 rounded-full" />
+              <Skeleton key={index} delay={delay + index * 60} className="h-6 w-16 rounded-full" />
             ))}
           </div>
         </div>
@@ -197,8 +197,8 @@ export function ScenariosSectionSkeleton({ delay = 0 }: { delay?: number }) {
       <div className="grid grid-cols-1 gap-1.5 rounded-card border border-black/[0.06] bg-black/[0.035] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] sm:grid-cols-3">
         {[0, 1, 2].map((index) => (
           <div key={index} className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5">
-            <Skeleton delay={delay - index * 80} className="h-4 w-4 rounded-md" />
-            <Skeleton delay={delay - index * 80} className="h-4 w-16 max-w-full rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-4 w-4 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-4 w-16 max-w-full rounded-md" />
           </div>
         ))}
       </div>
@@ -321,8 +321,8 @@ export function VigentoWorkspaceSkeleton({ delay = 0 }: { delay?: number }) {
           <div className="mt-5 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[1.125rem] border border-black/[0.07] bg-white">
             {[0, 1, 2, 3].map((index) => (
               <div key={index} className="flex min-h-14 items-center gap-3 px-3.5 py-3">
-                <Skeleton delay={delay - 80 - index * 70} className="h-9 w-9 shrink-0 rounded-xl" />
-                <Skeleton delay={delay - 80 - index * 70} className="h-4 rounded-md" style={{ width: `${62 - index * 7}%` }} />
+                <Skeleton delay={delay - 80 + index * 60} className="h-9 w-9 shrink-0 rounded-xl" />
+                <Skeleton delay={delay - 80 + index * 60} className="h-4 rounded-md" style={{ width: `${62 - index * 7}%` }} />
               </div>
             ))}
           </div>
@@ -379,8 +379,8 @@ export function SettingsMobileTabsSkeleton({ delay = 0 }: { delay?: number }) {
       <div className="grid grid-cols-4 gap-1">
         {[0, 1, 2, 3].map((index) => (
           <div key={index} className="flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1">
-            <Skeleton delay={delay - index * 80} className="h-4 w-4 rounded-md" />
-            <Skeleton delay={delay - index * 80} className="h-3 w-12 max-w-full rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-4 w-4 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3 w-12 max-w-full rounded-md" />
           </div>
         ))}
       </div>
@@ -401,7 +401,7 @@ export function BusinessProfileSkeleton({ delay = 0 }: { delay?: number }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {[0, 1].map((index) => <Skeleton key={index} delay={delay - index * 80} className="h-9 w-32 rounded-xl" />)}
+          {[0, 1].map((index) => <Skeleton key={index} delay={delay + index * 60} className="h-9 w-32 rounded-xl" />)}
         </div>
       </section>
       <section className="spatial-surface space-y-3 rounded-card p-4 sm:p-5">
@@ -411,7 +411,7 @@ export function BusinessProfileSkeleton({ delay = 0 }: { delay?: number }) {
       <section className="spatial-surface space-y-3 rounded-card p-4 sm:p-5">
         <Skeleton delay={delay} className="h-5 w-32 rounded-md" />
         <div className="grid gap-2 sm:grid-cols-2">
-          {[0, 1, 2, 3].map((index) => <Skeleton key={index} delay={delay - index * 80} className="h-[4.75rem] w-full rounded-2xl" />)}
+          {[0, 1, 2, 3].map((index) => <Skeleton key={index} delay={delay + index * 60} className="h-[4.75rem] w-full rounded-2xl" />)}
         </div>
       </section>
     </div>
@@ -433,8 +433,8 @@ export function NotificationSettingsSkeleton({ delay = 0 }: { delay?: number }) 
           <div className="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)]">
             {Array.from({ length: 8 }, (_, index) => (
               <div key={index} className="flex h-12 items-center justify-between gap-2.5 px-2.5">
-                <Skeleton delay={delay - 160 - index * 40} className="h-4 w-32 max-w-full rounded-md" />
-                <Skeleton delay={delay - 160 - index * 40} className="h-6 w-10 shrink-0 rounded-full" />
+                <Skeleton delay={delay - 160 + index * 60} className="h-4 w-32 max-w-full rounded-md" />
+                <Skeleton delay={delay - 160 + index * 60} className="h-6 w-10 shrink-0 rounded-full" />
               </div>
             ))}
           </div>
@@ -454,7 +454,7 @@ export function NotificationSettingsSkeleton({ delay = 0 }: { delay?: number }) 
           </div>
           <div className="space-y-2">
             <Skeleton delay={delay - 160} className="h-4 w-40 rounded-md" />
-            {[0, 1].map((index) => <Skeleton key={index} delay={delay - 180 - index * 60} className="h-14 w-full rounded-2xl" />)}
+            {[0, 1].map((index) => <Skeleton key={index} delay={delay - 180 + index * 60} className="h-14 w-full rounded-2xl" />)}
           </div>
         </div>
       </div>
@@ -474,15 +474,15 @@ export function MenuShareSkeleton({ delay = 0 }: { delay?: number }) {
           <Skeleton delay={delay} className="h-12 w-full rounded-2xl" />
           {[0, 1].map((section) => (
             <section key={section} className="spatial-surface space-y-2 rounded-card p-3 sm:p-4">
-              <Skeleton delay={delay - section * 90} className="h-5 w-32 rounded-md" />
+              <Skeleton delay={delay + section * 60} className="h-5 w-32 rounded-md" />
               {[0, 1, 2].map((row) => (
                 <div key={row} className="flex items-center gap-3 p-2.5">
-                  <Skeleton delay={delay - row * 60} className="h-14 w-14 shrink-0 rounded-xl" />
+                  <Skeleton delay={delay + row * 60} className="h-14 w-14 shrink-0 rounded-xl" />
                   <div className="flex-1 space-y-2">
-                    <Skeleton delay={delay - row * 60} className="h-4 w-40 max-w-full rounded-md" />
-                    <Skeleton delay={delay - row * 60} className="h-3 w-24 rounded-md" />
+                    <Skeleton delay={delay + row * 60} className="h-4 w-40 max-w-full rounded-md" />
+                    <Skeleton delay={delay + row * 60} className="h-3 w-24 rounded-md" />
                   </div>
-                  <Skeleton delay={delay - row * 60} className="h-6 w-11 rounded-full" />
+                  <Skeleton delay={delay + row * 60} className="h-6 w-11 rounded-full" />
                 </div>
               ))}
             </section>
@@ -564,9 +564,9 @@ export function IdentityChipsCardSkeleton({ delay = 0 }: { delay?: number }) {
       <div className="flex flex-wrap gap-3">
         {[0, 1, 2].map((index) => (
           <div key={index} className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] px-2.5 py-1.5">
-            <Skeleton delay={delay - index * 80} className="h-6 w-6 rounded-full" />
-            <Skeleton delay={delay - index * 80} className="h-4 w-14 rounded-md" />
-            <Skeleton delay={delay - index * 80} className="h-3.5 w-20 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-6 w-6 rounded-full" />
+            <Skeleton delay={delay + index * 60} className="h-4 w-14 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3.5 w-20 rounded-md" />
           </div>
         ))}
       </div>
@@ -582,8 +582,8 @@ export function ContactEditorSkeleton({ delay = 0 }: { delay?: number }) {
       <div className="space-y-4">
         {[0, 1, 2].map((index) => (
           <div key={index} className="space-y-1.5">
-            <Skeleton delay={delay - index * 90} className="h-3.5 w-20 rounded-md" />
-            <Skeleton delay={delay - index * 90} className="h-11 w-full rounded-xl" />
+            <Skeleton delay={delay + index * 60} className="h-3.5 w-20 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-11 w-full rounded-xl" />
           </div>
         ))}
         <div className="flex items-center justify-between rounded-xl border border-black/[0.05] p-3">
@@ -604,11 +604,11 @@ export function HistoryPanelSkeleton({ delay = 0, rows = 3 }: { delay?: number; 
       <div className="divide-y divide-[var(--border-subtle)]">
         {Array.from({ length: rows }).map((_, index) => (
           <div key={index} className="flex items-start gap-3 py-3">
-            <Skeleton delay={delay - index * 100} className="h-9 w-9 shrink-0 rounded-xl" />
+            <Skeleton delay={delay + index * 60} className="h-9 w-9 shrink-0 rounded-xl" />
             <div className="min-w-0 flex-1 space-y-1.5">
-              <Skeleton delay={delay - index * 100} className="h-3.5 w-20 rounded-md" />
-              <Skeleton delay={delay - index * 100} className="h-3 w-full rounded-md" />
-              <Skeleton delay={delay - index * 100} className="h-3 w-2/3 rounded-md" />
+              <Skeleton delay={delay + index * 60} className="h-3.5 w-20 rounded-md" />
+              <Skeleton delay={delay + index * 60} className="h-3 w-full rounded-md" />
+              <Skeleton delay={delay + index * 60} className="h-3 w-2/3 rounded-md" />
             </div>
           </div>
         ))}
@@ -632,7 +632,7 @@ export function ThreadCardSkeleton({ delay = 0 }: { delay?: number }) {
         {[0, 1, 2, 3].map((index) => (
           <div key={index} className={index % 2 === 0 ? 'flex justify-start' : 'flex justify-end'}>
             <Skeleton
-              delay={delay - index * 110}
+              delay={delay + index * 60}
               className={index % 2 === 0 ? 'h-14 w-[72%] rounded-card rounded-bl-md' : 'h-10 w-[52%] rounded-card rounded-br-md'}
             />
           </div>
@@ -652,8 +652,8 @@ export function MobileTabBar2Skeleton({ delay = 0 }: { delay?: number }) {
     <div className="sticky-under-header z-20 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border-default)] bg-white/95 p-1 shadow-[var(--elev-1)] backdrop-blur-xl lg:hidden">
       {[0, 1].map((index) => (
         <div key={index} className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3">
-          <Skeleton delay={delay - index * 80} className="h-4 w-4 rounded-md" />
-          <Skeleton delay={delay - index * 80} className="h-4 w-20 max-w-full rounded-md" />
+          <Skeleton delay={delay + index * 60} className="h-4 w-4 rounded-md" />
+          <Skeleton delay={delay + index * 60} className="h-4 w-20 max-w-full rounded-md" />
         </div>
       ))}
     </div>
@@ -667,12 +667,12 @@ export function AsideCardsSkeleton({ delay = 0, cards = 3 }: { delay?: number; c
       {Array.from({ length: cards }).map((_, index) => (
         <div key={index} className="spatial-surface shrink-0 rounded-card p-4">
           <div className="flex items-center gap-2">
-            <Skeleton delay={delay - index * 110} className="h-4 w-4 rounded-md" />
-            <Skeleton delay={delay - index * 110} className="h-4 w-24 max-w-full rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-4 w-4 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-4 w-24 max-w-full rounded-md" />
           </div>
           <div className="mt-2.5 space-y-2">
-            <Skeleton delay={delay - index * 110} className="h-3 w-full rounded-md" />
-            <Skeleton delay={delay - index * 110} className="h-3 w-2/3 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3 w-full rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3 w-2/3 rounded-md" />
           </div>
         </div>
       ))}
@@ -696,7 +696,7 @@ export function ProductHeaderCardSkeleton({ delay = 0 }: { delay?: number }) {
         <Skeleton delay={delay} className="mt-3 h-6 w-28 rounded-lg" />
         <div className="mt-3 flex flex-wrap gap-2">
           {[0, 1, 2].map((index) => (
-            <Skeleton key={index} delay={delay - index * 70} className="h-6 w-16 rounded-md" />
+            <Skeleton key={index} delay={delay + index * 60} className="h-6 w-16 rounded-md" />
           ))}
         </div>
       </div>
@@ -725,8 +725,8 @@ export function CoverageCardSkeleton({ delay = 0, chips = 3 }: { delay?: number;
       <div className="mt-3 flex flex-wrap gap-2">
         {Array.from({ length: chips }).map((_, index) => (
           <div key={index} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3 py-1.5">
-            <Skeleton delay={delay - index * 80} className="h-3.5 w-3.5 rounded-md" />
-            <Skeleton delay={delay - index * 80} className="h-3.5 w-16 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3.5 w-3.5 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3.5 w-16 rounded-md" />
           </div>
         ))}
       </div>
@@ -809,7 +809,7 @@ export function OrdersTableSkeleton({ delay = 0, rows = 8 }: { delay?: number; r
             {widths.map((width, col) => (
               <Skeleton
                 key={col}
-                delay={delay - row * 70 - col * 20}
+                delay={delay + row * 60 - col * 20}
                 className={cn('h-4 max-w-full rounded-md', width, col === 2 && 'hidden lg:block', col === 3 && 'h-6 rounded-full', col >= 4 && 'justify-self-end')}
               />
             ))}
@@ -838,8 +838,8 @@ export function MobileOrderCardSkeleton({ delay = 0 }: { delay?: number }) {
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4 rounded-card border border-[var(--border-default)] bg-white p-4">
         {[0, 1, 2, 3].map((index) => (
           <div key={index}>
-            <Skeleton delay={delay - index * 80} className="h-3 w-14 rounded-md" />
-            <Skeleton delay={delay - index * 80} className="mt-1.5 h-3.5 w-20 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3 w-14 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="mt-1.5 h-3.5 w-20 rounded-md" />
           </div>
         ))}
       </dl>
@@ -880,10 +880,10 @@ function InstagramConnectSkeleton({ delay = 0 }: { delay?: number }) {
         <div className="mt-4 space-y-2">
           {[0, 1, 2, 3].map((index) => (
             <div key={index} className="flex items-start gap-2.5 rounded-2xl bg-[var(--bg-surface)] p-3">
-              <Skeleton delay={delay - 120 - index * 40} className="size-6 shrink-0 rounded-md" />
+              <Skeleton delay={delay - 120 + index * 60} className="size-6 shrink-0 rounded-md" />
               <div className="min-w-0 flex-1 space-y-2">
-                <Skeleton delay={delay - 140 - index * 40} className="h-3.5 w-40 max-w-full rounded-md" />
-                <Skeleton delay={delay - 160 - index * 40} className="h-3 w-4/5 rounded-md" />
+                <Skeleton delay={delay - 140 + index * 60} className="h-3.5 w-40 max-w-full rounded-md" />
+                <Skeleton delay={delay - 160 + index * 60} className="h-3 w-4/5 rounded-md" />
               </div>
             </div>
           ))}

@@ -33,8 +33,8 @@ export default function AppointmentsLoading() {
         <dl className="grid grid-cols-4 divide-x divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white/80 rtl:divide-x-reverse lg:min-w-[30rem]">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="flex flex-col items-center gap-1.5 py-3">
-              <Skeleton delay={-120 - index * 80} className="h-6 w-10 max-w-full rounded-lg" />
-              <Skeleton delay={-150 - index * 80} className="h-3 w-14 max-w-full rounded-full" />
+              <Skeleton delay={-120 + index * 60} className="h-6 w-10 max-w-full rounded-lg" />
+              <Skeleton delay={-150 + index * 60} className="h-3 w-14 max-w-full rounded-full" />
             </div>
           ))}
         </dl>
@@ -51,7 +51,7 @@ export default function AppointmentsLoading() {
           <Skeleton delay={-200} className="mt-5 h-6 w-52 rounded-md" />
           <div className="mt-4 space-y-2">
             {Array.from({ length: 3 }).map((_, index) => (
-              <SlotRowSkeleton key={index} delay={-index * 110} />
+              <SlotRowSkeleton key={index} delay={index * 60} />
             ))}
           </div>
         </div>
@@ -59,7 +59,7 @@ export default function AppointmentsLoading() {
           <div className="spatial-surface space-y-3 rounded-card p-4">
             <Skeleton className="h-9 w-40 rounded-xl" />
             {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} delay={-index * 90} className="h-4 w-full rounded-md" />
+              <Skeleton key={index} delay={index * 60} className="h-4 w-full rounded-md" />
             ))}
           </div>
           <div className="spatial-surface space-y-2 rounded-card p-4">

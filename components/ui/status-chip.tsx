@@ -20,7 +20,7 @@ export function StatusChip({
 	children: ReactNode
 	/** Leading status dot. */
 	dot?: boolean
-	/** Ping the dot — for states that need attention now. */
+	/** The live ring around the dot — for states that need attention now. */
 	pulse?: boolean
 	className?: string
 }) {
@@ -28,7 +28,7 @@ export function StatusChip({
 		<span className={cn('ui-chip', `ui-chip-${tone}`, className)}>
 			{dot || pulse ? (
 				<span aria-hidden className="relative inline-flex">
-					{pulse ? <span className="absolute inset-0 animate-ping rounded-full bg-current opacity-50 motion-reduce:animate-none" /> : null}
+					{pulse ? <span className="ui-live-ring" /> : null}
 					<span className="ui-chip-dot relative" />
 				</span>
 			) : null}

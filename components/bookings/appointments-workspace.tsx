@@ -432,7 +432,7 @@ export function AppointmentsWorkspace({
                         onClick={() => selectDate(key)}
                         aria-label={`${formatDateKey(key, locale, { weekday: 'long', day: 'numeric', month: 'long' })} — ${closed ? (fa ? 'تعطیل' : 'closed') : `${num(active, fa)} ${fa ? 'نوبت' : 'bookings'}`}`}
                         className={cn(
-                          'relative flex flex-col items-center rounded-2xl border px-1 pb-2 pt-2.5 transition-[background-color,border-color,transform] hover:-translate-y-0.5 motion-reduce:hover:translate-y-0',
+                          'relative flex flex-col items-center rounded-2xl border px-1 pb-2 pt-2.5 ui-card-hover',
                           selected
                             ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-white shadow-[var(--shadow-control)]'
                             : closed

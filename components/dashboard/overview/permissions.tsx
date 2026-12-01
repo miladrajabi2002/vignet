@@ -9,7 +9,8 @@ import { ArrowLink, Chip, OvCard } from './parts'
 
 export interface Permission {
   key: 'productAccessEnabled' | 'orderTrackingEnabled' | 'orderCaptureEnabled' | 'restockAlertsEnabled'
-    | 'payLinkEnabled' | 'cardPayEnabled' | 'remindersEnabled' | 'requireCustomerInfo' | 'voiceInputEnabled' | 'imageInputEnabled'
+    | 'payLinkEnabled' | 'cardPayEnabled' | 'remindersEnabled' | 'requireCustomerInfo' | 'requireHandoffContact'
+    | 'voiceInputEnabled' | 'imageInputEnabled'
   label: string
   sub: string
   enabled: boolean
@@ -45,6 +46,9 @@ export function Permissions({ lang, items, agentId, agentHref }: { lang: 'fa' | 
     } else if (key === 'requireCustomerInfo') {
       url = `${agentUrl}/customer-form`
       body = { mode: enabled ? 'required' : 'optional' }
+    } else if (key === 'requireHandoffContact') {
+      url = `${agentUrl}/handoff-contact`
+      body = { required: enabled }
     }
 
     setSavingKey(key)

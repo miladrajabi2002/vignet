@@ -22,6 +22,7 @@ import { OPERATOR_TAKEOVER_EVENT, type OperatorTakeoverDetail } from '@/lib/conv
 import { SatisfactionText } from '@/components/crm/sales-insight'
 import { satisfactionBucket } from '@/lib/ai/turn-signal'
 import { queueUndo } from '@/lib/undo-queue'
+import { haptic } from '@/lib/haptics'
 import { cn } from '@/lib/utils'
 
 type Status = 'OPEN' | 'RESOLVED' | 'HANDED_OFF'
@@ -60,6 +61,7 @@ export function ConversationHeaderActions({
 
   async function setResolved(next: boolean) {
     if (busy) return
+    haptic('confirm')
     setBusy(true)
     try {
       const target: Status = next ? 'RESOLVED' : 'OPEN'
@@ -290,6 +292,7 @@ export function ConversationActions({
 
   async function toggleAi(next: boolean) {
     if (togglingAi || status === 'RESOLVED') return
+    haptic('impact')
     setTookOver(false)
     setTogglingAi(true)
     setModeError(false)

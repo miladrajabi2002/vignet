@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useIsPresent, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { DURATION, EASE } from '@/lib/motion'
+import { DURATION, EASE, SHEET_IN, SHEET_OUT } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /*
@@ -111,8 +111,8 @@ export function DialogShell({
 
   const panelHidden = sheet ? { y: '100%' } : { opacity: 0, scale: 0.97 }
   const panelShown = sheet ? { y: 0 } : { opacity: 1, scale: 1 }
-  const enter = reduceMotion ? { duration: 0 } : sheet ? { duration: DURATION.sheetIn, ease: EASE.enter } : { duration: DURATION.modalIn, ease: EASE.enter }
-  const leave = reduceMotion ? { duration: 0 } : sheet ? { duration: DURATION.sheetOut, ease: EASE.exit } : { duration: DURATION.modalOut, ease: EASE.exit }
+  const enter = reduceMotion ? { duration: 0 } : sheet ? SHEET_IN : { duration: DURATION.modalIn, ease: EASE.enter }
+  const leave = reduceMotion ? { duration: 0 } : sheet ? SHEET_OUT : { duration: DURATION.modalOut, ease: EASE.exit }
 
   return createPortal(
     <motion.div

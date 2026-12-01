@@ -16,6 +16,7 @@
  *   ط۱۳ no backdrop blur on phones
  *   ط۱۶ one motion curve + a soft page entrance
  *   ط۱۷ .ui-h1 / .ui-h2 / .ui-h3 / .ui-body / .ui-caption type scale
+ *   ط۱۸ the motion rules (checked by tests/motion-rules.test.ts)
  */
 
 :root {
@@ -117,6 +118,23 @@
 	::view-transition-new(root) {
 		animation-duration: 120ms;
 	}
+
+	/* Opening a conversation (lib/conversations/route-transition.ts): the page
+	   cross-fades and the chosen row grows into the conversation's header.
+	   The names exist only while that transition runs. */
+	html[data-conv-vt='morph'] [data-conv-head] {
+		view-transition-name: conv-head;
+	}
+
+	html[data-conv-vt]::view-transition-old(root),
+	html[data-conv-vt]::view-transition-new(root) {
+		animation-duration: 180ms;
+	}
+
+	html[data-conv-vt]::view-transition-group(conv-head) {
+		animation-duration: var(--motion-enter);
+		animation-timing-function: var(--ease-spatial);
+	}
 }
 
 @keyframes onboarding-enter {
@@ -174,6 +192,23 @@
 	.ui-fbar .ui-fbar-compact { display: none; }
 	.ui-fbar .ui-fbar-full { display: flex; }
 }
+
+/* ── ط۱۸ Motion rules for the user panel ───────────────────────────────
+   1. Curves: --ease-spatial (arriving), --ease-exit (leaving), --ease-sheet
+      (sheets), plus --ease-move / --ease-loop for resizing and slow loops.
+      In TSX use EASE from lib/motion.ts. No other curve.
+   2. Durations: controls 160ms, entrances 280ms, sheets 320ms in and 200ms
+      out; any exit runs 20–30% shorter than its entrance.
+   3. No bounce anywhere: a mark that pops in settles on SETTLE
+      (lib/motion.ts), onboarding included.
+   4. Animate transform and opacity only.
+   5. Press: `.spatial-press` (scale .97), `--flat` where a hover lift is
+      wrong. Card hover: `.ui-card-hover`. Pictures grow to 1.02 at most.
+   6. Live: `.ui-live-dot`, or `.ui-live-ring` around a sized dot (amber for
+      «waiting for you»). No animate-ping / animate-pulse.
+   7. Loading: <Skeleton>, rows staggered by 60ms.
+   8. Phone sheets share SHEET_IN / SHEET_OUT / SHEET_SNAP (lib/motion.ts);
+      a sheet closed by a drag leaves on SHEET_DRAG_OUT (the sheet curve). */
 
 /* ── ط۲ One press feel for the app's tactile controls ─────────────────── */
 /* Defined once, in globals.css (.spatial-press:active → scale(.97)). */
@@ -398,7 +433,7 @@ html[data-vg-holding] * {
 }
 
 /* N-5: a reading row settles — the tick pops in, the result fades in (200 ms). */
-.vg-read-tick { animation: vg-read-pop var(--motion-press, 200ms) cubic-bezier(.2, .8, .2, 1.2) both; }
+.vg-read-tick { animation: vg-read-pop var(--motion-press, 200ms) var(--ease-spatial) both; }
 .vg-read-result { animation: vg-read-fade 200ms ease-out both; }
 @keyframes vg-read-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes vg-read-fade { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
@@ -486,6 +521,19 @@ html[data-vg-holding] * {
 	from { transform: scale(0.5); opacity: 0.7; }
 	to { transform: scale(1.5); opacity: 0; }
 }
+/* The same ring for a dot that keeps its own size and colour (chips, avatar
+   corners, «منتظر شما»): an empty child of a positioned wrapper, painted in
+   the wrapper's text colour (text-amber-500 for waiting). Hidden at rest. */
+.ui-live-ring {
+	position: absolute;
+	inset: -4px;
+	border-radius: 999px;
+	border: 2px solid currentColor;
+	pointer-events: none;
+	opacity: 0;
+	animation: ui-live-pulse var(--motion-loop, 1800ms) ease-out infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-	.ui-live-dot::after { animation: none; }
+	.ui-live-dot::after,
+	.ui-live-ring { animation: none; }
 }

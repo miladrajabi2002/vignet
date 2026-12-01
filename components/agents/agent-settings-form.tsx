@@ -22,6 +22,7 @@ import { AutoSaveStatus } from '@/components/ui/auto-save-status'
 import { AutoTextarea } from '@/components/ui/auto-textarea'
 import { resolveModelAlias, type ModelAlias } from '@/lib/ai/models'
 import {
+        handoffContactRequired,
         hasUnfilledPlaceholder,
         normalizePromptConfig,
         type NormalizedPromptConfig,
@@ -267,7 +268,7 @@ export function AgentSettingsForm({
                                         >
                                                 <SwitchRow
                                                         label={fa ? 'اول نام و شمارهٔ مشتری را بگیر، بعد گفتگو را به من بسپار' : 'Collect the customer’s name and phone number before handing the chat over to me'}
-                                                        checked={config.requireHandoffContact === true}
+                                                        checked={handoffContactRequired(config)}
                                                         onChange={(required) => setConfig({ ...config, requireHandoffContact: required })}
                                                 />
                                                 <div id="handoff-contact-help" className="space-y-1 text-xs leading-6 text-[var(--text-secondary)]">

@@ -404,7 +404,7 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 					<ol className="grid gap-0">
 						{steps.map((step, index) => (
 							<li key={index} className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 py-1.5 text-[13px] text-[var(--text-secondary)]">
-								<span className={cn('mx-auto size-2.5 rounded-full', step.state === 'done' ? 'bg-emerald-500' : step.state === 'now' ? 'animate-pulse bg-amber-500 ring-4 ring-amber-100 motion-reduce:animate-none' : 'bg-[var(--border-strong)]')} />
+								<span className={cn('relative mx-auto size-2.5 rounded-full text-amber-500', step.state === 'done' ? 'bg-emerald-500' : step.state === 'now' ? 'bg-amber-500 ring-4 ring-amber-100' : 'bg-[var(--border-strong)]')}>{step.state === 'now' && <span className="ui-live-ring" />}</span>
 								<span>{step.label}</span>
 								<time className="text-[12px] tabular-nums text-[var(--text-muted)]" title={step.at ? time(step.at) : undefined}>{step.at ? clock(step.at) : '—'}</time>
 							</li>

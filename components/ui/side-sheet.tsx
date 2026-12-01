@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { X } from 'lucide-react'
 import { ActionSheet } from '@/components/ui/action-sheet'
-import { DURATION, EASE } from '@/lib/motion'
+import { DURATION, EASE, SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
 import { useSheetLayer } from '@/lib/sheet-stack'
 import { cn } from '@/lib/utils'
 
@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
  * page transforms can never capture its `position: fixed` (see DialogShell).
  * Header and footer stay pinned; only the body scrolls.
  *
- * Motion: 280ms in from its edge, 200ms back out to the same edge. The exit
+ * Motion: 320ms in from its edge, 200ms back out to the same edge. The exit
  * plays when the caller wraps the conditional render in <AnimatePresence>.
  */
 export function SideSheet({
@@ -69,13 +69,15 @@ export function SideSheet({
     animate(stackDepth, covered ? 1 : 0, reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 36, mass: 0.9 })
   }, [covered, reduceMotion, stackDepth])
   const drag = useRef<{ y: number; x: number; lastY: number; lastT: number; v: number; on: boolean } | null>(null)
-  const requestClose = useRef(() => {})
-  requestClose.current = () => {
+  const [draggedOut, setDraggedOut] = useState(false)
+  const requestClose = useRef<(byDrag?: boolean) => void>(() => {})
+  requestClose.current = (byDrag = false) => {
     if (dirtyRef.current) {
-      animate(dragY, 0, reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 })
+      animate(dragY, 0, reduceMotion ? { duration: 0 } : SHEET_SNAP)
       setAskDiscard(true)
       return
     }
+    if (byDrag) setDraggedOut(true)
     onCloseRef.current()
   }
   const close = () => requestClose.current()
@@ -165,8 +167,8 @@ export function SideSheet({
     drag.current = null
     if (!state?.on) return
     const offset = dragY.get()
-    if (offset > 140 || (state.v > 600 && offset > 0)) requestClose.current()
-    else animate(dragY, 0, reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 })
+    if (offset > 140 || (state.v > 600 && offset > 0)) requestClose.current(true)
+    else animate(dragY, 0, reduceMotion ? { duration: 0 } : SHEET_SNAP)
   }
 
   const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl'
@@ -176,8 +178,8 @@ export function SideSheet({
     ? { duration: 0 }
     : desktop
       ? { duration: DURATION.sheetIn, ease: EASE.enter }
-      : { duration: 0.5, ease: [0.32, 0.72, 0, 1] as const }
-  const leave = reduceMotion ? { duration: 0 } : { duration: DURATION.sheetOut, ease: EASE.exit }
+      : SHEET_IN
+  const leave = reduceMotion ? { duration: 0 } : draggedOut ? SHEET_DRAG_OUT : SHEET_OUT
 
   return createPortal(
     <>

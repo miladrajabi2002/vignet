@@ -27,7 +27,7 @@ export default function ProductDetailLoading() {
       {/* Analytics stats */}
       <div className="grid gap-4 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, index) => (
-          <ProductStatCardSkeleton key={index} delay={-160 - index * 90} />
+          <ProductStatCardSkeleton key={index} delay={-160 + index * 60} />
         ))}
       </div>
 

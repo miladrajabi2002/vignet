@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Check, RefreshCw } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
+import { SETTLE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { WooPluginSetup, normalizeStoreUrlInput, wooCreateErrorMessage } from '@/components/integrations/woo-plugin-setup'
 import { WOO_BTN_SECONDARY } from '@/components/integrations/woo-ui'
@@ -111,7 +112,7 @@ export function WooConnectWizard({ storeUrl, onConnected }: {
         <motion.span
           initial={reduce ? false : { scale: 0 }}
           animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+          transition={SETTLE}
           className="grid h-14 w-14 place-items-center rounded-full bg-[var(--text-primary)] text-white"
         >
           <Check className="h-7 w-7" strokeWidth={3} />

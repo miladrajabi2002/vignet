@@ -369,7 +369,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
         <div className="space-y-3" role="status">
           <span className="sr-only">{t('گفتگوها در حال دریافت‌اند…', 'Loading conversations…')}</span>
           {Array.from({ length: 4 }).map((_, index) => (
-            <ConversationCardSkeleton key={`conversation-skeleton-${index}`} delay={index * -130} />
+            <ConversationCardSkeleton key={`conversation-skeleton-${index}`} delay={index * 60} />
           ))}
         </div>
       )}
@@ -460,8 +460,8 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
   const estimateInsufficient = Boolean(estimate && data && estimate.estimatedCreditIRR > data.creditBalanceIRR)
   const liveEstimatePanel = (
     <section className={cn(surface, 'space-y-3 transition-[border-color,background-color] duration-200 motion-reduce:transition-none md:space-y-2 md:p-3.5', estimateInsufficient && 'border border-amber-200 bg-amber-50/50')} aria-live="polite" aria-busy={estimateLoading}>
-      <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><span className={cn('h-2.5 w-2.5 rounded-full', estimateLoading ? 'animate-pulse bg-amber-500 motion-reduce:animate-none' : estimate ? 'bg-emerald-500' : 'bg-black/20')} aria-hidden="true" /><h3 className="text-sm font-bold">{t('برآورد زندهٔ تحلیل', 'Live analysis estimate')}</h3></div>{estimate && !estimateLoading && <span className="text-[12px] font-semibold text-[var(--text-muted)]">{t('به‌روز است', 'Up to date')}</span>}</div>
-      {estimateLoading ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="status"><span className="sr-only">{t('در حال به‌روزرسانی برآورد مصرف', 'Updating usage estimate')}</span>{Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} delay={index * -120} className={cn('h-[4.5rem] rounded-xl', index === 2 && 'col-span-2 sm:col-span-1')} />)}</div> : estimate ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3"><LiveMetric label={t('گفتگو', 'Conversations')} value={number(estimate.count)} /><LiveMetric label={t('درخواست AI', 'AI requests')} value={number(estimate.requestCount)} /><LiveMetric className="col-span-2 sm:col-span-1" label={t('حداکثر مبلغ برآوردی', 'Maximum estimated cost')} value={`${number(estimate.estimatedCreditIRR / 10)} ${t('تومان', 'toman')}`} /></div> : <div className="flex items-start gap-2 rounded-xl bg-black/[0.035] p-3 text-xs leading-6 text-[var(--text-secondary)]"><AlertCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" /><p>{estimateError || t('برای دیدن مبلغ، حداقل یک گفتگو انتخاب کنید.', 'Select at least one conversation to see the cost.')}</p></div>}
+      <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><span className={cn('relative h-2.5 w-2.5 rounded-full text-amber-500', estimateLoading ? 'bg-amber-500' : estimate ? 'bg-emerald-500' : 'bg-black/20')} aria-hidden="true">{estimateLoading && <span className="ui-live-ring" />}</span><h3 className="text-sm font-bold">{t('برآورد زندهٔ تحلیل', 'Live analysis estimate')}</h3></div>{estimate && !estimateLoading && <span className="text-[12px] font-semibold text-[var(--text-muted)]">{t('به‌روز است', 'Up to date')}</span>}</div>
+      {estimateLoading ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="status"><span className="sr-only">{t('در حال به‌روزرسانی برآورد مصرف', 'Updating usage estimate')}</span>{Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} delay={index * 60} className={cn('h-[4.5rem] rounded-xl', index === 2 && 'col-span-2 sm:col-span-1')} />)}</div> : estimate ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3"><LiveMetric label={t('گفتگو', 'Conversations')} value={number(estimate.count)} /><LiveMetric label={t('درخواست AI', 'AI requests')} value={number(estimate.requestCount)} /><LiveMetric className="col-span-2 sm:col-span-1" label={t('حداکثر مبلغ برآوردی', 'Maximum estimated cost')} value={`${number(estimate.estimatedCreditIRR / 10)} ${t('تومان', 'toman')}`} /></div> : <div className="flex items-start gap-2 rounded-xl bg-black/[0.035] p-3 text-xs leading-6 text-[var(--text-secondary)]"><AlertCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" /><p>{estimateError || t('برای دیدن مبلغ، حداقل یک گفتگو انتخاب کنید.', 'Select at least one conversation to see the cost.')}</p></div>}
       {estimateInsufficient && <p className="text-xs font-semibold leading-6 text-amber-900">{t('اعتبار فعلی کافی نیست.', 'Current credit is insufficient.')} <Link className="underline underline-offset-4" href="/billing">{t('افزایش اعتبار', 'Add credit')}</Link></p>}
       <p className="text-[12px] leading-5 text-[var(--text-muted)]">{t('فقط درخواست‌های موفق از اعتبار کم می‌شوند؛ مبلغ نهایی می‌تواند کمتر از این برآورد باشد.', 'Only successful requests are charged; the final amount may be lower than this estimate.')}</p>
     </section>
@@ -775,7 +775,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
             formatValue={number}
             ticks={[10, 500]}
           />
-          <div className="grid grid-cols-4 gap-2">{[25, 50, 100, 200].map((count) => <button key={count} type="button" className={cn('min-h-11 rounded-xl border px-1 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-[0.97] motion-reduce:transition-none md:min-h-9', selection.count === count ? 'border-black bg-black text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]')} onClick={() => updateSelection({ count })}>{number(count)}</button>)}</div>
+          <div className="grid grid-cols-4 gap-2">{[25, 50, 100, 200].map((count) => <button key={count} type="button" className={cn('spatial-press spatial-press--flat min-h-11 rounded-xl border px-1 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-spatial)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-reduce:transition-none md:min-h-9', selection.count === count ? 'border-black bg-black text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]')} onClick={() => updateSelection({ count })}>{number(count)}</button>)}</div>
         </section>
       )}
       {selection.mode === 'latest' && liveEstimatePanel}
@@ -802,7 +802,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
         <div className="space-y-3" role="status">
           <span className="sr-only">{t('در حال دریافت نتیجه‌ها…', 'Loading results…')}</span>
           {Array.from({ length: 3 }).map((_, index) => (
-            <ReviewCardSkeleton key={`review-skeleton-${index}`} delay={index * -150} />
+            <ReviewCardSkeleton key={`review-skeleton-${index}`} delay={index * 60} />
           ))}
         </div>
       )}

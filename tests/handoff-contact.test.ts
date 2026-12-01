@@ -134,7 +134,7 @@ describe('contact details at operator handoff', () => {
     expect(mocks.persistPrompt).not.toHaveBeenCalled()
   })
 
-  it('asks for Direct in public comments and keeps silent requests pending when required', async () => {
+  it('asks for Direct in public comments, and hands a silent request straight over even when required', async () => {
     const comment = { ...input(base.message), channel: 'INSTAGRAM' as const,
       inboundMetadata: { vigentoInbound: { channel: 'INSTAGRAM', kind: 'COMMENT' } } }
     const response = await beginContactHandoff(comment, 'conv-1', context)
@@ -142,12 +142,12 @@ describe('contact details at operator handoff', () => {
     expect(response.reply).not.toContain('شماره')
     expect(mocks.persistPrompt).toHaveBeenLastCalledWith(expect.objectContaining({ next: null }))
 
+    // A voice note or a closed Instagram window: nobody asks the customer
+    // anything, so waiting for details would leave the operator unaware.
     const silent = await beginContactHandoff(input(''), 'conv-1', context, { silent: true })
     expect(silent.reply).toBe('')
-    expect(mocks.persistPrompt).toHaveBeenLastCalledWith(expect.objectContaining({
-      next: expect.objectContaining({ mode: 'required' }),
-    }))
-    expect(mocks.persistHandoff).not.toHaveBeenCalled()
+    expect(mocks.persistHandoff).toHaveBeenCalledOnce()
+    expect(mocks.persistHandoff).toHaveBeenLastCalledWith(expect.objectContaining({ replyText: '' }))
   })
 
   it('fails the turn before claiming a handoff if writing the contact failed', async () => {
@@ -190,16 +190,25 @@ describe('contact details at operator handoff', () => {
     }))
   })
 
-  it('keeps a Direct request that is still waiting for details when a comment or media turn hands off', async () => {
+  it('keeps a waiting Direct request through a comment, and alerts the operator on a silent media turn', async () => {
     const waiting = { ...pending('required'), reminded: true }
     mocks.findConversation.mockImplementation(async () => ({ contact: stored, metadata: { handoffContact: waiting } }))
     const comment = { ...input(base.message), channel: 'INSTAGRAM' as const,
       inboundMetadata: { vigentoInbound: { channel: 'INSTAGRAM', kind: 'COMMENT' } } }
     await beginContactHandoff(comment, 'conv-1', context)
     expect(mocks.persistPrompt).toHaveBeenLastCalledWith(expect.objectContaining({ expected: waiting, next: waiting }))
-    await beginContactHandoff(input(''), 'conv-1', context, { silent: true })
-    expect(mocks.persistPrompt).toHaveBeenLastCalledWith(expect.objectContaining({ expected: waiting, next: waiting }))
     expect(mocks.persistHandoff).not.toHaveBeenCalled()
+    await beginContactHandoff(input(''), 'conv-1', context, { silent: true })
+    expect(mocks.persistHandoff).toHaveBeenLastCalledWith(expect.objectContaining({
+      replyText: '', contactTransition: { expected: waiting, next: null },
+    }))
+  })
+
+  it('asks for details by default when the owner never touched the setting', async () => {
+    const result = await beginContactHandoff(base, 'conv-1', context)
+    expect(result.reply).toContain('نام و شمارهٔ تماس')
+    expect(mocks.persistHandoff).not.toHaveBeenCalled()
+    expect(mocks.persistPrompt.mock.calls[0][0].next.mode).toBe('required')
   })
 
   it('does not save complaints, times or places sent in reply to the name question', async () => {

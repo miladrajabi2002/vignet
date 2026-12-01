@@ -49,6 +49,7 @@ import { TrendCard, type TrendMark } from '@/components/dashboard/overview/trend
 import { Connections } from '@/components/dashboard/overview/connections'
 import type { FeedItem } from '@/components/dashboard/overview/activity-feed'
 import { Permissions, type Permission } from '@/components/dashboard/overview/permissions'
+import { handoffContactRequired, type PromptConfig } from '@/lib/ai/prompt-builder'
 import { cn } from '@/lib/utils'
 import { LiveRefreshProbe } from '@/components/crm/live-arrivals'
 import { pageLiveVersion } from '@/lib/live/page-version'
@@ -587,6 +588,7 @@ function permissionsFor({
     voiceInputEnabled: boolean
     imageInputEnabled: boolean
     requireCustomerInfo: boolean
+    promptConfig: unknown
   }
   lang: OverviewLang
   hasSales: boolean
@@ -632,6 +634,7 @@ function permissionsFor({
   }
   items.push(
     permission('requireCustomerInfo', agent.requireCustomerInfo, ['گرفتن نام و شماره', 'Ask for name and number'], ['پیش از گفتگو نام و شماره می‌گیرد', 'Asks before the chat starts'], ['وارد کردن نام و شماره اجباری نیست', 'Name and number are optional'], true),
+    permission('requireHandoffContact', handoffContactRequired(agent.promptConfig as PromptConfig | null), ['نام و شماره پیش از ارجاع', 'Contact before handover'], ['پیش از سپردن گفتگو به شما نام و شماره می‌گیرد', 'Gets a name and number before handing the chat to you'], ['گفتگو همان لحظه به شما سپرده می‌شود', 'Hands the chat to you right away']),
     permission('voiceInputEnabled', agent.voiceInputEnabled, ['شنیدن پیام صوتی', 'Listen to voice notes'], ['پیام صوتی مشتری را می‌فهمد', 'Understands voice notes'], ['ایجنت پیام صوتی را پردازش نمی‌کند', 'The agent does not process voice notes']),
     permission('imageInputEnabled', agent.imageInputEnabled, ['دیدن عکس', 'See photos'], ['عکس مشتری را بررسی می‌کند', 'Looks at photos customers send'], ['ایجنت عکس مشتری را بررسی نمی‌کند', 'The agent does not process customer photos'], true),
   )

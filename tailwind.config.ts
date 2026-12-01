@@ -132,7 +132,6 @@ const config: Config = {
         black: '700',
       },
       animation: {
-        shimmer: 'shimmer-sweep 2.5s linear infinite',
         blink: 'blink 1s step-end infinite',
         beam: 'beam-pulse 5s ease-in-out infinite',
         'beam-slow': 'beam-pulse 7s ease-in-out infinite',

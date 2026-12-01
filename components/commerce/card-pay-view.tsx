@@ -123,7 +123,7 @@ export function useCardPayStatus(
 export function PendingPulse({ className }: { className?: string }) {
 	return (
 		<span aria-hidden className={`relative inline-flex size-2 shrink-0 ${className ?? ''}`}>
-			<span className="absolute inset-0 animate-ping rounded-full bg-current opacity-60 motion-reduce:animate-none" />
+			<span className="ui-live-ring" />
 			<span className="relative inline-flex size-2 rounded-full bg-current" />
 		</span>
 	)

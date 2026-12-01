@@ -79,7 +79,7 @@ export function CapabilityStatusPanel({
               <li key={key} className="min-w-0">
                 <Link
                   href={href}
-                  className="group flex min-h-[3.25rem] items-center gap-3 bg-white px-3 py-2 transition-[border-color,transform] sm:min-h-[4.25rem] sm:rounded-xl sm:border sm:border-[var(--border-default)] sm:bg-[var(--bg-base)] sm:py-2.5 sm:hover:-translate-y-0.5 sm:hover:border-[var(--accent-border)]"
+                  className="group flex min-h-[3.25rem] items-center gap-3 bg-white px-3 py-2 ui-card-hover sm:min-h-[4.25rem] sm:rounded-xl sm:border sm:border-[var(--border-default)] sm:bg-[var(--bg-base)] sm:py-2.5 sm:hover:border-[var(--accent-border)]"
                 >
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-strong)]">
                     <Icon className="h-4 w-4" />

@@ -80,7 +80,7 @@ export function ChannelBoard({
               type="button"
               onClick={() => setOpenKey(item.key)}
               aria-haspopup="dialog"
-              className="spatial-surface flex h-full w-full flex-col gap-3 rounded-card p-4 text-start transition-[border-color,transform] hover:-translate-y-0.5 hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-reduce:transform-none sm:p-5"
+              className="spatial-surface flex h-full w-full flex-col gap-3 rounded-card p-4 text-start ui-card-hover hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:p-5"
             >
               <span className="flex items-center justify-between gap-2">
                 {item.mark}

@@ -195,9 +195,9 @@ export function ServiceCatalog({
                 )
               })}
               {filter !== 'inactive' && !query && (
-                <button type="button" onClick={() => openCreate()} className="group grid min-h-[9rem] place-items-center rounded-card border-2 border-dashed border-[var(--border-default)] p-6 text-center transition-colors hover:border-[var(--text-primary)] hover:bg-white/60">
+                <button type="button" onClick={() => openCreate()} className="group grid min-h-[9rem] place-items-center rounded-card border-2 border-dashed border-[var(--border-default)] p-6 text-center ui-card-hover hover:border-[var(--text-primary)] hover:bg-white/60">
                   <span>
-                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[var(--text-primary)] text-white shadow-[var(--shadow-control)] transition-transform group-hover:scale-105"><Plus className="h-5 w-5" /></span>
+                    <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[var(--text-primary)] text-white shadow-[var(--shadow-control)]"><Plus className="h-5 w-5" /></span>
                     <span className="mt-3 block text-sm font-bold text-[var(--text-primary)]">افزودن خدمت</span>
                   </span>
                 </button>

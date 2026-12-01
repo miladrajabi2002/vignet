@@ -8,7 +8,7 @@ export default function AgentSettingsLoading() {
         <div className="flex gap-1.5 p-1.5 lg:flex-col lg:gap-0.5 lg:p-2">
           {['w-10', 'w-20', 'w-24', 'w-20', 'w-28', 'w-24', 'w-20', 'w-24', 'w-20'].map((width, index) => (
             <div key={index} className="flex min-h-10 shrink-0 items-center rounded-xl px-3">
-              <Skeleton delay={-index * 65} className={`h-3.5 ${width} rounded-md`} />
+              <Skeleton delay={index * 60} className={`h-3.5 ${width} rounded-md`} />
             </div>
           ))}
         </div>
@@ -38,9 +38,9 @@ export default function AgentSettingsLoading() {
           </div>
           {['h-44', 'h-32'].map((height, index) => (
             <div key={height} className="space-y-1.5">
-              <Skeleton delay={-280 - index * 70} className="h-3.5 w-24 rounded-md" />
-              <Skeleton delay={-280 - index * 70} className={`${height} w-full rounded-xl`} />
-              <Skeleton delay={-280 - index * 70} className="h-3 w-3/5 rounded-md" />
+              <Skeleton delay={-280 + index * 60} className="h-3.5 w-24 rounded-md" />
+              <Skeleton delay={-280 + index * 60} className={`${height} w-full rounded-xl`} />
+              <Skeleton delay={-280 + index * 60} className="h-3 w-3/5 rounded-md" />
             </div>
           ))}
         </div>

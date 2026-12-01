@@ -47,7 +47,7 @@ export function DashboardHeaderSkeleton({
             {Array.from({ length: actions }).map((_, index) => (
               <Skeleton
                 key={index}
-                delay={delay - index * 80}
+                delay={delay + index * 60}
                 className={cn(
                   'h-11 shrink-0 rounded-xl',
                   compactOnMobile ? 'w-11 sm:w-32' : 'w-32',
@@ -100,12 +100,12 @@ export function DashboardPanelSkeleton({
           <div className="space-y-3.5">
             {Array.from({ length: rows }).map((_, index) => (
               <div key={index} className="flex items-center gap-3">
-                <Skeleton delay={delay - index * 70} className="h-10 w-10 shrink-0 rounded-xl" />
+                <Skeleton delay={delay + index * 60} className="h-10 w-10 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1 space-y-2">
-                  <Skeleton delay={delay - index * 70} className="h-3.5 w-2/5 rounded-md" />
-                  <Skeleton delay={delay - index * 70} className="h-3 w-3/5 rounded-md" />
+                  <Skeleton delay={delay + index * 60} className="h-3.5 w-2/5 rounded-md" />
+                  <Skeleton delay={delay + index * 60} className="h-3 w-3/5 rounded-md" />
                 </div>
-                <Skeleton delay={delay - index * 70} className="h-5 w-14 shrink-0 rounded-full" />
+                <Skeleton delay={delay + index * 60} className="h-5 w-14 shrink-0 rounded-full" />
               </div>
             ))}
           </div>
@@ -132,12 +132,12 @@ export function OpsCenterSkeleton({ delay = 0 }: { delay?: number }) {
           <div className="mt-4 space-y-2">
             {[0, 1].map((index) => (
               <div key={index} className="flex min-h-[4.25rem] items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-3">
-                <Skeleton delay={delay - index * 110} className="h-10 w-10 shrink-0 rounded-xl" />
+                <Skeleton delay={delay + index * 60} className="h-10 w-10 shrink-0 rounded-xl" />
                 <div className="min-w-0 flex-1 space-y-1.5">
-                  <Skeleton delay={delay - index * 110} className="h-4 w-3/5 rounded-md" />
-                  <Skeleton delay={delay - index * 110} className="h-3 w-4/5 rounded-md" />
+                  <Skeleton delay={delay + index * 60} className="h-4 w-3/5 rounded-md" />
+                  <Skeleton delay={delay + index * 60} className="h-3 w-4/5 rounded-md" />
                 </div>
-                <Skeleton delay={delay - index * 110} className="h-9 w-9 shrink-0 rounded-xl sm:w-24" />
+                <Skeleton delay={delay + index * 60} className="h-9 w-9 shrink-0 rounded-xl sm:w-24" />
               </div>
             ))}
           </div>
@@ -150,7 +150,7 @@ export function OpsCenterSkeleton({ delay = 0 }: { delay?: number }) {
           <Skeleton delay={delay - 120} className="mx-auto mt-12 h-24 w-24 rounded-full" />
           <Skeleton delay={delay - 180} className="mx-auto mt-4 h-4 w-32 rounded-full" />
           <div className="mt-8 grid grid-cols-4 gap-2">
-            {[0, 1, 2, 3].map((index) => <Skeleton key={index} delay={delay - 200 - index * 60} className="h-16 rounded-xl" />)}
+            {[0, 1, 2, 3].map((index) => <Skeleton key={index} delay={delay - 200 + index * 60} className="h-16 rounded-xl" />)}
           </div>
         </div>
       </div>
@@ -257,7 +257,7 @@ export function CrmFiltersSkeleton({ delay = 0, selects = 4 }: { delay?: number;
         <div className="ui-fbar-full flex-wrap items-center gap-2">
           <Skeleton delay={delay} className="h-11 min-w-[12rem] flex-1 rounded-control" />
           {Array.from({ length: selects }).map((_, index) => (
-            <Skeleton key={index} delay={delay - (index + 1) * 90} className="h-11 min-w-40 rounded-control" />
+            <Skeleton key={index} delay={delay + (index + 1) * 60} className="h-11 min-w-40 rounded-control" />
           ))}
         </div>
       </div>
@@ -285,7 +285,7 @@ export function InboxPanelSkeleton({
         <Skeleton delay={delay} className="h-6 w-24 shrink-0 rounded-full" />
       </div>
       {Array.from({ length: rows }).map((_, index) => (
-        <InboxRowSkeleton key={index} delay={delay - index * 90} />
+        <InboxRowSkeleton key={index} delay={delay + index * 60} />
       ))}
     </div>
   )
@@ -384,7 +384,7 @@ export function ContactsListSkeleton({
   return (
     <div className={cn('divide-y divide-[var(--border-subtle)]', className)}>
       {Array.from({ length: rows }).map((_, index) => (
-        <ContactRowSkeleton key={index} delay={delay - index * 90} />
+        <ContactRowSkeleton key={index} delay={delay + index * 60} />
       ))}
     </div>
   )
@@ -484,8 +484,8 @@ export function CurrentStatusSkeleton({ delay = 0 }: { delay?: number }) {
       <div className="grid grid-cols-3 gap-3 py-2">
         {Array.from({ length: 3 }).map((_, index) => (
           <div key={index} className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-center">
-            <Skeleton delay={delay - index * 90} className="mx-auto h-8 w-10 rounded-lg" />
-            <Skeleton delay={delay - index * 90} className="mx-auto mt-1 h-3 w-14 rounded-full" />
+            <Skeleton delay={delay + index * 60} className="mx-auto h-8 w-10 rounded-lg" />
+            <Skeleton delay={delay + index * 60} className="mx-auto mt-1 h-3 w-14 rounded-full" />
           </div>
         ))}
       </div>
@@ -518,8 +518,8 @@ export function DayPickerSkeleton({ delay = 0 }: { delay?: number }) {
     <div className="mt-3 grid grid-cols-7 gap-1.5 sm:gap-2">
       {Array.from({ length: 7 }).map((_, index) => (
         <div key={index} className="rounded-xl border border-[var(--border-subtle)] p-2 text-center">
-          <Skeleton delay={delay - index * 80} className="mx-auto h-2.5 w-6 rounded-md" />
-          <Skeleton delay={delay - index * 80} className="mx-auto mt-1.5 h-5 w-8 rounded-lg" />
+          <Skeleton delay={delay + index * 60} className="mx-auto h-2.5 w-6 rounded-md" />
+          <Skeleton delay={delay + index * 60} className="mx-auto mt-1.5 h-5 w-8 rounded-lg" />
         </div>
       ))}
     </div>
@@ -574,8 +574,8 @@ export function PlanCardSkeleton({ delay = 0 }: { delay?: number }) {
       <div className="mt-4 grid gap-3 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, index) => (
           <div key={index} className="rounded-xl bg-[var(--bg-muted)] p-3">
-            <Skeleton delay={delay - index * 90} className="h-3 w-24 max-w-full rounded-full" />
-            <Skeleton delay={delay - index * 90} className="mt-1.5 h-6 w-20 max-w-full rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3 w-24 max-w-full rounded-full" />
+            <Skeleton delay={delay + index * 60} className="mt-1.5 h-6 w-20 max-w-full rounded-md" />
           </div>
         ))}
       </div>
@@ -599,9 +599,9 @@ export function ValueCardSkeleton({ delay = 0 }: { delay?: number }) {
       <div className="relative mt-5 grid gap-3 sm:grid-cols-3">
         {Array.from({ length: 3 }).map((_, index) => (
           <div key={index} className="rounded-2xl border border-[var(--border-default)] bg-white/90 p-4">
-            <Skeleton delay={delay - index * 90} className="h-9 w-9 rounded-xl" />
-            <Skeleton delay={delay - index * 90} className="mt-3 h-3 w-24 max-w-full rounded-full" />
-            <Skeleton delay={delay - index * 90} className="mt-1 h-7 w-16 max-w-full rounded-lg" />
+            <Skeleton delay={delay + index * 60} className="h-9 w-9 rounded-xl" />
+            <Skeleton delay={delay + index * 60} className="mt-3 h-3 w-24 max-w-full rounded-full" />
+            <Skeleton delay={delay + index * 60} className="mt-1 h-7 w-16 max-w-full rounded-lg" />
           </div>
         ))}
       </div>
@@ -618,8 +618,8 @@ export function PlanTileSkeleton({ delay = 0, featured = false }: { delay?: numb
       <div className="mt-4 space-y-2.5">
         {Array.from({ length: 4 }).map((_, index) => (
           <div key={index} className="flex items-center gap-2">
-            <Skeleton delay={delay - index * 70} className="h-3.5 w-3.5 shrink-0 rounded-full" />
-            <Skeleton delay={delay - index * 70} className="h-3.5 w-40 max-w-full rounded-full" />
+            <Skeleton delay={delay + index * 60} className="h-3.5 w-3.5 shrink-0 rounded-full" />
+            <Skeleton delay={delay + index * 60} className="h-3.5 w-40 max-w-full rounded-full" />
           </div>
         ))}
       </div>
@@ -636,8 +636,8 @@ export function CommerceTabsSkeleton({ delay = 0 }: { delay?: number }) {
     <nav className="ui-seg grid-cols-3 sm:inline-grid sm:min-w-[30rem]" aria-label="commerce tabs">
       {Array.from({ length: 3 }).map((_, index) => (
         <span key={index} className="ui-seg-tab gap-1.5 px-1.5 sm:gap-2 sm:px-4" data-active={index === 0 ? 'true' : undefined}>
-          <Skeleton delay={delay - index * 90} className="h-7 w-7 shrink-0 rounded-lg" />
-          <Skeleton delay={delay - index * 90} className="h-3.5 w-14 max-w-full rounded-full" />
+          <Skeleton delay={delay + index * 60} className="h-7 w-7 shrink-0 rounded-lg" />
+          <Skeleton delay={delay + index * 60} className="h-3.5 w-14 max-w-full rounded-full" />
         </span>
       ))}
     </nav>

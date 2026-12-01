@@ -269,6 +269,12 @@ export function VigentoChat({
 
   // ── Phones: cover the panel chrome and follow the visible viewport, so the
   // composer stays above the keyboard and the page behind never scrolls.
+  // Inline height/top are written only while the keyboard is open. iOS often
+  // sends no last event with the settled values once the keyboard closes, so
+  // a stale `top` used to leave the page one keyboard-height down with the
+  // composer under the toolbar: with the keyboard gone the inline values are
+  // dropped (CSS top-0 h-dvh takes over), and every focus change re-checks a
+  // frame later and again once the keyboard animation is over.
   useLayoutEffect(() => {
     const media = window.matchMedia('(max-width: 767px)')
     const root = rootRef.current
@@ -276,28 +282,58 @@ export function VigentoChat({
     if (!root) return
     const html = document.documentElement
     const previous = html.style.overflow
+    const release = () => {
+      root.style.removeProperty('height')
+      root.style.removeProperty('top')
+    }
     const fit = () => {
       if (!media.matches) {
-        root.style.removeProperty('height')
-        root.style.removeProperty('top')
+        release()
         html.style.overflow = previous
         return
       }
       html.style.overflow = 'hidden'
-      if (vv) {
+      if (!vv) return
+      // The layout viewport keeps its height under the keyboard; the visual one shrinks.
+      const layoutHeight = Math.max(window.innerHeight, html.clientHeight)
+      const keyboard = layoutHeight - vv.height > 100 && vv.scale < 1.05
+      if (keyboard) {
         root.style.height = `${vv.height}px`
         root.style.top = `${vv.offsetTop}px`
+      } else {
+        release()
+        if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0)
       }
+    }
+    let frame = 0
+    let late: number | undefined
+    const settle = () => {
+      fit()
+      cancelAnimationFrame(frame)
+      window.clearTimeout(late)
+      frame = requestAnimationFrame(fit)
+      late = window.setTimeout(fit, 400)
     }
     fit()
     media.addEventListener('change', fit)
-    vv?.addEventListener('resize', fit)
+    vv?.addEventListener('resize', settle)
     vv?.addEventListener('scroll', fit)
+    window.addEventListener('resize', settle)
+    window.addEventListener('orientationchange', settle)
+    root.addEventListener('focusin', settle)
+    root.addEventListener('focusout', settle)
     return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(late)
       media.removeEventListener('change', fit)
-      vv?.removeEventListener('resize', fit)
+      vv?.removeEventListener('resize', settle)
       vv?.removeEventListener('scroll', fit)
+      window.removeEventListener('resize', settle)
+      window.removeEventListener('orientationchange', settle)
+      root.removeEventListener('focusin', settle)
+      root.removeEventListener('focusout', settle)
       html.style.overflow = previous
+      release()
     }
   }, [])
 
@@ -605,8 +641,9 @@ export function VigentoChat({
         </div>
       </div>
 
-      {/* Composer — the main button (mic / send) is on the right */}
-      <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:px-6 md:pb-5">
+      {/* Composer — the main button (mic / send) is on the right. Phones: a
+          sheet docked to the bottom edge, like the conversation reply box. */}
+      <div className="vigento-dock shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:px-6 md:pb-5">
         <div className="mx-auto w-full max-w-3xl">
           {error && (
             <div role="alert" className="mb-2 flex items-start gap-2 rounded-xl bg-[var(--danger-soft)] px-3 py-2 text-[13px] leading-6 text-[var(--danger-ink)]">
@@ -616,8 +653,10 @@ export function VigentoChat({
               </button>
             </div>
           )}
-          <div className="rounded-[1.5rem] border border-black/[0.09] bg-white p-1.5 shadow-[0_10px_30px_-14px_rgba(17,17,17,0.28)] transition-shadow focus-within:shadow-[0_0_0_1.5px_var(--focus-ring),0_12px_32px_-12px_rgba(17,17,17,0.22)]">
-            <div className={cn('flex items-end gap-1', !fa && 'flex-row-reverse')}>
+          {/* The same pill as the conversation reply box (ChatComposer): white,
+              hairline border, and on focus a darker border with a soft halo. */}
+          <div className="vigento-dock-field rounded-[1.5rem] border border-black/[0.09] bg-white px-1.5 py-1.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow] focus-within:border-black/25 focus-within:shadow-[0_0_0_3px_rgba(17,17,17,0.06)]">
+            <div className={cn('flex items-end gap-2', !fa && 'flex-row-reverse')}>
               <button
                 type="button"
                 ref={holding ? rec.levelRef : undefined}
@@ -635,10 +674,12 @@ export function VigentoChat({
                 aria-label={locked ? t.sendVoice : typed || !voiceEnabled ? t.send : t.record}
                 style={holding ? { translate: `${drag.x * drag.dir}px ${-Math.min(drag.y, LOCK_PX) * 0.4}px` } : undefined}
                 className={cn(
-                  'relative grid size-11 shrink-0 touch-none select-none place-items-center rounded-full [-webkit-touch-callout:none]',
-                  'transition-[background-color,color,scale] duration-200 active:scale-95 data-[pressing]:scale-95 disabled:opacity-50',
-                  voice || typed ? 'bg-[#111] text-white' : voiceEnabled ? 'text-[var(--text-primary)] hover:bg-[var(--bg-muted)]' : 'bg-[#111] text-white opacity-40',
-                  holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(138, 99, 0,0.6)]',
+                  'relative grid size-10 shrink-0 touch-none select-none place-items-center rounded-full [-webkit-touch-callout:none]',
+                  'transition-[background-color,color,scale] duration-200 active:scale-[0.97] data-[pressing]:scale-[0.97] disabled:opacity-50',
+                  // One black button like the conversation reply box: mic while empty, arrow once typed.
+                  'bg-[var(--accent-strong)] text-white hover:enabled:bg-black',
+                  !voiceEnabled && !typed && 'opacity-30',
+                  holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(138,99,0,0.6)] hover:enabled:bg-[var(--signal)]',
                 )}
               >
                 {holding ? (
@@ -647,16 +688,16 @@ export function VigentoChat({
                   voiceEnabled && !voice && !typed && <span aria-hidden className="vg-hold-ring" />
                 )}
                 {busy === 'text' && typed ? (
-                  <Loader2 className="size-5 animate-spin motion-reduce:animate-none" />
+                  <Loader2 className="size-[18px] animate-spin motion-reduce:animate-none" />
                 ) : locked || typed || !voiceEnabled ? (
-                  <ArrowUp className="size-5" strokeWidth={2.5} />
+                  <ArrowUp className="size-[18px]" strokeWidth={2.5} />
                 ) : (
-                  <Mic className="size-5" strokeWidth={2.1} />
+                  <Mic className="size-[18px]" strokeWidth={2.25} />
                 )}
               </button>
 
               {holding ? (
-                <div className="pointer-events-none flex h-11 min-w-0 flex-1 items-center gap-3 px-1.5" role="status" aria-label={t.recording}>
+                <div className="pointer-events-none flex h-10 min-w-0 flex-1 items-center gap-3 px-1.5" role="status" aria-label={t.recording}>
                   <span className="flex shrink-0 items-center gap-2">
                     <span className="vg-rec-dot size-2.5 rounded-full bg-red-500" />
                     <span className="w-10 text-[14px] font-bold tabular-nums">{clock}</span>
@@ -671,7 +712,7 @@ export function VigentoChat({
                 </div>
               ) : locked ? (
                 <>
-                  <div className="flex h-11 min-w-0 flex-1 items-center gap-2.5 px-1.5" role="status" aria-label={t.recording}>
+                  <div className="flex h-10 min-w-0 flex-1 items-center gap-2.5 px-1.5" role="status" aria-label={t.recording}>
                     <span className="vg-rec-dot size-2.5 shrink-0 rounded-full bg-red-500" />
                     <span className="w-9 shrink-0 text-[14px] font-bold tabular-nums">{clock}</span>
                     <span className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden" dir="ltr" aria-hidden>
@@ -680,7 +721,7 @@ export function VigentoChat({
                       ))}
                     </span>
                   </div>
-                  <button type="button" onClick={() => cancelVoice()} aria-label={t.cancelVoice} className="grid size-11 shrink-0 place-items-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)]">
+                  <button type="button" onClick={() => cancelVoice()} aria-label={t.cancelVoice} className="grid size-10 shrink-0 place-items-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)]">
                     <X className="size-5" />
                   </button>
                 </>
@@ -693,7 +734,7 @@ export function VigentoChat({
                   onChange={(e) => {
                     setText(e.target.value)
                     e.target.style.height = ''
-                    e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`
+                    e.target.style.height = `${Math.min(e.target.scrollHeight, 132)}px`
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !('ontouchstart' in window)) {
@@ -704,7 +745,7 @@ export function VigentoChat({
                   rows={1}
                   aria-label={placeholder ?? t.placeholder}
                   placeholder={placeholder ?? t.placeholder}
-                  className="h-11 max-h-40 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-[16px] leading-6 text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
+                  className="h-10 max-h-[132px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-[16px] leading-6 text-[var(--text-primary)] outline-none placeholder:text-[color:color-mix(in_srgb,var(--text-secondary)_70%,transparent)]"
                 />
               )}
             </div>

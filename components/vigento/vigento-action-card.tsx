@@ -183,7 +183,7 @@ export function VigentoActionCard({
               onClick={onConfirm}
               disabled={running || disabled}
               className={cn(
-                'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-bold text-white transition-[background-color,opacity,transform] active:scale-[0.98] disabled:opacity-60 motion-reduce:active:scale-100',
+                'spatial-press spatial-press--flat inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-bold text-white transition-[background-color,opacity,transform] disabled:opacity-60',
                 danger ? 'bg-red-600 hover:bg-red-700' : 'bg-[#111] hover:bg-black',
               )}
             >

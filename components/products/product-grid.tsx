@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { LayoutGrid, Package, Pencil, Rows3, Store, Trash2, Loader2, SlidersHorizontal, X } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
+import { EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
@@ -143,7 +144,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
             // above it, so no link is nested inside another link.
             <article
               key={p.id}
-              className="spatial-surface group relative flex flex-row overflow-hidden rounded-card transition-[border-color,transform] sm:flex-col hover:-translate-y-0.5 hover:border-[var(--border-strong)] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+              className="spatial-surface group relative flex flex-row overflow-hidden rounded-card ui-card-hover sm:flex-col hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
             >
               {/* Phones get a compact row (small photo beside the text) so several products fit one screen. */}
               <div className="relative m-3 me-0 size-20 shrink-0 overflow-hidden rounded-2xl bg-[var(--bg-muted)] sm:m-0 sm:aspect-video sm:size-auto sm:rounded-none">
@@ -243,7 +244,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                 initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.98, y: 6 }}
-                transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: reduceMotion ? 0 : 0.2, ease: EASE.enter }}
               >
                 <div className="p-6 pb-5 text-center sm:text-start">
                   <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-100 sm:mx-0">

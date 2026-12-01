@@ -8,10 +8,11 @@ import {
   useRef,
   useState,
 } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { X } from 'lucide-react'
 import { ActionSheet } from '@/components/ui/action-sheet'
+import { DURATION, EASE, SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
 import { useSheetLayerState } from '@/lib/sheet-stack'
 import { cn } from '@/lib/utils'
 
@@ -31,20 +32,17 @@ const detailSheetVariants = {
   },
   visible: {
     y: 0,
-    transition: {
-      type: 'spring' as const,
-      stiffness: 430,
-      damping: 38,
-      mass: 0.82,
-    },
+    transition: SHEET_IN,
   },
   exit: {
     y: '100%',
-    transition: {
-      duration: 0.22,
-      ease: [0.4, 0, 1, 1] as const,
-    },
+    transition: SHEET_OUT,
   },
+}
+
+const draggedDetailSheetVariants = {
+  ...detailSheetVariants,
+  exit: { ...detailSheetVariants.exit, transition: SHEET_DRAG_OUT },
 }
 
 const reducedDetailSheetVariants = {
@@ -65,13 +63,13 @@ const desktopDialogVariants = {
     opacity: 1,
     scale: 1,
     y: 0,
-    transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] as const },
+    transition: { duration: DURATION.modalIn, ease: EASE.enter },
   },
   exit: {
     opacity: 0,
     scale: 0.985,
     y: 6,
-    transition: { duration: 0.14, ease: [0.4, 0, 1, 1] as const },
+    transition: { duration: DURATION.modalOut, ease: EASE.exit },
   },
 }
 
@@ -85,7 +83,6 @@ const desktopDialogVariants = {
 const DISMISS_DISTANCE = 140
 const DISMISS_VELOCITY = 600 // px/s
 const DRAG_SLOP = 6
-const SNAP_BACK = { type: 'spring' as const, stiffness: 520, damping: 42, mass: 0.8 }
 
 /** Stacked sheets: a sheet with another on top of it steps back to this scale. */
 const STACKED_SCALE = 0.94
@@ -210,13 +207,18 @@ export function MobileBottomSheet({
   const guardRef = useRef(discardGuard)
   guardRef.current = discardGuard
   // Every dismiss path goes through here so the unsaved-changes guard holds.
-  const requestCloseRef = useRef(() => {})
-  requestCloseRef.current = () => {
+  // A drag that closes the sheet leaves on SHEET_DRAG_OUT instead of SHEET_OUT.
+  const [draggedOut, setDraggedOut] = useState(false)
+  const requestCloseRef = useRef<(byDrag?: boolean) => void>(() => {})
+  requestCloseRef.current = (byDrag = false) => {
     if (guardRef.current?.when) {
-      animate(dragY, 0, reduceMotion ? { duration: 0 } : SNAP_BACK)
+      animate(dragY, 0, reduceMotion ? { duration: 0 } : SHEET_SNAP)
       setAskDiscard(true)
       return
     }
+    // Rendered before the close: the panel's AnimatePresence keeps the props of
+    // its last render while it leaves.
+    if (byDrag) flushSync(() => setDraggedOut(true))
     onClose()
   }
   const requestClose = () => requestCloseRef.current()
@@ -241,6 +243,7 @@ export function MobileBottomSheet({
       // so clear any offset a drag-dismiss left behind.
       if (reduceMotion) dragY.set(0)
       scrollY.set(0)
+      setDraggedOut(false)
     } else setAskDiscard(false)
     animate(scrimFade, open ? 1 : 0, reduceMotion ? { duration: 0 } : { duration: open ? 0.16 : 0.12, ease: open ? 'easeOut' : 'easeIn' })
   }, [open, dragY, scrollY, scrimFade, reduceMotion])
@@ -389,10 +392,10 @@ export function MobileBottomSheet({
     if (!drag?.active) return
     const offset = dragY.get()
     if (offset > dismissDistance() || (drag.velocity > DISMISS_VELOCITY && offset > 0)) {
-      onCloseRef.current()
+      requestCloseRef.current(true)
       return
     }
-    animate(dragY, 0, reduceMotion ? { duration: 0 } : SNAP_BACK)
+    animate(dragY, 0, reduceMotion ? { duration: 0 } : SHEET_SNAP)
   }
 
   function onHeaderPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
@@ -442,7 +445,9 @@ export function MobileBottomSheet({
     ? reducedDetailSheetVariants
     : usesDesktopDialogMotion
       ? desktopDialogVariants
-      : detailSheetVariants
+      : draggedOut
+        ? draggedDetailSheetVariants
+        : detailSheetVariants
 
   return createPortal(
     <>
@@ -496,20 +501,19 @@ export function MobileBottomSheet({
                     : { y: '100%' }
             }
             animate={usesDetailMotion ? undefined : usesDesktopDialogMotion ? { opacity: 1, scale: 1, y: 0 } : { y: 0 }}
-            exit={usesDetailMotion ? undefined : usesDesktopDialogMotion ? { opacity: 0, scale: 0.985, y: 6 } : { y: '100%' }}
+            exit={usesDetailMotion
+              ? undefined
+              : usesDesktopDialogMotion
+                ? { opacity: 0, scale: 0.985, y: 6 }
+                : { y: '100%', transition: reduceMotion ? { duration: 0 } : draggedOut ? SHEET_DRAG_OUT : SHEET_OUT }}
             transition={
               usesDetailMotion
                 ? undefined
                 : reduceMotion
                   ? { duration: 0 }
                   : usesDesktopDialogMotion
-                    ? { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
-                  : {
-                      type: 'spring',
-                      stiffness: 420,
-                      damping: 38,
-                      mass: 0.85,
-                    }
+                    ? { duration: DURATION.modalIn, ease: EASE.enter }
+                  : SHEET_IN
             }
             className={cn(
               'absolute inset-x-0 bottom-0 flex w-full flex-col overflow-hidden rounded-t-sheet border border-b-0 border-black/10 bg-white shadow-[var(--elev-2)] outline-none will-change-transform',

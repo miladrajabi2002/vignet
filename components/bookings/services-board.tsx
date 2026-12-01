@@ -183,10 +183,10 @@ export function ServicesBoard({
       <button
         type="button"
         onClick={onCreate}
-        className="group grid min-h-[10rem] place-items-center rounded-card border-2 border-dashed border-[var(--border-default)] p-6 text-center transition-colors hover:border-[var(--text-primary)] hover:bg-white/60"
+        className="group grid min-h-[10rem] place-items-center rounded-card border-2 border-dashed border-[var(--border-default)] p-6 text-center ui-card-hover hover:border-[var(--text-primary)] hover:bg-white/60"
       >
         <span>
-          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[var(--text-primary)] text-white shadow-[var(--shadow-control)] transition-transform group-hover:scale-105">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[var(--text-primary)] text-white shadow-[var(--shadow-control)]">
             <Plus className="h-5 w-5" />
           </span>
           <span className="mt-3 block text-sm font-bold text-[var(--text-primary)]">{fa ? 'افزودن خدمت' : 'Add a service'}</span>

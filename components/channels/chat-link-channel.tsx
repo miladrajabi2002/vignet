@@ -655,8 +655,8 @@ export function ChatLinkChannel({
                                                                                                                         onClick={() => patch({ primaryColor: hex })}
                                                                                                                         aria-label={hex}
                                                                                                                         aria-pressed={active}
-                                                                                                                        className={`h-8 w-8 rounded-full transition-transform hover:scale-110 ${
-                                                                                                                                active ? 'ring-2 ring-[var(--white)] ring-offset-2 ring-offset-white' : ''
+                                                                                                                        className={`h-8 w-8 rounded-full transition-shadow ${
+                                                                                                                                active ? 'ring-2 ring-[var(--white)] ring-offset-2 ring-offset-white' : 'hover:ring-2 hover:ring-black/20 hover:ring-offset-2'
                                                                                                                         }`}
                                                                                                                         style={{ background: hex }}
                                                                                                                 />

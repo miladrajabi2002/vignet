@@ -474,7 +474,7 @@ function ShowcaseCard({
                                                 decoding="async"
                                                 width={320}
                                                 height={240}
-                                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.025] motion-reduce:transform-none"
+                                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
                                         />
                                 ) : (
                                         <span className="flex h-full w-full items-center justify-center bg-neutral-100 text-neutral-300">

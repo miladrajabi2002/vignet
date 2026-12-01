@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Check, Loader2, Sparkles } from 'lucide-react'
+import { EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 type Activity = {
@@ -80,7 +81,7 @@ export function ImprovementActivityIndicator() {
           initial={reduced ? false : { opacity: 0, y: -8, height: 0 }}
           animate={{ opacity: 1, y: 0, height: 'auto' }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6, height: 0 }}
-          transition={{ duration: reduced ? 0.01 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: reduced ? 0.01 : 0.28, ease: EASE.enter }}
           className="mx-auto mt-2 max-w-[112rem] overflow-hidden"
         >
           <Link

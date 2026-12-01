@@ -51,13 +51,13 @@ export function QuickSettingsSkeleton() {
             <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-white p-3.5">
               {[0, 1, 2].map((index) => (
                 <div key={index} className="space-y-1.5">
-                  <Skeleton delay={-140 - index * 70} className="h-4 w-24 rounded-md" />
+                  <Skeleton delay={-140 + index * 60} className="h-4 w-24 rounded-md" />
                   <div className="ui-seg grid-cols-3">
-                    <Skeleton delay={-140 - index * 70} className="h-10 rounded-chip" />
-                    <Skeleton delay={-140 - index * 70} className="h-10 rounded-chip" />
-                    <Skeleton delay={-140 - index * 70} className="h-10 rounded-chip" />
+                    <Skeleton delay={-140 + index * 60} className="h-10 rounded-chip" />
+                    <Skeleton delay={-140 + index * 60} className="h-10 rounded-chip" />
+                    <Skeleton delay={-140 + index * 60} className="h-10 rounded-chip" />
                   </div>
-                  <Skeleton delay={-140 - index * 70} className={cn('rounded-lg', index === 0 ? 'h-10 w-full' : 'h-3 w-3/4')} />
+                  <Skeleton delay={-140 + index * 60} className={cn('rounded-lg', index === 0 ? 'h-10 w-full' : 'h-3 w-3/4')} />
                 </div>
               ))}
             </div>
@@ -130,12 +130,12 @@ export function ChannelBoardSkeleton() {
       {Array.from({ length: 6 }, (_, index) => (
         <div key={index} className="spatial-surface flex flex-col gap-3 rounded-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <Skeleton delay={-index * 80} className="size-10 shrink-0 rounded-xl" />
-            <Skeleton delay={-index * 80} className="h-6 w-20 rounded-full" />
+            <Skeleton delay={index * 60} className="size-10 shrink-0 rounded-xl" />
+            <Skeleton delay={index * 60} className="h-6 w-20 rounded-full" />
           </div>
           <div className="space-y-1.5 py-0.5">
-            <Skeleton delay={-index * 80} className="h-4 w-24 max-w-full rounded-md" />
-            <Skeleton delay={-index * 80} className="h-3.5 w-36 max-w-full rounded-md" />
+            <Skeleton delay={index * 60} className="h-4 w-24 max-w-full rounded-md" />
+            <Skeleton delay={index * 60} className="h-3.5 w-36 max-w-full rounded-md" />
           </div>
         </div>
       ))}
@@ -154,7 +154,7 @@ export function ImprovementListSkeleton({ history = false }: { history?: boolean
         <span className="hidden size-1 rounded-full bg-black/15 sm:block" />
         <Skeleton delay={-340} className="h-3 w-44 rounded-full" />
       </div>
-      {[0, 1, 2].map((index) => <Card key={index} delay={index * -160} />)}
+      {[0, 1, 2].map((index) => <Card key={index} delay={index * 60} />)}
     </div>
   )
 }

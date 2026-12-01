@@ -28,7 +28,7 @@ export default function ProductOrdersLoading() {
       {/* Mobile order cards */}
       <div className="grid gap-3 md:hidden">
         {Array.from({ length: 4 }).map((_, index) => (
-          <MobileOrderCardSkeleton key={index} delay={-200 - index * 110} />
+          <MobileOrderCardSkeleton key={index} delay={-200 + index * 60} />
         ))}
       </div>
     </div>

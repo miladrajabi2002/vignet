@@ -1,13 +1,13 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { ChannelType, ContentType, ConvStatus } from '@prisma/client'
 import { ArrowLeft, Check, Headphones, Loader2, MessageSquareText, Trash2 } from 'lucide-react'
 import { SwipeRow, type SwipeAction } from '@/components/ui/swipe-row'
 import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
+import { ConversationLink } from '@/components/crm/conversation-link'
 import { ConversationDeleteAction } from '@/components/crm/conversation-actions'
 import { useInboxReplyAction } from '@/components/crm/inbox-conversation-actions'
 import { useConversationInlineUndo } from '@/components/crm/mobile-conversation-list'
@@ -177,13 +177,13 @@ export function MobileConversationCard({
             >
               {isFa ? 'بستن' : 'Close'}
             </button>
-            <Link
+            <ConversationLink
               href={`/conversations/${conversationId}`}
               className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-2.5 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 min-[360px]:px-4"
             >
               {isFa ? 'ورود به گفتگو' : 'Open conversation'}
               <ArrowLeft className="h-4 w-4 shrink-0 ltr:rotate-180" aria-hidden="true" />
-            </Link>
+            </ConversationLink>
           </div>
         }
       >

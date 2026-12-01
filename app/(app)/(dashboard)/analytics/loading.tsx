@@ -51,9 +51,9 @@ export default function AnalyticsLoading() {
             <div className="min-w-0 flex-1 space-y-2.5">
               {Array.from({ length: 3 }).map((_, index) => (
                 <div key={index} className="flex items-center gap-2">
-                  <Skeleton delay={-130 - index * 90} className="h-2.5 w-2.5 shrink-0 rounded" />
-                  <Skeleton delay={-130 - index * 90} className="h-3.5 w-20 max-w-full rounded-full" />
-                  <Skeleton delay={-130 - index * 90} className="ms-auto h-3.5 w-10 rounded-full" />
+                  <Skeleton delay={-130 + index * 60} className="h-2.5 w-2.5 shrink-0 rounded" />
+                  <Skeleton delay={-130 + index * 60} className="h-3.5 w-20 max-w-full rounded-full" />
+                  <Skeleton delay={-130 + index * 60} className="ms-auto h-3.5 w-10 rounded-full" />
                 </div>
               ))}
             </div>
@@ -66,14 +66,14 @@ export default function AnalyticsLoading() {
         <DashboardPanelSkeleton action={false}>
           <div className="divide-y divide-[var(--border-subtle)]">
             {Array.from({ length: 3 }).map((_, index) => (
-              <AgentPerfRowSkeleton key={index} delay={-index * 100} />
+              <AgentPerfRowSkeleton key={index} delay={index * 60} />
             ))}
           </div>
         </DashboardPanelSkeleton>
         <DashboardPanelSkeleton delay={-130} action={false}>
           <div className="space-y-3 py-2">
             {Array.from({ length: 4 }).map((_, index) => (
-              <FunnelStepSkeleton key={index} delay={-130 - index * 100} />
+              <FunnelStepSkeleton key={index} delay={-130 + index * 60} />
             ))}
           </div>
         </DashboardPanelSkeleton>

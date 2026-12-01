@@ -15,7 +15,7 @@ export default function AgentsLoading() {
       <DashboardHeaderSkeleton actions={1} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
-          <AgentCardSkeleton key={index} delay={-index * 130} />
+          <AgentCardSkeleton key={index} delay={index * 60} />
         ))}
       </div>
       <TipCardSkeleton delay={-200} />

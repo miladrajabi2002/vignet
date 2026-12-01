@@ -175,7 +175,7 @@ function Stat({ index, href, icon: Icon, value, label, format, bump = 0, feed, h
 	// A replay landing nudges the number without remounting (and recounting) it.
 	useEffect(() => {
 		if (!bump || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-		numRef.current?.animate([{ transform: 'none' }, { transform: 'scale(1.14)', color: 'var(--ls-c)', offset: 0.4 }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.2,.8,.2,1)' })
+		numRef.current?.animate([{ transform: 'none' }, { transform: 'scale(1.14)', color: 'var(--ls-c)', offset: 0.4 }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(0.23,1,0.32,1)' })
 	}, [bump])
 	const body = (
 		<>

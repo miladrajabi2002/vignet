@@ -21,7 +21,7 @@ export default function ConversationDetailLoading() {
 
       {/* Contact header: one quiet line — back icon (lg), avatar, name with
           the live dot and badges, then resolve / delete. */}
-      <div className="spatial-surface flex shrink-0 items-center gap-3 rounded-card p-3 lg:py-2.5">
+      <div data-conv-head className="spatial-surface flex shrink-0 items-center gap-3 rounded-card p-3 lg:py-2.5">
         <Skeleton delay={-80} className="hidden h-10 w-10 shrink-0 rounded-full lg:block" />
         <Skeleton delay={-80} className="h-10 w-10 shrink-0 rounded-full" />
         <div className="flex min-w-0 flex-1 items-center gap-2">

@@ -48,7 +48,7 @@ import { Check, Loader2 } from 'lucide-react'
 import { haptic } from '@/lib/haptics'
 import { useSheetLayerState } from '@/lib/sheet-stack'
 import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'
-import { EASE } from '@/lib/motion'
+import { EASE, SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 export interface ActionSheetAction {
@@ -98,9 +98,6 @@ interface ActionSheetProps {
   locked?: boolean
 }
 
-const SHEET_IN = { duration: 0.42, ease: [0.32, 0.72, 0, 1] as const }
-const SHEET_OUT = { duration: 0.24, ease: EASE.exit }
-const SNAP_BACK = { type: 'spring' as const, stiffness: 520, damping: 42, mass: 0.8 }
 const DRAG_SLOP = 6
 const DISMISS_VELOCITY = 600
 
@@ -267,6 +264,7 @@ function SheetPanel({
     animate(scrimFade, isPresent ? 1 : 0, { duration: isPresent ? 0.22 : 0.2 })
   }, [isPresent, scrimFade])
   const drag = useRef<{ x: number; y: number; lastY: number; lastT: number; v: number; on: boolean } | null>(null)
+  const [draggedOut, setDraggedOut] = useState(false)
   const [listScrolls, setListScrolls] = useState(false)
   const hasHints = actions.some((action) => action.hint)
   // Mounted only while open: any sheet under this one steps back.
@@ -344,10 +342,11 @@ function SheetPanel({
     const offset = dragY.get()
     const height = panelRef.current?.offsetHeight ?? 400
     if (offset > Math.min(140, height * 0.25) || (state.v > DISMISS_VELOCITY && offset > 0)) {
+      setDraggedOut(true)
       onCloseRef.current()
       return
     }
-    animate(dragY, 0, reduceMotion ? { duration: 0 } : SNAP_BACK)
+    animate(dragY, 0, reduceMotion ? { duration: 0 } : SHEET_SNAP)
   }
 
   const head = title || message || children
@@ -375,7 +374,7 @@ function SheetPanel({
       : {
           initial: { y: '110%' },
           animate: { y: 0, transition: SHEET_IN },
-          exit: { y: '110%', transition: SHEET_OUT },
+          exit: { y: '110%', transition: draggedOut ? SHEET_DRAG_OUT : SHEET_OUT },
         }
 
   return (
@@ -383,7 +382,7 @@ function SheetPanel({
       className={cn('fixed inset-0 z-[1000]', centered && 'grid place-items-center p-6')}
       initial={{ opacity: 1 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 1, transition: { duration: reduceMotion ? 0.1 : 0.24 } }}
+      exit={{ opacity: 1, transition: { duration: reduceMotion ? 0.1 : SHEET_OUT.duration } }}
     >
       <button
         type="button"

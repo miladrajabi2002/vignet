@@ -1,5 +1,4 @@
 import { PaymentReviewStrip } from '@/components/payments/payment-review'
-import Link from 'next/link'
 import { Suspense } from 'react'
 import { getTranslations, getLocale } from 'next-intl/server'
 import { Prisma, type ChannelType, type ContentType, type ConvStatus } from '@prisma/client'
@@ -40,6 +39,7 @@ import {
 } from '@/components/crm/live-arrivals'
 import { MobileConversationCard } from '@/components/crm/mobile-conversation-card'
 import { MobileConversationList } from '@/components/crm/mobile-conversation-list'
+import { ConversationLink } from '@/components/crm/conversation-link'
 import { InboxConversationActions } from '@/components/crm/inbox-conversation-actions'
 import { searchVariants } from '@/lib/search/persian'
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
@@ -593,8 +593,9 @@ export default async function ConversationsPage(props: {
                                                                         <LiveArrivalItem key={`desktop-${c.id}`} itemId={c.id} className="group/inbox-row flex items-center transition-colors hover:bg-[var(--bg-hover)] focus-within:bg-[var(--bg-hover)] motion-reduce:transition-none">
                                                                                 <ConversationSelectRow id={c.id} className="flex min-w-0 flex-1 items-center">
                                                                                 <ConversationSelectCheckbox id={c.id} label={isFa ? `انتخاب ${who}` : `Select ${who}`} className="ms-4 sm:ms-5" />
-                                                                                <Link
+                                                                                <ConversationLink
                                                                                         href={`/conversations/${c.id}`}
+                                                                                        morph
                                                                                         dir={isFa ? 'rtl' : 'ltr'}
                                                                                         className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 px-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
                                                                                 >
@@ -626,7 +627,7 @@ export default async function ConversationsPage(props: {
                                                                                                         <p dir={isFa ? 'rtl' : 'ltr'} className={cn('min-w-0 flex-1 truncate text-start text-[13px] leading-5', attention ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)]')} title={preview}>{preview}</p>
                                                                                                 </div>
                                                                                         </div>
-                                                                                </Link>
+                                                                                </ConversationLink>
                                                                                 <InboxConversationActions conversationId={c.id} status={displayStatus} who={who} />
                                                                                 </ConversationSelectRow>
                                                                         </LiveArrivalItem>

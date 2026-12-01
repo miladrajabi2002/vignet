@@ -96,7 +96,7 @@ describe('omnichannel CRM user-visible contract', () => {
     // amber one blinks while the conversation waits for an operator.
     expect(list).toContain("<ConversationStatusDot attention={attention} open={displayStatus === 'OPEN'}")
     const dot = source('components/crm/conversation-status-dot.tsx')
-    expect(dot).toContain('animate-ping')
+    expect(dot).toContain('ui-live-ring')
     expect(dot).toContain("attention ? 'bg-amber-500' : open ? 'bg-[var(--text-primary)]'")
     expect(list).not.toContain('InboxConversationPane')
     expect(list).toContain('prisma.conversation.count({ where })')

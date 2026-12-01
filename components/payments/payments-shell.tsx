@@ -111,7 +111,7 @@ export function PaymentsShell({ active, overview, locale, action, live, children
 							<WalletCards className="h-5 w-5" aria-hidden />
 						</div>
 						<span className="absolute -end-1 -top-1 flex h-3.5 w-3.5">
-							{state.light === 'live' ? <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75 motion-reduce:animate-none" /> : null}
+							{state.light === 'live' ? <span className="ui-live-ring text-emerald-500" /> : null}
 							<span className={cn('relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white', LIGHT[state.light])} />
 						</span>
 					</div>

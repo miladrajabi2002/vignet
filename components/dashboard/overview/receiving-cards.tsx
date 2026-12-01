@@ -56,7 +56,7 @@ export function ReceivingCards({ lang, cards, idle }: { lang: 'fa' | 'en'; cards
               <span
                 key={card.id}
                 aria-hidden={depth !== 0}
-                className="absolute inset-0 origin-top transition-[transform,filter] duration-[450ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+                className="absolute inset-0 origin-top transition-[transform,filter] duration-[450ms] ease-[var(--ease-spatial)] motion-reduce:transition-none"
                 style={{
                   transform: depth ? `translateY(-${depth * PEEK_PX}px) scale(${1 - depth * PEEK_SCALE})` : undefined,
                   filter: depth ? `brightness(${1 - depth * 0.08})` : undefined,
@@ -101,7 +101,7 @@ function InactiveCard({ lang, card }: { lang: 'fa' | 'en'; card: IdleCard | null
           className="transition-[filter,opacity] duration-300 group-hover:opacity-75"
         />
         <span className="absolute inset-0 grid place-items-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[12px] font-bold text-[var(--text-primary)] shadow-[0_1px_2px_rgba(17,17,17,.12),0_6px_16px_-8px_rgba(17,17,17,.4)] backdrop-blur transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[12px] font-bold text-[var(--text-primary)] shadow-[0_1px_2px_rgba(17,17,17,.12),0_6px_16px_-8px_rgba(17,17,17,.4)] backdrop-blur transition-transform duration-150 group-hover:-translate-y-px motion-reduce:transition-none">
             {fa ? 'فعال‌سازی درگاه' : 'Turn on gateway'}
             <span aria-hidden className="rtl:inline ltr:hidden">←</span>
             <span aria-hidden className="rtl:hidden ltr:inline">→</span>

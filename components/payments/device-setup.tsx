@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { AlertTriangle, Apple, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardPaste, CreditCard, Download, Globe, Lightbulb, Loader2, Lock, MessageSquareText, Radio, RefreshCw, RotateCcw, Settings2, ShieldCheck, Smartphone } from 'lucide-react'
+import { AlertTriangle, Apple, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardPaste, CreditCard, Download, Globe, Lightbulb, Loader2, Lock, MessageSquareText, RefreshCw, RotateCcw, Settings2, ShieldCheck, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { StatusChip } from '@/components/ui/status-chip'
@@ -699,7 +699,7 @@ export function TestTransfer({ verified, hasCard }: { verified: boolean; hasCard
 				</ol>
 				{test ? (
 					<p role="status" className="flex items-center gap-2 rounded-control border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-[13px] text-[var(--text-secondary)]">
-						<Radio className="size-4 shrink-0 animate-pulse text-[#8a6300] motion-reduce:animate-none" aria-hidden />
+						<span className="relative mx-1 inline-flex size-2 shrink-0 rounded-full bg-amber-500 text-amber-500" aria-hidden><span className="ui-live-ring" /></span>
 						{fa ? 'منتظر پیامک واریز از گوشی شما…' : 'Waiting for the deposit SMS from your phone…'}
 					</p>
 				) : (

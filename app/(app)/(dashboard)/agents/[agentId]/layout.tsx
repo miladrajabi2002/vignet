@@ -66,7 +66,7 @@ export default async function AgentLayout(
             </div>
             <span className="absolute -end-1 -top-1 flex h-3.5 w-3.5">
               {agent.active && (
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75 motion-reduce:animate-none" />
+                <span className="ui-live-ring text-emerald-500" />
               )}
               <span className={cn('relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white', agent.active ? 'bg-emerald-500' : 'bg-red-500')} />
             </span>

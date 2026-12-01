@@ -1,7 +1,7 @@
 'use client'
 
 import { AnimatePresence } from 'framer-motion'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import { BookOpen, Check, Copy, Headphones, Phone, Sparkles } from 'lucide-react'
@@ -14,6 +14,7 @@ import {
 } from '@/lib/marketing/contact'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
 import { IconSwap } from '@/components/ui/icon-swap'
+import { OPEN_SUPPORT_EVENT } from '@/lib/shell-events'
 
 /**
  * Header support entry. The sheet leads with the two ways to reach a person
@@ -26,6 +27,13 @@ export function SupportButton() {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const phone = fa ? SUPPORT_PHONE_DISPLAY.replace(LATIN_DIGIT_RE, latinDigitToPersian) : SUPPORT_PHONE_DISPLAY
+
+  // The phone conversation bar covers the header and opens support from its menu.
+  useEffect(() => {
+    const onOpen = () => setOpen(true)
+    window.addEventListener(OPEN_SUPPORT_EVENT, onOpen)
+    return () => window.removeEventListener(OPEN_SUPPORT_EVENT, onOpen)
+  }, [])
 
   async function copyPhone() {
     try {

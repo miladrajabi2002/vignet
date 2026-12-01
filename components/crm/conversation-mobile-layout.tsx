@@ -17,6 +17,9 @@ export function ConversationMobileLayout({
 }) {
   const id = useId()
   const [tab, setTab] = useState<MobileConversationTab>('thread')
+  // Which way the panel being opened slides in from; null until the first
+  // switch, so the thread does not animate on page load.
+  const [enterFrom, setEnterFrom] = useState<'start' | 'end' | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const panelsRef = useRef<HTMLDivElement>(null)
   // On a phone the page itself scrolls, so each tab keeps its own place:
@@ -29,6 +32,7 @@ export function ConversationMobileLayout({
     if (next === tab) return
     scrollByTab.current[tab] = window.scrollY
     switched.current = true
+    setEnterFrom(next === 'details' ? 'end' : 'start')
     setTab(next)
   }
 
@@ -92,8 +96,15 @@ export function ConversationMobileLayout({
         role="tablist"
         aria-orientation="horizontal"
         aria-label={locale === 'fa' ? 'بخش‌های گفتگو' : 'Conversation sections'}
-        className="ui-seg ui-seg-solid sticky-under-header z-20 grid-cols-2 before:pointer-events-none before:absolute before:inset-x-[-0.75rem] before:-top-3 before:bottom-full before:-z-10 before:bg-[var(--bg-base)] lg:hidden"
+        className="conv-tabs ui-seg ui-seg-solid sticky-under-header z-20 grid-cols-2 before:pointer-events-none before:absolute before:inset-x-[-0.75rem] before:-top-3 before:bottom-full before:-z-10 before:bg-[var(--bg-base)] lg:hidden"
       >
+        {/* One white pill slides between the tabs; once the phone bar
+            flattens it becomes the underline (see .conv-tabs). */}
+        <span
+          aria-hidden="true"
+          className="conv-tabs-ind"
+          style={{ transform: `translateX(calc(${tab === 'details' ? 1 : 0} * ${locale === 'fa' ? -1 : 1} * (100% + 0.25rem)))` }}
+        />
         {tabs.map(({ key, label, icon: Icon }, index) => (
           <button
             key={key}
@@ -105,7 +116,7 @@ export function ConversationMobileLayout({
             tabIndex={tab === key ? 0 : -1}
             onClick={() => selectTab(key)}
             onKeyDown={(event) => moveTab(event, index)}
-            className="ui-seg-tab px-3 text-xs"
+            className="ui-seg-tab relative z-[1] px-3 text-xs"
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
             {label}
@@ -123,7 +134,8 @@ export function ConversationMobileLayout({
           id={`${id}-thread-panel`}
           role="tabpanel"
           aria-labelledby={`${id}-thread-tab`}
-          className={cn('min-w-0 lg:flex lg:min-h-0 lg:flex-col', tab === 'thread' ? 'flex flex-col' : 'hidden')}
+          data-enter={tab === 'thread' && enterFrom ? enterFrom : undefined}
+          className={cn('conv-pane min-w-0 lg:flex lg:min-h-0 lg:flex-col', tab === 'thread' ? 'flex flex-col' : 'hidden')}
         >
           {thread}
         </section>
@@ -131,7 +143,8 @@ export function ConversationMobileLayout({
           id={`${id}-details-panel`}
           role="tabpanel"
           aria-labelledby={`${id}-details-tab`}
-          className={cn('min-w-0 space-y-3 lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden', tab === 'details' ? 'block' : 'hidden')}
+          data-enter={tab === 'details' && enterFrom ? enterFrom : undefined}
+          className={cn('conv-pane min-w-0 space-y-3 lg:flex lg:min-h-0 lg:flex-col lg:overflow-hidden', tab === 'details' ? 'block' : 'hidden')}
         >
           {details}
         </aside>

@@ -28,8 +28,8 @@ export default function BillingLoading() {
           <div className="mt-4 space-y-4 border-t border-[var(--border-subtle)] pt-4">
             {Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="space-y-2">
-                <Skeleton delay={-90 - index * 70} className="h-3 w-36 max-w-full rounded-md" />
-                <Skeleton delay={-90 - index * 70} className="h-1.5 w-full rounded-full" />
+                <Skeleton delay={-90 + index * 60} className="h-3 w-36 max-w-full rounded-md" />
+                <Skeleton delay={-90 + index * 60} className="h-1.5 w-full rounded-full" />
               </div>
             ))}
           </div>
@@ -45,7 +45,7 @@ export default function BillingLoading() {
           <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {Array.from({ length: 4 }).map((_, index) => (
-                <Skeleton key={index} delay={-90 - index * 90} className="h-14 w-full rounded-xl" />
+                <Skeleton key={index} delay={-90 + index * 60} className="h-14 w-full rounded-xl" />
               ))}
             </div>
             <Skeleton delay={-270} className="mt-4 h-12 w-full rounded-xl" />
@@ -79,13 +79,13 @@ export default function BillingLoading() {
           {Array.from({ length: 3 }).map((_, index) => (
             <div key={index} className="spatial-surface rounded-card p-4">
               <div className="flex items-start justify-between gap-3">
-                <Skeleton delay={-90 - index * 90} className="h-[15px] w-36 max-w-full rounded-md" />
-                <Skeleton delay={-90 - index * 90} className="h-6 w-16 shrink-0 rounded-full" />
+                <Skeleton delay={-90 + index * 60} className="h-[15px] w-36 max-w-full rounded-md" />
+                <Skeleton delay={-90 + index * 60} className="h-6 w-16 shrink-0 rounded-full" />
               </div>
-              <Skeleton delay={-120 - index * 90} className="mt-2 h-7 w-24 rounded-lg" />
+              <Skeleton delay={-120 + index * 60} className="mt-2 h-7 w-24 rounded-lg" />
               <div className="mt-2 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-2.5">
-                <Skeleton delay={-150 - index * 90} className="h-3 w-20 rounded-full" />
-                <Skeleton delay={-180 - index * 90} className="h-3 w-16 rounded-full" />
+                <Skeleton delay={-150 + index * 60} className="h-3 w-20 rounded-full" />
+                <Skeleton delay={-180 + index * 60} className="h-3 w-16 rounded-full" />
               </div>
             </div>
           ))}
@@ -105,11 +105,11 @@ export default function BillingLoading() {
               key={index}
               className="flex items-center gap-8 border-b border-[var(--border-subtle)] px-5 py-3 last:border-b-0"
             >
-              <Skeleton delay={-index * 90} className="h-3.5 w-16 shrink-0 rounded-full" />
-              <Skeleton delay={-index * 90 - 60} className="h-4 w-40 max-w-full rounded-md" />
-              <Skeleton delay={-index * 90 - 120} className="h-4 w-20 shrink-0 rounded-md" />
-              <Skeleton delay={-index * 90 - 180} className="h-3.5 w-16 shrink-0 rounded-full" />
-              <Skeleton delay={-index * 90 - 240} className="ms-auto h-6 w-16 shrink-0 rounded-full" />
+              <Skeleton delay={index * 60} className="h-3.5 w-16 shrink-0 rounded-full" />
+              <Skeleton delay={index * 60 - 60} className="h-4 w-40 max-w-full rounded-md" />
+              <Skeleton delay={index * 60 - 120} className="h-4 w-20 shrink-0 rounded-md" />
+              <Skeleton delay={index * 60 - 180} className="h-3.5 w-16 shrink-0 rounded-full" />
+              <Skeleton delay={index * 60 - 240} className="ms-auto h-6 w-16 shrink-0 rounded-full" />
             </div>
           ))}
         </div>
@@ -126,13 +126,13 @@ export default function BillingLoading() {
                 className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border border-[var(--border-subtle)] p-3"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <Skeleton delay={-index * 90} className="h-9 w-9 shrink-0 rounded-xl" />
+                  <Skeleton delay={index * 60} className="h-9 w-9 shrink-0 rounded-xl" />
                   <div className="min-w-0 space-y-1.5">
-                    <Skeleton delay={-index * 90} className="h-4 w-32 max-w-full rounded-md" />
-                    <Skeleton delay={-index * 90 - 60} className="h-3 w-52 max-w-full rounded-full" />
+                    <Skeleton delay={index * 60} className="h-4 w-32 max-w-full rounded-md" />
+                    <Skeleton delay={index * 60 - 60} className="h-3 w-52 max-w-full rounded-full" />
                   </div>
                 </div>
-                <Skeleton delay={-index * 90 - 120} className="h-6 w-16 shrink-0 rounded-full" />
+                <Skeleton delay={index * 60 - 120} className="h-6 w-16 shrink-0 rounded-full" />
               </div>
             ))}
           </div>

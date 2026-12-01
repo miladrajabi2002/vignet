@@ -622,7 +622,7 @@ export function ListeningRow({ fa, children, className }: { fa: boolean; childre
     return (
         <div role="status" aria-live="polite" className={cn('flex items-center gap-3 rounded-2xl bg-[var(--bg-base)] px-3.5 py-3 text-[13px] text-[var(--text-secondary)]', className)}>
             <span aria-hidden className="relative inline-flex h-2.5 w-2.5 shrink-0">
-                <span className="absolute inset-0 animate-ping rounded-full bg-[var(--text-secondary)] opacity-30 [animation-duration:1.8s] motion-reduce:animate-none" />
+                <span className="ui-live-ring text-[var(--text-secondary)]" />
                 <span className="relative h-2.5 w-2.5 rounded-full bg-[var(--text-secondary)]" />
             </span>
             {children ?? (fa ? 'منتظر افزونه‌ایم. به محض اتصال، این صفحه خودش عوض می‌شود.' : 'Waiting for the plugin. This page updates by itself once it connects.')}

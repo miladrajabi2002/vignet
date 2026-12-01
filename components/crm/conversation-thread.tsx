@@ -56,6 +56,10 @@ import { conversationSessionBoundaries } from '@/lib/conversations/session'
 import { ConversationSessionDivider } from './conversation-session-divider'
 import { readOutboundReceipt } from '@/lib/conversations/outbound-receipt'
 import { ScenarioReceiptView } from './scenario-receipt'
+import { OPERATOR_TAKEOVER_EVENT } from '@/lib/conversations/takeover-event'
+
+/** How long the agent's typing dots may show after the customer's last message. */
+const AI_TYPING_WINDOW_MS = 60_000
 
 /** A retired «operator reply sent» timeline row; older threads still hold them. */
 function isOperatorReplyRow(message: { role: string; metadata: Record<string, unknown> | null }): boolean {
@@ -160,7 +164,10 @@ export function ConversationThread({
         commentThread = false,
         tools,
         customerSeenAt = null,
+        aiReplies = false,
 }: {
+        /** The agent answers this conversation (open, not handed off): shows its typing dots. */
+        aiReplies?: boolean
         initialMessages: ThreadMessage[]
         /** How far the customer has read (lib/conversations/seen.ts); null when unknown. */
         customerSeenAt?: string | null
@@ -186,6 +193,20 @@ export function ConversationThread({
         const [pendingMessages, setPendingMessages] = useState<ThreadMessage[]>([])
         const [polledMessages, setPolledMessages] = useState<ThreadMessage[]>([])
         const [hasNewMessages, setHasNewMessages] = useState(false)
+        // How many customer or agent messages arrived while the operator read history.
+        const [newCount, setNewCount] = useState(0)
+        // The agent's typing dots stop on their own after this long, in case no reply comes.
+        const [typingUntil, setTypingUntil] = useState(0)
+        const [aiOn, setAiOn] = useState(aiReplies)
+        useEffect(() => setAiOn(aiReplies), [aiReplies])
+        useEffect(() => {
+                function onTakeover(event: Event) {
+                        const detail = (event as CustomEvent<{ conversationId: string }>).detail
+                        if (detail?.conversationId === conversationId) setAiOn(false)
+                }
+                window.addEventListener(OPERATOR_TAKEOVER_EVENT, onTakeover)
+                return () => window.removeEventListener(OPERATOR_TAKEOVER_EVENT, onTakeover)
+        }, [conversationId])
         const [seenAt, setSeenAt] = useState<string | null>(customerSeenAt)
         // A server refresh carries the latest watermark too; keep the later one.
         useEffect(() => {
@@ -209,7 +230,7 @@ export function ConversationThread({
                 if (!el) return
                 const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80
                 isAtBottomRef.current = atBottom
-                if (atBottom) setHasNewMessages(false)
+                if (atBottom) { setHasNewMessages(false); setNewCount(0) }
         }
 
         const scrollToBottom = useCallback((smooth = true) => {
@@ -234,7 +255,7 @@ export function ConversationThread({
                         if (!el || el.offsetParent === null || window.matchMedia(THREAD_SCROLLS_ITSELF).matches) return
                         const atBottom = pageOverflowBelow(el, composerRef.current) < 80
                         isAtBottomRef.current = atBottom
-                        if (atBottom) setHasNewMessages(false)
+                        if (atBottom) { setHasNewMessages(false); setNewCount(0) }
                 }
                 window.addEventListener('scroll', onWindowScroll, { passive: true })
                 return () => window.removeEventListener('scroll', onWindowScroll)
@@ -301,6 +322,7 @@ export function ConversationThread({
                                 })
                                 if (!isAtBottomRef.current) {
                                         setHasNewMessages(true)
+                                        setNewCount((count) => count + data.messages.filter((m: ThreadMessage) => m.role !== 'SYSTEM').length)
                                 }
                                 // A fresh inbound message means the customer is still
                                 // talking: silently re-render the server component so the
@@ -375,6 +397,20 @@ export function ConversationThread({
                 </div>
         ) : null
 
+        // The agent is writing: it owns the chat and the customer's latest message
+        // (under a minute old) has no answer after it yet.
+        const lastSpoken = [...allMessages].reverse().find((message) => message.role !== 'SYSTEM')
+        const lastCustomerAt = lastSpoken?.role === 'USER' ? new Date(lastSpoken.createdAt).getTime() : 0
+        useEffect(() => {
+                if (!lastCustomerAt) { setTypingUntil(0); return }
+                const until = lastCustomerAt + AI_TYPING_WINDOW_MS
+                if (until <= Date.now()) { setTypingUntil(0); return }
+                setTypingUntil(until)
+                const timer = window.setTimeout(() => setTypingUntil(0), until - Date.now())
+                return () => window.clearTimeout(timer)
+        }, [lastCustomerAt])
+        const aiTyping = aiOn && !commentThread && typingUntil > 0
+
         // Clean up pending messages that are now in the server list (after refresh).
         useEffect(() => {
                 setPendingMessages((prev) =>
@@ -421,9 +457,9 @@ export function ConversationThread({
         // overflow-clip below lg: it rounds the corners like hidden but is not a
         // scroll container, so the sticky reply box can stick to the viewport.
         return (
-                <div ref={rootRef} className={cn('flex min-w-0 flex-1 flex-col overflow-clip lg:overflow-hidden', embedded ? 'min-h-0' : 'spatial-surface min-h-[36rem] rounded-sheet lg:min-h-0')}>
+                <div ref={rootRef} className={cn('flex min-w-0 flex-1 flex-col overflow-clip lg:overflow-hidden', embedded ? 'min-h-0' : 'conv-thread spatial-surface min-h-[36rem] rounded-sheet lg:min-h-0')}>
                         {!embedded && (
-                                <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/[0.06] px-4 py-2.5 sm:py-3 lg:py-2"><div className="min-w-0"><p className="text-xs font-bold text-black/75">{locale === 'fa' ? 'گفتگوی زنده' : 'Live conversation'}</p><p className="mt-0.5 hidden text-[12px] text-[var(--text-muted)] sm:block lg:hidden">{locale === 'fa' ? 'پیام‌های تازه خودکار نمایش داده می‌شوند' : 'New messages appear automatically'}</p></div><span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-bold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{locale === 'fa' ? 'آنلاین' : 'Online'}</span></div>
+                                <div className="conv-thread-head flex shrink-0 items-center justify-between gap-3 border-b border-black/[0.06] px-4 py-2.5 sm:py-3 lg:py-2"><div className="min-w-0"><p className="text-xs font-bold text-black/75">{locale === 'fa' ? 'گفتگوی زنده' : 'Live conversation'}</p><p className="mt-0.5 hidden text-[12px] text-[var(--text-muted)] sm:block lg:hidden">{locale === 'fa' ? 'پیام‌های تازه خودکار نمایش داده می‌شوند' : 'New messages appear automatically'}</p></div><span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-bold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{locale === 'fa' ? 'آنلاین' : 'Online'}</span></div>
                         )}
                         {/* dir="ltr" pins the bubble sides: the CUSTOMER is always on the
                             visual LEFT and the agent/operator on the RIGHT, identically in
@@ -682,31 +718,49 @@ export function ConversationThread({
                                 })}
                                 </AnimatePresence>
                                 {handoffBeforeId === 'END' && handoffMarker}
+                                {aiTyping && (
+                                        <div className="conv-typing flex flex-col items-end gap-1" role="status" aria-live="polite">
+                                                <span className="conv-typing-dots" aria-hidden="true"><i /><i /><i /></span>
+                                                <span dir={locale === 'fa' ? 'rtl' : 'ltr'} className="inline-flex items-center gap-1 px-1 text-[11.5px] text-[var(--text-muted)]">
+                                                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                                                        {locale === 'fa' ? 'AI در حال نوشتن' : 'AI is writing'}
+                                                </span>
+                                        </div>
+                                )}
                                 {messages.length === 0 && (
                                         <p className="py-8 text-center text-sm text-[var(--text-muted)]">
                                                 {t('noMessages')}
                                         </p>
                                 )}
+                                {/* Rises 12px into place with the count, which pops as it grows. */}
                                 {hasNewMessages && messages.length > 0 && (
                                         <button
-                                                dir="auto"
+                                                dir={locale === 'fa' ? 'rtl' : 'ltr'}
                                                 onClick={() => {
                                                         setHasNewMessages(false)
+                                                        setNewCount(0)
                                                         scrollToBottom()
                                                 }}
-                                                className="sticky bottom-[calc(var(--composer-h,0px)+0.75rem)] left-1/2 z-30 -translate-x-1/2 rounded-full lg:bottom-3 lg:z-10 bg-[var(--bg-base)] px-4 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-lg ring-1 ring-[var(--border-default)] transition-[transform,box-shadow] duration-200 hover:scale-[1.03] motion-reduce:transform-none"
+                                                className="conv-new-pill sticky bottom-[calc(var(--composer-h,0px)+0.75rem)] left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white py-1.5 pe-1.5 ps-3.5 text-xs font-bold text-[var(--text-primary)] shadow-[0_10px_24px_-10px_rgba(17,17,17,0.45)] ring-1 ring-[var(--border-default)] lg:bottom-3 lg:z-10"
                                         >
-                                                {locale === 'fa' ? 'پیام‌های جدید ↓' : 'New messages ↓'}
+                                                {locale === 'fa' ? 'پیام جدید' : 'New messages'}
+                                                {newCount > 0 && (
+                                                        <span key={newCount} className="conv-new-count grid h-5 min-w-5 place-items-center rounded-full bg-[var(--text-primary)] px-1.5 text-[11px] text-white tabular-nums">
+                                                                {new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US').format(Math.min(newCount, 99))}
+                                                        </span>
+                                                )}
                                         </button>
                                 )}
                         </div>
 
                         {/* Below lg the page itself scrolls, so the reply box sticks to the
                             bottom of the screen (the tab bar is hidden here) instead of
-                            waiting at the end of the thread. Its white runs on down past
-                            the box: Safari's see-through toolbar sits under a sticky
-                            bottom-0, and the thread scrolling there read as a mess. */}
-                        <div ref={composerRef} className="sticky bottom-0 z-20 shrink-0 border-t border-[var(--border-subtle)] bg-white/95 p-3 backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[100dvh] after:bg-white lg:static lg:bg-transparent lg:backdrop-blur-none lg:after:hidden">
+                            waiting at the end of the thread. Phones: no card around the
+                            thread, and the box is a sheet docked edge to edge whose white
+                            runs on under the home bar (.conv-composer). Tablets: its white
+                            runs on down past the box, since Safari's see-through toolbar
+                            sits under a sticky bottom-0. */}
+                        <div ref={composerRef} className={cn('sticky bottom-0 z-20 shrink-0 border-t border-[var(--border-subtle)] bg-white/95 p-3 backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[100dvh] after:bg-white lg:static lg:bg-transparent lg:backdrop-blur-none lg:after:hidden', !embedded && 'conv-composer')}>
                                 <OperatorReply
                                         conversationId={conversationId}
                                         channel={channel}

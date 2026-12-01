@@ -145,6 +145,7 @@
         --shadow-card: var(--elev-1);
         --shadow-float: var(--elev-2);
         --shadow-lift: var(--elev-2);
+        --shadow-hover: 0 1px 2px rgba(17, 17, 17, 0.04), 0 14px 30px -14px rgba(17, 17, 17, 0.22);
         /* Primary (ink) buttons — one shadow on the site, the app and admin. */
         --shadow-control: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 8px 20px -12px rgba(17, 17, 17, 0.55);
         --ease-spatial: cubic-bezier(0.23, 1, 0.32, 1);
@@ -155,11 +156,15 @@
         /* N-1: the one motion table. Every new motion takes a row from here.
            press  — a control answering a touch (buttons, toggles, hovers)
            enter  — something appearing or changing place on the page
-           sheet  — a bottom sheet or drawer sliding in
+           sheet  — a card-sized surface travelling between two pages
            loop   — slow decorative loops (live stage, pulses) */
         --motion-press: 160ms;
         --motion-enter: 280ms;
         --motion-sheet: 480ms;
+        /* Phone sheets and drawers (lib/motion.ts · SHEET_IN / SHEET_OUT).
+           --motion-sheet stays for the full-card sign-up hand-off. */
+        --motion-sheet-in: 320ms;
+        --motion-sheet-out: 200ms;
         --motion-loop: 1800ms;
         --ease-press: var(--ease-spatial);
         --ease-enter: var(--ease-spatial);
@@ -793,6 +798,29 @@
                 .admin-root .spatial-surface { background: #fff; border-color: rgba(0, 0, 0, 0.28); }
         }
 
+        /* A card that opens something answers hover one way: up a pixel, a
+           deeper shadow, 160ms. Pictures inside it grow to 1.02 at most. */
+        .ui-card-hover {
+                transition:
+                        transform var(--motion-press) var(--ease-spatial),
+                        box-shadow var(--motion-press) var(--ease-spatial),
+                        border-color var(--motion-press) ease,
+                        background-color var(--motion-press) ease;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+                .ui-card-hover:hover {
+                        box-shadow: var(--shadow-hover);
+                        transform: translateY(-1px);
+                }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+                .ui-card-hover:hover {
+                        transform: none;
+                }
+        }
+
         .spatial-inset {
                 background: linear-gradient(180deg, rgba(17, 17, 17, 0.035), rgba(17, 17, 17, 0.018));
                 border: 1px solid rgba(17, 17, 17, 0.055);
@@ -917,9 +945,9 @@
                 grid-area: 1 / 1;
                 display: inline-flex;
                 transition:
-                        opacity 300ms cubic-bezier(0.25, 0.1, 0, 1),
-                        transform 300ms cubic-bezier(0.25, 0.1, 0, 1),
-                        filter 300ms cubic-bezier(0.25, 0.1, 0, 1);
+                        opacity 300ms var(--ease-spatial),
+                        transform 300ms var(--ease-spatial),
+                        filter 300ms var(--ease-spatial);
         }
 
         .icon-swap > [data-layer='done'],
@@ -952,6 +980,16 @@
         .spatial-press:is(.w-full, .spatial-press--surface):active {
                 transform: none;
                 box-shadow: inset 0 0 0 100vmax rgba(128, 128, 128, 0.14);
+        }
+
+        /* `spatial-press--flat`: the same press without the hover lift (the
+           hover rule further down skips it). For icon buttons, nav rows and
+           buttons that style their own hover. These controls stood still under
+           reduced motion before they joined .spatial-press, and still do. */
+        @media (prefers-reduced-motion: reduce) {
+                .spatial-press.spatial-press--flat:active {
+                        transform: none;
+                }
         }
 
         /* The overview opens like a composed workspace, not a pile of cards.
@@ -1078,26 +1116,26 @@
         /* Mobile "More" bottom sheet. Entry is a keyframe with `backwards`
            fill so, once it finishes, the inline transform (drag / exit) wins. */
         .dashboard-more-backdrop {
-                animation: dashboard-backdrop-in 280ms ease-out backwards;
+                animation: dashboard-backdrop-in var(--motion-sheet-in) ease-out backwards;
                 transition: opacity var(--motion-press) ease;
         }
 
-        /* 280ms up; the rows ride in with the sheet in one piece (a stagger
+        /* 320ms up; the rows ride in with the sheet in one piece (a stagger
            inside a moving container competes with it). The transition also runs
            the drag snap-back and a flick dismiss, so it keeps the drag curve;
-           only a tap close switches to the shorter ease-in exit. */
+           only a tap close switches to the exit curve. */
         .dashboard-more-sheet {
-                animation: dashboard-more-sheet-in 280ms var(--ease-sheet) backwards;
-                transition: transform var(--motion-press) var(--ease-sheet);
+                animation: dashboard-more-sheet-in var(--motion-sheet-in) var(--ease-sheet) backwards;
+                transition: transform var(--motion-sheet-out) var(--ease-sheet);
                 will-change: transform;
         }
 
         .dashboard-more-sheet[data-closing='tap'] {
-                transition: transform var(--motion-press) var(--ease-exit);
+                transition: transform var(--motion-sheet-out) var(--ease-exit);
         }
 
         .dashboard-more-backdrop[data-closing='tap'] {
-                transition: opacity var(--motion-press) var(--ease-exit);
+                transition: opacity var(--motion-sheet-out) var(--ease-exit);
         }
 
         @keyframes dashboard-more-sheet-in {
@@ -1122,8 +1160,9 @@
 
         @media (hover: hover) and (pointer: fine) {
                 /* Only real controls lift; a static card that rises on hover
-                   promises a click that does nothing. */
-                :where(a, button, summary, label, [role='button']).spatial-press:hover {
+                   promises a click that does nothing. A pressed control drops
+                   the lift, so the press scale above shows under a mouse too. */
+                :where(a, button, summary, label, [role='button']).spatial-press:where(:not(.spatial-press--flat, :active)):hover {
                         box-shadow: var(--shadow-float);
                         transform: translateY(-1px);
                 }
@@ -1653,7 +1692,8 @@
         );
         background-size: 200% 100%;
         background-repeat: no-repeat;
-        animation: skeleton-sweep 1.7s ease-in-out infinite;
+        /* backwards: a staggered row waits with the band off screen. */
+        animation: skeleton-sweep 1.7s ease-in-out infinite backwards;
 }
 
 @keyframes skeleton-sweep {
@@ -1738,15 +1778,6 @@
         .ui-spinner__tail,
         .ui-spinner-caption {
                 animation: none;
-        }
-}
-
-@keyframes shimmer-sweep {
-        from {
-                background-position: 200% 0;
-        }
-        to {
-                background-position: -200% 0;
         }
 }
 
@@ -2464,7 +2495,7 @@ html[dir='rtl'] .blog-content td {
 	.ls-sum > b { display: flex; align-items: baseline; gap: 6px; font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-primary); animation: ls-rise 0.6s 0.08s var(--vg-ease-out) both; }
 	.ls-sum > b i { font-size: 12px; font-style: normal; font-weight: 600; letter-spacing: 0; color: var(--text-muted); }
 	.ls-bars { display: flex; height: 38px; align-items: flex-end; gap: 6px; }
-	.ls-bars i { flex: 1; height: var(--h); border-radius: 5px 5px 3px 3px; background: color-mix(in srgb, var(--ls-c) 26%, #fff); transform-origin: bottom; animation: ls-grow 0.8s calc(var(--i, 0) * 60ms + 180ms) cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+	.ls-bars i { flex: 1; height: var(--h); border-radius: 5px 5px 3px 3px; background: color-mix(in srgb, var(--ls-c) 26%, #fff); transform-origin: bottom; animation: ls-grow 0.8s calc(var(--i, 0) * 60ms + 180ms) var(--ease-spatial) both; }
 	.ls-bars i.is-zero { background: #efede9; }
 	.ls-bars i.is-today { background: linear-gradient(180deg, #f5c84b, var(--ls-c)); box-shadow: 0 6px 14px -8px var(--ls-c); }
 	.ls-bars i.is-hit { animation: ls-hit 0.6s var(--vg-ease-out); }
@@ -2684,6 +2715,361 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
   .op-tools .op-tool-label { display: inline; }
 }
 
+/* Conversation page, phones: the thread loses its card (messages sit on the
+   canvas) and the reply box is a sheet docked to the bottom edge: full width,
+   only its top corners round, a soft lift above it. Its white continues under
+   the home bar as a box-shadow, which paints past the page's end without
+   adding scroll room. Solid white: phones get no live blur (ط۱۳). */
+/* The main's side gutter and top padding on phones (1rem / 1rem) and from
+   640px (1.75rem / 1.25rem, .dashboard-shell-content and sm:pt-5): the docked
+   pieces cancel exactly that much to reach the screen edges. */
+:root { --conv-gutter: 1rem; --conv-main-top: 1rem; }
+@media (min-width: 640px) { :root { --conv-gutter: 1.75rem; --conv-main-top: 1.25rem; } }
+
+@media (max-width: 767px) {
+  .conv-thread {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+    min-height: 0;
+  }
+  .conv-thread-head { display: none; }
+  .conv-composer {
+    margin-inline: calc(-1 * var(--conv-gutter));
+    border-top: 0;
+    border-radius: 1.375rem 1.375rem 0 0;
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 0.625rem 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+    box-shadow:
+      0 -14px 32px -22px rgba(17, 17, 17, 0.38),
+      0 calc(50vh + 1.5rem) 0 50vh #fff;
+  }
+  .conv-composer::after { display: none; }
+
+  /* Vigento (user and admin) covers the screen on phones; its composer docks
+     the same way, and the field inside is the same white pill as the
+     conversation reply box (its focus look comes from the component). */
+  .vigento-dock {
+    border-radius: 1.375rem 1.375rem 0 0;
+    background: #fff;
+    padding-top: 0.625rem;
+    box-shadow: 0 -14px 32px -22px rgba(17, 17, 17, 0.38);
+  }
+}
+
+/* Conversation thread: the «new messages» pill rises 12px into place and its
+   count pops as it grows; the agent's typing dots breathe in a slow wave. */
+.conv-new-pill { animation: conv-pill-in 280ms var(--ease-spatial); }
+.conv-new-pill:active { scale: 0.97; }
+.conv-new-count { animation: conv-count-pop 260ms var(--ease-spatial); }
+@keyframes conv-pill-in { from { opacity: 0; translate: 0 12px; } }
+@keyframes conv-count-pop { from { scale: 0.6; } }
+.conv-typing { animation: conv-pill-in 240ms var(--ease-spatial); }
+.conv-typing-dots {
+  display: inline-flex;
+  gap: 0.25rem;
+  border-radius: 1.125rem 1.125rem 0.375rem 1.125rem;
+  background: var(--bg-muted);
+  padding: 0.75rem 0.875rem;
+}
+.conv-typing-dots i {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.5;
+  animation: conv-typing-dot 900ms ease-in-out infinite;
+}
+.conv-typing-dots i:nth-child(2) { animation-delay: 120ms; }
+.conv-typing-dots i:nth-child(3) { animation-delay: 240ms; }
+@keyframes conv-typing-dot {
+  0%, 60%, 100% { opacity: 0.45; translate: 0 0; }
+  30% { opacity: 1; translate: 0 -3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conv-new-pill, .conv-new-count, .conv-typing { animation: none; }
+  .conv-typing-dots i { animation-name: conv-typing-fade; }
+}
+@keyframes conv-typing-fade { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+/* Conversation tabs (below lg): one pill slides under the active tab, and the
+   panel being opened comes in 12px from that tab's side. */
+.conv-tabs .ui-seg-tab[aria-selected='true'] { background: transparent; box-shadow: none; }
+.conv-tabs-ind {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  inset-inline-start: 0.25rem;
+  width: calc(50% - 0.375rem);
+  border-radius: var(--radius-chip);
+  background: #fff;
+  box-shadow: 0 1px 1px rgba(17, 17, 17, 0.04), 0 6px 16px rgba(17, 17, 17, 0.08);
+  transition:
+    transform 280ms var(--ease-spatial),
+    top 320ms var(--ease-spatial),
+    height 320ms var(--ease-spatial),
+    border-radius 320ms var(--ease-spatial),
+    background-color 320ms ease,
+    box-shadow 320ms ease;
+}
+@media (max-width: 1023px) {
+  .conv-pane[data-enter] { animation: conv-pane-in 240ms var(--ease-spatial); }
+  .conv-pane[data-enter='end'] { --conv-pane-from: 12px; }
+  .conv-pane[data-enter='start'] { --conv-pane-from: -12px; }
+  [dir='rtl'] .conv-pane[data-enter='end'] { --conv-pane-from: -12px; }
+  [dir='rtl'] .conv-pane[data-enter='start'] { --conv-pane-from: 12px; }
+}
+@keyframes conv-pane-in {
+  from { opacity: 0; transform: translateX(var(--conv-pane-from, 0)); }
+}
+
+/* Conversation page, phones: its own bar (components/crm/conversation-phone-bar)
+   takes the panel header's place; the header stays mounted underneath. At the
+   top of the thread the bar is a card like the header; past 12px it flattens
+   into an edge-to-edge strip and the tabs into an underline row. The bar's box
+   keeps one height, so flattening never moves the thread. */
+@media (max-width: 767px) {
+  html:has([data-chat-screen-bar]) {
+    --conv-bar-top: max(0.75rem, env(safe-area-inset-top));
+    --conv-tabs-top: calc(var(--conv-bar-top) + 4.25rem);
+  }
+  html:has([data-chat-screen-bar])[data-chat-flat] { --conv-tabs-top: calc(env(safe-area-inset-top) + 3.25rem); }
+  html:has([data-chat-screen-bar]) .dashboard-shell-header { display: none; }
+
+  .conv-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    margin: calc(-1 * var(--conv-main-top)) calc(-1 * var(--conv-gutter)) 0;
+    height: calc(var(--conv-bar-top) + 3.75rem);
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+  .conv-bar::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--conv-bar-top);
+    background: var(--bg-base);
+  }
+  .conv-bar-card {
+    position: absolute;
+    top: var(--conv-bar-top);
+    left: var(--conv-gutter);
+    right: var(--conv-gutter);
+    height: 3.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding-inline: 0.375rem 0.5rem;
+    background: #fff;
+    border: 1px solid rgba(17, 17, 17, 0.07);
+    border-radius: var(--radius-card);
+    box-shadow: var(--elev-2);
+    pointer-events: auto;
+    transition:
+      top 320ms var(--ease-spatial),
+      left 320ms var(--ease-spatial),
+      right 320ms var(--ease-spatial),
+      height 320ms var(--ease-spatial),
+      padding-top 320ms var(--ease-spatial),
+      border-radius 320ms var(--ease-spatial),
+      border-color 320ms ease,
+      box-shadow 320ms ease;
+  }
+  html[data-chat-flat] .conv-bar-card {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(env(safe-area-inset-top) + 3.25rem);
+    padding-top: env(safe-area-inset-top);
+    border-radius: 0;
+    border-color: transparent;
+    box-shadow: 0 1px 0 var(--border-subtle);
+  }
+
+  .conv-tabs {
+    top: var(--conv-tabs-top);
+    transition:
+      top 320ms var(--ease-spatial),
+      margin 320ms var(--ease-spatial),
+      padding 320ms var(--ease-spatial),
+      border-radius 320ms var(--ease-spatial),
+      background-color 320ms ease,
+      box-shadow 320ms ease;
+  }
+  html[data-chat-flat] .conv-tabs {
+    margin-inline: calc(-1 * var(--conv-gutter));
+    padding-inline: var(--conv-gutter);
+    border-radius: 0;
+    background: #fff;
+    box-shadow: 0 1px 0 var(--border-subtle);
+  }
+  html[data-chat-flat] .conv-tabs::before { display: none; }
+  html[data-chat-flat] .conv-tabs-ind {
+    top: calc(100% - 0.25rem - 2px);
+    bottom: 0.25rem;
+    border-radius: 2px;
+    background: var(--text-primary);
+    box-shadow: none;
+  }
+}
+.conv-bar-btn {
+  position: relative;
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: #fff;
+  color: var(--text-primary);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-spatial), background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.conv-bar-btn:active { transform: scale(0.94); }
+.conv-bar-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.conv-bar-btn:disabled { opacity: 0.6; }
+.conv-bar-btn-done { background: var(--text-primary); border-color: var(--text-primary); color: #fff; }
+.conv-bar-dot {
+  position: absolute;
+  top: 0.375rem;
+  inset-inline-end: 0.375rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--notif-strong);
+  box-shadow: 0 0 0 2px #fff;
+}
+.conv-bar-count {
+  display: grid;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--notif-strong);
+  color: #fff;
+  padding-inline: 0.3rem;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.conv-bar-replier {
+  position: absolute;
+  bottom: -2px;
+  inset-inline-end: -3px;
+  display: grid;
+  width: 1rem;
+  height: 1rem;
+  place-items: center;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px #fff;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+.conv-bar-replier-ai { background: var(--signal, #10b981); color: #fff; }
+.conv-bar-replier-you { background: var(--text-primary); color: #fff; }
+.conv-bar-sub {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 12px;
+  line-height: 1.25rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+/* Who replies: the two lines share one cell and trade places with a short rise. */
+.conv-bar-sub-swap { display: inline-grid; flex-shrink: 0; }
+.conv-bar-sub-swap > span {
+  grid-area: 1 / 1;
+  transition: opacity 200ms ease-out, transform 240ms var(--ease-spatial);
+}
+.conv-bar-sub-swap > span:first-child { opacity: 0; transform: translateY(-6px); }
+.conv-bar-sub-swap[data-ai] > span:first-child { opacity: 1; transform: none; }
+.conv-bar-sub-swap[data-ai] > span:last-child { opacity: 0; transform: translateY(6px); }
+/* A conversation opens scrolled to its latest message: the bar takes its first
+   state without the morph (html[data-chat-instant], set for the first frames). */
+html[data-chat-instant] .conv-bar-card,
+html[data-chat-instant] .conv-tabs,
+html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .conv-bar-card, .conv-tabs, .conv-tabs-ind { transition-duration: 0.01ms; }
+  .conv-pane[data-enter] { animation: none; }
+  .conv-bar-sub-swap > span { transform: none !important; }
+}
+
+/* Phones: «+» opens the tools as a short stack of pills over the field's tool
+   side (always the visual left; the composer row is pinned LTR). They rise
+   from the button with a 25ms stagger and leave faster than they came. */
+.op-plus-icon { transition: transform 260ms var(--ease-spatial, cubic-bezier(0.23, 1, 0.32, 1)); }
+.op-plus[aria-expanded='true'] .op-plus-icon { transform: rotate(45deg); }
+.op-tray {
+  position: absolute;
+  bottom: calc(100% + 0.625rem);
+  left: 0.25rem;
+  z-index: 30;
+  display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  pointer-events: none;
+}
+@media (max-width: 639px) { .op-tray { display: flex; } }
+.op-tray[data-open] { pointer-events: auto; }
+.op-tray-item {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: #fff;
+  padding-inline: 0.875rem 1rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  box-shadow: 0 12px 28px -16px rgba(17, 17, 17, 0.45);
+  opacity: 0;
+  transform: translateY(8px) scale(0.94);
+  transform-origin: left bottom;
+  transition: opacity 120ms ease-out, transform 160ms var(--ease-exit, cubic-bezier(0.55, 0, 1, 0.45));
+}
+.op-tray[data-open] .op-tray-item {
+  opacity: 1;
+  transform: none;
+  transition: opacity 180ms ease-out, transform 280ms var(--ease-spatial, cubic-bezier(0.23, 1, 0.32, 1));
+}
+/* The pill nearest the button arrives first. */
+.op-tray[data-open] .op-tray-item:nth-last-child(2) { transition-delay: 25ms; }
+.op-tray[data-open] .op-tray-item:nth-last-child(3) { transition-delay: 50ms; }
+.op-tray[data-open] .op-tray-item:active { transform: scale(0.97); transition-duration: 100ms; transition-delay: 0ms; }
+.op-tray-item:disabled { opacity: 0.4; }
+.op-tray[data-open] .op-tray-item:disabled { opacity: 0.4; }
+.op-tray-item:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.op-tray-item-on { background: var(--text-primary); border-color: var(--text-primary); color: #fff; }
+.op-tray-item-locked { color: var(--text-muted); }
+.op-tray-count {
+  display: grid;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--text-primary);
+  padding-inline: 0.25rem;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .op-plus-icon, .op-tray-item, .op-tray[data-open] .op-tray-item { transition: opacity 120ms ease-out; transform: none; }
+}
+
 /* Sheet scrims: the screen behind a rising sheet blurs as well as dims. The
    blur radius is fixed; the scrim's opacity (driven by the sheet) fades it in,
    so no frame re-rasterises a changing blur. */
@@ -2709,8 +3095,8 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
 @layer components {
         :root {
                 /* Out: quick and firm. In: settles softly. */
-                --sfx-ease: cubic-bezier(0.22, 1, 0.36, 1);
-                --sfx-ease-out: cubic-bezier(0.4, 0, 1, 1);
+                --sfx-ease: var(--ease-spatial);
+                --sfx-ease-out: var(--ease-exit);
                 /* Header frame (4.5rem) plus a hairline, under the safe area. */
                 --sfx-under-header: calc(max(0.75rem, env(safe-area-inset-top)) + 4.6rem);
         }
@@ -2917,7 +3303,7 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
    The card washes in a soft tint once and the new line slides up, so the flip
    of the switch is noticed without anything staying loud. */
 .ai-control[data-took-over] {
-        animation: ai-control-took-over 2400ms cubic-bezier(0.23, 1, 0.32, 1);
+        animation: ai-control-took-over 2400ms var(--ease-spatial);
 }
 
 @keyframes ai-control-took-over {
@@ -2928,7 +3314,7 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
 
 .ai-control-note,
 .operator-takeover-note {
-        animation: ai-control-note-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both;
+        animation: ai-control-note-in 320ms var(--ease-spatial) both;
 }
 
 @keyframes ai-control-note-in {

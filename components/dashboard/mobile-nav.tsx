@@ -27,7 +27,7 @@ import { logout } from '@/app/actions/auth'
 const NO_CAPABILITIES: readonly CapabilityKey[] = []
 
 // Matches the sheet's exit transition in globals.css (.dashboard-more-sheet):
-// 200ms ease-in on a tap close, 220ms on the drag curve after a flick.
+// 200ms either way (--motion-sheet-out), plus a frame of slack.
 const SHEET_EXIT_MS = 220
 // A downward drag past this distance, or a quick flick, dismisses the sheet.
 const DISMISS_DISTANCE = 110

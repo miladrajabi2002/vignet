@@ -266,7 +266,7 @@ function PostTile({
                                         <TileImage
                                                 src={igProxySrc(item.mediaUrl)}
                                                 alt={(item.caption ?? 'پست اینستاگرام').slice(0, 80)}
-                                                className="transition-[opacity,scale,transform] group-hover:scale-[1.03]"
+                                                className="transition-[opacity,scale,transform] group-hover:scale-[1.02]"
                                         />
                                 ) : (
                                         <div className="grid h-full w-full place-items-center text-[var(--text-hint)]">
@@ -752,7 +752,7 @@ export function InstagramMediaPicker({
                                                 type="button"
                                                 disabled={false}
                                                 onClick={() => onConfirm([...selected.values()])}
-                                                className="spatial-press inline-flex min-h-10 items-center gap-2 rounded-xl bg-black px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                                                className="spatial-press inline-flex min-h-10 items-center gap-2 rounded-xl bg-black px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)]"
                                         >
                                                 <Check className="h-4 w-4" aria-hidden="true" />
                                                 تأیید انتخاب

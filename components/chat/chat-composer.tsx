@@ -344,6 +344,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 							// `isComposing` covers browsers that fire keydown during IME.
 							if (composingRef.current || e.nativeEvent.isComposing) return
 							e.preventDefault()
+							// Enter in an empty field never opens the mic; only the button records.
+							if (mode === 'mic') return
 							submit()
 						}}
 						className={cn(
@@ -371,8 +373,8 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						onPointerDown={idleMic && !disabled ? hold.onMicDown : undefined}
 						onContextMenu={voice ? (e) => e.preventDefault() : undefined}
 						className={cn(
-							voice && 'relative touch-none select-none [-webkit-touch-callout:none] data-[pressing]:scale-95',
-							holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(138, 99, 0,0.6)] hover:enabled:bg-[var(--signal)]',
+							voice && 'relative touch-none select-none [-webkit-touch-callout:none] data-[pressing]:scale-[0.97]',
+							holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(138,99,0,0.6)] hover:enabled:bg-[var(--signal)]',
 						)}
 						style={holding ? { translate: `${drag.x * drag.dir}px ${-Math.min(drag.y, LOCK_PX) * 0.4}px` } : undefined}
 					>
@@ -443,7 +445,9 @@ export function SendButton({
 			aria-label={label}
 			title={label}
 			className={cn(
-				'grid shrink-0 place-items-center rounded-full transition-[transform,background-color,opacity]',
+				// Empty → faint; the first character brings it to full strength and the
+				// arrow lifts 2px into place (180ms, ease-out), the same on every surface.
+				'grid shrink-0 place-items-center rounded-full transition-[transform,background-color,opacity] duration-200 ease-out',
 				'bg-[var(--accent-strong)] text-white',
 				'hover:enabled:bg-black active:enabled:scale-[0.96]',
 				'disabled:cursor-not-allowed disabled:opacity-30',
@@ -454,6 +458,7 @@ export function SendButton({
 			style={{ width: size, height: size, ...style }}
 		>
 			{children}
+			<span className={cn('grid place-items-center transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none', disabled && !busy && mode === 'send' && 'translate-y-[2px]')}>
 			{/* Arrow and spinner share one cell and swap through a deep scale, so
 			    the button never changes shape while a reply is in flight. */}
 			<IconSwap
@@ -472,6 +477,7 @@ export function SendButton({
 				}
 				done={<Loader2 className="animate-spin motion-reduce:animate-none" style={{ width: iconSize, height: iconSize }} />}
 			/>
+			</span>
 		</button>
 	)
 }

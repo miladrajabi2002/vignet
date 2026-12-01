@@ -125,7 +125,7 @@ export default async function IntegrationsPage() {
                                 {/* Chat Link — a Vigent-native channel (public standalone chat page). */}
                                 <Link
                                         href={primaryAgent ? `/agents/${primaryAgent.id}/channels?open=CHAT_LINK` : '/agents/new'}
-                                        className="spatial-surface group flex flex-col gap-3 rounded-card p-5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-[var(--border-strong)] motion-reduce:transform-none"
+                                        className="spatial-surface group flex flex-col gap-3 rounded-card p-5 ui-card-hover hover:border-[var(--border-strong)]"
                                 >
                                         <div className="flex items-center justify-between">
                                                 <ChannelMark channel="CHAT_LINK" />
@@ -154,7 +154,7 @@ export default async function IntegrationsPage() {
                                                 <Link
                                                         key={type}
                                                         href={agent ? `/agents/${agent.id}/channels?open=${type}` : type === 'INSTAGRAM' ? '/instagram' : '/agents/new'}
-                                                        className="spatial-surface group flex flex-col gap-3 rounded-card p-5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-[var(--border-strong)] motion-reduce:transform-none"
+                                                        className="spatial-surface group flex flex-col gap-3 rounded-card p-5 ui-card-hover hover:border-[var(--border-strong)]"
                                                 >
                                                         <div className="flex items-center justify-between">
                                                                 <ChannelMark channel={type} />

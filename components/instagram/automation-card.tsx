@@ -100,7 +100,7 @@ export function AutomationCard({
                                         {/* A live scenario breathes: a green dot with a soft pulse beside its name. */}
                                         {automation.active && (
                                                 <span role="img" aria-label={fa ? 'فعال' : 'Live'} title={fa ? 'فعال' : 'Live'} className="relative inline-flex h-2 w-2 shrink-0">
-                                                        <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:hidden" />
+                                                        <span aria-hidden="true" className="ui-live-ring text-emerald-500" />
                                                         <span aria-hidden="true" className="relative h-2 w-2 rounded-full bg-emerald-500" />
                                                 </span>
                                         )}

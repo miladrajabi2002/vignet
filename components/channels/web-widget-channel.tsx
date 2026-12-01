@@ -408,10 +408,10 @@ export function WebWidgetChannel({
                                                                                                                 type="button"
                                                                                                                 onClick={() => patch({ primaryColor: hex })}
                                                                                                                 aria-label={hex}
-                                                                                                                className={`h-7 w-7 rounded-full transition-transform hover:scale-110 ${
+                                                                                                                className={`h-7 w-7 rounded-full transition-shadow ${
                                                                                                                         active
                                                                                                                                 ? 'ring-2 ring-[var(--white)] ring-offset-2 ring-offset-[var(--bg-surface)]'
-                                                                                                                                : ''
+                                                                                                                                : 'hover:ring-2 hover:ring-black/20 hover:ring-offset-2 hover:ring-offset-[var(--bg-surface)]'
                                                                                                                 }`}
                                                                                                                 style={{ background: hex }}
                                                                                                         />

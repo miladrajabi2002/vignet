@@ -462,7 +462,7 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
     const channel = await mocks.agentChannelFindFirst()
     mocks.agentChannelFindFirst.mockResolvedValue({
       ...channel,
-      agent: { ...channel.agent, voiceInputEnabled: false, voiceHandoffEnabled: true },
+      agent: { ...channel.agent, voiceInputEnabled: false, voiceHandoffEnabled: true, promptConfig: { requireHandoffContact: false } },
     })
     mocks.parseUpdate.mockReturnValue([{
       kind: 'DM', platformMessageId: 'mid-1', senderId: 'sender-1', chatId: 'sender-1',
@@ -776,6 +776,8 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
   })
 
   it('hands unsupported media to an operator when the regular agent owns the DM', async () => {
+    const channel = await mocks.agentChannelFindFirst()
+    mocks.agentChannelFindFirst.mockResolvedValue({ ...channel, agent: { ...channel.agent, promptConfig: { requireHandoffContact: false } } })
     mocks.parseUpdate.mockReturnValue([{
       kind: 'DM', platformMessageId: 'mid-1', senderId: 'sender-1', chatId: 'sender-1',
       text: '', hasMedia: true, mediaKind: 'image',
@@ -796,6 +798,22 @@ describe('Instagram AUTOMATION_ONLY inbound persistence', () => {
     expect(mocks.sendText).toHaveBeenCalledWith('sender-1', expect.stringContaining('نام و شمارهٔ تماس'), undefined)
     expect(mocks.generateReply).not.toHaveBeenCalled()
     expect(mocks.completeInboundEvent).toHaveBeenCalledOnce()
+  })
+
+  it('by default asks for contact details before alerting about unsupported media', async () => {
+    mocks.parseUpdate.mockReturnValue([{
+      kind: 'DM', platformMessageId: 'mid-1', senderId: 'sender-1', chatId: 'sender-1',
+      text: '', hasMedia: true, mediaKind: 'image',
+    }])
+    mocks.loadAutomationPolicy.mockResolvedValue({
+      ...automationOnlyPolicy, dmReplyPolicy: 'AGENT_EXCEPT_SCENARIOS',
+    })
+
+    await handleInbound('INSTAGRAM', 'webhook-token', {})
+
+    expect(mocks.sendText).toHaveBeenCalledWith('sender-1', expect.stringContaining('نام و شمارهٔ تماس'), undefined)
+    expect(mocks.notifyHandoff).not.toHaveBeenCalled()
+    expect(mocks.generateReply).not.toHaveBeenCalled()
   })
   describe('agent switched off', () => {
     const allAgentPolicy = {

@@ -155,7 +155,7 @@ function AndroidAppIcon({ size = 22 }: { size?: number }) {
 
 /** The pulsing mark on what to tap. */
 function Tap() {
-	return <span aria-hidden className="absolute -end-1 -top-1 size-2.5 rounded-full bg-[#8a6300]"><span className="absolute inset-0 animate-ping rounded-full bg-[#8a6300] opacity-60 motion-reduce:animate-none" /></span>
+	return <span aria-hidden className="absolute -end-1 -top-1 size-2.5 rounded-full bg-[#8a6300]"><span className="ui-live-ring text-[#8a6300]" /></span>
 }
 
 /**

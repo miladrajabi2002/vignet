@@ -57,6 +57,7 @@ import { requestInstagramOAuth } from '@/components/channels/instagram-connect-w
 import { InstagramTesterSteps, instagramAccessErrorText, useInstagramAccess } from '@/components/channels/instagram-access-gate'
 import { INSTAGRAM_CORRECTION_COPY, INSTAGRAM_NOT_APPROVED, cleanInstagramHandle, type InstagramAccess } from '@/lib/instagram/access-shared'
 import { normalizeSlug } from '@/lib/chat-link/config'
+import { SETTLE } from '@/lib/motion'
 
 /**
  * Setup shares one card and counts the steps that apply to this business:
@@ -486,7 +487,7 @@ function ChoiceCard({ selected, onSelect, children, icon, className, name }: {
   return (
     <label
       className={cn(
-        'group relative flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-3 text-[13px] font-semibold transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--focus-ring)] has-[:focus-visible]:ring-offset-2 [&_svg]:transition-[color,opacity] [&_svg]:duration-200 [@media(max-height:700px)]:min-h-10 lg:min-h-[3.25rem] lg:px-4 lg:text-sm lg:[@media(max-height:820px)]:min-h-11',
+        'spatial-press spatial-press--flat group relative flex min-h-11 cursor-pointer items-center gap-2 rounded-2xl border px-3 text-[13px] font-semibold transition-[background-color,border-color,box-shadow,transform] duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--focus-ring)] has-[:focus-visible]:ring-offset-2 [&_svg]:transition-[color,opacity] [&_svg]:duration-200 [@media(max-height:700px)]:min-h-10 lg:min-h-[3.25rem] lg:px-4 lg:text-sm lg:[@media(max-height:820px)]:min-h-11',
         selected
           ? 'border-[var(--setup-accent-border)] bg-[var(--setup-accent)] text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--setup-accent-border)] [&_svg]:text-[var(--setup-accent-ink)] [&_svg]:!opacity-100'
           : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:border-black/[0.16] hover:bg-[var(--bg-surface)]',
@@ -1106,7 +1107,7 @@ function SiteStep({ fa, initialUrl, siteChangeUsed, onWooConnected, onDone }: {
                 {detecting ? (
                   <motion.span key="spin" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><Loader2 className="h-4 w-4 animate-spin text-[var(--signal)] motion-reduce:animate-none" aria-hidden /></motion.span>
                 ) : detected || reachable ? (
-                  <motion.span key="ok" initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 26 }} className="grid h-5 w-5 place-items-center rounded-full bg-[var(--text-primary)] text-white">
+                  <motion.span key="ok" initial={reduce ? false : { scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={SETTLE} className="grid h-5 w-5 place-items-center rounded-full bg-[var(--text-primary)] text-white">
                     <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
                   </motion.span>
                 ) : null}
@@ -1289,7 +1290,7 @@ function InstagramStep({ fa, connected, access, initialHandle, onSubmit, onDone 
           <motion.span
             initial={reduce ? false : { rotate: -8, scale: 0.9 }}
             animate={{ rotate: 0, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
+            transition={{ ...SETTLE, delay: 0.1 }}
             className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-[var(--text-primary)] text-white [@media(max-height:700px)]:mb-2 [@media(max-height:700px)]:h-10 [@media(max-height:700px)]:w-10 lg:mb-4 lg:h-14 lg:w-14"
           >
             <InstagramGlyph className="h-6 w-6 lg:h-7 lg:w-7" />
@@ -1364,7 +1365,7 @@ function OptionPill({ selected, onToggle, children, role }: { selected: boolean;
       aria-checked={selected}
       onClick={onToggle}
       className={cn(
-        'inline-flex min-h-10 max-w-full items-center rounded-full border px-3.5 py-1.5 text-start text-[13px] font-semibold leading-5 transition-[background-color,border-color,box-shadow,transform] duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 lg:min-h-11 lg:px-4 lg:text-sm',
+        'spatial-press spatial-press--flat inline-flex min-h-10 max-w-full items-center rounded-full border px-3.5 py-1.5 text-start text-[13px] font-semibold leading-5 transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 lg:min-h-11 lg:px-4 lg:text-sm',
         selected
           ? 'border-[var(--setup-accent-border)] bg-[var(--setup-accent)] text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--setup-accent-border)]'
           : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:border-black/[0.16] hover:bg-[var(--bg-surface)]',
@@ -2041,7 +2042,7 @@ function PanelFrame({ fa, mark, title, subtitle, children, onBack, busy, action,
             <motion.span
               initial={reduce ? false : { rotate: -8, scale: 0.9 }}
               animate={{ rotate: 0, scale: 1 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
+              transition={{ ...SETTLE, delay: 0.1 }}
               className="mb-3 [@media(max-height:700px)]:mb-2 lg:mb-0 lg:shrink-0"
             >
               {mark}
@@ -2602,7 +2603,7 @@ function ConnectedView({ fa, connection, widgetBase, limitReached, finishing, su
             <motion.span
               initial={reduce ? false : { scale: 0.6, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 20, delay: 0.1 }}
+              transition={{ ...SETTLE, delay: 0.1 }}
               className="mb-3 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600 [@media(max-height:700px)]:mb-2 [@media(max-height:700px)]:h-10 [@media(max-height:700px)]:w-10 lg:mb-0 lg:h-11 lg:w-11"
             >
               <Check className="h-6 w-6" strokeWidth={3} />

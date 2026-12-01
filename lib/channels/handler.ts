@@ -82,6 +82,7 @@ import { notifyOperatorMessage } from '@/lib/notifications/operator-message'
 import { remindOwnerIfStillWaiting, waitingRoomStatus } from '@/lib/agent/turn/waiting-room'
 import { beginContactHandoff, continueContactHandoff } from '@/lib/agent/turn/handoff-contact'
 import { readHandoffContact, type HandoffContactRequest } from '@/lib/agent/turn/handoff-contact-state'
+import { handoffContactRequired } from '@/lib/ai/prompt-builder'
 
 const AGENT_SELECT = {
         id: true,
@@ -1481,7 +1482,7 @@ async function processChannelInbound(
                         // conversation off merely because voice understanding is off;
                         // only the explicit per-agent opt-in below does, without a reply.
                         if (voiceSilentHandoff) {
-                                if (chatAgent.promptConfig?.requireHandoffContact && !persistedInbound.humanOwned) {
+                                if (handoffContactRequired(chatAgent.promptConfig) && !persistedInbound.humanOwned) {
                                         await deliverContactTurn(await beginContactHandoff(contactTurnInput(), conversationId, {
                                                 reason: 'مشتری پیام صوتی فرستاده و باید اپراتور پاسخ دهد',
                                                 replyText: 'گفتگو و پیام صوتی‌تون رو برای همکارم فرستادم تا پیگیری کنه.',
@@ -2157,7 +2158,7 @@ async function processChannelInbound(
                                                 })
                                                 return null
                                         })
-                                        awaitingContact = handoff?.awaitingContact ?? (chatAgent.promptConfig?.requireHandoffContact === true)
+                                        awaitingContact = handoff?.awaitingContact === true
                                         if (!awaitingContact) await notifyWorkspace({
                                                 workspaceId: agent.workspaceId,
                                                 type: 'HANDOFF',

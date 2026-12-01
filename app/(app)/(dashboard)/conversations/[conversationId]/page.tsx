@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { getTranslations, getLocale } from 'next-intl/server'
 import { requireUser } from '@/lib/session'
@@ -6,7 +7,6 @@ import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ConversationHeaderActions } from '@/components/crm/conversation-actions'
 import { ConversationDetails } from '@/components/crm/conversation-details'
 import { BackButton } from '@/components/dashboard/back-button'
-import { ShellTitle } from '@/components/dashboard/scroll-fx'
 import { LiveDot } from '@/components/dashboard/page-header'
 import {
         ConversationThread,
@@ -16,6 +16,10 @@ import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { SalesInsightBadge } from '@/components/crm/sales-insight'
 import { ConversationStatusBadge } from '@/components/crm/conversation-status-badge'
 import { ConversationMobileLayout } from '@/components/crm/conversation-mobile-layout'
+import { ConversationPhoneBar } from '@/components/crm/conversation-phone-bar'
+import { ConversationRail, ConversationRailSkeleton } from '@/components/crm/conversation-rail'
+import { canSwitchUsers } from '@/lib/admin/user-switcher'
+import { channelLabel } from '@/lib/channels/labels'
 import { ConversationPaymentBanner } from '@/components/payments/payment-review'
 import { loadConversationView } from '@/lib/conversations/view'
 import { isInstagramCommentThread } from '@/lib/channels/delivery-errors'
@@ -60,13 +64,32 @@ export default async function ConversationThreadPage(props: {
                 // main's top padding and 1rem left of its bottom one), so the thread
                 // scrolls inside its card and the reply box never drops below the fold.
                 // Phones: the main keeps 7rem at the bottom for the tab bar, which this
-                // page hides, so the page takes that back and ends 1rem under the thread.
-                <div className="mx-auto flex h-full max-w-none flex-col gap-3 max-md:-mb-[calc(6rem+env(safe-area-inset-bottom))] lg:-mb-6 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[36rem]">
-                        <BackButton href="/conversations" label={t('title')} className="w-fit self-start shrink-0 lg:hidden" />
+                // page hides, so the page takes all of it back and ends with the docked reply box.
+                <div className="mx-auto flex h-full max-w-none flex-col gap-3 max-md:-mb-[calc(7rem+env(safe-area-inset-bottom))] lg:-mb-6 lg:h-[calc(100dvh-8.5rem)] lg:min-h-[36rem] 2xl:grid 2xl:grid-cols-[16.5rem_minmax(0,1fr)] 2xl:grid-rows-[minmax(0,1fr)] 2xl:gap-4">
+                        {/* Wide desktops (1536px+, where the thread keeps ~30rem beside the
+                            sidebar and the details): the latest conversations as a first column. */}
+                        <Suspense fallback={<ConversationRailSkeleton />}>
+                                <ConversationRail workspaceId={user.workspaceId} currentId={conversation.id} locale={locale} anonymousLabel={t('anonymous')} />
+                        </Suspense>
+                        {/* Below 2xl this wrapper adds no box; from 2xl it is the second column. */}
+                        <div className="contents 2xl:flex 2xl:min-h-0 2xl:flex-col 2xl:gap-3">
+                        {/* Phones: the conversation's own bar replaces the panel header. */}
+                        <ConversationPhoneBar
+                                conversationId={conversation.id}
+                                status={conversation.status}
+                                who={who}
+                                avatar={<ContactAvatar src={avatar} alt="" size="sm" loading="eager" />}
+                                contactHref={conversation.contact?.id ? `/contacts/${conversation.contact.id}` : null}
+                                subtitle={sourceTag ?? channelLabel(conversation.channel, locale)}
+                                backHref="/conversations"
+                                backLabel={t('title')}
+                                adminPanel={Boolean(canSwitchUsers(user))}
+                        />
+                        <BackButton href="/conversations" label={t('title')} className="w-fit self-start shrink-0 max-md:hidden lg:hidden" />
 
                         {/* Who it is, nothing more: the agent, handle and phone are one
                             tap away under «مشتری», so the header stays one quiet line. */}
-                        <div data-sfx-anchor className="spatial-surface flex shrink-0 items-center gap-3 rounded-card p-3 lg:py-2.5">
+                        <div data-conv-head className="spatial-surface flex shrink-0 items-center gap-3 rounded-card p-3 max-md:hidden lg:py-2.5">
                                 <BackButton href="/conversations" label={t('title')} variant="icon" className="hidden lg:inline-flex" />
                                 <ContactAvatar src={avatar} alt={who} size="md" loading="eager" />
                                 <div className="min-w-0 flex-1">
@@ -85,19 +108,6 @@ export default async function ConversationThreadPage(props: {
                                 <ConversationHeaderActions conversationId={conversation.id} status={conversation.status} />
                         </div>
 
-                        {/* Phones: once the card above has scrolled under the header, the
-                            header's start slot becomes this conversation's bar. */}
-                        <ShellTitle>
-                                {/* Wrapped, so the arrival stagger and the button's own press scale don't fight over transform. */}
-                                <span className="-ms-1 inline-flex shrink-0">
-                                        <BackButton href="/conversations" label={t('title')} variant="icon" tabIndex={-1} className="h-9 w-9" />
-                                </span>
-                                <ContactAvatar src={avatar} alt="" size="sm" />
-                                <span className="flex min-w-0 items-center gap-2">
-                                        <span dir="auto" className="truncate">{who}</span>
-                                        <span aria-hidden="true" className="ui-live-dot shrink-0" />
-                                </span>
-                        </ShellTitle>
 
                         <ConversationPaymentBanner workspaceId={user.workspaceId} conversationId={conversation.id} locale={locale} />
 
@@ -114,6 +124,7 @@ export default async function ConversationThreadPage(props: {
                                                 tools={tools}
                                                 handoff={handoffAlert ? { at: handoffAlert.createdAt, reason: handoffAlert.reason } : null}
                                                 customerSeenAt={view.customerSeenAt}
+                                                aiReplies={conversation.status === 'OPEN'}
                                         />
                                 }
                                 details={
@@ -136,6 +147,7 @@ export default async function ConversationThreadPage(props: {
                                         </div>
                                 }
                         />
+                        </div>
                 </div>
         )
 }

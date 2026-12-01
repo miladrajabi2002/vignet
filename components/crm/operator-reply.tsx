@@ -10,6 +10,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { ChatComposer, type ChatComposerHandle } from '@/components/chat/chat-composer'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { cn } from '@/lib/utils'
+import { haptic } from '@/lib/haptics'
 import { deliveryReasonDetail } from '@/lib/channels/delivery-errors'
 import { announceOperatorTakeover } from '@/lib/conversations/takeover-event'
 import type { ThreadMessage } from './conversation-thread'
@@ -61,6 +62,23 @@ function usePhoneViewport() {
     return () => media.removeEventListener('change', update)
   }, [])
   return phone
+}
+
+/** A voice error code (ChatComposerVoice.onError) as a line under the field. */
+function voiceErrorText(code: string, fa: boolean): string {
+  const copy: Record<string, [string, string]> = {
+    MIC_DENIED: ['دسترسی به میکروفون داده نشد. از تنظیمات مرورگر اجازه بدهید.', 'Microphone access was denied. Allow it in your browser settings.'],
+    UNSUPPORTED: ['این مرورگر ضبط صدا را پشتیبانی نمی‌کند.', 'This browser cannot record audio.'],
+    TOO_SHORT: ['صدا خیلی کوتاه بود.', 'That was too short.'],
+    HOLD_HINT: ['برای ضبط، دکمه را نگه دارید و حرف بزنید؛ یا یک بار لمسش کنید.', 'Hold the button and speak, or tap it once.'],
+    EMPTY: ['صدایی شنیده نشد. نزدیک‌تر به میکروفون دوباره امتحان کنید.', 'No speech was heard. Try again closer to the mic.'],
+    NO_CREDIT: ['اعتبار هوش مصنوعی تمام شده؛ برای تبدیل صدا به متن اعتبار را شارژ کنید.', 'Your AI credit is used up; top it up to turn voice into text.'],
+    AI_UNAVAILABLE: ['تبدیل صدا به متن الان در دسترس نیست. پیام را بنویسید.', 'Speech-to-text is unavailable right now. Please type.'],
+    RATE_LIMIT: ['چند ضبط پشت هم فرستادید. یک دقیقهٔ دیگر دوباره امتحان کنید.', 'Too many recordings in a row. Try again in a minute.'],
+    TOO_LARGE: ['صدا خیلی طولانی بود.', 'The recording was too long.'],
+  }
+  const line = copy[code] ?? ['صدا به متن تبدیل نشد. دوباره امتحان کنید یا پیام را بنویسید.', 'The recording could not be turned into text. Try again or type.']
+  return line[fa ? 0 : 1]
 }
 
 /** Marks a tool that needs setting up first; a tap says what. */
@@ -159,8 +177,48 @@ export function OperatorReply({
   const payValue = Number(payAmount.replace(/\D/g, ''))
   const payTotal = itemsTotal(payItems)
   const activeTool = noteMode ? 'note' : payMode ? 'pay' : attached.length > 0 ? 'products' : null
-  // Phones only (sm:hidden on the folded button): text in the field folds the tools.
-  const folded = text.trim().length > 0 && !toolsOpen && !pickerOpen
+  const trayRef = useRef<HTMLDivElement>(null)
+  const plusRef = useRef<HTMLButtonElement>(null)
+
+  // Phones: the tray under «+» closes on a tap anywhere else or on Escape.
+  useEffect(() => {
+    if (!toolsOpen) return
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as Node | null
+      if (target && (trayRef.current?.contains(target) || plusRef.current?.contains(target))) return
+      setToolsOpen(false)
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      setToolsOpen(false)
+      plusRef.current?.focus()
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [toolsOpen])
+
+  function openProducts() {
+    if (tools.products) { setLockShown(lockShown === tools.products ? null : tools.products); return }
+    setPickerOpen((open) => !open)
+  }
+
+  function toggleNote() {
+    setNoteMode((on) => !on)
+    setPayMode(false)
+    setPickerOpen(false)
+    setError(null)
+    composerRef.current?.focus()
+  }
+
+  /** A tray row ran: close the tray, then do what it says. */
+  function fromTray(run: () => void) {
+    setToolsOpen(false)
+    run()
+  }
 
   /** Open the payment panel; products already picked become its items. */
   function openPayment() {
@@ -189,6 +247,7 @@ export function OperatorReply({
       return
     }
     if (payValue < MIN_PAY_AMOUNT_TOMAN) { setError(paymentCreateErrorText('AMOUNT_TOO_LOW', fa)); return }
+    haptic('selection')
     setBusy(true)
     setError(null)
     setDelivery(null)
@@ -243,6 +302,7 @@ export function OperatorReply({
     const body = text.trim()
     const productIds = noteMode ? [] : attached.map((product) => product.id)
     if ((!body && productIds.length === 0) || busy) return
+    haptic('selection')
     setBusy(true)
     setError(null)
     setDelivery(null)
@@ -433,6 +493,54 @@ export function OperatorReply({
       {/* The picker hangs off this wrapper, above the whole field; the wrapper
           is also the container whose width decides whether the tools show names. */}
       <div className={cn('op-composer relative', noteMode && 'rounded-2xl border-s-[3px] border-s-[color:var(--notif-strong)] bg-white py-1.5 ps-2')}>
+        {/* Phones: the three tools wait behind «+» and rise as a short stack of
+            labelled pills over the field's tool side (the visual left). */}
+        <div
+          ref={trayRef}
+          id={`composer-tray-${conversationId}`}
+          dir="ltr"
+          data-open={toolsOpen || undefined}
+          inert={!toolsOpen}
+          aria-hidden={!toolsOpen}
+          className="op-tray sm:hidden"
+        >
+          <button
+            type="button"
+            onClick={() => fromTray(toggleNote)}
+            aria-pressed={noteMode}
+            dir={fa ? 'rtl' : 'ltr'}
+            className={cn('op-tray-item', noteMode && 'op-tray-item-on')}
+          >
+            <StickyNote className="h-4 w-4" aria-hidden="true" />
+            {fa ? 'یادداشت داخلی' : 'Internal note'}
+          </button>
+          {!commentThread && (
+            <button
+              type="button"
+              onClick={() => fromTray(openPayment)}
+              disabled={noteMode || busy}
+              aria-pressed={payMode}
+              dir={fa ? 'rtl' : 'ltr'}
+            className={cn('op-tray-item', payMode && 'op-tray-item-on', tools.payment && 'op-tray-item-locked')}
+            >
+              <CreditCard className="h-4 w-4" aria-hidden="true" />
+              {fa ? 'درخواست پرداخت' : 'Request payment'}
+              {tools.payment && <Lock className="h-3 w-3 opacity-60" aria-label={fa ? 'نیاز به راه‌اندازی' : 'Needs setting up'} />}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => fromTray(openProducts)}
+            disabled={noteMode || payMode || commentThread}
+            dir={fa ? 'rtl' : 'ltr'}
+            className={cn('op-tray-item', attached.length > 0 && 'op-tray-item-on', tools.products && 'op-tray-item-locked')}
+          >
+            <Package className="h-4 w-4" aria-hidden="true" />
+            {fa ? 'ارسال محصول' : 'Send products'}
+            {attached.length > 0 && <span className="op-tray-count">{nf.format(attached.length)}</span>}
+            {tools.products && <Lock className="h-3 w-3 opacity-60" aria-label={fa ? 'نیاز به راه‌اندازی' : 'Needs setting up'} />}
+          </button>
+        </div>
         {noteMode && (
           <p className="mb-1 px-2 text-[12px] font-bold text-[var(--notif-strong)]">
             {fa ? 'یادداشت داخلی' : 'Internal note'}
@@ -458,36 +566,58 @@ export function OperatorReply({
           dir={fa ? 'rtl' : 'ltr'}
           sendLabel={noteMode ? (fa ? 'ثبت یادداشت' : 'Save note') : payMode ? (fa ? 'فرستادن کارت پرداخت' : 'Send the payment card') : t('send')}
           maxLength={noteMode ? 1000 : 4000}
+          voice={{
+            language: fa ? 'fa' : 'en',
+            locale: fa ? 'fa' : 'en',
+            // Recorded like Vigento, but what reaches a customer can't be taken
+            // back: the transcript lands in the field to read over, then send.
+            onTranscript: (spoken) => {
+              const limit = noteMode ? 1000 : 4000
+              setText((current) => (current.trim() ? `${current.trimEnd()} ${spoken}` : spoken).slice(0, limit))
+              setToolsOpen(false)
+              setError(null)
+              if (noteSaved) setNoteSaved(false)
+            },
+            onError: (code) => setError(voiceErrorText(code, fa)),
+            recordLabel: fa ? 'ضبط صدا — نگه دارید و حرف بزنید' : 'Record — hold and speak',
+            sendVoiceLabel: fa ? 'تمام شد؛ تبدیل به متن' : 'Done; turn into text',
+            cancelLabel: fa ? 'لغو ضبط' : 'Cancel recording',
+            recordingLabel: fa ? 'در حال ضبط صدا' : 'Recording',
+            slideCancelLabel: fa ? 'برای لغو بکشید' : 'Slide to cancel',
+            slideLockLabel: fa ? 'برای قفل بالا ببرید' : 'Slide up to lock',
+            transcribingLabel: fa ? 'دارم صدا را به متن تبدیل می‌کنم…' : 'Turning your voice into text…',
+          }}
           tools={
-            // Inside the field, opposite the send button. On a phone, once there
-            // is text, the three fold into one button so the text keeps the width;
-            // a tap opens them again. Nothing here ever scrolls sideways.
-            // The thin rule keeps them apart from the text; names show beside the
-            // icons only when the field is wide enough (see .op-composer).
+            // Inside the field, opposite the send button. Phones: one «+» that
+            // opens the tray above (it shows the active tool's icon while one is
+            // on). Wider: the three tools sit here, names beside the icons only
+            // when the field has the room (see .op-composer). The thin rule keeps
+            // them apart from the text. Nothing here ever scrolls sideways.
             <div className="mb-0.5 flex shrink-0 items-center gap-1.5 self-end">
             <div dir={fa ? 'rtl' : 'ltr'} className="flex items-center">
-              {folded && (
-                <button
-                  type="button"
-                  onClick={() => setToolsOpen(true)}
-                  aria-label={fa ? 'ابزارها: محصول، پرداخت، یادداشت' : 'Tools: products, payment, note'}
-                  title={fa ? 'ابزارها' : 'Tools'}
-                  className={cn(TOOL, 'sm:hidden', activeTool ? TOOL_ON[activeTool] : TOOL_IDLE)}
-                >
-                  {activeTool === 'note' ? <StickyNote className="h-[18px] w-[18px]" aria-hidden="true" />
+              <button
+                ref={plusRef}
+                type="button"
+                onClick={() => setToolsOpen((open) => !open)}
+                aria-expanded={toolsOpen}
+                aria-controls={`composer-tray-${conversationId}`}
+                aria-label={fa ? 'ابزارها: یادداشت، پرداخت، محصول' : 'Tools: note, payment, products'}
+                title={fa ? 'ابزارها' : 'Tools'}
+                className={cn(TOOL, 'op-plus sm:hidden', toolsOpen ? 'bg-[var(--text-primary)] text-white' : activeTool ? TOOL_ON[activeTool] : TOOL_IDLE)}
+              >
+                {activeTool && !toolsOpen ? (
+                  activeTool === 'note' ? <StickyNote className="h-[18px] w-[18px]" aria-hidden="true" />
                     : activeTool === 'pay' ? <CreditCard className="h-[18px] w-[18px]" aria-hidden="true" />
-                    : activeTool === 'products' ? <Package className="h-[18px] w-[18px]" aria-hidden="true" />
-                    : <Plus className="h-[18px] w-[18px]" aria-hidden="true" />}
-                  {attached.length > 0 && <ToolCount value={nf.format(attached.length)} />}
-                </button>
-              )}
-              <div className={cn('op-tools flex items-center gap-0.5', folded && 'hidden sm:flex')}>
+                    : <Package className="h-[18px] w-[18px]" aria-hidden="true" />
+                ) : (
+                  <Plus className="op-plus-icon h-[18px] w-[18px]" aria-hidden="true" />
+                )}
+                {attached.length > 0 && !toolsOpen && <ToolCount value={nf.format(attached.length)} />}
+              </button>
+              <div className="op-tools hidden items-center gap-0.5 sm:flex">
                 <button
                   type="button"
-                  onClick={() => {
-                    if (tools.products) { setLockShown(lockShown === tools.products ? null : tools.products); return }
-                    setPickerOpen((open) => !open)
-                  }}
+                  onClick={openProducts}
                   disabled={noteMode || payMode || commentThread}
                   aria-expanded={pickerOpen}
                   aria-haspopup="dialog"
@@ -522,13 +652,7 @@ export function OperatorReply({
                 )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setNoteMode((on) => !on)
-                    setPayMode(false)
-                    setPickerOpen(false)
-                    setError(null)
-                    composerRef.current?.focus()
-                  }}
+                  onClick={toggleNote}
                   aria-pressed={noteMode}
                   aria-label={fa ? 'یادداشت داخلی' : 'Internal note'}
                   title={fa ? 'یادداشت داخلی: فقط شما و همکارانتان می‌بینید' : 'Internal note: only you and your team see it'}

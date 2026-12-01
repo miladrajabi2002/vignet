@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Clock3, Moon, Sun, Sunrise, Sunset, X } from 'lucide-react'
+import { DURATION, EASE, SHEET_IN } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /**
@@ -344,7 +345,7 @@ function TimePickerPanel({
           className="fixed inset-x-0 bottom-0 max-h-[88dvh] overflow-y-auto rounded-t-sheet bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5 shadow-2xl"
           initial={reduceMotion ? false : { y: '100%' }}
           animate={{ y: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.16, 1, 0.3, 1] }}
+          transition={reduceMotion ? { duration: 0 } : SHEET_IN}
         >
           <span aria-hidden className="absolute start-1/2 top-2 h-1.5 w-11 -translate-x-1/2 rounded-full bg-black/15 rtl:translate-x-1/2" />
           {body}
@@ -363,7 +364,7 @@ function TimePickerPanel({
       style={{ top: position?.top ?? -9999, left: position?.left ?? -9999 }}
       initial={reduceMotion ? false : { opacity: 0, y: position?.above ? 6 : -6, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+      transition={{ duration: reduceMotion ? 0 : DURATION.modalOut, ease: EASE.enter }}
     >
       {body}
     </motion.div>,

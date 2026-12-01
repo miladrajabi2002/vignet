@@ -27,12 +27,12 @@ export default function AgentCatalogLoading() {
             <div className="grid gap-2">
               {[0, 1].map((index) => (
                 <div key={index} className="flex min-h-20 items-start gap-3 rounded-2xl border border-[var(--border-subtle)] bg-white p-3.5">
-                  <Skeleton delay={-220 - index * 70} className="mt-0.5 size-9 shrink-0 rounded-xl" />
+                  <Skeleton delay={-220 + index * 60} className="mt-0.5 size-9 shrink-0 rounded-xl" />
                   <div className="min-w-0 flex-1 space-y-2">
-                    <Skeleton delay={-220 - index * 70} className="h-4 w-40 max-w-full rounded-md" />
-                    <Skeleton delay={-220 - index * 70} className="h-3 w-full max-w-sm rounded-md" />
+                    <Skeleton delay={-220 + index * 60} className="h-4 w-40 max-w-full rounded-md" />
+                    <Skeleton delay={-220 + index * 60} className="h-3 w-full max-w-sm rounded-md" />
                   </div>
-                  <Skeleton delay={-220 - index * 70} className="mt-1 size-[18px] shrink-0 rounded-full" />
+                  <Skeleton delay={-220 + index * 60} className="mt-1 size-[18px] shrink-0 rounded-full" />
                 </div>
               ))}
             </div>
@@ -59,7 +59,7 @@ export default function AgentCatalogLoading() {
 function SalesSwitchListSkeleton({ delay }: { delay: number }) {
   return (
     <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white">
-      {[0, 1, 2].map((index) => <SettingSwitchRowSkeleton key={index} delay={delay - index * 70} />)}
+      {[0, 1, 2].map((index) => <SettingSwitchRowSkeleton key={index} delay={delay + index * 60} />)}
     </div>
   )
 }

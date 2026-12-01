@@ -71,7 +71,11 @@ export const DEFAULT_CONVERSATION_CONFIG: Readonly<PromptConversationConfig> = {
 }
 
 export interface PromptConfig {
-  /** Collect a name and contact number before the agent hands the chat to a person. */
+  /**
+   * Collect a name and contact number before the agent hands the chat to a
+   * person. On unless the owner turned it off: read it through
+   * handoffContactRequired, never as a plain truthy flag.
+   */
   requireHandoffContact?: boolean
   /** Layer 1 — Personality: role + character traits. Free-form text. */
   personality: string
@@ -88,6 +92,11 @@ export interface PromptConfig {
   qaPairs: PromptQAPair[]
   /** Natural conversation controls. Optional for configs saved before this field existed. */
   conversation?: PromptConversationConfig
+}
+
+/** Whether a handover first waits for the customer's name and number (on by default). */
+export function handoffContactRequired(config: Pick<PromptConfig, 'requireHandoffContact'> | null | undefined): boolean {
+  return config?.requireHandoffContact !== false
 }
 
 export type NormalizedPromptConfig = Omit<PromptConfig, 'conversation'> & {

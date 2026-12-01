@@ -68,7 +68,7 @@ export default async function AgentsPage() {
                                                 <Link
                                                         key={agent.id}
                                                         href={`/agents/${agent.id}`}
-                                                        className="spatial-surface group flex flex-col rounded-card p-5 transition-[border-color,transform] hover:-translate-y-0.5 hover:border-[var(--border-strong)] motion-reduce:transform-none"
+                                                        className="spatial-surface group flex flex-col rounded-card p-5 ui-card-hover hover:border-[var(--border-strong)]"
                                                 >
                                                         {/* Header */}
                                                         <div className="flex items-start justify-between">
@@ -85,7 +85,7 @@ export default async function AgentsPage() {
                                                                 >
                                                                         {agent.active && (
                                                                                 <span className="relative flex h-2 w-2">
-                                                                                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75 motion-reduce:animate-none" />
+                                                                                        <span className="ui-live-ring text-success" />
                                                                                         <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
                                                                                 </span>
                                                                         )}

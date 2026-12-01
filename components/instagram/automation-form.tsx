@@ -2088,7 +2088,7 @@ function LivePill() {
         return (
                 <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[12px] font-bold text-success">
                         <span className="relative flex h-1.5 w-1.5">
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden" />
+                                <span className="ui-live-ring text-success" />
                                 <span className="relative h-1.5 w-1.5 rounded-full bg-success" />
                         </span>
                         زنده
@@ -2765,7 +2765,7 @@ function MessageBuilder({
                                                         key={value}
                                                         type="button"
                                                         onClick={() => onAdd(value)}
-                                                        className="group relative flex flex-col items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-2 py-2.5 text-[12px] font-medium text-[var(--text-secondary)] shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,color,transform] hover:border-[var(--signal)] hover:text-[var(--text-primary)] hover:shadow-[0_0_0_3px_var(--signal-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:scale-95"
+                                                        className="spatial-press spatial-press--flat group relative flex flex-col items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-2 py-2.5 text-[12px] font-medium text-[var(--text-secondary)] shadow-[var(--shadow-xs)] transition-[border-color,box-shadow,color,transform] hover:border-[var(--signal)] hover:text-[var(--text-primary)] hover:shadow-[0_0_0_3px_var(--signal-soft)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                                 >
                                                         <Plus aria-hidden className="absolute end-1.5 top-1.5 h-3 w-3 text-[var(--text-hint)] transition-colors group-hover:text-[var(--signal)]" />
                                                         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--bg-muted)] text-[var(--text-secondary)] transition-colors group-hover:bg-[var(--signal-soft)] group-hover:text-[var(--signal-strong)]">

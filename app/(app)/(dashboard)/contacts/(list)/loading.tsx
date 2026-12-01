@@ -47,7 +47,7 @@ export default function ContactsLoading() {
         </div>
         <div className="divide-y divide-[var(--border-subtle)] md:hidden">
           {Array.from({ length: 4 }).map((_, index) => (
-            <ContactCardSkeleton key={index} delay={-160 - index * 110} />
+            <ContactCardSkeleton key={index} delay={-160 + index * 60} />
           ))}
         </div>
         <ContactsListSkeleton className="hidden md:block" rows={6} delay={-160} />

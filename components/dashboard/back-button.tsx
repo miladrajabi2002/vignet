@@ -73,10 +73,9 @@ export function BackButton({
       aria-label={iconOnly ? (fa ? `بازگشت به ${label}` : `Back to ${label}`) : undefined}
       title={iconOnly ? label : undefined}
       className={cn(
-        'group/back inline-flex shrink-0 items-center rounded-full text-[13px] font-semibold text-[var(--text-secondary)]',
-        'transition-colors duration-150 hover:text-[var(--text-primary)]',
+        'spatial-press spatial-press--flat group/back inline-flex shrink-0 items-center rounded-full text-[13px] font-semibold text-[var(--text-secondary)]',
+        'transition-[color,transform] duration-150 hover:text-[var(--text-primary)]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)]',
-        'active:scale-[0.96] motion-reduce:active:scale-100',
         iconOnly ? 'h-10 w-10 justify-center' : 'min-h-10 gap-2 pe-2',
         className,
       )}

@@ -38,5 +38,5 @@ export function storeHost(storeUrl: string): string {
 /** A card that opens another page: lifts a pixel and deepens its shadow on hover. */
 export const WOO_LINK_CARD = cn(
     WOO_CARD,
-    'transition-[transform,box-shadow] hover:-translate-y-px hover:shadow-[0_0_0_1px_rgba(17,17,17,0.1),0_1px_2px_rgba(17,17,17,0.04),0_14px_30px_-14px_rgba(17,17,17,0.22)] motion-reduce:transform-none',
+    'ui-card-hover hover:shadow-[0_0_0_1px_rgba(17,17,17,0.1),0_1px_2px_rgba(17,17,17,0.04),0_14px_30px_-14px_rgba(17,17,17,0.22)]',
 )

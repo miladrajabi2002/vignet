@@ -19,7 +19,7 @@ export function ConversationStatusDot({
   return (
     <span role="img" aria-label={label} title={label} className={cn('relative inline-flex h-2 w-2 shrink-0', className)}>
       {attention && (
-        <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:hidden" />
+        <span aria-hidden="true" className="ui-live-ring text-amber-500" />
       )}
       <span
         aria-hidden="true"

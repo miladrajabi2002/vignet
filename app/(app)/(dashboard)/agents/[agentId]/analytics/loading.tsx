@@ -9,7 +9,7 @@ export default function AgentAnalyticsLoading() {
     <div className="space-y-6" aria-hidden="true">
       <PerformanceNavSkeleton active="stats" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((index) => <AgentStatCardSkeleton key={index} delay={-index * 90} />)}
+        {[0, 1, 2, 3].map((index) => <AgentStatCardSkeleton key={index} delay={index * 60} />)}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -36,11 +36,11 @@ export default function AgentAnalyticsLoading() {
             {[0, 1, 2, 3].map((index) => (
               <li key={index} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-3">
-                  <Skeleton delay={-260 - index * 70} className="h-3.5 w-32 max-w-full rounded-md" />
-                  <Skeleton delay={-260 - index * 70} className="h-3.5 w-6 shrink-0 rounded-md" />
+                  <Skeleton delay={-260 + index * 60} className="h-3.5 w-32 max-w-full rounded-md" />
+                  <Skeleton delay={-260 + index * 60} className="h-3.5 w-6 shrink-0 rounded-md" />
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]">
-                  <Skeleton delay={-260 - index * 70} className="h-full rounded-full" style={{ width: `${88 - index * 14}%` }} />
+                  <Skeleton delay={-260 + index * 60} className="h-full rounded-full" style={{ width: `${88 - index * 14}%` }} />
                 </div>
               </li>
             ))}
@@ -52,8 +52,8 @@ export default function AgentAnalyticsLoading() {
         <ul className="divide-y divide-[var(--border-subtle)]">
           {[0, 1, 2].map((index) => (
             <li key={index} className="flex min-h-11 items-center gap-3 py-3">
-              <Skeleton delay={-300 - index * 70} className="size-4 shrink-0 rounded-md" />
-              <Skeleton delay={-300 - index * 70} className="h-3.5 w-3/4 max-w-sm rounded-md" />
+              <Skeleton delay={-300 + index * 60} className="size-4 shrink-0 rounded-md" />
+              <Skeleton delay={-300 + index * 60} className="h-3.5 w-3/4 max-w-sm rounded-md" />
             </li>
           ))}
         </ul>
@@ -78,9 +78,9 @@ function ChartLegendSkeleton({ delay, className = 'min-w-0' }: { delay: number; 
     <ul className={`flex-1 space-y-2 ${className}`}>
       {[0, 1, 2].map((index) => (
         <li key={index} className="flex h-5 items-center gap-2">
-          <Skeleton delay={delay - index * 70} className="size-2.5 shrink-0 rounded-full" />
-          <Skeleton delay={delay - index * 70} className="h-3 w-16 min-w-0 rounded-md" />
-          <Skeleton delay={delay - index * 70} className="ms-auto h-3 w-4 shrink-0 rounded-md" />
+          <Skeleton delay={delay + index * 60} className="size-2.5 shrink-0 rounded-full" />
+          <Skeleton delay={delay + index * 60} className="h-3 w-16 min-w-0 rounded-md" />
+          <Skeleton delay={delay + index * 60} className="ms-auto h-3 w-4 shrink-0 rounded-md" />
         </li>
       ))}
     </ul>

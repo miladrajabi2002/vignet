@@ -36,8 +36,8 @@ export default function ProductsLoading() {
           <div className="-mx-4 -mt-4 mb-4 hidden items-center gap-0.5 border-b border-[var(--border-subtle)] pe-4 ps-1 md:flex">
             {Array.from({ length: 4 }).map((_, index) => (
               <span key={index} className="inline-flex min-h-12 shrink-0 items-center gap-2 px-3">
-                <Skeleton delay={-200 - index * 70} className="h-3.5 w-14 rounded-full" />
-                <Skeleton delay={-230 - index * 70} className="h-3 w-6 rounded-full" />
+                <Skeleton delay={-200 + index * 60} className="h-3.5 w-14 rounded-full" />
+                <Skeleton delay={-230 + index * 60} className="h-3 w-6 rounded-full" />
               </span>
             ))}
           </div>
@@ -63,7 +63,7 @@ export default function ProductsLoading() {
       {/* Product grid */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
-          <ProductCardSkeleton key={index} delay={-index * 120} />
+          <ProductCardSkeleton key={index} delay={index * 60} />
         ))}
       </div>
 
@@ -85,8 +85,8 @@ export default function ProductsLoading() {
           <div className="space-y-3.5">
             {Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="flex items-center justify-between gap-3">
-                <Skeleton delay={-130 - index * 90} className="h-3.5 w-32 max-w-full rounded-full" />
-                <Skeleton delay={-130 - index * 90} className="h-4 w-10 shrink-0 rounded-md" />
+                <Skeleton delay={-130 + index * 60} className="h-3.5 w-32 max-w-full rounded-full" />
+                <Skeleton delay={-130 + index * 60} className="h-4 w-10 shrink-0 rounded-md" />
               </div>
             ))}
           </div>

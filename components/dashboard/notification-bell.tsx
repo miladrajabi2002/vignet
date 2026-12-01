@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -26,6 +26,8 @@ import { claimNotificationArrivals } from '@/lib/notifications/browser-delivery'
 import { SwipeRow } from '@/components/ui/swipe-row'
 import { OPEN_INSTALL_GUIDE_EVENT, PUSH_ARRIVED_EVENT, PUSH_STATE_EVENT, readPushState, showLocalNotification, subscribePush, syncAppBadge, type PushState } from '@/lib/push/client'
 import { RollingNumber } from '@/components/ui/rolling-number'
+import { SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
+import { NOTIFICATIONS_UNREAD_ATTR, NOTIFICATIONS_UNREAD_EVENT, OPEN_NOTIFICATIONS_EVENT } from '@/lib/shell-events'
 
 interface NotificationItem {
 	id: string
@@ -133,6 +135,9 @@ export function NotificationBell() {
 	const reduceMotion = useReducedMotion()
 	const isMobile = useIsMobile()
 	const dragControls = useDragControls()
+	// A drag that closes the phone sheet leaves on SHEET_DRAG_OUT.
+	const [draggedOut, setDraggedOut] = useState(false)
+	const lastDragRef = useRef<PanInfo | null>(null)
 	const [open, setOpen] = useState(false)
 	const [items, setItems] = useState<NotificationItem[]>([])
 	const [unread, setUnread] = useState(0)
@@ -324,6 +329,7 @@ export function NotificationBell() {
 	useEffect(() => {
 		openRef.current = open
 		if (!open) return
+		setDraggedOut(false)
 		setToast(null)
 		setNow(new Date())
 		const trigger = triggerRef.current
@@ -435,8 +441,44 @@ export function NotificationBell() {
 		}
 	})
 
+	// A page that covers the header (the phone conversation bar) opens the
+	// panel from its own menu and shows the count there.
+	const openFromEventRef = useRef(openPanel)
+	useEffect(() => {
+		openFromEventRef.current = openPanel
+	})
+	useEffect(() => {
+		const onOpen = () => openFromEventRef.current()
+		window.addEventListener(OPEN_NOTIFICATIONS_EVENT, onOpen)
+		return () => window.removeEventListener(OPEN_NOTIFICATIONS_EVENT, onOpen)
+	}, [])
+	useEffect(() => {
+		const root = document.documentElement
+		if (unread > 0) root.setAttribute(NOTIFICATIONS_UNREAD_ATTR, String(unread))
+		else root.removeAttribute(NOTIFICATIONS_UNREAD_ATTR)
+		window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UNREAD_EVENT, { detail: unread }))
+	}, [unread])
+
+	const dismisses = (info: PanInfo) => info.offset.y > DISMISS_DISTANCE || info.velocity.y > DISMISS_VELOCITY
+	function leaveByDrag() {
+		// Rendered before the close: AnimatePresence keeps the last props.
+		flushSync(() => setDraggedOut(true))
+		closePanel()
+	}
+	// The finger lifts here before the drag's own release handler runs. A
+	// release that closes the sheet cancels the drag instead, so its spring back
+	// to the constraint never starts (it would hop the sheet up first).
+	function onSheetPointerUp() {
+		const info = lastDragRef.current
+		lastDragRef.current = null
+		if (!info || !dismisses(info)) return
+		dragControls.cancel()
+		leaveByDrag()
+	}
+	// Fallback for a release the panel never saw (a mouse let go outside it).
 	function onSheetDragEnd(_: unknown, info: PanInfo) {
-		if (info.offset.y > DISMISS_DISTANCE || info.velocity.y > DISMISS_VELOCITY) closePanel()
+		lastDragRef.current = null
+		if (dismisses(info)) leaveByDrag()
 	}
 
 	function startSheetDrag(event: ReactPointerEvent) {
@@ -452,8 +494,8 @@ export function NotificationBell() {
 		? {
 			initial: reduceMotion ? { opacity: 0 } : { y: '100%' },
 			animate: reduceMotion ? { opacity: 1 } : { y: 0 },
-			exit: reduceMotion ? { opacity: 0 } : { y: '100%' },
-			transition: reduceMotion ? { duration: 0.15 } : { type: 'spring' as const, bounce: 0, duration: 0.42 },
+			exit: reduceMotion ? { opacity: 0, transition: { duration: 0.15 } } : { y: '100%', transition: draggedOut ? SHEET_DRAG_OUT : SHEET_OUT },
+			transition: reduceMotion ? { duration: 0.15 } : SHEET_IN,
 		}
 		: {
 			initial: reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 },
@@ -481,8 +523,8 @@ export function NotificationBell() {
 					aria-hidden="true"
 					className="grid place-items-center"
 					style={{ transformOrigin: '50% 10%' }}
-					animate={ringKey > 0 && !reduceMotion ? { rotate: [0, -16, 13, -9, 6, -3, 0] } : undefined}
-					transition={{ duration: 0.8, ease: 'easeInOut' }}
+					animate={ringKey > 0 && !reduceMotion ? { rotate: [0, -10, 10, 0] } : undefined}
+					transition={{ duration: 0.42, ease: 'easeInOut' }}
 				>
 					{unread > 0 && !open ? <BellRing className="h-[1.05rem] w-[1.05rem]" /> : <Bell className="h-[1.05rem] w-[1.05rem]" />}
 				</motion.span>
@@ -537,6 +579,9 @@ export function NotificationBell() {
 									dragConstraints={{ top: 0, bottom: 0 }}
 									dragElastic={{ top: 0.05, bottom: 0.9 }}
 									onDragEnd={onSheetDragEnd}
+									onDrag={(_, info) => { lastDragRef.current = info }}
+									onPointerUp={onSheetPointerUp}
+									dragTransition={{ bounceStiffness: SHEET_SNAP.stiffness, bounceDamping: SHEET_SNAP.damping }}
 									{...sheetMotion}
 									className="fixed inset-x-2 z-[99] flex max-h-[min(86dvh,44rem)] flex-col overflow-hidden rounded-sheet border border-white/80 bg-[var(--bg-base)] shadow-[0_-10px_40px_-12px_rgba(17,17,17,0.35)] outline-none [bottom:max(0.5rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-auto sm:end-5 sm:top-[5.75rem] sm:max-h-[min(40rem,calc(100dvh-7rem))] sm:w-[26.5rem] sm:rounded-[24px] sm:border-black/[0.08] sm:bg-white sm:shadow-[0_24px_64px_-24px_rgba(17,17,17,0.35),0_2px_6px_rgba(17,17,17,0.05)] xl:top-[6.75rem]"
 								>

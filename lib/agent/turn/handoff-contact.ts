@@ -1,5 +1,6 @@
 import { applyExtractedIdentity, extractIdentity, looksLikePersonName, type ExtractedIdentity } from '@/lib/ai/customer-identification'
 import { judgeCustomerName } from '@/lib/ai/name-judge'
+import { handoffContactRequired } from '@/lib/ai/prompt-builder'
 import { customerAuthoredText } from '@/lib/ai/handoff'
 import { normalizeSalesText } from '@/lib/ai/sales-intelligence'
 import type { StartChatParams } from '@/lib/ai/chat-types'
@@ -273,7 +274,9 @@ export async function beginContactHandoff(
   const { contact: known, previous } = await loadTransfer(params, conversationId)
   const contact = publicComment ? known : await capture(params, conversationId, known, extractHandoffIdentity(params.message, 'request'))
   const missing = !contact.name || !contact.phone
-  if (params.agent.promptConfig?.requireHandoffContact && missing) {
+  // A silent handover (a voice note, a closed Instagram window) never asks the
+  // customer anything, so waiting for details would leave nobody alerted.
+  if (!options.silent && handoffContactRequired(params.agent.promptConfig) && missing) {
     const reply = options.silent ? '' : publicComment
       ? language(params) === 'en'
         ? 'Please message us in Direct to continue your request privately.'
@@ -302,7 +305,7 @@ export async function continueContactHandoff(
   if (isPublicHandoffInput(params) || (state.mode === 'optional') !== humanOwned) return null
   const current = await loadContact(params, conversationId, state)
   const offered = extractHandoffIdentity(params.message, 'reply')
-  const required = state.mode === 'required' && params.agent.promptConfig?.requireHandoffContact === true
+  const required = state.mode === 'required' && handoffContactRequired(params.agent.promptConfig)
   const refused = !required && declined(params.message)
   // An optional question left unanswered for a day no longer costs a model
   // call on every short message of the operator's chat.

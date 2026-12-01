@@ -318,7 +318,7 @@ export function TestPlayground({
                                         <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-control border border-[var(--border-default)] bg-white text-[var(--text-primary)] shadow-[var(--shadow-xs)]">
                                                 <Bot className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
                                                 <span className="absolute -end-0.5 -top-0.5 flex h-2.5 w-2.5" aria-hidden="true">
-                                                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60 motion-reduce:hidden" />
+                                                        <span className="ui-live-ring text-success" />
                                                         <span className="relative inline-flex h-2.5 w-2.5 rounded-full border-2 border-white bg-success" />
                                                 </span>
                                         </span>

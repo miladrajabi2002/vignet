@@ -36,7 +36,7 @@ function toPayload(key: Key, value: AgentEditable[Key]): unknown {
       return value || null
     case 'promptConfig': {
       const config = value as NormalizedPromptConfig
-      return config.requireHandoffContact || hasMeaningfulPromptConfig(config) ? config : null
+      return config.requireHandoffContact === false || hasMeaningfulPromptConfig(config) ? config : null
     }
     default:
       return value

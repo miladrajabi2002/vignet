@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { progressStyle } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
 /* Shared pieces of the overview: the card, its heading row, the arrow link and the chip. */
@@ -75,7 +76,7 @@ export function OvButton({ href, children, ink, className }: { href: string; chi
 export function Bar({ value, color = '#111', className }: { value: number; color?: string; className?: string }) {
   return (
     <span className={cn('block h-1.5 overflow-hidden rounded-full bg-[#f0f0ee]', className)}>
-      <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, value))}%`, background: color }} />
+      <span className="progress-fill block h-full rounded-full" style={progressStyle(value, { background: color, transitionDuration: 'var(--motion-reveal)' })} />
     </span>
   )
 }

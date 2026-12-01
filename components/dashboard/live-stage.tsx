@@ -457,7 +457,7 @@ export function LiveStage({
 					<span className="ui-chip ui-chip-neutral">{fa ? 'هنوز وصل نشده' : 'Nothing connected'}</span>
 				) : (
 					<span className="ui-chip ui-chip-ok">
-						<span className="relative inline-flex"><span className="absolute inset-0 animate-ping rounded-full bg-current opacity-40 motion-reduce:animate-none" /><span className="ui-chip-dot relative" /></span>
+						<span className="relative inline-flex"><span className="ui-live-ring" /><span className="ui-chip-dot relative" /></span>
 						{fa ? 'داده زنده' : 'Live data'}
 					</span>
 				)}

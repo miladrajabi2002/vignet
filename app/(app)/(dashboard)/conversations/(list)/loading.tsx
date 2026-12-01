@@ -31,7 +31,7 @@ export default function ConversationsLoading() {
         {/* Mobile: card feed */}
         <div className="divide-y divide-[var(--border-subtle)] md:hidden md:[@media(hover:none)_and_(pointer:coarse)]:block">
           {Array.from({ length: 4 }).map((_, index) => (
-            <InboxCardSkeleton key={index} delay={-240 - index * 130} />
+            <InboxCardSkeleton key={index} delay={-240 + index * 60} />
           ))}
         </div>
         {/* Tablet and up: row list */}
@@ -41,16 +41,16 @@ export default function ConversationsLoading() {
               {/* The row's select checkbox: invisible until hover, but it takes its place. */}
               <span aria-hidden className="ms-4 h-[18px] w-[18px] shrink-0 sm:ms-5" />
               <div className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 px-3 py-3 sm:px-5">
-                <Skeleton delay={-index * 90} className="h-2 w-2 shrink-0 rounded-full" />
-                <Skeleton delay={-index * 90} className="h-9 w-9 shrink-0 rounded-full" />
+                <Skeleton delay={index * 60} className="h-2 w-2 shrink-0 rounded-full" />
+                <Skeleton delay={index * 60} className="h-9 w-9 shrink-0 rounded-full" />
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-center gap-1.5">
-                    <Skeleton delay={-index * 90} className="h-4 w-28 max-w-full rounded-md" />
-                    <Skeleton delay={-index * 90 - 40} className="h-5 w-20 rounded-full" />
-                    <Skeleton delay={-index * 90 - 80} className="h-5 w-16 rounded-md" />
-                    <Skeleton delay={-index * 90 - 120} className="ms-auto h-3 w-12 shrink-0 rounded-full" />
+                    <Skeleton delay={index * 60} className="h-4 w-28 max-w-full rounded-md" />
+                    <Skeleton delay={index * 60 - 40} className="h-5 w-20 rounded-full" />
+                    <Skeleton delay={index * 60 - 80} className="h-5 w-16 rounded-md" />
+                    <Skeleton delay={index * 60 - 120} className="ms-auto h-3 w-12 shrink-0 rounded-full" />
                   </div>
-                  <Skeleton delay={-index * 90 - 60} className="mt-0.5 h-[13px] w-2/3 max-w-full rounded-full" />
+                  <Skeleton delay={index * 60 - 60} className="mt-0.5 h-[13px] w-2/3 max-w-full rounded-full" />
                 </div>
               </div>
             </div>
