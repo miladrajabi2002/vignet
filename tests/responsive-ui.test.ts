@@ -19,7 +19,9 @@ describe('shared adaptive mobile UI contract', () => {
     expect(rootLayout).toContain("width: 'device-width'")
     expect(dashboardLayout).toContain('pb-[calc(7rem+env(safe-area-inset-bottom))]')
     expect(adminLayout).toContain('pb-[calc(7rem+env(safe-area-inset-bottom))]')
-    expect(dashboardHeader).toContain('env(safe-area-inset-top)')
+    // The phone header (.mhead) and the conversation bar sit under the safe area (app/panel.css).
+    expect(dashboardHeader).toContain('mhead')
+    expect(source('app/panel.css')).toContain('env(safe-area-inset-top)')
     expect(source('app/(app)/admin/(dash)/admin-header.tsx')).toContain('env(safe-area-inset-top)')
     expect(dashboardNav).toContain('[bottom:max(0.75rem,env(safe-area-inset-bottom))]')
     expect(adminNav).toContain('[bottom:max(0.75rem,env(safe-area-inset-bottom))]')
@@ -157,7 +159,7 @@ describe('shared adaptive mobile UI contract', () => {
   })
 
   it('opens the thread on tap and a compact preview on a long press', () => {
-    const page = source('app/(app)/(dashboard)/conversations/(list)/page.tsx')
+    const page = source('components/crm/conversation-inbox.tsx')
     const card = source('components/crm/mobile-conversation-card.tsx')
     const filters = source('components/dashboard/conversation-filters.tsx')
 
@@ -205,40 +207,33 @@ describe('shared adaptive mobile UI contract', () => {
     )
   })
 
-  it('keeps plan status beside notifications and derives its ring from subscription days', () => {
+  it('keeps the plan beside notifications on phones and at the foot of the rail on desktop', () => {
+    // Artifact «پنل طلایی» · notes 7, 8, 21: the top bar has no plan card; the
+    // phone header is a plan chip and one quiet bell; the rail's foot carries
+    // the plan and credit with sign-out beside it.
     const dashboardHeader = source('components/dashboard/header.tsx')
-    const actionGroupStart = dashboardHeader.indexOf(
-      '<div className="shell-actions flex shrink-0 items-center justify-end gap-1.5 xl:gap-2.5">',
-    )
-    const actionGroup = dashboardHeader.slice(actionGroupStart)
-
-    expect(actionGroupStart).toBeGreaterThan(-1)
-    expect(actionGroup.indexOf('<HeaderPlan')).toBeLessThan(
-      actionGroup.indexOf('<NotificationBell'),
-    )
-    // The ring itself lives in the shared PlanRing, drawn from the days left in the period.
-    expect(dashboardHeader).toContain('<PlanRing standing={standing}')
-    expect(source('components/ui/plan-ring.tsx')).toContain('(standing.daysLeft ?? 0) / PERIOD_DAYS) * 100')
-    expect(dashboardHeader).toContain('daysLeft !== null && daysLeft > 0')
-    expect(dashboardHeader).toContain('bg-emerald-500')
-    // The Vigento shortcut lives in the sidebar and the mobile bottom nav, not the header.
-    expect(source('components/dashboard/sidebar.tsx')).toContain('href="/vigento"')
+    const sidebar = source('components/dashboard/sidebar.tsx')
+    const plan = source('components/dashboard/shell-plan.tsx')
+    expect(dashboardHeader.indexOf('className="planchip')).toBeGreaterThan(-1)
+    expect(dashboardHeader.indexOf('className="planchip')).toBeLessThan(dashboardHeader.indexOf('<NotificationBell variant="phone"'))
+    expect(dashboardHeader).not.toContain('HeaderPlan')
+    expect(sidebar).toContain('href="/billing" className="rail-me"')
+    expect(sidebar).toContain('className="rail-out"')
+    // The ring is the share of the 30-day period left, the days inside it.
+    expect(plan).toContain('days / 30')
+    // The Vigento shortcut lives in the sidebar and the mobile «More» sheet, not the header.
+    expect(sidebar).toContain('href="/vigento"')
     expect(source('components/dashboard/mobile-nav.tsx')).toContain('href="/vigento"')
-    expect(dashboardHeader).not.toContain('remainingPercent')
-    expect(dashboardHeader).not.toContain('percentLabel')
+    expect(dashboardHeader).not.toContain('href="/vigento"')
   })
 
-  it('keeps the dashboard header greeting and plan visible while scrolling', () => {
+  it('keeps one calm top bar: search, theme, support and notifications', () => {
     const dashboardHeader = source('components/dashboard/header.tsx')
-
-    expect(dashboardHeader).toContain("t('greeting', { name })")
-    expect(dashboardHeader).toContain('<HeaderPlan')
+    expect(dashboardHeader).toContain('<GlobalSearchButton')
+    expect(dashboardHeader).toContain('<ThemeToggle')
+    expect(dashboardHeader).toContain('<SupportButton')
+    expect(dashboardHeader).not.toContain('breadcrumbs=')
     expect(dashboardHeader).not.toContain('data-shell-title-slot')
-    // SH-A2 / SH-F2: scrolled, the frame gets compact inside a slot that keeps
-    // its height; only the credit and date lines fade.
-    expect(dashboardHeader).toContain('shell-slot')
-    expect(dashboardHeader).toContain('shell-frame')
-    expect(source('components/dashboard/scroll-fx.tsx')).toContain("'data-shell-compact'")
   })
 
   it('keeps navigation counts inside tabs instead of overlapping their edges', () => {

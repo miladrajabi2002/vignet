@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
-import { BarChart3, Download, Star } from 'lucide-react'
+import { BarChart3, Star } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { PageHeader } from '@/components/dashboard/page-header'
@@ -164,9 +164,6 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 								<Link key={value} href={value === 30 ? '/analytics' : `/analytics?days=${value}`} scroll={false} aria-current={DAYS === value ? 'page' : undefined} className="ui-seg-tab min-h-8 px-3.5 text-[12.5px]">{label}</Link>
 							))}
 						</nav>
-						<a href={`/api/dashboard/overview-export?range=${DAYS === 7 ? 'w' : 'm'}`} download className="inline-flex min-h-[2.375rem] items-center gap-1.5 rounded-full bg-black px-4 text-[13px] font-bold text-white shadow-[var(--shadow-control)] hover:opacity-90 max-sm:hidden">
-							<Download className="h-4 w-4" aria-hidden="true" />{fa ? 'خروجی' : 'Export'}
-						</a>
 					</>
 				}
 			/>

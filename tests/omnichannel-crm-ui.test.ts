@@ -82,36 +82,35 @@ describe('omnichannel CRM user-visible contract', () => {
   })
 
   it('uses a real mobile inbox with cards, sheet filters, and detail tabs', () => {
-    const list = source('app/(app)/(dashboard)/conversations/(list)/page.tsx')
+    const list = source('components/crm/conversation-inbox.tsx')
     const filters = source('components/dashboard/conversation-filters.tsx')
-    const detailLayout = source('components/crm/conversation-mobile-layout.tsx')
+    const detailLayout = source('components/crm/conversation-screen.tsx')
     const mobileNav = source('components/dashboard/mobile-nav.tsx')
 
     expect(list).toContain('sticky-under-header')
     expect(list).toContain('key={`mobile-${c.id}`}')
     expect(list).toContain('key={`desktop-${c.id}`}')
     // From the tablet breakpoint up it is a full-width list; each row opens the conversation page.
-    expect(list).toContain('href={`/conversations/${c.id}`}')
+    expect(list).toContain('href={`/conversations/${c.id}${filterQs}`}')
     // CV-x1: the phone, desktop and rail rows share one body; a conversation
     // waiting for an operator carries the blinking amber dot.
     const rowBody = source('components/crm/conversation-row-body.tsx')
     expect(list).toContain('<ConversationRowBody')
     expect(source('components/crm/mobile-conversation-card.tsx')).toContain('<ConversationRowBody')
-    expect(source('components/crm/conversation-rail.tsx')).toContain('<ConversationRowBody')
     expect(rowBody).toContain('<ConversationStatusDot attention open={false}')
     const dot = source('components/crm/conversation-status-dot.tsx')
     expect(dot).toContain('ui-live-ring')
     expect(dot).toContain("attention ? 'bg-amber-500' : open ? 'bg-[var(--text-primary)]'")
     expect(list).not.toContain('InboxConversationPane')
-    expect(list).toContain('prisma.conversation.count({ where })')
+    expect(list).toContain('prisma.conversation.count({ where: mainWhere })')
     expect(filters).toContain('<MobileBottomSheet')
     expect(filters).toContain('activeFacetCount')
     expect(filters).toContain('text-base sm:text-sm')
     expect(detailLayout).toContain('role="tablist"')
-    expect(detailLayout).toContain("type MobileConversationTab = 'thread' | 'details'")
-    // Tabs use the shared segmented control, whose .ui-seg-tab keeps a 44px target.
-    expect(detailLayout).toContain('className="ui-seg-tab')
-    expect(source('app/globals.css')).toMatch(/\.ui-seg-tab \{[^}]*min-height: 2\.75rem/)
+    expect(detailLayout).toContain("type Tab = 'thread' | 'details'")
+    // Note 10: full-width underline tabs under the conversation's bar, a 44px target.
+    expect(detailLayout).toContain('className="ui-ftab"')
+    expect(source('app/panel.css')).toMatch(/\.cv-tabs \.ui-ftab \{[^}]*min-height: 2\.75rem/)
     expect(detailLayout).toContain("'ArrowLeft', 'ArrowRight', 'Home', 'End'")
     expect(detailLayout).toContain('tabIndex={tab === key ? 0 : -1}')
     expect(mobileNav).toContain('the labelled "More" item')
@@ -122,14 +121,15 @@ describe('omnichannel CRM user-visible contract', () => {
 describe('CRM avatar and customer deletion contract', () => {
   it('uses the internal Instagram avatar proxy and marks the channel on the avatar', () => {
     const contacts = source('app/(app)/(dashboard)/contacts/(list)/page.tsx')
-    const conversations = source('app/(app)/(dashboard)/conversations/(list)/page.tsx')
+    const conversations = source('components/crm/conversation-inbox.tsx')
     const avatar = source('components/crm/contact-avatar.tsx')
 
     expect(contacts).toContain('contactAvatarSrc({')
     // CV-B2: the app is a small mark on the avatar.
-    expect(conversations).toContain('avatarSrc={channelAvatarSrc}')
+    expect(conversations).toContain('avatarSrc={item.channelAvatarSrc}')
     expect(source('components/crm/conversation-row-body.tsx')).toContain('<ChannelGlyph type={channel} />')
-    expect(source('app/(app)/(dashboard)/conversations/[conversationId]/page.tsx')).toContain('<ConversationStatusBadge')
+    // Note 1: the conversation's bar marks the app on the picture's corner too.
+    expect(source('components/crm/conversation-bar.tsx')).toContain('<ChannelGlyph type={channel} />')
     expect(avatar).toContain('setUsingFallback(true)')
     expect(avatar).toContain('setBroken(true)')
   })
@@ -165,7 +165,7 @@ describe('CRM avatar and customer deletion contract', () => {
 
 describe('conversation sales intelligence UI contract', () => {
   it('surfaces classification, probability, filtering, and historical backfill', () => {
-    const list = source('app/(app)/(dashboard)/conversations/(list)/page.tsx')
+    const list = source('components/crm/conversation-inbox.tsx')
     const detail = source('app/(app)/(dashboard)/conversations/[conversationId]/page.tsx')
     const filter = source('components/dashboard/conversation-filters.tsx')
     const backfill = source('components/crm/sales-insight-backfill.tsx')
