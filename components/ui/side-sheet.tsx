@@ -186,7 +186,7 @@ export function SideSheet({
     <motion.div
       // Same scrim as every other sheet: the page behind blurs and dims. The
       // blur sits on this element itself, so its own fade keeps it intact.
-      className="sheet-scrim-blur fixed inset-0 z-[70] bg-black/40"
+      className="sheet-scrim-blur fixed inset-0 z-[70] bg-scrim/40"
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1, transition: enter }}
       exit={{ opacity: 0, transition: leave }}

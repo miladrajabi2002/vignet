@@ -1,0 +1,140 @@
+/*
+ * The panel's dark theme (artifact «پنل طلایی ویجنت» · تم تیره).
+ *
+ * Set on <html data-theme="dark"> by the dashboard layout from the
+ * `vg-theme` cookie (components/dashboard/theme.tsx), so portaled sheets,
+ * menus and toasts follow it too. Only the panel sets it: admin, sign-in and
+ * public pages always render light.
+ *
+ * Warm, not blue-grey, so it sits beside the gold: the gold signal lifts to
+ * #f2c85b on the dark canvas. Tailwind's white/black and colour families flip
+ * through app/theme-palette.css; this file flips the design tokens.
+ */
+html[data-theme='dark'] {
+	color-scheme: dark;
+
+	--bg-base: #171614;
+	--bg-surface: #1c1b18;
+	--bg-elevated: #201f1c;
+	--bg-hover: rgba(255, 255, 255, 0.05);
+	--bg-muted: #2a2925;
+	--bg-rail: #121110;
+	--nav-on: rgba(255, 255, 255, 0.08);
+	--on-ink: #111111;
+
+	--border-subtle: rgba(255, 255, 255, 0.07);
+	--border-default: rgba(255, 255, 255, 0.11);
+	--border-hover: rgba(255, 255, 255, 0.2);
+	--border-strong: rgba(255, 255, 255, 0.3);
+
+	--text-primary: #f3f1ec;
+	--text-secondary: #b3ada3;
+	--text-muted: #948e84;
+	--text-hint: #8a847a;
+
+	--white: #f3f1ec;
+	--white-90: rgba(243, 241, 236, 0.9);
+	--white-60: rgba(243, 241, 236, 0.6);
+	--white-30: rgba(243, 241, 236, 0.3);
+	--white-10: rgba(243, 241, 236, 0.1);
+	--white-05: rgba(243, 241, 236, 0.05);
+	--ink-rgb: 243, 241, 236;
+
+	--accent: #f3f1ec;
+	--accent-strong: #ffffff;
+	--accent-soft: #2a2925;
+	--accent-border: rgba(255, 255, 255, 0.11);
+	--accent-foreground: #f3f1ec;
+	--accent-rgb: 243, 241, 236;
+
+	--signal: #f2c85b;
+	--signal-strong: #f2c85b;
+	--signal-soft: rgba(242, 200, 91, 0.1);
+	--signal-tint: rgba(242, 200, 91, 0.15);
+	--signal-border: rgba(242, 200, 91, 0.3);
+	--notif-strong: #f2c85b;
+	--notif-ink: #1a1305;
+	--notif-soft: rgba(242, 200, 91, 0.1);
+	--notif-tint: rgba(242, 200, 91, 0.15);
+
+	--ok: #4ade80;
+	--ok-soft: rgba(74, 222, 128, 0.12);
+	--ok-ink: #86efac;
+	--warn-soft: rgba(245, 158, 11, 0.14);
+	--warn-ink: #fcd34d;
+	--danger-soft: rgba(248, 113, 113, 0.13);
+	--danger-ink: #fca5a5;
+	--red: #f87171;
+
+	--focus-ring: #f3f1ec;
+	--focus-field: #f3f1ec;
+	--focus-field-halo: rgba(242, 200, 91, 0.3);
+
+	--elev-1: none;
+	--elev-2: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+	--shadow-xs: none;
+	--shadow-hover: 0 14px 30px -14px rgba(0, 0, 0, 0.7);
+	--shadow-control: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 8px 20px -12px rgba(0, 0, 0, 0.7);
+
+	/* Charts and the hero card keep the gold, a little brighter. */
+	--chart: #d4a017;
+	--chart-soft: rgba(212, 160, 23, 0.22);
+	--g-tint: #2b2516;
+	--g-tint-tx: #f3e7c4;
+
+	/* The panel's one toast: a touch lighter with a thin edge so it does not sink into the canvas. */
+	--toast-bg: #2b2723;
+	--toast-edge: rgba(255, 255, 255, 0.09);
+
+	--am-bd: rgba(251, 146, 60, 0.3);
+	--am-bg: rgba(251, 146, 60, 0.1);
+	--am-t1: #fdba74;
+	--am-t2: #fb923c;
+}
+
+/* An island that always renders light inside the dark panel (the Instagram
+   preview phone): the light tokens again (app/globals.css, app/ui-system.css). */
+html[data-theme='dark'] .theme-light {
+	color-scheme: light;
+	--bg-base: #f5f5f3;
+	--bg-surface: #f8f8f7;
+	--bg-elevated: #ffffff;
+	--bg-hover: #f0f0ee;
+	--bg-muted: #eeeeec;
+	--border-subtle: rgba(17, 17, 17, 0.055);
+	--border-default: rgba(17, 17, 17, 0.09);
+	--border-hover: rgba(17, 17, 17, 0.17);
+	--border-strong: rgba(17, 17, 17, 0.28);
+	--text-primary: #111111;
+	--text-secondary: #55524c;
+	--text-muted: #6f6a64;
+	--text-hint: #736e68;
+	--ink-rgb: 17, 17, 17;
+	--elev-1: 0 1px 2px rgba(17, 17, 17, 0.05);
+	--shadow-xs: 0 1px 2px rgba(17, 17, 17, 0.04);
+	color: var(--text-primary);
+}
+
+/* Logos drawn in ink turn light on the dark rail. */
+html[data-theme='dark'] .vg-ink-logo {
+	filter: invert(1) hue-rotate(180deg) brightness(1.05);
+}
+
+/* Native form controls and scrollbars follow the theme. */
+html[data-theme='dark'] ::selection {
+	background: rgba(242, 200, 91, 0.3);
+}
+
+/*
+ * Theme change: the new theme grows as a circle from the button that was
+ * pressed (View Transitions, ~0.7s). Scoped to `.vg-theme-vt` so the
+ * sign-up hand-off keeps its own root transition (app/ui-system.css).
+ */
+html.vg-theme-vt::view-transition-old(root),
+html.vg-theme-vt::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+html.vg-theme-vt::view-transition-new(root) {
+	z-index: 2;
+}

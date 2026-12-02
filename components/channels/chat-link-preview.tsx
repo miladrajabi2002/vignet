@@ -112,7 +112,7 @@ export function ChatLinkPreview({
                                                         aria-pressed={shown === item.value}
                                                         className={`rounded-[10px] px-2.5 py-1 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                                                                 shown === item.value
-                                                                        ? 'bg-[#111] text-white'
+                                                                        ? 'bg-black text-white'
                                                                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                                         }`}
                                                 >
@@ -123,7 +123,7 @@ export function ChatLinkPreview({
                         </div>
 
                         <div className="mx-auto w-full max-w-[300px]">
-                                <div className="relative overflow-hidden rounded-sheet border-[6px] border-neutral-800 bg-[#f2f2f0] shadow-xl">
+                                <div className="relative overflow-hidden rounded-sheet border-[6px] border-neutral-800 bg-[var(--bg-muted)] shadow-xl">
                                         {/* Ambient background — the same four treatments as the public page. */}
                                         {settings.background === 'dots' && (
                                                 <span
@@ -183,7 +183,7 @@ export function ChatLinkPreview({
                                                                         {settings.coverUrl && (
                                                                                 <img src={settings.coverUrl} alt="" className="aspect-[16/7] w-full rounded-2xl object-cover ring-1 ring-black/[0.06]" />
                                                                         )}
-                                                                        <span className={settings.coverUrl ? '-mt-7 rounded-[24px] bg-[#f7f7f5] p-1' : undefined}>{face(58)}</span>
+                                                                        <span className={settings.coverUrl ? '-mt-7 rounded-[24px] bg-[var(--bg-surface)] p-1' : undefined}>{face(58)}</span>
                                                                         {settings.showAiBadge && (
                                                                                 <span className="mt-3 inline-flex min-h-6 items-center gap-1 rounded-full border border-black/[0.08] bg-white/85 px-2.5 text-[11px] text-neutral-600">
                                                                                         <Sparkles className="h-2.5 w-2.5" style={{ color: accent }} />

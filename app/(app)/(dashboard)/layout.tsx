@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { Sidebar } from '@/components/dashboard/sidebar'
 import { Header } from '@/components/dashboard/header'
 import { workspaceCapabilities } from '@/lib/verticals/profile'
-import { toBusinessType } from '@/lib/verticals/registry'
+import { getVerticalPack, toBusinessType, type BusinessTypeValue } from '@/lib/verticals/registry'
 import { OnboardingShell } from '@/components/onboarding/onboarding-shell'
 import { VerticalChangeNotice } from '@/components/dashboard/vertical-change-notice'
 import { ScopedIntlProvider } from '@/components/i18n/scoped-intl-provider'
@@ -24,6 +25,9 @@ import { loadGatewayNavState } from '@/lib/payments/card/dashboard'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
 import { OfflineBanner, PwaRuntime } from '@/components/pwa/pwa-runtime'
+import { ThemeScope, ThemeScript } from '@/components/dashboard/theme'
+import { PLAN_TITLE, type ShellAccount } from '@/components/dashboard/shell-plan'
+import { RAIL_COOKIE, THEME_COOKIE, readFlag, readTheme } from '@/lib/dashboard/ui-prefs'
 
 export const metadata: Metadata = {
   title: { template: '%s · پنل ویجنت', default: 'پنل ویجنت' },
@@ -165,9 +169,25 @@ export default async function DashboardLayout({
     ? Boolean(workspace?.trialEndsAt && workspace.trialEndsAt < new Date())
     : Boolean(planEnd && planEnd < new Date())
 
+  // The panel's own preferences, known before the first paint (no flash).
+  const cookieStore = await cookies()
+  const theme = readTheme(cookieStore.get(THEME_COOKIE)?.value)
+  const railCollapsed = readFlag(cookieStore.get(RAIL_COOKIE)?.value)
+  const account: ShellAccount = {
+    fa,
+    plan,
+    planTitle: PLAN_TITLE[plan][fa ? 'fa' : 'en'],
+    daysLeft,
+    active: daysLeft !== null && daysLeft > 0,
+    creditToman: Math.max(0, Math.round((workspace?.aiCreditBalanceIRR ?? 0) / 10)),
+    businessName: businessDisplayName || getVerticalTitle(businessType, fa),
+  }
+
   // Normal dashboard with sidebar + header
   return (
     <ScopedIntlProvider messagePaths={DASHBOARD_CLIENT_MESSAGE_PATHS}>
+    <ThemeScript theme={theme} />
+    <ThemeScope theme={theme} />
     {/* Offline bar: in the page flow above the canvas, so it pushes the
         header and sidebar down rather than covering them. */}
     <OfflineBanner fa={fa} />
@@ -179,17 +199,13 @@ export default async function DashboardLayout({
       >
         {t('skipToContent')}
       </a>
-      <Sidebar businessType={businessType} agentHref={agentHref} capabilities={capabilities} handedOffCount={handedOffCount} storeConnected={Boolean(connectedStore)} navStatus={navStatus} userName={user.name ?? user.phone ?? user.email ?? ''} />
+      <Sidebar businessType={businessType} agentHref={agentHref} capabilities={capabilities} handedOffCount={handedOffCount} storeConnected={Boolean(connectedStore)} instagramLive={Boolean(instagramChannel)} navStatus={navStatus} account={account} initialCollapsed={railCollapsed} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header
-          name={user.name}
-          businessName={businessDisplayName}
           businessType={businessType}
           agentHref={agentHref}
           capabilities={capabilities}
-          plan={plan}
-          creditIRR={workspace?.aiCreditBalanceIRR ?? 0}
-          daysLeft={daysLeft}
+          account={account}
           handedOffCount={handedOffCount}
           instagramConnected={Boolean(instagramChannel)}
           storeConnected={Boolean(connectedStore)}
@@ -213,7 +229,7 @@ export default async function DashboardLayout({
           businessType={businessType}
           capabilities={capabilities}
         />
-        <main id="dashboard-main" tabIndex={-1} className="dashboard-shell-content flex-1 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-4 sm:pt-5 md:pb-10 focus:outline-none">
+        <main id="dashboard-main" tabIndex={-1} className="dashboard-shell-content flex-1 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-2 md:pb-10 md:pt-1 focus:outline-none">
           <div className="dashboard-main">
             <ModuleAccessBanner businessType={businessType} capabilities={capabilities} />
             {children}
@@ -231,4 +247,9 @@ export default async function DashboardLayout({
     </div>
     </ScopedIntlProvider>
   )
+}
+
+function getVerticalTitle(businessType: BusinessTypeValue | null | undefined, fa: boolean) {
+  const pack = getVerticalPack(businessType)
+  return fa ? pack.titleFa : pack.titleEn
 }

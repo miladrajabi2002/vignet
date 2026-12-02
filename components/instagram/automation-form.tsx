@@ -1850,7 +1850,7 @@ function MediaPickStrip({
                                                                                 </span>
                                                                         )}
                                                                         {!live && (
-                                                                                <span className="absolute inset-x-0 bottom-0 bg-black/65 px-1 py-0.5 text-center text-[12px] font-bold text-white">
+                                                                                <span className="absolute inset-x-0 bottom-0 bg-scrim/65 px-1 py-0.5 text-center text-[12px] font-bold text-snow">
                                                                                         منقضی
                                                                                 </span>
                                                                         )}
@@ -1860,7 +1860,7 @@ function MediaPickStrip({
                                                                 type="button"
                                                                 onClick={() => onRemoveStory(snap.id)}
                                                                 aria-label={`حذف استوری ${snap.id.slice(0, 8)}…`}
-                                                                className="absolute end-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                                                                className="absolute end-0.5 top-0.5 grid h-6 w-6 place-items-center rounded-full bg-scrim/60 text-snow opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                                         >
                                                                 <X aria-hidden="true" className="h-3.5 w-3.5" />
                                                         </button>
@@ -1897,7 +1897,7 @@ function MediaPickStrip({
                                                         type="button"
                                                         onClick={() => onRemovePost(snap.id)}
                                                         aria-label={`حذف پست ${snap.id.slice(0, 8)}…`}
-                                                        className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/60 text-white opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                                                        className="absolute end-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-scrim/60 text-snow opacity-0 backdrop-blur-sm transition-opacity focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                                                 >
                                                         <X aria-hidden="true" className="h-3.5 w-3.5" />
                                                 </button>
@@ -1960,7 +1960,7 @@ function PostTypeBadge({ mediaType }: { mediaType: string }) {
         const Icon = mediaType === 'VIDEO' ? Film : mediaType === 'CAROUSEL_ALBUM' ? Layers : ImagePlus
         const label = mediaType === 'VIDEO' ? 'ویدیو' : mediaType === 'CAROUSEL_ALBUM' ? 'اسلایدی' : 'عکس'
         return (
-                <span className="inline-flex items-center gap-0.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[12px] font-bold text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-0.5 rounded-full bg-scrim/55 px-1.5 py-0.5 text-[12px] font-bold text-snow backdrop-blur-sm">
                         <Icon aria-hidden="true" className="h-2.5 w-2.5" />
                         {label}
                 </span>

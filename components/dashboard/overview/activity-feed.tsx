@@ -25,10 +25,10 @@ const KIND: Record<FeedKind, { icon: LucideIcon; className: string }> = {
   agent: { icon: MessageCircle, className: 'bg-[var(--signal-soft)] text-[var(--signal-strong)]' },
   done: { icon: Check, className: 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' },
   pay: { icon: CreditCard, className: 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' },
-  order: { icon: Package, className: 'bg-[#111] text-white' },
-  cal: { icon: CalendarDays, className: 'bg-[#111] text-white' },
-  calOff: { icon: CalendarX2, className: 'bg-[#f0f0ee] text-[var(--text-secondary)]' },
-  course: { icon: BookOpen, className: 'bg-[#111] text-white' },
+  order: { icon: Package, className: 'bg-black text-white' },
+  cal: { icon: CalendarDays, className: 'bg-black text-white' },
+  calOff: { icon: CalendarX2, className: 'bg-[var(--bg-hover)] text-[var(--text-secondary)]' },
+  course: { icon: BookOpen, className: 'bg-black text-white' },
   alert: { icon: AlertTriangle, className: 'bg-[var(--danger-soft)] text-[var(--danger-ink)]' },
 }
 
@@ -59,7 +59,7 @@ export function ActivityFeed({ lang, items, saleLabel }: { lang: 'fa' | 'en'; it
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 pb-2 pt-3.5 lg:p-0">
         <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'چه گذشت' : 'What happened'}</h2>
         <div className="max-lg:order-last max-lg:w-full max-lg:overflow-x-auto">
-          <div role="group" aria-label={fa ? 'فیلتر رویدادها' : 'Filter events'} className="flex w-max gap-0.5 rounded-[10px] bg-[#f0f0ee] p-[3px]">
+          <div role="group" aria-label={fa ? 'فیلتر رویدادها' : 'Filter events'} className="flex w-max gap-0.5 rounded-[10px] bg-[var(--bg-hover)] p-[3px]">
             {filters.map((option) => (
               <button
                 key={option.key}
@@ -83,7 +83,7 @@ export function ActivityFeed({ lang, items, saleLabel }: { lang: 'fa' | 'en'; it
             const kind = KIND[item.kind]
             const Icon = kind.icon
             return (
-              <Link key={item.key} href={item.href} className="flex min-h-14 items-start gap-2.5 border-t border-[rgba(17,17,17,.055)] px-3.5 py-2.5 text-[var(--text-primary)] hover:bg-[#fafaf9] lg:min-h-[50px] lg:items-center lg:gap-3 lg:px-0 lg:py-[7px]">
+              <Link key={item.key} href={item.href} className="flex min-h-14 items-start gap-2.5 border-t border-[rgba(17,17,17,.055)] px-3.5 py-2.5 text-[var(--text-primary)] hover:bg-[var(--bg-surface)] lg:min-h-[50px] lg:items-center lg:gap-3 lg:px-0 lg:py-[7px]">
                 <span className="w-11 shrink-0 text-[12px] text-[var(--text-muted)] max-lg:hidden">{item.time}</span>
                 <span aria-hidden className={`grid h-[26px] w-[26px] shrink-0 place-items-center rounded-lg lg:h-7 lg:w-7 lg:rounded-[9px] ${kind.className}`}>
                   <Icon className="h-3.5 w-3.5" />
@@ -99,7 +99,7 @@ export function ActivityFeed({ lang, items, saleLabel }: { lang: 'fa' | 'en'; it
           })}
         </div>
       )) : (
-        <p className="mx-3.5 mb-3.5 mt-2 rounded-xl bg-[#f5f5f3] px-4 py-5 text-[13px] text-[var(--text-muted)] lg:mx-0 lg:mb-2 lg:mt-3.5">
+        <p className="mx-3.5 mb-3.5 mt-2 rounded-xl bg-[var(--bg-base)] px-4 py-5 text-[13px] text-[var(--text-muted)] lg:mx-0 lg:mb-2 lg:mt-3.5">
           {filter === 'all'
             ? (fa ? 'در سه روز اخیر اتفاقی نیفتاده.' : 'Nothing happened in the last three days.')
             : (fa ? 'در این دسته رویدادی نیست.' : 'Nothing in this category.')}

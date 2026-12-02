@@ -246,7 +246,7 @@ function PaymentReviewDialog({
 						aria-hidden
 						className={cn(
 							'grid size-[22px] shrink-0 place-items-center rounded-[7px] border-[1.5px] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--focus-ring)] peer-focus-visible:ring-offset-2',
-							seen ? 'border-[#111] bg-[#111] text-white' : 'border-black/25 bg-white text-transparent',
+							seen ? 'border-black bg-black text-white' : 'border-black/25 bg-white text-transparent',
 						)}
 					>
 						<Check className={cn('size-3.5 transition-transform duration-200 motion-reduce:transition-none', seen ? 'scale-100' : 'scale-50')} strokeWidth={3.2} />

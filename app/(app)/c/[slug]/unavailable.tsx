@@ -25,7 +25,7 @@ export function ChatLinkUnavailable({
 	].filter((item): item is { href: string; label: string; icon: typeof Phone } => Boolean(item))
 
 	return (
-		<main className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f2f2f0] px-6 py-10 text-center text-neutral-900">
+		<main className="flex min-h-[100dvh] flex-col items-center justify-center bg-[var(--bg-muted)] px-6 py-10 text-center text-neutral-900">
 			{avatar ? (
 				// eslint-disable-next-line @next/next/no-img-element
 				<img src={avatar} alt="" width={76} height={76} className="h-[76px] w-[76px] rounded-[25px] object-cover ring-1 ring-black/10" />

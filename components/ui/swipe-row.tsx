@@ -71,7 +71,7 @@ const EASE_DRAWER = [0.32, 0.72, 0, 1] as const
 
 const TONE: Record<NonNullable<SwipeAction['tone']>, string> = {
   danger: 'bg-[#dc2626]',
-  brand: 'bg-[#111111]',
+  brand: 'bg-black',
   ok: 'bg-[#059669]',
   neutral: 'bg-[#6b7280]',
 }
@@ -539,7 +539,7 @@ export function SwipeRow({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.96 }}
             transition={{ duration: 0.2, ease: EASE_OUT }}
-            className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 mx-auto flex w-max items-center gap-1 rounded-full bg-[#111111] px-2.5 py-1 text-[11px] font-bold leading-4 text-white shadow-[0_4px_14px_rgba(0,0,0,0.18)]"
+            className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 mx-auto flex w-max items-center gap-1 rounded-full bg-black px-2.5 py-1 text-[11px] font-bold leading-4 text-white shadow-[0_4px_14px_rgba(0,0,0,0.18)]"
           >
             <HintArrow className="size-3" aria-hidden="true" />
             <span dir="auto">{hintLabel ?? (english ? 'Swipe for options' : 'برای گزینه‌ها بکشید')}</span>

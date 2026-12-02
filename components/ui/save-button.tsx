@@ -49,7 +49,7 @@ export function useSaveState(holdMs = 1800) {
 }
 
 const VARIANTS = {
-  primary: 'bg-[#111] text-white shadow-[var(--shadow-control)] hover:bg-[#2a2a2e]',
+  primary: 'bg-black text-white shadow-[var(--shadow-control)] hover:bg-black/85',
   secondary:
     'border border-[var(--border-default)] bg-white text-[var(--text-primary)] shadow-[var(--shadow-xs)] hover:border-[var(--border-hover)]',
 } as const

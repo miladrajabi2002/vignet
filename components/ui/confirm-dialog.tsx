@@ -168,7 +168,7 @@ export function ConfirmDialog({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/50 backdrop-blur-[6px] sm:items-center sm:p-4"
+          className="fixed inset-0 z-[1000] flex items-end justify-center bg-scrim/50 backdrop-blur-[6px] sm:items-center sm:p-4"
           initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: reduceMotion ? 0 : DURATION.modalIn, ease: EASE.enter } }}
           // Leaves shorter than it came, on the ease-in curve: by now attention has moved on.

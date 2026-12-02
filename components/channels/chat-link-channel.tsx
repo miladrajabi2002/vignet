@@ -439,7 +439,7 @@ export function ChatLinkChannel({
                                                                 onClick={() => setTab(item)}
                                                                 className={`min-h-10 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                                                                         tab === item
-                                                                                ? 'bg-[#111] text-white'
+                                                                                ? 'bg-black text-white'
                                                                                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                                                                 }`}
                                                         >

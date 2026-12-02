@@ -311,7 +311,7 @@ export function OfflineBanner({ fa }: { fa: boolean }) {
           animate={reduceMotion ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
           exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
           transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-          className="relative z-40 overflow-hidden bg-[#111] text-white"
+          className="relative z-40 overflow-hidden bg-black text-white"
         >
           <div className="flex items-center justify-center gap-2 px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] text-center text-[12px] font-semibold">
             <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

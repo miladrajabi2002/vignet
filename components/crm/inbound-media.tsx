@@ -109,7 +109,7 @@ export function InboundMedia({
         onError={() => setFailed(true)}
         src={src}
         aria-label={kindLabel(kind, locale) ?? undefined}
-        className="block max-h-80 w-auto max-w-[min(20rem,78vw)] rounded-card border border-black/[0.08] bg-black/90 shadow-sm"
+        className="block max-h-80 w-auto max-w-[min(20rem,78vw)] rounded-card border border-black/[0.08] bg-scrim/90 shadow-sm"
       />
     )
   }

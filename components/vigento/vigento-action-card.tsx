@@ -184,7 +184,7 @@ export function VigentoActionCard({
               disabled={running || disabled}
               className={cn(
                 'spatial-press spatial-press--flat inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-bold text-white transition-[background-color,opacity,transform] disabled:opacity-60',
-                danger ? 'bg-red-600 hover:bg-red-700' : 'bg-[#111] hover:bg-black',
+                danger ? 'bg-red-600 hover:bg-red-700' : 'bg-black hover:bg-black',
               )}
             >
               {running ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <ShieldCheck className="size-4" aria-hidden="true" />}

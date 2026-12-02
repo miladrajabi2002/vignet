@@ -30,7 +30,7 @@ const CHANNEL_ORDER: ChannelKey[] = ['INSTAGRAM', 'TELEGRAM', 'BALE', 'RUBIKA', 
 
 const TILE: Record<State, string> = {
   on: 'border-[var(--border-subtle)] bg-white',
-  warn: 'border-[#f2d79a] bg-[#fffcf3]',
+  warn: 'border-[#f2d79a] bg-[var(--signal-soft)]',
   down: 'border-[#f3b4ae] bg-[#fffafa]',
   off: 'border-[var(--border-subtle)] bg-white',
 }
@@ -138,7 +138,7 @@ export function Connections({
               : (fa ? `${nf.format(woo.products)} محصول` : `${woo.products} products`),
       href: '/store',
       wide: true,
-      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', woo ? 'bg-[var(--signal-soft)] text-[#8a6300]' : 'bg-[#f0f0ee] text-[#8f8a84]')}><ShoppingBag className="h-3.5 w-3.5" /></span>,
+      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', woo ? 'bg-[var(--signal-soft)] text-[var(--signal)]' : 'bg-[var(--bg-hover)] text-[#8f8a84]')}><ShoppingBag className="h-3.5 w-3.5" /></span>,
     })
   }
 
@@ -159,7 +159,7 @@ export function Connections({
           : `${countText}${lastSms ? (fa ? `آخرین پیامک ${ago(lastSms, now, lang)}` : `Last SMS ${ago(lastSms, now, lang)}`) : ''}`,
       href: phones.length ? '/payments/devices' : '/payments',
       wide: true,
-      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', phones.length ? 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' : 'bg-[#f0f0ee] text-[#8f8a84]')}><Smartphone className="h-3.5 w-3.5" /></span>,
+      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', phones.length ? 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' : 'bg-[var(--bg-hover)] text-[#8f8a84]')}><Smartphone className="h-3.5 w-3.5" /></span>,
     })
   }
 

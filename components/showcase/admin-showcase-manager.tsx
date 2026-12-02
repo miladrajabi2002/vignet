@@ -351,7 +351,7 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 											className={cn(
 												'rounded-full border px-2.5 py-1 text-[12px] transition',
 												selected
-													? 'border-[#111] bg-[#111] text-white'
+													? 'border-black bg-black text-white'
 													: 'border-[var(--border-hover)] bg-white text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
 											)}
 										>

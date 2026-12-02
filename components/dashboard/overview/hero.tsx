@@ -81,12 +81,12 @@ type Row = TimeRow | ItemRow | { type: 'now' | 'section'; key: string; label: st
 const NODE: Record<Node, string> = {
   done: 'bg-white border-2 border-[#9a948d]',
   missed: 'bg-white border-2 border-[#dc2626]',
-  firm: 'bg-[#111] border-2 border-[#111]',
+  firm: 'bg-black border-2 border-black',
   pending: 'bg-white border-2 border-dashed border-[#d97706]',
 }
 
 const LEAD_TONE = {
-  neutral: 'bg-[#f5f5f3] text-[var(--text-primary)]',
+  neutral: 'bg-[var(--bg-base)] text-[var(--text-primary)]',
   warn: 'bg-[var(--warn-soft)] text-[var(--warn-ink)]',
   ok: 'bg-[var(--ok-soft)] text-[var(--ok-ink)]',
 }
@@ -148,7 +148,7 @@ export function OverviewHero(props: HeroProps) {
             : row.type === 'row' ? <TimeLine key={row.key} row={row} /> : <Divider key={row.key} row={row} />)}
         </div>
       ) : view.empty && props.recent?.items.length ? (
-        <p className="m-0 mt-3 flex items-center gap-2 rounded-xl bg-[#f7f7f5] px-3.5 py-3 text-[13px] leading-6 text-[var(--text-secondary)]">
+        <p className="m-0 mt-3 flex items-center gap-2 rounded-xl bg-[var(--bg-surface)] px-3.5 py-3 text-[13px] leading-6 text-[var(--text-secondary)]">
           <Inbox aria-hidden className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
           <span className="min-w-0"><b className="text-[var(--text-primary)]">{view.empty.title}</b> · {view.empty.hint}</span>
         </p>
@@ -179,7 +179,7 @@ function TimeLine({ row }: { row: TimeRow }) {
   return (
     <div className={cn(
       'grid min-h-[58px] grid-cols-[48px_16px_minmax(0,1fr)_auto] items-center gap-x-2 rounded-xl px-1.5 lg:min-h-11 lg:grid-cols-[52px_20px_minmax(0,1fr)_auto_92px] lg:gap-x-2.5 lg:px-2',
-      row.next && 'bg-[#f5f5f3]',
+      row.next && 'bg-[var(--bg-base)]',
     )}>
       <span className={cn('whitespace-nowrap text-[12.5px] font-bold leading-[17px] tabular-nums lg:text-[13px]', ink)}>
         {row.time}
@@ -214,7 +214,7 @@ function LeadMark({ lead }: { lead: Lead }) {
     return <span aria-hidden className={cn(box, 'rounded-full')} style={{ background: tone.tint, color: tone.color }}><Icon className="h-4 w-4" /></span>
   }
   if (lead.kind === 'initial') {
-    return <span aria-hidden className={cn(box, 'rounded-full bg-[#f0f0ee] text-[13px] font-bold text-[var(--text-secondary)]')}>{lead.text}</span>
+    return <span aria-hidden className={cn(box, 'rounded-full bg-[var(--bg-hover)] text-[13px] font-bold text-[var(--text-secondary)]')}>{lead.text}</span>
   }
   if (lead.kind === 'date') {
     return (
@@ -232,7 +232,7 @@ function ItemLine({ row, first }: { row: ItemRow; first: boolean }) {
   const seats = row.seats ? (
     <span className="flex shrink-0 flex-col items-end gap-1">
       <b className="whitespace-nowrap text-[12.5px] tabular-nums text-[var(--text-primary)]">{row.seats.text}</b>
-      <span className="flex h-[5px] w-16 overflow-hidden rounded-full bg-[#f0f0ee] lg:h-1.5 lg:w-24">
+      <span className="flex h-[5px] w-16 overflow-hidden rounded-full bg-[var(--bg-hover)] lg:h-1.5 lg:w-24">
         <span style={{ width: `${row.seats.firm}%`, background: '#111' }} />
         <span style={{ width: `${row.seats.pending}%`, background: '#d97706' }} />
       </span>
@@ -271,8 +271,8 @@ function Divider({ row }: { row: { type: 'now' | 'section'; label: string } }) {
     return (
       <div className="grid h-6 grid-cols-[48px_16px_minmax(0,1fr)] items-center gap-x-2 px-1.5 lg:grid-cols-[52px_20px_minmax(0,1fr)] lg:gap-x-2.5 lg:px-2">
         <b className="whitespace-nowrap text-[11px] leading-4 text-[var(--text-primary)]">{row.label}</b>
-        <span className={styles.rail}><span className={cn(styles.node, 'bg-[#111]')} /></span>
-        <span className="h-px bg-[#111]" />
+        <span className={styles.rail}><span className={cn(styles.node, 'bg-black')} /></span>
+        <span className="h-px bg-black" />
       </div>
     )
   }

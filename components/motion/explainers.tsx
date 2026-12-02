@@ -97,7 +97,7 @@ function Dots({ className }: { className?: string }) {
 /** Typing bubble on the agent's side, visible only during `step`. */
 function Typing({ step, label }: { step: number; label?: string }) {
 	return (
-		<span className={cn(`vg-x${step}`, 'inline-flex h-7 items-center gap-1.5 self-end rounded-full bg-vg-tint px-2.5 text-[11px] font-medium text-[#5f4400] ltr:self-start')}>
+		<span className={cn(`vg-x${step}`, 'inline-flex h-7 items-center gap-1.5 self-end rounded-full bg-vg-tint px-2.5 text-[11px] font-medium text-[var(--signal-strong)] ltr:self-start')}>
 			<span className="inline-flex gap-[3px]">
 				{[0, 0.2, 0.4].map((delay) => <span key={delay} className="vg-tdot size-1 rounded-full bg-vg-signal" style={{ animationDelay: `${delay}s` }} />)}
 			</span>
@@ -107,11 +107,11 @@ function Typing({ step, label }: { step: number; label?: string }) {
 }
 
 const TONES = {
-	ok: 'bg-[#dcfce7] text-[#166534]',
-	violet: 'bg-vg-tint text-[#5f4400]',
-	warn: 'bg-[#fef3c7] text-[#92400e]',
+	ok: 'bg-[var(--ok-soft)] text-[var(--ok-ink)]',
+	violet: 'bg-vg-tint text-[var(--signal-strong)]',
+	warn: 'bg-[var(--warn-soft)] text-[var(--warn-ink)]',
 	ink: 'bg-vg-ink text-white',
-	danger: 'bg-[#fef2f2] text-[#b91c1c]',
+	danger: 'bg-[#fef2f2] text-[var(--danger-ink)]',
 } as const
 
 function Chip({ step, tone = 'ok', className, children }: { step?: number; tone?: keyof typeof TONES; className?: string; children: ReactNode }) {
@@ -169,8 +169,8 @@ export function CreditFlowMotion({ locale, className }: { locale: MotionLocale; 
 					<span className="relative grid justify-items-end text-[14px] font-bold tabular-nums">
 						<span className="vg-u3 [grid-area:1/1]">{t('۱۲۰٬۰۰۰ تومان', '$12.00')}</span>
 						<span className="vg-t3 [grid-area:1/1]">{t('۱۱۹٬۵۵۰ تومان', '$11.98')}</span>
-						<span className="vg-x3 absolute end-[calc(100%+8px)] top-0.5 whitespace-nowrap rounded-full bg-[#fef2f2] px-1.5 text-[11px] font-bold text-[#b91c1c]">{t('−۴۵۰', '−$0.02')}</span>
-						<span className="vg-x8 absolute end-[calc(100%+8px)] top-0.5 whitespace-nowrap rounded-full bg-[#f0fdf4] px-1.5 text-[11px] font-medium text-[#166534]">{t('بدون تغییر', 'unchanged')}</span>
+						<span className="vg-x3 absolute end-[calc(100%+8px)] top-0.5 whitespace-nowrap rounded-full bg-[#fef2f2] px-1.5 text-[11px] font-bold text-[var(--danger-ink)]">{t('−۴۵۰', '−$0.02')}</span>
+						<span className="vg-x8 absolute end-[calc(100%+8px)] top-0.5 whitespace-nowrap rounded-full bg-[#f0fdf4] px-1.5 text-[11px] font-medium text-[var(--ok-ink)]">{t('بدون تغییر', 'unchanged')}</span>
 					</span>
 				}
 			/>
@@ -252,7 +252,7 @@ export function LearningLoopMotion({ locale, className }: { locale: MotionLocale
 			<ol className="flex items-center gap-1">
 				{stages.map((stage, i) => (
 					<li key={stage.label} className="flex min-w-0 grow items-center gap-1">
-						<span className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[#f4f4f5] text-[11px] font-bold text-vg-cap">
+						<span className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[11px] font-bold text-vg-cap">
 							{locale === 'fa' ? '۱۲۳۴'[i] : i + 1}
 							<span className={cn(`vg-t${stage.step}`, 'absolute inset-0 inline-flex items-center justify-center rounded-full bg-vg-ink text-white')}><Check className="size-3" strokeWidth={3} /></span>
 						</span>
@@ -265,9 +265,9 @@ export function LearningLoopMotion({ locale, className }: { locale: MotionLocale
 				<div className="flex flex-col gap-2">
 					<div className="vg-t0 rounded-2xl border border-vg-line bg-white p-2.5">
 						<div className="flex items-center justify-between text-[12px]"><span className="font-bold">{t('۲۴ گفتگوی امروز', 'Today’s 24 chats')}</span><span className="text-vg-cap">{t('تحلیل', 'Analysis')}</span></div>
-						<div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#f4f4f5]"><span className="vg-fx vg-f1 block h-full rounded-full bg-vg-signal" /></div>
+						<div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--bg-surface)]"><span className="vg-fx vg-f1 block h-full rounded-full bg-vg-signal" /></div>
 					</div>
-					<div className="vg-t2 flex items-start gap-2 rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-2.5 text-[12px] leading-[1.8]">
+					<div className="vg-t2 flex items-start gap-2 rounded-2xl border border-[#fde68a] bg-[var(--signal-soft)] p-2.5 text-[12px] leading-[1.8]">
 						<CircleAlert className="mt-0.5 size-4 shrink-0 text-[#b45309]" strokeWidth={2} />
 						<span>{t('۳ مشتری پرسیدند «جمعه‌ها باز هستید؟» و ایجنت جوابی نداشت.', '3 customers asked “Are you open Fridays?” and the agent had no answer.')}</span>
 					</div>
@@ -331,7 +331,7 @@ export function AutomationMotion({ locale, kind = 'comment', className }: { loca
 		kind === 'comment' ? (
 			<div className="flex flex-col overflow-hidden rounded-2xl border border-vg-line bg-white">
 				<div className="relative flex h-20 items-center justify-center bg-[radial-gradient(circle_at_30%_25%,#fff8e9_0%,#f5d5b8_45%,#c98b70_100%)]">
-					<span className="absolute bottom-1.5 end-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] text-white">{t('کت پاییزه · موجود شد', 'Autumn coat · back in stock')}</span>
+					<span className="absolute bottom-1.5 end-1.5 rounded-full bg-scrim/60 px-2 py-0.5 text-[10.5px] text-snow">{t('کت پاییزه · موجود شد', 'Autumn coat · back in stock')}</span>
 				</div>
 				<div className="flex flex-col gap-1 p-2.5 text-[12px] leading-[1.7]">
 					<p className="vg-t0"><b>sara.m</b> {t('قیمت؟', 'Price?')}</p>
@@ -360,7 +360,7 @@ export function AutomationMotion({ locale, kind = 'comment', className }: { loca
 					<div className="flex items-center gap-1.5 text-[12px] font-bold"><Send className="size-3.5 -rotate-12" strokeWidth={2} />{t('دایرکت · sara.m', 'DM · sara.m')}</div>
 					<div className="vg-t3 max-w-[90%] self-end rounded-control rounded-se-[5px] px-3 py-2 text-[12px] leading-[1.8] text-white ltr:self-start ltr:rounded-se-control ltr:rounded-ss-[5px]" style={{ background: igGradient }}>{t('سلام سارا 🌿 کت پاییزه ۲٬۴۸۰٬۰۰۰ تومانه؛ لینک خرید 👇', 'Hi Sara 🌿 The autumn coat is $89 — buy link 👇')}</div>
 					<div className="vg-t4 flex w-[170px] items-center gap-2 self-end rounded-xl border border-vg-line p-1.5 ltr:self-start">
-						<span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f6ede2] text-[#92400e]"><Link2 className="size-4" strokeWidth={2} /></span>
+						<span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f6ede2] text-[var(--warn-ink)]"><Link2 className="size-4" strokeWidth={2} /></span>
 						<span className="min-w-0"><span className="block truncate text-[11.5px] font-bold">{t('کت پاییزه', 'Autumn coat')}</span><span className="block text-[10.5px] text-vg-cap">{t('مشاهده و خرید', 'View & buy')}</span></span>
 					</div>
 				</div>
@@ -384,7 +384,7 @@ export function ToneMotion({ locale, className }: { locale: MotionLocale; classN
 	return (
 		<Frame label={t('تنظیم رفتار: با تغییر لحن، ایجنت همان سؤال را با لحن انتخابی شما جواب می‌دهد.', 'Behavior settings: switch the tone and the agent answers the same question in that tone.')} clock="12s" className={className}>
 			<Head icon={SlidersHorizontal} title={t('لحن پاسخ', 'Reply tone')} />
-			<div className="relative flex rounded-xl bg-[#f4f4f5] p-1 text-[12px]">
+			<div className="relative flex rounded-xl bg-[var(--bg-surface)] p-1 text-[12px]">
 				<span className="vg-seg absolute inset-y-1 start-1 w-[calc(50%-4px)] rounded-chip bg-white shadow-[0_1px_2px_rgba(17,17,17,0.08)]" style={seg} />
 				{/* The pill moves at 40% and back at 90% of the loop; each press lands right before. */}
 				<span className="relative grow basis-0 p-[6px] text-center font-medium">{t('صمیمی', 'Friendly')}<DemoPointer at={9.3} /></span>
@@ -506,7 +506,7 @@ export function IdentifyMotion({ locale, className }: { locale: MotionLocale; cl
 					<div className="vg-t3 flex flex-col gap-2 rounded-2xl border border-vg-line bg-white p-2.5">
 						<div className="flex items-center gap-2 text-[11.5px] font-medium text-vg-cap"><UserPlus className="size-3.5 text-vg-signal" strokeWidth={2} />{t('مخاطب جدید در CRM', 'New CRM contact')}</div>
 						<div className="flex items-center gap-2">
-							<span className="inline-flex size-8 items-center justify-center rounded-full bg-vg-soft text-[12px] font-bold text-[#5f4400]">{t('س', 'S')}</span>
+							<span className="inline-flex size-8 items-center justify-center rounded-full bg-vg-soft text-[12px] font-bold text-[var(--signal-strong)]">{t('س', 'S')}</span>
 							<span className="min-w-0"><span className="block text-[12.5px] font-bold">{t('سارا محمدی', 'Sara Mohammadi')}</span><span dir="ltr" className="block text-start text-[11px] text-vg-cap">0912•••4567</span></span>
 						</div>
 						<span className="vg-t4 inline-flex w-fit items-center gap-1 rounded-full bg-[#fdf2f8] px-2 py-0.5 text-[11px] text-[#be185d]"><InstagramIcon className="size-3" />{t('اینستاگرام', 'Instagram')}</span>

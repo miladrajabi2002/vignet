@@ -35,6 +35,7 @@ export function ConversationRowBody({
 	size = 'md',
 	locale,
 	trailing,
+	ticks = null,
 }: {
 	who: string
 	avatarSrc?: string | null
@@ -55,13 +56,15 @@ export function ConversationRowBody({
 	locale: 'fa' | 'en'
 	/** Wide rows: something after the time (a pending mark). */
 	trailing?: ReactNode
+	/** The last message is ours: two ticks, blue once the customer has seen it. */
+	ticks?: 'sent' | 'seen' | null
 }) {
 	const strong = attention || open
 	return (
 		<span className="relative flex min-w-0 flex-1 items-center gap-3">
 			<span className="relative shrink-0">
 				<ContactAvatar src={avatarSrc} alt="" size={size === 'sm' ? 'sm' : 'md'} />
-				<span aria-hidden="true" className="absolute -bottom-0.5 -end-1 grid h-[1.125rem] w-[1.125rem] place-items-center rounded-full bg-white shadow-[0_1px_2px_rgba(17,17,17,0.18)] [&_svg]:!h-[0.7rem] [&_svg]:!w-[0.7rem]">
+				<span aria-hidden="true" className="absolute -bottom-0.5 -end-1 grid h-[1.125rem] w-[1.125rem] place-items-center rounded-full bg-[var(--bg-elevated)] shadow-[0_1px_2px_rgba(17,17,17,0.18)] [&_svg]:!h-[0.7rem] [&_svg]:!w-[0.7rem]">
 					<ChannelGlyph type={channel} />
 				</span>
 			</span>
@@ -74,16 +77,21 @@ export function ConversationRowBody({
 						<span dir="ltr" className="hidden max-w-32 shrink truncate text-[12px] text-[var(--text-muted)] lg:inline" title={`@${handle}`}>{`@${handle}`}</span>
 					)}
 					{trailing}
-					<span title={timeTitle} className={cn('ms-auto shrink-0 whitespace-nowrap tabular-nums', size === 'sm' ? 'text-[11px]' : 'text-[12px]', attention ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
+					{paid && <PaidOrderTag locale={locale} className="ms-auto" />}
+					<span title={timeTitle} className={cn(paid ? 'ms-1.5' : 'ms-auto', 'shrink-0 whitespace-nowrap tabular-nums', size === 'sm' ? 'text-[11px]' : 'text-[12px]', attention ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
 						{time}
 					</span>
 				</span>
 				<span className="mt-0.5 flex min-w-0 items-center gap-2">
+					{ticks && (
+						<svg viewBox="0 0 24 14" className={cn('h-2.5 w-[17px] shrink-0', ticks === 'seen' ? 'text-[#0a84ff]' : 'text-[var(--text-muted)]')} role="img" aria-label={ticks === 'seen' ? (locale === 'fa' ? 'دیده شد' : 'Seen') : (locale === 'fa' ? 'رسید' : 'Delivered')}>
+							<path d="M1 7.5l4 4 9-9M9 11.5l9-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+						</svg>
+					)}
 					{reaction && <span dir="ltr" className="emoji-glyph shrink-0 text-[13px] leading-none" aria-label={locale === 'fa' ? 'واکنش مشتری' : 'Customer reaction'}>{reaction}</span>}
 					<span dir="auto" className={cn('min-w-0 flex-1 truncate text-start leading-5', size === 'sm' ? 'text-[12px]' : 'text-[13px]', attention ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
 						{preview}
 					</span>
-					{paid && <PaidOrderTag locale={locale} />}
 					{attention ? (
 						<ConversationStatusDot attention open={false} label={statusLabel} />
 					) : (

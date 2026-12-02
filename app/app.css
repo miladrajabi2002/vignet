@@ -9,4 +9,9 @@
 @import './tailwind-variants.css';
 @import '../components/marketing/site/site.css';
 @import './ui-system.css';
+/* The panel's theme: colour channels for Tailwind (generated) and the dark tokens. */
+@import './theme-palette.css';
+@import './theme-dark.css';
+/* The panel shell and shared surfaces (artifact «پنل طلایی ویجنت»). */
+@import './panel.css';
 @config '../tailwind.config.ts';

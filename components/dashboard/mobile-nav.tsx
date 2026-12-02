@@ -5,8 +5,10 @@ import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
-import { ChevronLeft, LogOut, Menu, Sparkles, X } from 'lucide-react'
+import { ChevronLeft, Headphones, LogOut, Menu, Sparkles, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ThemeSegment } from '@/components/dashboard/theme'
+import { OPEN_SUPPORT_EVENT } from '@/lib/shell-events'
 import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav } from '@/components/dashboard/nav-items'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
@@ -292,7 +294,7 @@ export function MobileNav({
 												active
 												locale={numberLocale}
 												label={locale === 'en' ? 'Handed to you' : 'سپرده به شما'}
-												className="absolute -top-1.5 end-0 h-[1.1rem] min-w-[1.1rem] text-[12px] ring-2 ring-white"
+												className="absolute -top-1.5 end-0 h-[1.125rem] min-w-[1.125rem] !bg-[var(--signal)] text-[11px] !text-white ring-2 ring-[var(--bg-elevated)] dark:!text-[#1a1305]"
 											/>
 										)}
 										{/* Something waits for the owner here (paid orders, a payment to check). */}
@@ -343,7 +345,7 @@ export function MobileNav({
 							onClick={requestClose}
 							style={backdropStyle}
 							data-closing={closing ? closeVia : undefined}
-							className="dashboard-more-backdrop absolute inset-0 cursor-default bg-black/40 backdrop-blur-[3px]"
+							className="dashboard-more-backdrop absolute inset-0 cursor-default bg-scrim/40 backdrop-blur-[3px]"
 						/>
 
 						<aside
@@ -384,7 +386,7 @@ export function MobileNav({
 								{/* Every remaining module as a compact launcher grid, so the
 								    whole sheet reads at a glance without scrolling. */}
 								<nav aria-label={t('more')}>
-									<ul className="grid grid-cols-4 gap-x-1 gap-y-3">
+									<ul className="grid grid-cols-5 gap-x-1 gap-y-3.5">
 										{sheetNav.map(({ key, href, icon: Icon }, index) => {
 											const active = isDashboardNavActive(pathname, { key, href }, nav)
 											return (
@@ -397,9 +399,9 @@ export function MobileNav({
 													>
 														<span
 															className={cn(
-																'relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[16px] transition-colors',
+																'relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[16px] transition-colors max-[360px]:h-12 max-[360px]:w-12',
 																active
-																	? 'bg-[#111] text-white shadow-[var(--shadow-control)]'
+																	? 'bg-black text-white shadow-[var(--shadow-control)]'
 																	: 'border border-black/[0.05] bg-white text-[var(--text-primary)] shadow-[var(--elev-1)] group-active:bg-[var(--bg-surface)]',
 															)}
 														>
@@ -408,7 +410,7 @@ export function MobileNav({
 																<NavStatusMark status={navStatus[key]!} locale={locale} className="absolute -start-1 -top-1 rounded-full bg-white p-[3px] shadow-[var(--elev-1)]" />
 															)}
 															{newModules.includes(key) && (
-																<span className="absolute -end-1 -top-1 rounded-full bg-[#111] px-1.5 py-px text-[12px] font-bold text-white ring-2 ring-[var(--bg-base)]">{t('newLabel')}</span>
+																<span className="absolute -end-1 -top-1 rounded-full bg-black px-1.5 py-px text-[12px] font-bold text-white ring-2 ring-[var(--bg-base)]">{t('newLabel')}</span>
 															)}
 														</span>
 														<span className={cn('max-w-full truncate text-[12px] leading-4', active ? 'font-bold text-[var(--text-primary)]' : 'font-medium text-[var(--text-secondary)]')}>
@@ -418,15 +420,36 @@ export function MobileNav({
 												</li>
 											)
 										})}
+										<li className="dashboard-more-row" style={{ '--row': sheetNav.length } as CSSProperties}>
+											<button
+												type="button"
+												onClick={() => { requestClose(); window.setTimeout(() => window.dispatchEvent(new Event(OPEN_SUPPORT_EVENT)), 240) }}
+												className="spatial-press group flex w-full flex-col items-center gap-1.5 rounded-control px-0.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+											>
+												<span className="relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[16px] border border-black/[0.05] bg-white text-[var(--text-primary)] shadow-[var(--elev-1)] max-[360px]:h-12 max-[360px]:w-12">
+													<Headphones className="h-[1.2rem] w-[1.2rem]" aria-hidden="true" strokeWidth={1.8} />
+												</span>
+												<span className="max-w-full truncate text-[12px] font-medium leading-4 text-[var(--text-secondary)]">{locale === 'en' ? 'Support' : 'پشتیبانی'}</span>
+											</button>
+										</li>
 									</ul>
 								</nav>
+
+								{/* «ظاهر پنل»: light or dark, the new one grows from the tapped option. */}
+								<div className="dashboard-more-row mt-4 flex items-center gap-3 border-t border-[var(--border-subtle)] pt-3.5" style={{ '--row': sheetNav.length + 1 } as CSSProperties}>
+									<div className="min-w-0 flex-1">
+										<p className="text-[13px] font-medium text-[var(--text-primary)]">{locale === 'en' ? 'Panel appearance' : 'ظاهر پنل'}</p>
+										<p className="text-[12px] text-[var(--text-muted)]">{locale === 'en' ? 'Dark for night and low light' : 'تم تیره برای شب و نور کم'}</p>
+									</div>
+									<ThemeSegment fa={locale !== 'en'} />
+								</div>
 
 								<Link
 									href="/vigento"
 									onClick={requestClose}
 									aria-current={isActivePath(pathname, '/vigento') ? 'page' : undefined}
-									style={{ '--row': sheetNav.length } as CSSProperties}
-									className="dashboard-more-row spatial-press group mt-4 flex min-h-[3.25rem] items-center gap-3 rounded-control bg-[#111] px-3 text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+									style={{ '--row': sheetNav.length + 2 } as CSSProperties}
+									className="dashboard-more-row spatial-press group mt-4 flex min-h-12 items-center gap-3 rounded-full bg-black px-3 text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
 								>
 									<Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
 									<span className="min-w-0 flex-1 truncate text-[13px]">

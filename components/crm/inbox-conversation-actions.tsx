@@ -7,6 +7,7 @@ import type { ConvStatus } from '@prisma/client'
 import { Bot, CheckCheck, Headset, Link2, Loader2, MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { notify } from '@/lib/notify'
+import { useConversationPin } from '@/components/crm/conversation-pin'
 import { ConversationDeleteAction } from '@/components/crm/conversation-actions'
 import type { SwipeAction } from '@/components/ui/swipe-row'
 
@@ -56,7 +57,7 @@ export function useInboxReplyAction(conversationId: string, status: ConvStatus) 
   return { action, feedback }
 }
 
-export function InboxConversationActions({ conversationId, status, who }: { conversationId: string; status: ConvStatus; who: string }) {
+export function InboxConversationActions({ conversationId, status, who, pinned = false }: { conversationId: string; status: ConvStatus; who: string; pinned?: boolean }) {
   const t = useTranslations('conversations')
   const router = useRouter()
   const { action, feedback } = useInboxReplyAction(conversationId, status)
@@ -65,6 +66,7 @@ export function InboxConversationActions({ conversationId, status, who }: { conv
   const moreRef = useRef<HTMLButtonElement>(null)
   const fa = typeof document === 'undefined' || document.documentElement.lang !== 'en'
   const resolved = status === 'RESOLVED'
+  const pin = useConversationPin(conversationId, pinned, fa)
 
   async function setResolved() {
     const ok = await fetch(`/api/conversations/${conversationId}`, {
@@ -92,7 +94,7 @@ export function InboxConversationActions({ conversationId, status, who }: { conv
         aria-expanded={menuOpen}
         aria-busy={feedback === 'busy' || undefined}
         aria-label={`${fa ? 'کارهای بیشتر' : 'More actions'} — ${who}`}
-        className="grid size-10 place-items-center rounded-control transition-colors hover:bg-white hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] aria-expanded:bg-white aria-expanded:text-[var(--text-primary)]"
+        className="inbox-row-more grid size-10 place-items-center rounded-full transition-colors hover:bg-white hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] aria-expanded:bg-white aria-expanded:text-[var(--text-primary)]"
       >
         {feedback === 'busy' ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <MoreHorizontal className="size-4" aria-hidden="true" />}
       </button>
@@ -109,6 +111,7 @@ export function InboxConversationActions({ conversationId, status, who }: { conv
             icon: resolved ? <RotateCcw aria-hidden /> : <CheckCheck aria-hidden />,
             onSelect: () => void setResolved(),
           },
+          { key: 'pin', label: pin.label, icon: <pin.Icon aria-hidden />, disabled: pin.busy, onSelect: () => void pin.toggle() },
           {
             key: 'link',
             label: fa ? 'کپی لینک گفتگو' : 'Copy link',

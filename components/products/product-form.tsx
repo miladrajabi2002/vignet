@@ -332,7 +332,7 @@ export function ProductForm({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <ProductImage src={img} alt={`${form.name || t('images')} ${i + 1}`} className="h-full w-full object-cover" />
                 {i === 0 && (
-                  <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-[12px] font-bold text-white backdrop-blur">
+                  <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-scrim/70 px-2 py-1 text-[12px] font-bold text-snow backdrop-blur">
                     <Star className="h-3 w-3" aria-hidden="true" />{t('primaryImage')}
                   </span>
                 )}

@@ -22,7 +22,7 @@ export interface WaitingRow {
 const ICON_TONE: Record<WaitingTone, string> = {
   warn: 'bg-[var(--warn-soft)] text-[var(--warn-ink)]',
   bad: 'bg-[var(--danger-soft)] text-[var(--danger-ink)]',
-  neutral: 'bg-[#f5f5f3] text-[var(--text-secondary)]',
+  neutral: 'bg-[var(--bg-base)] text-[var(--text-secondary)]',
 }
 const DOT_TONE: Record<WaitingTone, string> = { warn: 'bg-[#d97706]', bad: 'bg-[#dc2626]', neutral: 'bg-[#c9c5bf]' }
 
@@ -74,12 +74,12 @@ export function OverviewWaiting({
                     <span className="block truncate text-[12px] leading-[19px] text-[var(--text-muted)]">{row.detail}</span>
                   </span>
                   {row.primary ? (
-                    <span className="inline-flex min-h-[34px] shrink-0 items-center rounded-[10px] bg-[#111] px-3 text-[12.5px] font-bold text-white group-hover:bg-black max-lg:hidden">{row.action}</span>
+                    <span className="inline-flex min-h-[34px] shrink-0 items-center rounded-[10px] bg-black px-3 text-[12.5px] font-bold text-white group-hover:bg-black max-lg:hidden">{row.action}</span>
                   ) : (
                     <span className="shrink-0 whitespace-nowrap text-[12.5px] font-bold max-lg:hidden">{row.action} <Arrow aria-hidden className="inline h-3 w-3" /></span>
                   )}
                   {/* OV-B2: phones get the action's own word too («جواب»), not a bare arrow. */}
-                  <span className={cn('inline-flex min-h-10 shrink-0 items-center rounded-[10px] px-3.5 text-[12.5px] font-bold lg:hidden', row.primary ? 'bg-[#111] text-white' : 'bg-[#f0f0ee] text-[var(--text-primary)]')}>
+                  <span className={cn('inline-flex min-h-10 shrink-0 items-center rounded-[10px] px-3.5 text-[12.5px] font-bold lg:hidden', row.primary ? 'bg-black text-white' : 'bg-[var(--bg-hover)] text-[var(--text-primary)]')}>
                     {row.action}
                   </span>
                 </Link>
@@ -90,7 +90,7 @@ export function OverviewWaiting({
         </ul>
         </LiveArrivalProvider>
       ) : (
-        <div className="mx-3.5 mb-3.5 rounded-2xl bg-[#f5f5f3] px-4 py-5 lg:mx-0 lg:mb-0">
+        <div className="mx-3.5 mb-3.5 rounded-2xl bg-[var(--bg-base)] px-4 py-5 lg:mx-0 lg:mb-0">
           <p className="m-0 flex items-center gap-2 text-[14px] font-bold text-[var(--text-primary)]">
             <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-[var(--ok)]" />
             {fa ? 'چیزی منتظر شما نیست.' : 'Nothing is waiting for you.'}

@@ -138,7 +138,7 @@ export default async function ProductDetailPage(
               <div className="mt-3 flex flex-wrap gap-3">
                 <div className="relative h-56 w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-muted)] sm:h-[236px] sm:w-[236px]">
                   <ProductImage src={product.images[0]} alt={product.name} width={640} height={640} decoding="async" className="h-full w-full object-cover" />
-                  <span className="absolute end-2.5 top-2.5 inline-flex h-[26px] items-center rounded-full bg-black/80 px-2.5 text-xs font-medium text-white">{L('تصویر اصلی', 'Main image')}</span>
+                  <span className="absolute end-2.5 top-2.5 inline-flex h-[26px] items-center rounded-full bg-scrim/80 px-2.5 text-xs font-medium text-snow">{L('تصویر اصلی', 'Main image')}</span>
                 </div>
                 {extraImages.length > 0 && (
                   <div className="grid w-full grid-cols-4 gap-3 sm:w-[236px] sm:grid-cols-2">

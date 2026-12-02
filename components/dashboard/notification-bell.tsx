@@ -126,7 +126,8 @@ function useIsMobile() {
 	return mobile
 }
 
-export function NotificationBell() {
+/** `phone`: the quiet round bell of the phone header; otherwise the top bar's square button. */
+export function NotificationBell({ variant = 'bar' }: { variant?: 'bar' | 'phone' } = {}) {
 	const t = useTranslations('notifications')
 	const router = useRouter()
 	const fa = useLocale() !== 'en'
@@ -512,10 +513,7 @@ export function NotificationBell() {
 				aria-label={unread > 0 ? `${t('title')}${fa ? '، ' : ', '}${t('unreadCount', { count: unread })}` : t('title')}
 				aria-expanded={open}
 				aria-haspopup="dialog"
-				className={cn(
-					'spatial-press relative inline-flex h-12 w-12 items-center justify-center rounded-card border border-black/[0.07] bg-white/80 text-[var(--text-muted)] shadow-[var(--elev-1)] transition-colors hover:border-black/[0.12] hover:bg-white hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 xl:h-14 xl:w-14 xl:rounded-card',
-					open && 'border-black bg-black text-white hover:border-black hover:bg-black hover:text-white',
-				)}
+				className={variant === 'phone' ? 'shell-qbtn' : 'shell-ibtn'}
 			>
 				<motion.span
 					key={ringKey}
@@ -525,7 +523,7 @@ export function NotificationBell() {
 					animate={ringKey > 0 && !reduceMotion ? { rotate: [0, -10, 10, 0] } : undefined}
 					transition={{ duration: 0.42, ease: 'easeInOut' }}
 				>
-					{unread > 0 && !open ? <BellRing className="h-[1.05rem] w-[1.05rem]" /> : <Bell className="h-[1.05rem] w-[1.05rem]" />}
+					{unread > 0 && !open ? <BellRing className="h-[17px] w-[17px]" /> : <Bell className="h-[17px] w-[17px]" />}
 				</motion.span>
 				<AnimatePresence>
 					{unread > 0 && (
@@ -536,7 +534,7 @@ export function NotificationBell() {
 							exit={{ opacity: 0, scale: 0.8 }}
 							transition={{ type: 'spring', bounce: 0, duration: 0.28 }}
 							aria-hidden="true"
-							className="absolute -end-1.5 -top-1.5 flex h-[1.2rem] min-w-[1.2rem] items-center justify-center rounded-full bg-[var(--notif-strong)] text-white px-1 text-[12px] font-bold tabular-nums shadow-sm ring-2 ring-white"
+							className="shell-count tabular-nums"
 						>
 							{/* Only the digits that change roll; the pill itself pops in and out above. */}
 							<RollingNumber value={Math.min(unread, 99)} locale={numberLocale} className="rolling-number-pill" />
@@ -563,7 +561,7 @@ export function NotificationBell() {
 									animate={{ opacity: 1 }}
 									exit={{ opacity: 0 }}
 									transition={{ duration: reduceMotion ? 0.1 : 0.2 }}
-									className="fixed inset-0 z-[98] cursor-default bg-black/40 backdrop-blur-[3px] sm:bg-black/[0.06] sm:backdrop-blur-0"
+									className="fixed inset-0 z-[98] cursor-default bg-scrim/40 backdrop-blur-[3px] sm:bg-black/[0.06] sm:backdrop-blur-0"
 								/>
 								<motion.section
 									ref={panelRef}
@@ -582,7 +580,7 @@ export function NotificationBell() {
 									onPointerUp={onSheetPointerUp}
 									dragTransition={{ bounceStiffness: SHEET_SNAP.stiffness, bounceDamping: SHEET_SNAP.damping }}
 									{...sheetMotion}
-									className="fixed inset-x-2 z-[99] flex max-h-[min(86dvh,44rem)] flex-col overflow-hidden rounded-sheet border border-white/80 bg-[var(--bg-base)] shadow-[0_-10px_40px_-12px_rgba(17,17,17,0.35)] outline-none [bottom:max(0.5rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-auto sm:end-5 sm:top-[5.75rem] sm:max-h-[min(40rem,calc(100dvh-7rem))] sm:w-[26.5rem] sm:rounded-[24px] sm:border-black/[0.08] sm:bg-white sm:shadow-[0_24px_64px_-24px_rgba(17,17,17,0.35),0_2px_6px_rgba(17,17,17,0.05)] xl:top-[6.75rem]"
+									className="fixed inset-x-2 z-[99] flex max-h-[min(86dvh,44rem)] flex-col overflow-hidden rounded-sheet border border-white/80 bg-[var(--bg-base)] shadow-[0_-10px_40px_-12px_rgba(17,17,17,0.35)] outline-none [bottom:max(0.5rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-auto sm:end-5 sm:top-[4.25rem] sm:max-h-[min(40rem,calc(100dvh-5.5rem))] sm:w-[26.5rem] sm:rounded-[24px] sm:border-black/[0.08] sm:bg-white sm:shadow-[0_24px_64px_-24px_rgba(17,17,17,0.35),0_2px_6px_rgba(17,17,17,0.05)]"
 								>
 									<header
 										onPointerDown={startSheetDrag}

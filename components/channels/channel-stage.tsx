@@ -111,7 +111,7 @@ export function StepList({ steps, label }: { steps: { text: ReactNode; extra?: R
           )}
           <span
             aria-hidden
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#111] text-xs font-bold tabular-nums text-white"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-black text-xs font-bold tabular-nums text-white"
           >
             {nf.format(index + 1)}
           </span>

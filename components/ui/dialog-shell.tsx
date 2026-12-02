@@ -117,7 +117,7 @@ export function DialogShell({
   return createPortal(
     <motion.div
       className={cn(
-        'fixed inset-0 z-[70] flex items-end justify-center bg-black/40 backdrop-blur-sm sm:p-3',
+        'fixed inset-0 z-[70] flex items-end justify-center bg-scrim/40 backdrop-blur-sm sm:p-3',
         // A centred GRID item is sized by its content; a FLEX item resolves
         // `w-full` against the overlay, so the panel is exactly its max width.
         stableWidth ? 'sm:items-center' : 'sm:grid sm:place-items-center',

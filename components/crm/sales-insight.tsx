@@ -3,7 +3,8 @@ import {
   CircleDot,
   Frown,
   Gauge,
-  ShoppingBag,
+  Package,
+
   Smile,
   Sparkles,
   Target,
@@ -260,12 +261,13 @@ export function SalesInsightText({
 
 /** A paid order in this conversation waits for the owner to deliver it. */
 export function PaidOrderTag({ locale, className }: { locale: Locale; className?: string }) {
+  // Artifact «پنل طلایی» · note 15: a small tag beside the row's time, so the preview keeps its width.
   return (
     <span
-      className={cn(TAG_BASE, 'shrink-0 whitespace-nowrap border-emerald-300 bg-emerald-600 text-[12px] font-semibold text-white', className)}
+      className={cn('inline-flex h-[18px] shrink-0 items-center gap-[3px] whitespace-nowrap rounded-[6px] bg-[var(--ok-soft)] px-1.5 text-[11px] font-medium text-[var(--ok-ink)]', className)}
       title={locale === 'fa' ? 'مشتری پرداخت کرده؛ سفارش منتظر ارسال یا رسیدگی شماست' : 'The customer paid; the order waits for you to deliver it'}
     >
-      <ShoppingBag className="h-3 w-3" aria-hidden="true" />
+      <Package className="h-[11px] w-[11px]" aria-hidden="true" />
       {locale === 'fa' ? 'خرید موفق' : 'Paid order'}
     </span>
   )

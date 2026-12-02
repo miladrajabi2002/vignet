@@ -187,7 +187,7 @@ export function UnmatchedSmsActions({ smsId, smsText, suggestions }: { smsId: st
 							</span>
 						) : null}
 					</span>
-					<span className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-control bg-[#111] px-3.5 text-[13px] font-medium text-white shadow-[var(--shadow-control)] transition-colors group-hover:bg-[#2a2a2e]">
+					<span className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-control bg-black px-3.5 text-[13px] font-medium text-white shadow-[var(--shadow-control)] transition-colors group-hover:bg-black/85">
 						{busy === suggestion.id ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" strokeWidth={2.6} aria-hidden />}
 						{fa ? 'برای همین است، وصل کن' : 'It is this one'}
 					</span>

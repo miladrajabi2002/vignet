@@ -85,7 +85,7 @@ export function OpsCenter({
 											</span>
 											<span className={cn(
 												'inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-xl px-2.5 text-[13px] font-semibold transition-colors sm:px-3',
-												item.urgent ? 'bg-[#111] text-white group-hover:bg-black' : 'bg-[var(--bg-surface)] text-[var(--text-primary)] group-hover:bg-[var(--bg-muted)]',
+												item.urgent ? 'bg-black text-white group-hover:bg-black' : 'bg-[var(--bg-surface)] text-[var(--text-primary)] group-hover:bg-[var(--bg-muted)]',
 											)}>
 												<span className="hidden sm:inline">{item.action}</span>
 												<Arrow className="h-3.5 w-3.5" aria-hidden="true" />

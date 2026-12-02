@@ -35,7 +35,7 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#111] text-white shadow-[var(--shadow-control)] hover:bg-[#2a2a2e] [--btn-fg:#fff]',
+    'bg-black text-white shadow-[var(--shadow-control)] hover:bg-black/85 [--btn-fg:#fff]',
   secondary:
     'border border-[var(--border-default)] bg-white text-[var(--text-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] [--btn-fg:var(--text-primary)]',
   outline:

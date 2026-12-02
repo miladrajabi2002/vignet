@@ -260,7 +260,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
         <AnimatePresence>
           {deleteTarget && (
             <motion.div
-              className="fixed inset-0 z-[100] grid place-items-center bg-black/55 p-4 backdrop-blur-md"
+              className="fixed inset-0 z-[100] grid place-items-center bg-scrim/55 p-4 backdrop-blur-md"
               initial={reduceMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}

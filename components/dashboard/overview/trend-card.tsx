@@ -91,7 +91,7 @@ export function TrendCard({
     <OvCard label={fa ? 'روند گفتگوها' : 'Chat trend'} className="p-3.5 lg:px-5 lg:py-[18px]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'روند گفتگوها' : 'Chat trend'}</h2>
-        <div role="group" aria-label={fa ? 'بازهٔ نمودار' : 'Chart range'} className="flex gap-0.5 rounded-[10px] bg-[#f0f0ee] p-[3px] max-lg:ms-auto">
+        <div role="group" aria-label={fa ? 'بازهٔ نمودار' : 'Chart range'} className="flex gap-0.5 rounded-[10px] bg-[var(--bg-hover)] p-[3px] max-lg:ms-auto">
           {([15, 30] as const).map((value) => (
             <button
               key={value}
@@ -146,11 +146,11 @@ export function TrendCard({
             {tip ? (
               <>
                 <span aria-hidden className="pointer-events-none absolute bottom-0 top-0 w-0 border-l border-[rgba(17,17,17,.22)]" style={{ left: `${tip.left}%` }} />
-                <span aria-hidden className="pointer-events-none absolute h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#111] shadow-[0_0_0_1px_rgba(17,17,17,.25)]" style={{ left: `${tip.left}%`, top: `${tip.top}%` }} />
+                <span aria-hidden className="pointer-events-none absolute h-[11px] w-[11px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-black shadow-[0_0_0_1px_rgba(17,17,17,.25)]" style={{ left: `${tip.left}%`, top: `${tip.top}%` }} />
                 <span
                   role="status"
                   dir={fa ? 'rtl' : 'ltr'}
-                  className="pointer-events-none absolute z-10 flex min-w-[96px] flex-col whitespace-nowrap rounded-[10px] bg-[#111] px-2.5 py-1.5 text-white shadow-[0_6px_18px_rgba(0,0,0,.16)]"
+                  className="pointer-events-none absolute z-10 flex min-w-[96px] flex-col whitespace-nowrap rounded-[10px] bg-black px-2.5 py-1.5 text-white shadow-[0_6px_18px_rgba(0,0,0,.16)]"
                   style={{ left: `${tip.left}%`, top: `${tip.top}%`, transform: `translate(${tip.shift}, ${tip.below ? '14px' : 'calc(-100% - 14px)'})` }}
                 >
                   <span className="text-[11px] leading-4 text-white/65">{tip.day}</span>

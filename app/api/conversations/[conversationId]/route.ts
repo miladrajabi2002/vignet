@@ -15,6 +15,8 @@ const updateSchema = z.object({
   // replying (operator hands back control). The conversation's history, contact
   // and customerInfoState are preserved — only the pause flag is cleared.
   resumeAi: z.boolean().optional(),
+  // Pin to the top of the inbox («سنجاق‌شده»), or unpin.
+  pinned: z.boolean().optional(),
 })
 
 export async function PATCH(req: Request, props: Params) {
@@ -72,16 +74,29 @@ export async function PATCH(req: Request, props: Params) {
     return NextResponse.json({ conversation: { id: existing.id, status: 'OPEN' } })
   }
 
+  // Pinning is the owner's own ordering, not activity: only the pin moves.
+  if (parsed.data.pinned !== undefined && parsed.data.status === undefined && parsed.data.rating === undefined) {
+    const pinnedAt = parsed.data.pinned ? new Date() : null
+    await prisma.$executeRaw`UPDATE "Conversation" SET "pinnedAt" = ${pinnedAt} WHERE id = ${existing.id}`
+    return NextResponse.json({ conversation: { id: existing.id, pinned: parsed.data.pinned } })
+  }
+  const { pinned, ...changes } = parsed.data
+
   const conversation = await prisma.$transaction(async (tx) => {
     const conversation = await tx.conversation.update({
       where: { id: params.conversationId },
-      data: parsed.data.status === 'RESOLVED'
-        ? { ...parsed.data, handedOff: false, resolvedReason: 'OPERATOR' }
-        : parsed.data.status
-          ? { ...parsed.data, resolvedReason: null }
-          : parsed.data,
+      data: changes.status === 'RESOLVED'
+        ? { ...changes, handedOff: false, resolvedReason: 'OPERATOR' }
+        : changes.status
+          ? { ...changes, resolvedReason: null }
+          : changes,
       select: { id: true, status: true, rating: true, summary: true },
     })
+
+    if (pinned !== undefined) {
+      const pinnedAt = pinned ? new Date() : null
+      await tx.$executeRaw`UPDATE "Conversation" SET "pinnedAt" = ${pinnedAt} WHERE id = ${params.conversationId}`
+    }
 
     if (parsed.data.status === 'RESOLVED') {
       await clearHandoffContact(tx, params.conversationId)

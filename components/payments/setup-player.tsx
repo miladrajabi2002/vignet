@@ -105,7 +105,7 @@ const M3 = { primary: '#3d5afe', container: '#e3e7ff', outline: '#79747e', surfa
 
 function AndroidStatus() {
 	return (
-		<div className="flex h-6 shrink-0 items-center justify-between px-4 text-[9.5px] font-medium text-[#1d1b20]">
+		<div className="flex h-6 shrink-0 items-center justify-between px-4 text-[9.5px] font-medium text-[var(--text-primary)]">
 			<span>12:30</span>
 			<span className="flex items-center gap-1">
 				<svg width="11" height="9" viewBox="0 0 11 9" aria-hidden><path d="M5.5 9 0 2.2C1.5.9 3.4 0 5.5 0S9.5.9 11 2.2Z" fill="currentColor" /></svg>
@@ -118,7 +118,7 @@ function AndroidStatus() {
 
 function AppBar({ title, back = true, action }: { title: string; back?: boolean; action?: ReactNode }) {
 	return (
-		<div className="flex h-8 shrink-0 items-center gap-2 px-2.5 text-[#1d1b20]">
+		<div className="flex h-8 shrink-0 items-center gap-2 px-2.5 text-[var(--text-primary)]">
 			{back ? <span className="text-[13px] leading-none">←</span> : null}
 			<b className="min-w-0 flex-1 truncate text-[12px] font-medium">{title}</b>
 			{action}
@@ -131,14 +131,14 @@ function Field({ label, value, on, rtl }: { label: string; value: ReactNode; on?
 	return (
 		<div className={cn('relative mx-2.5 rounded-[5px] border px-2 pb-1.5 pt-2', on ? 'border-2' : 'border-[#79747e]')} style={on ? { borderColor: M3.primary } : undefined}>
 			<span className="absolute -top-[6px] start-1.5 bg-[#fdfbff] px-1 text-[7.5px]" style={{ color: on ? M3.primary : M3.outline }}>{label}</span>
-			<span dir={rtl ? 'rtl' : 'ltr'} className="block truncate text-[10px] text-[#1d1b20]">{value}</span>
+			<span dir={rtl ? 'rtl' : 'ltr'} className="block truncate text-[10px] text-[var(--text-primary)]">{value}</span>
 			{on ? <Tap /> : null}
 		</div>
 	)
 }
 
 function Chip({ children, selected }: { children: ReactNode; selected?: boolean }) {
-	return <span className={cn('rounded-[6px] border px-1.5 py-[3px] text-[8.5px] font-medium', selected ? 'border-transparent text-[#1d1b20]' : 'border-[#79747e] text-[#49454f]')} style={selected ? { background: M3.container } : undefined}>{selected ? '✓ ' : ''}{children}</span>
+	return <span className={cn('rounded-[6px] border px-1.5 py-[3px] text-[8.5px] font-medium', selected ? 'border-transparent text-[var(--text-primary)]' : 'border-[#79747e] text-[#49454f]')} style={selected ? { background: M3.container } : undefined}>{selected ? '✓ ' : ''}{children}</span>
 }
 
 function M3Switch({ on = true }: { on?: boolean }) {
@@ -155,7 +155,7 @@ function AndroidAppIcon({ size = 22 }: { size?: number }) {
 
 /** The pulsing mark on what to tap. */
 function Tap() {
-	return <span aria-hidden className="absolute -end-1 -top-1 size-2.5 rounded-full bg-[#8a6300]"><span className="ui-live-ring text-[#8a6300]" /></span>
+	return <span aria-hidden className="absolute -end-1 -top-1 size-2.5 rounded-full bg-[#8a6300]"><span className="ui-live-ring text-[var(--signal)]" /></span>
 }
 
 /**
@@ -185,19 +185,19 @@ export function useSetupSteps({ platform, method, line, url, keyword, lang = 'fa
 					screen: (
 						<>
 							<AndroidStatus />
-							<div className="flex items-center gap-2 px-2.5 pt-1 text-[#1d1b20]"><span className="text-[13px]">←</span><span className="ms-auto text-[11px]">⌕ ⋮</span></div>
+							<div className="flex items-center gap-2 px-2.5 pt-1 text-[var(--text-primary)]"><span className="text-[13px]">←</span><span className="ms-auto text-[11px]">⌕ ⋮</span></div>
 							<div className="flex items-start gap-2 px-2.5 pt-2">
 								<AndroidAppIcon size={34} />
 								<div className="min-w-0">
-									<b className="block text-[11px] font-medium leading-4 text-[#1d1b20]">SMS Forwarder - Auto forward SMS to PC or Phone</b>
+									<b className="block text-[11px] font-medium leading-4 text-[var(--text-primary)]">SMS Forwarder - Auto forward SMS to PC or Phone</b>
 									<span className="block text-[9px] font-medium text-[#01875f]">frzinapps</span>
 									<span className="block text-[8px] text-[#5f6368]">Contains ads</span>
 								</div>
 							</div>
 							<div className="mx-2.5 mt-2 grid grid-cols-3 divide-x divide-[#e0e0e0] text-center text-[8px] text-[#5f6368]">
-								<span><b className="block text-[9.5px] text-[#1d1b20]">4.4★</b>reviews</span>
-								<span><b className="block text-[9.5px] text-[#1d1b20]">1M+</b>Downloads</span>
-								<span><b className="block text-[9.5px] text-[#1d1b20]">E</b>Everyone</span>
+								<span><b className="block text-[9.5px] text-[var(--text-primary)]">4.4★</b>reviews</span>
+								<span><b className="block text-[9.5px] text-[var(--text-primary)]">1M+</b>Downloads</span>
+								<span><b className="block text-[9.5px] text-[var(--text-primary)]">E</b>Everyone</span>
 							</div>
 							<span className="relative mx-2.5 mt-2.5 rounded-full bg-[#01875f] py-1.5 text-center text-[10.5px] font-medium text-white">Install<Tap /></span>
 							<div className="mx-2.5 mt-2 grid grid-cols-3 gap-1">
@@ -233,11 +233,11 @@ export function useSetupSteps({ platform, method, line, url, keyword, lang = 'fa
 							<AppBar title="SMS Forwarder" back={false} />
 							<div className="mx-2.5 h-5 rounded-md bg-[#f3edf7]" />
 							<div className="mx-2.5 mt-1.5 h-5 rounded-md bg-[#f3edf7]" />
-							<div className="absolute inset-0 flex items-center bg-black/35 px-3 pt-10">
-								<div className="w-full rounded-[18px] bg-[#f3edf7] p-3 text-center text-[#1d1b20]">
+							<div className="absolute inset-0 flex items-center bg-scrim/35 px-3 pt-10">
+								<div className="w-full rounded-[18px] bg-[#f3edf7] p-3 text-center text-[var(--text-primary)]">
 									<span className="mx-auto mb-1.5 grid size-5 place-items-center rounded-full text-[10px]" style={{ background: M3.container, color: M3.primary }}>✉</span>
 									<p className="text-[9.5px] leading-[13px]">Allow <b>SMS Forwarder</b> to send and view SMS messages?</p>
-									<span className="relative mt-2.5 block rounded-full py-1.5 text-[9.5px] font-medium text-white" style={{ background: M3.primary }}>Allow<Tap /></span>
+									<span className="relative mt-2.5 block rounded-full py-1.5 text-[9.5px] font-medium text-snow" style={{ background: M3.primary }}>Allow<Tap /></span>
 									<span className="mt-1 block py-1 text-[9.5px] font-medium" style={{ color: M3.primary }}>Don’t allow</span>
 								</div>
 							</div>
@@ -262,7 +262,7 @@ export function useSetupSteps({ platform, method, line, url, keyword, lang = 'fa
 								<Field label="Sender contains" value={<span className="text-[#79747e]">Any sender</span>} />
 								<Field label="Message contains" value={keyword} rtl on />
 							</div>
-							<div className="mx-2.5 mt-2.5 flex items-center justify-between text-[9.5px] text-[#1d1b20]">Enabled<M3Switch /></div>
+							<div className="mx-2.5 mt-2.5 flex items-center justify-between text-[9.5px] text-[var(--text-primary)]">Enabled<M3Switch /></div>
 							<span className="px-2.5 pt-2.5 text-[8.5px] font-medium" style={{ color: M3.primary }}>Recipients</span>
 							<span className="mx-2.5 mt-1 rounded-md border border-dashed border-[#79747e] py-1.5 text-center text-[9px] text-[#49454f]">+ Add recipient</span>
 						</>
@@ -417,13 +417,13 @@ export function PhoneMock({ steps, step, platform = 'IOS', className }: { steps:
 			{ios
 				? <span className="absolute left-1/2 top-[13px] z-10 h-[15px] w-[54px] -translate-x-1/2 rounded-full bg-black" />
 				: <span className="absolute left-1/2 top-[12px] z-10 size-[9px] -translate-x-1/2 rounded-full bg-black ring-2 ring-[#2d2e31]" />}
-			<div dir="ltr" className={cn('relative size-full overflow-hidden font-sans text-[#111]', ios ? 'rounded-[2rem] bg-[#f2f2f7]' : 'rounded-[1.55rem] bg-[#fdfbff]')}>
+			<div dir="ltr" className={cn('relative size-full overflow-hidden font-sans text-black', ios ? 'rounded-[2rem] bg-[#f2f2f7]' : 'rounded-[1.55rem] bg-[#fdfbff]')}>
 				{steps.map((item, index) => (
 					<div key={index} className={cn('absolute inset-0 flex flex-col gap-1 pb-2 pt-1 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none', index === step ? 'translate-x-0 opacity-100' : index < step ? 'pointer-events-none -translate-x-4 opacity-0' : 'pointer-events-none translate-x-4 opacity-0')}>
 						{item.screen}
 					</div>
 				))}
-				{ios ? <span className="absolute bottom-1.5 left-1/2 h-[3px] w-[70px] -translate-x-1/2 rounded-full bg-black/80" /> : <span className="absolute bottom-1.5 left-1/2 h-[3px] w-[52px] -translate-x-1/2 rounded-full bg-black/45" />}
+				{ios ? <span className="absolute bottom-1.5 left-1/2 h-[3px] w-[70px] -translate-x-1/2 rounded-full bg-scrim/80" /> : <span className="absolute bottom-1.5 left-1/2 h-[3px] w-[52px] -translate-x-1/2 rounded-full bg-scrim/45" />}
 			</div>
 		</div>
 	)

@@ -534,7 +534,7 @@ export function MediaUploader({
 
                                                                 {/* Upload progress overlay */}
                                                                 {!item.uploaded && !item.error && (
-                                                                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/55 text-white backdrop-blur-sm">
+                                                                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-scrim/55 text-snow backdrop-blur-sm">
                                                                                 <Spinner size={16} />
                                                                                 <span className="text-[12px] font-medium">
                                                                                         {item.progress > 0
@@ -546,7 +546,7 @@ export function MediaUploader({
 
                                                                 {/* Error overlay with retry */}
                                                                 {item.error && (
-                                                                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/70 p-2 text-center text-white">
+                                                                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-scrim/70 p-2 text-center text-snow">
                                                                                 <AlertCircle className="h-4 w-4 text-red-300" />
                                                                                 <span className="text-[12px] leading-tight">{item.error}</span>
                                                                                 <button
@@ -562,7 +562,7 @@ export function MediaUploader({
 
                                                                 {/* Success check */}
                                                                 {item.uploaded && (
-                                                                        <div className="absolute start-1.5 top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-success text-white shadow">
+                                                                        <div className="absolute start-1.5 top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-success text-snow shadow">
                                                                                 <svg width="10" height="8" viewBox="0 0 10 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                                                         <polyline points="0.5 4 3.5 7 9.5 0.5" />
                                                                                 </svg>
@@ -573,7 +573,7 @@ export function MediaUploader({
                                                                 <button
                                                                         type="button"
                                                                         onClick={() => remove(item.id)}
-                                                                        className="absolute end-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:h-7 lg:w-7 lg:opacity-0 lg:group-hover:opacity-100 [@media(hover:none)]:lg:opacity-100"
+                                                                        className="absolute end-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg bg-scrim/60 text-snow backdrop-blur transition-opacity focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:h-7 lg:w-7 lg:opacity-0 lg:group-hover:opacity-100 [@media(hover:none)]:lg:opacity-100"
                                                                         aria-label="حذف"
                                                                 >
                                                                         <X className="h-3.5 w-3.5" />

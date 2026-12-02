@@ -332,7 +332,7 @@ function TimePickerPanel({
   if (phone) {
     return createPortal(
       <motion.div
-        className="fixed inset-0 z-[90] bg-black/40"
+        className="fixed inset-0 z-[90] bg-scrim/40"
         initial={reduceMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}

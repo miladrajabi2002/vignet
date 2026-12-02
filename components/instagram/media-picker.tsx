@@ -120,7 +120,7 @@ function MediaBadge({ item }: { item: InstagramMediaItem }) {
                 }
         }
         return (
-                <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[12px] font-bold text-white backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1 rounded-full bg-scrim/55 px-2 py-0.5 text-[12px] font-bold text-snow backdrop-blur-sm">
                         <Icon aria-hidden="true" className="h-3 w-3" />
                         {label}
                 </span>
@@ -351,11 +351,11 @@ function StoryTile({
                                         )}
                                         {isSelected && (
                                                 <span
-                                                        className="absolute inset-0 z-10 grid place-items-center bg-black/35"
+                                                        className="absolute inset-0 z-10 grid place-items-center bg-scrim/35"
                                                         aria-hidden="true"
                                                 >
                                                         <span
-                                                                className="grid h-9 w-9 place-items-center rounded-full text-white shadow-lg"
+                                                                className="grid h-9 w-9 place-items-center rounded-full text-snow shadow-lg"
                                                                 style={{ background: IG_GRADIENT }}
                                                         >
                                                                 <Check className="h-5 w-5" />

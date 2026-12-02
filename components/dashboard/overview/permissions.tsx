@@ -141,9 +141,9 @@ function PermissionRow({ item, lang, boxed, disabled, pending, onChange }: {
         boxed
           ? cn(
             'min-w-0 rounded-[14px] border px-3 py-2',
-            warn ? 'border-[#f2d79a] bg-[#fffcf3]' : 'border-[var(--border-subtle)] bg-white',
+            warn ? 'border-[#f2d79a] bg-[var(--signal-soft)]' : 'border-[var(--border-subtle)] bg-white',
           )
-          : cn('min-h-14 border-t border-[rgba(17,17,17,.055)] px-3.5 py-2', warn && 'bg-[#fffcf3]'),
+          : cn('min-h-14 border-t border-[rgba(17,17,17,.055)] px-3.5 py-2', warn && 'bg-[var(--signal-soft)]'),
       )}
     >
       <span className="min-w-0 flex-1">

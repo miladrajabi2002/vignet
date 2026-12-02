@@ -1,3 +1,6 @@
+'use client'
+
+import { useState } from 'react'
 import {
   BadgeCheck,
   BookOpenCheck,
@@ -5,11 +8,10 @@ import {
   CalendarCheck2,
   CalendarClock,
   CalendarX2,
-  Check,
   CheckCheck,
   ExternalLink,
+  Flag,
   GraduationCap,
-  Headphones,
   ListOrdered,
   PackageCheck,
   Scale,
@@ -17,6 +19,7 @@ import {
   StickyNote,
   TriangleAlert,
   UserRoundCheck,
+  X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { deliveryReasonDetail, deliveryReasonLabel } from '@/lib/channels/delivery-errors'
@@ -196,10 +199,10 @@ export function DeliveryTicks({
 }) {
   if (hasDeliveryProblem(metadata)) return null
   const seen = seenUntil !== null && new Date(createdAt).getTime() <= seenUntil
-  const Icon = seen ? CheckCheck : Check
   const label = seen
     ? (locale === 'fa' ? 'دیده شد' : 'Seen')
     : (locale === 'fa' ? 'ارسال شد' : 'Sent')
+  // Artifact «پنل طلایی» · note 12: our messages always carry two ticks; blue once seen.
   return (
     <span
       role="img"
@@ -207,11 +210,11 @@ export function DeliveryTicks({
       title={label}
       className={cn(
         'inline-flex shrink-0',
-        seen ? (onDark ? 'text-emerald-300' : 'text-emerald-600') : onDark && 'opacity-40',
+        seen ? (onDark ? 'text-[#7cc4ff]' : 'text-[#0a84ff]') : onDark ? 'opacity-45' : 'text-[var(--text-muted)]',
         className,
       )}
     >
-      <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
+      <CheckCheck className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
     </span>
   )
 }
@@ -350,18 +353,21 @@ export function HandoffMarker({
   dateLabel: string
   reason?: string | null
 }) {
+  // Artifact «پنل طلایی» · note 15: a calm event in the middle of the
+  // timeline — one icon, two lines, a quiet round close.
+  const [hidden, setHidden] = useState(false)
+  if (hidden) return null
+  const fa = locale === 'fa'
   return (
-    <div className="flex items-center gap-3 py-1" role="note">
-      <span className="h-px flex-1 bg-amber-500/25" aria-hidden="true" />
-      <span className="inline-flex max-w-[86%] items-center gap-1.5 rounded-full border border-amber-500/25 bg-amber-50 px-3 py-1 text-[12px] font-medium leading-5 text-amber-900">
-        <Headphones className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 truncate">
-          {locale === 'fa' ? 'ایجنت گفتگو را به شما سپرد' : 'The agent handed this to you'}
-          {reason ? ` · ${reason}` : ''}
-        </span>
-        <span className="shrink-0 font-normal text-amber-900/70">· {dateLabel}</span>
+    <div className="vg-handoff" role="note">
+      <span className="vg-handoff-icon" aria-hidden="true"><Flag className="h-[15px] w-[15px]" /></span>
+      <span className="vg-handoff-text">
+        <b>{fa ? 'به شما سپرده شد' : 'Handed to you'}</b>
+        <small>{reason ? reason : dateLabel}{reason ? ` · ${dateLabel}` : ''}</small>
       </span>
-      <span className="h-px flex-1 bg-amber-500/25" aria-hidden="true" />
+      <button type="button" className="vg-handoff-x" onClick={() => setHidden(true)} aria-label={fa ? 'بستن هشدار' : 'Dismiss'} title={fa ? 'بستن هشدار' : 'Dismiss'}>
+        <X className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
     </div>
   )
 }

@@ -140,10 +140,10 @@ function Choice<T extends string>({ value, onChange, options, label }: { value: 
 							selected ? 'border-[#8a6300] shadow-[0_0_0_4px_#fffbeb]' : 'border-[var(--border-default)] enabled:hover:-translate-y-px enabled:hover:border-[var(--border-hover)] enabled:hover:shadow-[var(--elev-2)]',
 						)}
 					>
-						<span className={cn('row-span-2 grid size-11 place-items-center rounded-xl', selected ? 'bg-[#fffbeb] text-[#8a6300]' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}><Icon className="size-5" aria-hidden /></span>
+						<span className={cn('row-span-2 grid size-11 place-items-center rounded-xl', selected ? 'bg-[var(--signal-soft)] text-[var(--signal)]' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}><Icon className="size-5" aria-hidden /></span>
 						<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
 							<span className="text-[14.5px] font-bold text-[var(--text-primary)]">{option.title}</span>
-							{option.recommended && !option.disabled ? <span className="rounded-full bg-[#fffbeb] px-2 text-[12px] font-bold leading-5 text-[#8a6300]">{fa ? 'پیشنهادی' : 'Recommended'}</span> : null}
+							{option.recommended && !option.disabled ? <span className="rounded-full bg-[var(--signal-soft)] px-2 text-[12px] font-bold leading-5 text-[var(--signal)]">{fa ? 'پیشنهادی' : 'Recommended'}</span> : null}
 						</span>
 						<span aria-hidden className={cn('row-span-2 grid size-5 place-items-center rounded-full border-[1.5px] transition-colors', selected ? 'border-[#8a6300] bg-[#8a6300]' : 'border-[var(--border-strong)]')}>
 							{selected ? <span className="size-2 rounded-full bg-white" /> : null}
@@ -339,7 +339,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 							<div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
 								<span className="flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
 									{reading
-										? <><Loader2 className="size-3.5 shrink-0 animate-spin text-[#8a6300]" aria-hidden /><span role="status">{fa ? 'در حال پیدا کردن متن ثابت…' : 'Finding the fixed text…'}</span></>
+										? <><Loader2 className="size-3.5 shrink-0 animate-spin text-[var(--signal)]" aria-hidden /><span role="status">{fa ? 'در حال پیدا کردن متن ثابت…' : 'Finding the fixed text…'}</span></>
 										: <><ShieldCheck className="size-3.5 shrink-0" aria-hidden /><span className="truncate">{fa ? 'مانده و رمز هیچ‌وقت ذخیره نمی‌شوند' : 'Balances and codes are never stored'}</span></>}
 								</span>
 								<Button type="button" size="sm" variant="secondary" disabled={reading} onClick={pasteSample}>
@@ -481,7 +481,7 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 						</div>
 
 						{current.link ? (
-							<a href={current.link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2.5 rounded-xl bg-[#111] py-1.5 pe-4 ps-3 text-white transition-opacity hover:opacity-90">
+							<a href={current.link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2.5 rounded-xl bg-black py-1.5 pe-4 ps-3 text-white transition-opacity hover:opacity-90">
 								{current.link.store === 'play' ? (
 									<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden><path d="M1 1.2 11.2 11 1 20.8c-.4-.2-.6-.6-.6-1.1V2.3c0-.5.2-.9.6-1.1Z" fill="#00d7fe" /><path d="m14.6 7.6-3.4 3.4L1 1.2c.2-.1.5-.2.8-.2.3 0 .6.1.9.2l11.9 6.4Z" fill="#00f076" /><path d="M14.6 14.4 2.7 20.8c-.3.2-.6.2-.9.2-.3 0-.6-.1-.8-.2L11.2 11l3.4 3.4Z" fill="#ff3a44" /><path d="m18.6 12.2-4 2.2-3.4-3.4 3.4-3.4 4 2.2c.5.3.8.7.8 1.2s-.3.9-.8 1.2Z" fill="#ffd400" /></svg>
 								) : <Apple className="size-5" aria-hidden />}
@@ -628,7 +628,7 @@ function CopyBox({ label, value, copy, ltr, note, info, after }: { label: string
 				<bdi dir={ltr ? 'ltr' : 'auto'} className={cn('min-w-0 flex-1 font-mono font-bold text-[var(--text-primary)]', ltr ? 'truncate text-[14px]' : 'break-all text-[18px]')}>{value}</bdi>
 				<CopyButton value={value} label={copy} copiedLabel={fa ? 'کپی شد' : 'Copied'} showLabel />
 			</div>
-			{info ? <p className="flex items-start gap-1.5 text-[12.5px] leading-6 text-[var(--text-secondary)]"><MessageSquareText className="mt-1 size-3.5 shrink-0 text-[#8a6300]" aria-hidden />{info}</p> : null}
+			{info ? <p className="flex items-start gap-1.5 text-[12.5px] leading-6 text-[var(--text-secondary)]"><MessageSquareText className="mt-1 size-3.5 shrink-0 text-[var(--signal)]" aria-hidden />{info}</p> : null}
 			{note ? <p className="flex items-start gap-1.5 text-[12.5px] leading-6 text-[var(--text-muted)]"><AlertTriangle className="mt-1 size-3.5 shrink-0 text-amber-600" aria-hidden />{note}</p> : null}
 			{after}
 		</div>

@@ -359,7 +359,7 @@ export function InstagramConnectFlow({
         ? createPortal(
             <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4" role="presentation">
           <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-scrim/50 backdrop-blur-sm"
             onClick={() => setVpnModalOpen(false)}
             aria-hidden
           />
@@ -493,7 +493,7 @@ export function InstagramConnectFlow({
         ? createPortal(
             <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4" role="presentation">
               <div
-                className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+                className="absolute inset-0 bg-scrim/50 backdrop-blur-sm"
                 onClick={() => setTrustModalOpen(false)}
                 aria-hidden
               />

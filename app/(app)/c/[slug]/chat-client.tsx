@@ -742,12 +742,12 @@ export function ChatLinkClient({
 	return (
 		<div
 			ref={rootRef}
-			className="relative flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-[#f2f2f0] text-neutral-900"
+			className="relative flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-[var(--bg-muted)] text-neutral-900"
 		>
 			<Background kind={settings.background} accent={accent} reduce={Boolean(reduce)} />
 
 			{/* App column */}
-			<div className="relative z-10 mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden bg-[#f7f7f5] md:my-4 md:h-[calc(100%-2rem)] md:max-w-[min(45rem,calc(100%-2rem))] md:rounded-[24px] md:border md:border-black/[0.08] md:bg-white/55 md:shadow-[var(--elev-2)] md:backdrop-blur-sm">
+			<div className="relative z-10 mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden bg-[var(--bg-surface)] md:my-4 md:h-[calc(100%-2rem)] md:max-w-[min(45rem,calc(100%-2rem))] md:rounded-[24px] md:border md:border-black/[0.08] md:bg-white/55 md:shadow-[var(--elev-2)] md:backdrop-blur-sm">
 				{/* Header — pt uses safe-area so it clears the notch/Dynamic Island
                                     in standalone or in-app browsers with viewport-fit=cover. */}
 				<header className="flex items-center gap-3 border-b border-black/[0.06] bg-white px-4 pb-3 [padding-top:max(env(safe-area-inset-top),12px)] md:bg-white/82 md:px-5 md:backdrop-blur-2xl">
@@ -1093,7 +1093,7 @@ function Intro(props: {
 				transition={{ duration: 0.5, ease: 'easeOut' }}
 				// Over a cover the avatar sits on its lower edge, like a profile photo.
 				// zoom (not scale) so the smaller avatar also takes less room.
-				className={cn(cover && !leadPending && '-mt-9 rounded-[29px] bg-[#f7f7f5] p-1', '[@media(max-height:760px)]:[zoom:0.76]')}
+				className={cn(cover && !leadPending && '-mt-9 rounded-[29px] bg-[var(--bg-surface)] p-1', '[@media(max-height:760px)]:[zoom:0.76]')}
 			>
 				<Avatar avatar={avatar} monogram={monogram} accent={accent} size={76} pulse={!cover} />
 			</motion.div>

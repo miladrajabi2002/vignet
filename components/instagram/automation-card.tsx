@@ -142,7 +142,7 @@ export function AutomationCard({
                                                                                 )}
                                                                         </span>
                                                                         {!live && (
-                                                                                <span className="absolute inset-x-0 bottom-0 rounded-b-[0.45rem] bg-black/65 px-0.5 py-px text-center text-[7px] font-bold leading-3 text-white">
+                                                                                <span className="absolute inset-x-0 bottom-0 rounded-b-[0.45rem] bg-scrim/65 px-0.5 py-px text-center text-[7px] font-bold leading-3 text-snow">
                                                                                         منقضی
                                                                                 </span>
                                                                         )}

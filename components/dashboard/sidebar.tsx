@@ -3,38 +3,35 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { useEffect, useMemo, useState } from 'react'
-import { LogOut, Sparkles } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { Logo } from '@/components/ui/logo'
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { LogOut, PanelRight, Sparkles } from 'lucide-react'
 import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav, type DashboardNavGroup } from '@/components/dashboard/nav-items'
-import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
+import { DaysRing, planLine, planUrgent, type ShellAccount } from '@/components/dashboard/shell-plan'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
+import { RAIL_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
 import { logout } from '@/app/actions/auth'
 import type { BusinessTypeValue, CapabilityKey, DashboardModuleKey } from '@/lib/verticals/registry'
-import { getDashboardModuleLabel, getVerticalPack } from '@/lib/verticals/registry'
+import { getDashboardModuleLabel } from '@/lib/verticals/registry'
 
 // Stable default: a fresh `[]` per render made the nav effects below see a
-// "changed" dependency every render and setState forever. That render loop
-// starved React, so the page content under the layout never hydrated when
-// the business profile had no capabilities.
+// "changed" dependency every render and setState forever.
 const NO_CAPABILITIES: readonly CapabilityKey[] = []
 
-// One word per item, for the 68px tablet rail where the full label cannot fit.
+// One short word per item for the slim rail (80px), where the label cannot fit.
 const RAIL_LABEL: Record<'fa' | 'en', Partial<Record<DashboardModuleKey, string>>> = {
-        fa: {
-                overview: 'نمای کلی', conversations: 'گفتگوها', contacts: 'مشتریان', analytics: 'تحلیل‌ها',
-                appointments: 'رزروها', courses: 'دوره‌ها', products: 'محصولات', services: 'خدمات',
-                instagram: 'اینستا', payments: 'درگاه', store: 'فروشگاه', agents: 'ایجنت',
-                integrations: 'اتصال‌ها', billing: 'اشتراک', settings: 'تنظیمات',
-        },
-        en: {
-                overview: 'Home', conversations: 'Chats', contacts: 'Customers', analytics: 'Stats',
-                appointments: 'Bookings', courses: 'Courses', products: 'Products', services: 'Services',
-                instagram: 'Instagram', payments: 'Gateway', store: 'Store', agents: 'Agent',
-                integrations: 'Apps', billing: 'Plan', settings: 'Settings',
-        },
+	fa: {
+		overview: 'خانه', conversations: 'گفتگو', contacts: 'مشتری', analytics: 'تحلیل',
+		appointments: 'رزرو', courses: 'دوره', products: 'فروش', services: 'خدمات',
+		instagram: 'اینستا', payments: 'درگاه', store: 'فروشگاه', agents: 'ایجنت',
+		integrations: 'اتصال', billing: 'اشتراک', settings: 'تنظیم',
+	},
+	en: {
+		overview: 'Home', conversations: 'Chats', contacts: 'People', analytics: 'Stats',
+		appointments: 'Bookings', courses: 'Courses', products: 'Sales', services: 'Services',
+		instagram: 'Insta', payments: 'Gateway', store: 'Store', agents: 'Agent',
+		integrations: 'Apps', billing: 'Plan', settings: 'Settings',
+	},
 }
 
 const GROUP_LABEL_KEY: Record<DashboardNavGroup, 'navGroupDaily' | 'navGroupBusiness' | 'navGroupAccount'> = {
@@ -43,154 +40,175 @@ const GROUP_LABEL_KEY: Record<DashboardNavGroup, 'navGroupDaily' | 'navGroupBusi
 	account: 'navGroupAccount',
 }
 
-export function Sidebar({ businessType, agentHref, capabilities = NO_CAPABILITIES, handedOffCount = 0, storeConnected = false, navStatus, userName }: { storeConnected?: boolean; navStatus?: NavStatusMap; businessType?: BusinessTypeValue | null; /** The business's one agent; the «ایجنت» link opens it directly. */ agentHref?: string; capabilities?: readonly CapabilityKey[]; handedOffCount?: number; userName?: string | null }) {
-        const t = useTranslations('dashboard')
-        const locale = useLocale()
-        const pathname = usePathname()
-        const capabilitiesKey = capabilities.join(',')
-        const initialNav = useMemo(
-                () => getDashboardNavForProfile(capabilitiesKey ? capabilitiesKey.split(',') as CapabilityKey[] : []),
-                [capabilitiesKey],
-        )
-        const [baseNav, setNav] = useState(initialNav)
-        // A connected WooCommerce store adds its own tab.
-        const nav = useMemo(() => withStoreNav(baseNav, storeConnected), [baseNav, storeConnected])
-        const [newModules, setNewModules] = useState<DashboardModuleKey[]>([])
+/*
+ * The desktop rail (artifact «پنل طلایی» · سایدبار: کامل). A flush column one
+ * step darker than the canvas: the business with its plan and the collapse
+ * button, the Vigento shortcut, the modules in three groups, and at the foot
+ * the plan and credit in one quiet row with sign-out beside it.
+ *
+ * The button beside the business name (or ⌘\ / Ctrl+\) folds it to the slim
+ * 80px rail of icons over a short name; the choice is remembered. Tablets
+ * (md–lg) always get the slim rail. Phones use MobileNav.
+ */
+export function Sidebar({
+	businessType,
+	agentHref,
+	capabilities = NO_CAPABILITIES,
+	handedOffCount = 0,
+	storeConnected = false,
+	instagramLive = false,
+	navStatus,
+	account,
+	initialCollapsed = false,
+}: {
+	businessType?: BusinessTypeValue | null
+	/** The business's one agent; the «ایجنت» link opens it directly. */
+	agentHref?: string
+	capabilities?: readonly CapabilityKey[]
+	handedOffCount?: number
+	storeConnected?: boolean
+	/** A live Instagram connection: a green dot beside its row. */
+	instagramLive?: boolean
+	navStatus?: NavStatusMap
+	account: ShellAccount
+	initialCollapsed?: boolean
+}) {
+	const t = useTranslations('dashboard')
+	const locale = useLocale()
+	const fa = locale !== 'en'
+	const pathname = usePathname()
+	const capabilitiesKey = capabilities.join(',')
+	const initialNav = useMemo(
+		() => getDashboardNavForProfile(capabilitiesKey ? capabilitiesKey.split(',') as CapabilityKey[] : []),
+		[capabilitiesKey],
+	)
+	const [baseNav, setNav] = useState(initialNav)
+	const nav = useMemo(() => withStoreNav(baseNav, storeConnected), [baseNav, storeConnected])
+	const [newModules, setNewModules] = useState<DashboardModuleKey[]>([])
+	const [collapsed, setCollapsed] = useState(initialCollapsed)
 
-        useEffect(() => setNav(initialNav), [initialNav])
-        useEffect(() => {
-                function onVerticalChange(event: Event) {
-                        const detail = (event as CustomEvent<{ modules?: DashboardModuleKey[]; capabilities?: CapabilityKey[]; newlyEnabled?: DashboardModuleKey[] }>).detail
-                        if (detail?.modules) setNav(getDashboardNavFromModules(detail.modules))
-                        setNewModules(detail?.newlyEnabled ?? [])
-                }
-                window.addEventListener('vigent:vertical-changed', onVerticalChange)
-                try {
-                        const stored = JSON.parse(localStorage.getItem('vigent:vertical-change') ?? 'null')
-                        if (stored?.businessType === businessType && Date.now() - Number(stored.changedAt) < 7 * 86_400_000) {
-                                setNewModules(stored.newlyEnabled ?? [])
-                        }
-                } catch {}
-                return () => window.removeEventListener('vigent:vertical-changed', onVerticalChange)
-        }, [businessType])
+	useEffect(() => setNav(initialNav), [initialNav])
+	useEffect(() => {
+		function onVerticalChange(event: Event) {
+			const detail = (event as CustomEvent<{ modules?: DashboardModuleKey[]; capabilities?: CapabilityKey[]; newlyEnabled?: DashboardModuleKey[] }>).detail
+			if (detail?.modules) setNav(getDashboardNavFromModules(detail.modules))
+			setNewModules(detail?.newlyEnabled ?? [])
+		}
+		window.addEventListener('vigent:vertical-changed', onVerticalChange)
+		try {
+			const stored = JSON.parse(localStorage.getItem('vigent:vertical-change') ?? 'null')
+			if (stored?.businessType === businessType && Date.now() - Number(stored.changedAt) < 7 * 86_400_000) {
+				setNewModules(stored.newlyEnabled ?? [])
+			}
+		} catch {}
+		return () => window.removeEventListener('vigent:vertical-changed', onVerticalChange)
+	}, [businessType])
 
-        const businessLabel = locale === 'en' ? getVerticalPack(businessType).titleEn : getVerticalPack(businessType).titleFa
-        const displayName = userName?.trim() || t('welcome')
+	const toggle = useCallback(() => {
+		setCollapsed((value) => {
+			writePref(RAIL_COOKIE, value ? '0' : '1')
+			return !value
+		})
+	}, [])
 
-        // Tablets (md–lg) get a 68px icon rail so the page keeps its width; the
-        // full 17rem rail with labels starts at lg. Phones use MobileNav.
-        return (
-                <aside className="spatial-surface sticky top-3 m-3 me-0 hidden h-[calc(100dvh-1.5rem)] w-[4.25rem] shrink-0 flex-col rounded-sheet p-2 md:flex lg:w-[17rem] lg:p-3">
-                        {/* Logo — clean, no box (the rail shows only the mark) */}
-                        <Link
-                                href="/"
-                                aria-label={t('overview')}
-                                className="mb-3 flex min-h-12 shrink-0 items-center justify-center px-2 [@media(max-height:760px)]:mb-2 [@media(max-height:760px)]:min-h-10"
-                        >
-                                <Logo priority className="hidden h-7 w-28 lg:block" />
-                                <span aria-hidden className="relative block h-7 w-[26px] overflow-hidden lg:hidden" dir="ltr">
-                                        <Logo className="absolute left-0 top-0 h-7 w-28" />
-                                </span>
-                        </Link>
+	// ⌘\ / Ctrl+\ folds and unfolds the rail from anywhere in the panel.
+	useEffect(() => {
+		function onKey(event: KeyboardEvent) {
+			if ((event.metaKey || event.ctrlKey) && event.key === '\\') {
+				event.preventDefault()
+				toggle()
+			}
+		}
+		window.addEventListener('keydown', onKey)
+		return () => window.removeEventListener('keydown', onKey)
+	}, [toggle])
 
-                        {/* The assistant shortcut is the rail's only ink block; the active
-                            page is an ink-tinted row so the two never compete. */}
-                        <Link
-                                href="/vigento"
-                                title={`${t('vigentoName')} · ${t('vigentoTagline')}`}
-                                aria-label={`${t('assistantCta')} ${t('assistantCtaHint')}`}
-                                className="spatial-press mb-3 flex min-h-12 shrink-0 items-center justify-center gap-3 rounded-control bg-[#111] text-[13px] font-medium text-white shadow-[var(--shadow-control)] lg:justify-start lg:px-3.5 [@media(max-height:760px)]:mb-2 [@media(max-height:760px)]:min-h-11"
-                        >
-                                <span className="grid h-7 w-7 place-items-center rounded-chip bg-white/12">
-                                        <Sparkles className="h-4 w-4" />
-                                </span>
-                                <span className="hidden flex-1 lg:block">{t('assistantCta')}</span>
-                                <span className="hidden text-[12px] font-normal text-white/70 lg:block">{t('assistantCtaHint')}</span>
-                        </Link>
+	const short = RAIL_LABEL[fa ? 'fa' : 'en']
+	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
+	const urgency = planUrgent(account)
+	const toggleLabel = collapsed ? (fa ? 'باز کردن سایدبار' : 'Expand sidebar') : (fa ? 'جمع کردن سایدبار' : 'Collapse sidebar')
+	const planText = planLine(account)
 
-                        {/* The rail never scrolls: rows and gaps are flex items that shrink
-                            from their comfortable height toward a compact floor, so every
-                            module fits on short screens too. Group titles drop out first. */}
-                        <nav
-                                className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden [@media(max-height:760px)]:gap-1"
-                                aria-label={t('overview')}
-                        >
-                                {groupDashboardNav(nav).map((section, sectionIndex) => (
-                                        <div key={section.group} className="flex min-h-0 shrink flex-col gap-0.5">
-                                                <p className="hidden shrink-0 px-3 pb-0.5 text-[12px] font-medium text-[var(--text-muted)] lg:block [@media(max-height:720px)]:lg:hidden">{t(GROUP_LABEL_KEY[section.group])}</p>
-                                                {sectionIndex > 0 && <span aria-hidden className="mx-3 mb-2 block h-px shrink-0 bg-[var(--border-default)] lg:hidden [@media(max-height:760px)]:mb-1" />}
-                                                {section.items.map(({ key, href, icon: Icon }) => {
-                                                        const active = isDashboardNavActive(pathname, { key, href }, nav)
-                                                        // D-10: products, orders, payments and the store are one «فروش» row.
-                                                        const label = key === 'products' ? t('sales') : key === 'integrations' ? t('channelsHub') : getDashboardModuleLabel(key, businessType, locale, t(key))
-                                                        const status = navStatus?.[key]
-                                                        return (
-                                                                <Link
-                                                                        key={key}
-                                                                        href={key === 'agents' && agentHref ? agentHref : href}
-                                                                        title={status ? `${label} · ${status.label}` : label}
-                                                                        aria-current={active ? 'page' : undefined}
-                                                                        className={cn(
-                                                                                // Tablet rail: icon over a short label (no hover there to show a tooltip).
-                                                                                // Height is a flex basis, not a minimum: rows shrink to the floor
-                                                                                // (min-h) when the screen is short instead of overflowing.
-                                                                                'spatial-press spatial-press--flat group relative flex min-h-[2.125rem] shrink basis-10 flex-col items-center justify-center gap-0.5 rounded-control py-0.5 text-[13px] transition-[background-color,color,transform] duration-150 lg:min-h-7 lg:basis-9 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:py-0',
-                                                                                // The current page is an ink-tinted row with a bold ink label and icon.
-                                                                                active
-                                                                                        ? 'bg-black/[0.07] font-bold text-[var(--text-primary)]'
-                                                                                        : 'text-[var(--text-secondary)] hover:bg-black/[0.035] hover:text-[var(--text-primary)]',
-                                                                        )}
-                                                                >
-                                                                        <Icon className={cn('h-[1.05rem] w-[1.05rem] shrink-0', active ? 'text-[var(--text-primary)]' : 'text-[var(--text-hint)] group-hover:text-[var(--text-muted)]')} strokeWidth={active ? 2.2 : 1.9} />
-                                                                        <span className="hidden min-w-0 flex-1 truncate lg:block">{label}</span>
-                                                                        <span aria-hidden className="block max-w-full truncate px-0.5 text-[12px] font-medium leading-3 lg:hidden">{RAIL_LABEL[locale === 'en' ? 'en' : 'fa'][key] ?? label}</span>
-                                                                        {key === 'conversations' && (
-                                                                                <>
-                                                                                        <NavigationCountBadge
-                                                                                                count={handedOffCount}
-                                                                                                active
-                                                                                                locale={locale === 'en' ? 'en-US' : 'fa-IR'}
-                                                                                                label={locale === 'en' ? 'Handed to you' : 'سپرده به شما'}
-                                                                                                className="hidden lg:inline-flex"
-                                                                                        />
-                                                                                        {handedOffCount > 0 && <span aria-hidden className="absolute end-2.5 top-2 h-2 w-2 rounded-full bg-[var(--text-primary)] ring-2 ring-white lg:hidden" />}
-                                                                                </>
-                                                                        )}
-                                                                        {status && (
-                                                                                <>
-                                                                                        <NavStatusMark status={status} locale={locale} className="hidden lg:inline-flex" />
-                                                                                        <NavStatusMark status={{ ...status, count: undefined }} locale={locale} className="absolute end-2 top-2 lg:hidden" />
-                                                                                </>
-                                                                        )}
-                                                                        {newModules.includes(key) && !active && (
-                                                                                <span className="hidden rounded-full bg-black px-2 py-0.5 text-[12px] font-bold text-white lg:inline">{t('newLabel')}</span>
-                                                                        )}
-                                                                </Link>
-                                                        )
-                                                })}
-                                        </div>
-                                ))}
-                        </nav>
-                        {/* Who is signed in, and the one place to sign out of the rail. */}
-                        <div className="mt-1 flex shrink-0 items-center justify-center gap-2.5 border-t border-[var(--border-default)] pt-2 lg:justify-start lg:ps-1">
-                                <span aria-hidden className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--signal-soft)] text-[13px] font-bold text-[var(--signal-strong)] lg:grid">
-                                        {displayName.slice(0, 1)}
-                                </span>
-                                <div className="hidden min-w-0 flex-1 lg:block">
-                                        <p className="truncate text-[13px] font-medium leading-5 text-[var(--text-primary)]">{displayName}</p>
-                                        <p className="truncate text-[12px] leading-5 text-[var(--text-muted)]">{businessLabel}</p>
-                                </div>
-                                <form action={async () => window.location.assign(await logout())} data-vigent-logout="">
-                                        <button
-                                                type="submit"
-                                                aria-label={t('logout')}
-                                                title={t('logout')}
-                                                className="grid h-10 w-10 place-items-center rounded-control text-[var(--text-muted)] transition-colors duration-150 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] lg:h-9 lg:w-9"
-                                        >
-                                                <LogOut className="h-[1.05rem] w-[1.05rem] rtl:rotate-180" />
-                                        </button>
-                                </form>
-                        </div>
-                </aside>
-        )
+	return (
+		<aside className="rail hidden md:flex" data-collapsed={collapsed ? 'true' : 'false'} aria-label={fa ? 'منوی پنل' : 'Panel menu'}>
+			<div className="rail-ws">
+				<Link href="/overview" className="rail-mark" aria-label={account.businessName} title={account.businessName}>
+					{account.businessName.trim().slice(0, 1) || 'و'}
+				</Link>
+				<div className="rail-ws-text">
+					<b>{account.businessName}</b>
+					<small>{account.planTitle}</small>
+				</div>
+				<button type="button" className="rail-toggle hidden lg:grid" onClick={toggle} aria-label={toggleLabel} title={`${toggleLabel} · ⌘\\`} aria-pressed={collapsed}>
+					<PanelRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+				</button>
+			</div>
+
+			<Link href="/vigento" className="rail-ask" title={`${t('vigentoName')} · ${t('vigentoTagline')}`} aria-label={`${t('assistantCta')} ${t('assistantCtaHint')}`}>
+				<span className="rail-ask-tile"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
+				<span>{t('assistantCta')}</span>
+				<small>{t('assistantCtaHint')}</small>
+			</Link>
+
+			<nav className="rail-nav" aria-label={t('overview')}>
+				{groupDashboardNav(nav).map((section, sectionIndex) => (
+					<Fragment key={section.group}>
+						<div className="rail-group">{t(GROUP_LABEL_KEY[section.group])}</div>
+						{sectionIndex > 0 && <span aria-hidden="true" className="rail-sep" />}
+						{section.items.map(({ key, href, icon: Icon }) => {
+							const active = isDashboardNavActive(pathname, { key, href }, nav)
+							const label = key === 'products' ? t('sales') : key === 'integrations' ? t('channelsHub') : getDashboardModuleLabel(key, businessType, locale, t(key))
+							const status = navStatus?.[key]
+							const count = key === 'conversations' ? handedOffCount : status?.tone === 'alert' ? status.count ?? 0 : 0
+							const badge = count > 0
+							return (
+								<Link
+									key={key}
+									href={key === 'agents' && agentHref ? agentHref : href}
+									aria-current={active ? 'page' : undefined}
+									title={status ? `${label} · ${status.label}` : label}
+									data-badge={badge ? 'true' : undefined}
+									className="rail-link"
+								>
+									<Icon aria-hidden="true" strokeWidth={active ? 2.2 : 1.9} />
+									<span className="rail-label">{label}</span>
+									<span aria-hidden="true" className="rail-short">{short[key] ?? label}</span>
+									{key === 'conversations' && handedOffCount > 0 && (
+										<em className="rail-count" aria-label={fa ? `${nf.format(handedOffCount)} گفتگو سپرده به شما` : `${handedOffCount} handed to you`}>{handedOffCount > 99 ? `${nf.format(99)}+` : nf.format(handedOffCount)}</em>
+									)}
+									{key !== 'conversations' && status?.tone === 'alert' && status.count ? (
+										<em className="rail-count quiet">{nf.format(status.count)}</em>
+									) : null}
+									{key !== 'conversations' && status && !(status.tone === 'alert' && status.count) && (
+										key === 'instagram' && instagramLive && status.tone === 'live'
+											? <i className="rail-live" aria-hidden="true" />
+											: <NavStatusMark status={status} locale={locale} className="rail-live-mark ms-auto" />
+									)}
+									{key === 'instagram' && instagramLive && !status && <i className="rail-live" aria-hidden="true" />}
+									{newModules.includes(key) && !active && <span className="rail-new">{t('newLabel')}</span>}
+								</Link>
+							)
+						})}
+					</Fragment>
+				))}
+			</nav>
+
+			<div className="rail-foot">
+				<Link href="/billing" className="rail-me" title={`${account.planTitle} · ${planText}`} aria-label={`${account.planTitle}، ${planText}`}>
+					<DaysRing account={account} size={34} />
+					<span className="rail-me-text">
+						<b>{account.planTitle}</b>
+						<small className={urgency === 'ok' ? undefined : 'rail-urgent'}>
+							{urgency !== 'ok' ? <span className={urgency === 'soon' ? 'text-amber-700' : 'text-red-700'}>{planText}</span> : planText}
+						</small>
+					</span>
+				</Link>
+				<form action={async () => window.location.assign(await logout())} data-vigent-logout="">
+					<button type="submit" className="rail-out" aria-label={t('logout')} title={t('logout')}>
+						<LogOut className="h-[17px] w-[17px] rtl:rotate-180" aria-hidden="true" />
+					</button>
+				</form>
+			</div>
+		</aside>
+	)
 }

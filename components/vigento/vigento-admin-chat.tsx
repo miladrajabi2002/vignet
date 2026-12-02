@@ -136,7 +136,7 @@ function ProposalCard({
           disabled={state !== 'idle' || disabled}
           className={cn(
             'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-bold text-white transition-[background-color,opacity] disabled:opacity-60',
-            danger ? 'bg-red-600 hover:bg-red-700' : 'bg-[#111] hover:bg-black',
+            danger ? 'bg-red-600 hover:bg-red-700' : 'bg-black hover:bg-black',
           )}
         >
           {state === 'running' ? <Loader2 className="size-4 animate-spin" /> : state === 'done' ? <Check className="size-4" /> : <ShieldCheck className="size-4" />}

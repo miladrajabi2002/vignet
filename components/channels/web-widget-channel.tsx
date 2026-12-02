@@ -57,7 +57,7 @@ const TAB_LABEL: Record<Tab, string> = {
 
 const TAB_BASE =
         'min-h-10 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
-const TAB_ON = 'bg-[#111] text-white'
+const TAB_ON = 'bg-black text-white'
 const TAB_OFF = 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
 
 /** What a site gains from the widget — shown before it is switched on. */
@@ -305,7 +305,7 @@ export function WebWidgetChannel({
                                                                         tab !== item
                                                                                 ? TAB_OFF
                                                                                 : mobilePreview
-                                                                                        ? 'text-[var(--text-secondary)] lg:bg-[#111] lg:text-white'
+                                                                                        ? 'text-[var(--text-secondary)] lg:bg-black lg:text-white'
                                                                                         : TAB_ON
                                                                 }`}
                                                         >

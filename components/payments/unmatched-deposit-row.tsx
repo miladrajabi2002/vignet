@@ -183,11 +183,11 @@ export function UnmatchedDepositRow({
 									onClick={() => setPicked(suggestion.id)}
 									className={cn(
 										'flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
-										on ? 'border-[#111] bg-[var(--bg-surface)]' : 'border-[var(--border-default)] bg-white hover:border-[var(--border-hover)]',
+										on ? 'border-black bg-[var(--bg-surface)]' : 'border-[var(--border-default)] bg-white hover:border-[var(--border-hover)]',
 									)}
 								>
-									<span aria-hidden className={cn('grid size-5 shrink-0 place-items-center rounded-full border-[1.5px]', on ? 'border-[#111]' : 'border-black/25')}>
-										<span className={cn('size-2.5 rounded-full bg-[#111] transition-transform duration-150 motion-reduce:transition-none', on ? 'scale-100' : 'scale-0')} />
+									<span aria-hidden className={cn('grid size-5 shrink-0 place-items-center rounded-full border-[1.5px]', on ? 'border-black' : 'border-black/25')}>
+										<span className={cn('size-2.5 rounded-full bg-black transition-transform duration-150 motion-reduce:transition-none', on ? 'scale-100' : 'scale-0')} />
 									</span>
 									<span className="grid min-w-0 flex-1 gap-0.5">
 										<span className="flex min-w-0 items-baseline gap-2">

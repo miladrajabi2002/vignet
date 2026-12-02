@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import type { ChannelType, ContentType, ConvStatus } from '@prisma/client'
 import { ArrowLeft, Check, CheckSquare, Headphones, Loader2, MessageSquareText, Trash2 } from 'lucide-react'
 import { SwipeRow, type SwipeAction } from '@/components/ui/swipe-row'
+import { useConversationPin } from '@/components/crm/conversation-pin'
 import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { ConversationLink } from '@/components/crm/conversation-link'
@@ -41,6 +42,8 @@ export function MobileConversationCard({
   buyerProbability,
   locale,
   paidWaiting = false,
+  pinned = false,
+  ticks = null,
 }: {
   conversationId: string
   who: string
@@ -63,6 +66,10 @@ export function MobileConversationCard({
   locale: 'fa' | 'en'
   /** A paid order here waits for the owner to deliver it. */
   paidWaiting?: boolean
+  /** Pinned to the top of the inbox: the swipe offers to unpin. */
+  pinned?: boolean
+  /** The last message is ours: its ticks. */
+  ticks?: 'sent' | 'seen' | null
 }) {
   const [open, setOpen] = useState(false)
   const [deleteFailed, setDeleteFailed] = useState(false)
@@ -72,6 +79,8 @@ export function MobileConversationCard({
   const offerUndo = useConversationInlineUndo()
   const selection = useConversationSelection()
   const { action: ownershipAction, feedback } = useInboxReplyAction(conversationId, status)
+  // A swipe pins or deletes (artifact note: pin instead of archive).
+  const pin = useConversationPin(conversationId, pinned, isFa)
   const ReplyIcon = feedback === 'saved' ? Check : feedback === 'busy' ? Loader2 : ownershipAction.icon
   const customerMessageText = lastCustomerMessage
     ? lastCustomerMessage.text || CUSTOMER_MESSAGE_FALLBACK[locale][lastCustomerMessage.type]
@@ -106,8 +115,8 @@ export function MobileConversationCard({
 
   return (
     <>
-      <SwipeRow actions={[deleteAction, ownershipAction]} hint>
-      <article className="bg-white">
+      <SwipeRow actions={[deleteAction, pin.swipeAction]} hint>
+      <article className="bg-[var(--bg-elevated)]">
         <ConversationLink
           ref={triggerRef}
           href={`/conversations/${conversationId}`}
@@ -157,6 +166,7 @@ export function MobileConversationCard({
             statusLabel={statusLabel}
             paid={paidWaiting}
             locale={locale}
+            ticks={ticks}
           />
         </ConversationLink>
         <span id={`conv-hint-${conversationId}`} className="sr-only">

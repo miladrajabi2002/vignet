@@ -7,7 +7,7 @@ import { Link2Off } from 'lucide-react'
  */
 export default function ChatLinkNotFound() {
 	return (
-		<main className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f2f2f0] px-6 py-10 text-center text-neutral-900">
+		<main className="flex min-h-[100dvh] flex-col items-center justify-center bg-[var(--bg-muted)] px-6 py-10 text-center text-neutral-900">
 			<span className="flex h-[76px] w-[76px] items-center justify-center rounded-[25px] border border-black/[0.08] bg-white text-neutral-500">
 				<Link2Off className="h-7 w-7" />
 			</span>

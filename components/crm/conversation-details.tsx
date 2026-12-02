@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { ArrowUpLeft, Headphones, Sparkles } from 'lucide-react'
+import { ArrowUpLeft, Headphones, Package, Phone, Sparkles, UserRound } from 'lucide-react'
+import { ContactAvatar } from '@/components/crm/contact-avatar'
 import type { ChannelType, ConvStatus } from '@prisma/client'
 import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ConversationActions, HandoffAlertResolve } from '@/components/crm/conversation-actions'
@@ -38,6 +39,8 @@ export function ConversationDetails({
         insight,
         copyLabel,
         copiedLabel,
+        who,
+        avatar,
 }: {
         locale: 'fa' | 'en'
         conversationId: string
@@ -53,6 +56,9 @@ export function ConversationDetails({
         insight: SalesInsightView
         copyLabel: string
         copiedLabel: string
+        /** The customer's name and picture: the head of the details column. */
+        who?: string
+        avatar?: string | null
 }) {
         const fa = locale === 'fa'
         const waiting = status !== 'RESOLVED' && (status === 'HANDED_OFF' || (handoffAlert != null && handoffAlert.state !== 'resolved'))
@@ -62,6 +68,25 @@ export function ConversationDetails({
 
         return (
                 <>
+                {/* Artifact «پنل طلایی» · note 23: who it is, then round quick actions with their name under them, no frame. */}
+                {who && (
+                        <div className="cv-who">
+                                <ContactAvatar src={avatar ?? null} alt="" size="lg" />
+                                <b dir="auto">{who}</b>
+                                <span>{sourceTag ?? (fa ? 'مشتری' : 'Customer')}{agentName ? ` · ${agentName}` : ''}</span>
+                                <div className="qacts">
+                                        {contact?.id && (
+                                                <Link href={`/contacts/${contact.id}`} className="qa"><UserRound aria-hidden="true" />{fa ? 'پروفایل' : 'Profile'}</Link>
+                                        )}
+                                        {contact?.id && (
+                                                <Link href={`/contacts/${contact.id}?tab=purchases`} className="qa"><Package aria-hidden="true" />{fa ? 'سفارش‌ها' : 'Orders'}</Link>
+                                        )}
+                                        {contact?.phone && (
+                                                <a href={`tel:${contact.phone}`} className="qa"><Phone aria-hidden="true" />{fa ? 'تماس' : 'Call'}</a>
+                                        )}
+                                </div>
+                        </div>
+                )}
                 {/* Who answers next matters on every visit, so it sits above the tabs. */}
                 <div className="shrink-0 border-b border-[var(--border-subtle)] p-3">
                         <ConversationActions key={conversationId} conversationId={conversationId} status={status} satisfaction={insight.satisfaction ?? null} />
@@ -71,7 +96,7 @@ export function ConversationDetails({
                         attention={waiting}
                         summary={
                                 <>
-                                        <section className="rounded-card border border-[var(--border-subtle)] bg-white p-3.5">
+                                        <section className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
                                                 <h3 className="flex items-center gap-1.5 text-[12px] font-bold text-[var(--text-secondary)]">
                                                         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                                                         {fa ? 'چه می‌خواهد؟' : 'What do they want?'}
@@ -127,7 +152,7 @@ export function ConversationDetails({
                                 </>
                         }
                         customer={
-                                <section className="rounded-card border border-[var(--border-subtle)] bg-white">
+                                <section className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                                         <dl className="divide-y divide-[var(--border-subtle)] text-[13px]">
                                                 <Row label={fa ? 'نام' : 'Name'}>
                                                         <span dir="auto" className="truncate font-medium text-[var(--text-primary)]">{contact?.name ?? '—'}</span>
