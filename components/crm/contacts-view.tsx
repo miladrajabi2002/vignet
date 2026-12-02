@@ -126,6 +126,7 @@ export function ContactsView({
         customerLimitReached = false,
         footer,
         audience,
+        summary,
 }: {
         initial: ContactRow[]
         locale: 'fa' | 'en'
@@ -144,6 +145,8 @@ export function ContactsView({
         footer?: React.ReactNode
         /** Customers vs audience (Contact.identifiedAt): which list, and both sizes. */
         audience?: { active: boolean; customerCount: number; audienceCount: number }
+        /** Summary cards over the list (first page of customers). */
+        summary?: React.ReactNode
 }) {
         const t = useTranslations('contacts')
         const router = useRouter()
@@ -469,6 +472,7 @@ export function ContactsView({
                         />
 
                         {limitNotice}
+                        {summary}
 
                         {/* CV-D2: customers and audience are two pages of one section:
                             the shared sticky tabs (SH-E2), each with its total. */}
@@ -812,6 +816,7 @@ function ListView({
 }) {
         const t = useTranslations('contacts')
         const nf = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
+        const maxConversations = Math.max(1, ...rows.map((row) => row.conversationCount))
         return (
                 <div>
                         <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-b-card border-t border-[var(--border-subtle)] md:hidden">
@@ -908,6 +913,13 @@ function ListView({
                                                                         {c.marketingOptIn && <span className="mt-1 inline-flex rounded-full bg-emerald-500/10 px-2 py-0.5 text-[12px] text-emerald-600">{t('marketingConsent')}</span>}
                                                                 </div>
                                                         </Link>
+                                                        {/* «نوار تعداد گفتگو»: this customer's conversations against the busiest one on the page. */}
+                                                        <span className="hidden w-36 shrink-0 items-center gap-2 lg:flex" title={`${nf.format(c.conversationCount)} ${t('conversations')}`}>
+                                                                <i aria-hidden="true" className="relative block h-[5px] w-14 overflow-hidden rounded-full bg-[var(--bg-muted)]">
+                                                                        <i className="absolute inset-y-0 start-0 block rounded-full bg-[var(--chart)]" style={{ width: `${Math.round((c.conversationCount / maxConversations) * 100)}%` }} />
+                                                                </i>
+                                                                <span className="text-[12px] tabular-nums text-[var(--text-secondary)]">{nf.format(c.conversationCount)} {t('conversations')}</span>
+                                                        </span>
                                                         <div data-select-ignore onClick={(event) => event.stopPropagation()} className="shrink-0">
                                                                 <StageSelect value={c.stage} onChange={(nextStage) => onMove(c.id, nextStage)} />
                                                         </div>

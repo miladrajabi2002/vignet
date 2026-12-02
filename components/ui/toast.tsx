@@ -241,7 +241,7 @@ export function VToast({ id, rev, kind, title, description, icon, action, cancel
       </>
     )
   } else if (kind === 'prompt') {
-    lead = <span className="grid h-11 w-11 place-items-center rounded-[15px] bg-white/[0.08] [&_svg]:h-5 [&_svg]:w-5">{icon ?? <Info />}</span>
+    lead = <span className="grid h-11 w-11 place-items-center rounded-[15px] bg-snow/[0.08] [&_svg]:h-5 [&_svg]:w-5">{icon ?? <Info />}</span>
   } else {
     lead = (
       <>
@@ -251,7 +251,7 @@ export function VToast({ id, rev, kind, title, description, icon, action, cancel
             'grid h-8 w-8 place-items-center rounded-full',
             kind === 'success' ? 'bg-[var(--toast-ok-soft)] text-[var(--toast-ok)]'
               : kind === 'error' ? 'bg-[var(--toast-err-soft)] text-[var(--toast-err)]'
-              : 'bg-white/[0.08] text-[var(--toast-ink)]',
+              : 'bg-snow/[0.08] text-[var(--toast-ink)]',
           )}
         >
           {badge}
@@ -288,7 +288,7 @@ export function VToast({ id, rev, kind, title, description, icon, action, cancel
               disabled={busy}
               onClick={(event) => void run(event)}
               className={cn(
-                'spatial-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[14px] bg-[var(--toast-btn)] px-3.5 text-[14px] font-bold text-[var(--toast-btn-ink)] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-70 sm:px-4',
+                'spatial-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[14px] bg-[var(--toast-btn)] px-3.5 text-[14px] font-bold text-[var(--toast-btn-ink)] transition-colors hover:bg-snow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-snow/60 disabled:opacity-70 sm:px-4',
                 stacked ? 'h-10' : 'h-11',
               )}
             >
@@ -304,7 +304,7 @@ export function VToast({ id, rev, kind, title, description, icon, action, cancel
                 sonner.dismiss(id)
               }}
               className={cn(
-                'inline-flex items-center justify-center whitespace-nowrap rounded-[14px] px-3.5 text-[14px] font-bold text-[var(--toast-muted)] transition-colors hover:bg-white/[0.08] hover:text-[var(--toast-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                'inline-flex items-center justify-center whitespace-nowrap rounded-[14px] px-3.5 text-[14px] font-bold text-[var(--toast-muted)] transition-colors hover:bg-snow/[0.08] hover:text-[var(--toast-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-snow/60',
                 stacked ? 'h-10' : 'h-11',
               )}
             >

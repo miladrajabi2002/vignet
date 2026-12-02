@@ -877,3 +877,21 @@ html[data-theme] {
 	@media (max-width: 1023px) { .ov-today { height: 10.5rem; } .ov-today-num b { font-size: 42px; } }
 	@media (prefers-reduced-motion: reduce) { .ov-bub { transition: none; } }
 }
+
+/* Customers · the summary cards over the list. */
+@layer components {
+	.ct-sum { display: grid; gap: 0.625rem; }
+	@media (min-width: 1024px) { .ct-sum { grid-template-columns: 1.55fr 1fr 0.9fr; } }
+	@media (max-width: 1023px) { .ct-sum > :not(.ct-sum-hero) { display: none; } }
+	.ct-sum-hero { height: 10rem; }
+	.ct-sum-card { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--bg-elevated); box-shadow: var(--elev-1); padding: 0.875rem; }
+	.ct-sum-mini { padding: 0.75rem 1rem; }
+	.ov-bub > span { width: 100% !important; height: 100% !important; }
+}
+
+/* The floating create button sits bottom-right in both directions (note 14); in LTR its label opens toward the middle. */
+@layer components {
+	.create-fab { inset-inline-start: auto; right: 1rem; left: auto; }
+	html[dir='ltr'] .create-fab > * { flex-direction: row-reverse; }
+	html[dir='ltr'] .create-fab-label { margin-inline-start: 0; margin-inline-end: -1.625rem; padding-inline: 1.25rem 2rem; }
+}

@@ -111,7 +111,7 @@ export function SelectionBar({
       type="button"
       onClick={selection.clear}
       aria-label={fa ? 'لغو انتخاب' : 'Clear selection'}
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors hover:bg-white/[0.12] active:bg-white/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors hover:bg-snow/[0.12] active:bg-snow/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-snow/60"
     >
       <X className="h-[18px] w-[18px]" aria-hidden />
     </button>
@@ -131,7 +131,7 @@ export function SelectionBar({
       disabled={action.disabled || action.busy}
       onClick={action.onSelect}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl text-[13px] font-medium transition-colors hover:bg-white/[0.12] active:bg-white/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4',
+        'inline-flex items-center justify-center gap-2 rounded-xl text-[13px] font-medium transition-colors hover:bg-snow/[0.12] active:bg-snow/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-snow/60 disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4',
         phone ? 'min-h-11 flex-1 px-2' : 'h-9 px-3',
         action.tone === 'danger' && 'text-[#ffb4ab]',
       )}
@@ -151,11 +151,11 @@ export function SelectionBar({
           initial={{ ...enter, x: '-50%' }}
           animate={{ opacity: 1, y: 0, x: '-50%', transition: { duration: 0.3, ease: EASE.enter } }}
           exit={{ ...enter, x: '-50%', transition: { duration: 0.18, ease: EASE.exit } }}
-          className="fixed bottom-6 left-1/2 z-[60] flex items-center gap-1 whitespace-nowrap rounded-[18px] bg-[#1d1d1c] p-1.5 text-white shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)]"
+          className="fixed bottom-6 left-1/2 z-[60] flex items-center gap-1 whitespace-nowrap rounded-[18px] bg-[var(--toast-bg)] ring-1 ring-inset ring-[var(--toast-edge)] p-1.5 text-snow shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)]"
         >
           {clearButton}
           {count(false)}
-          <span aria-hidden className="mx-1 h-5 w-px bg-white/[0.16]" />
+          <span aria-hidden className="mx-1 h-5 w-px bg-snow/[0.16]" />
           {actions.map((action) => actionButton(action, false))}
         </motion.div>
       )}
@@ -169,7 +169,7 @@ export function SelectionBar({
           initial={enter}
           animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE.enter } }}
           exit={{ ...enter, transition: { duration: 0.18, ease: EASE.exit } }}
-          className="fixed inset-x-3 z-[60] mx-auto max-w-lg select-none rounded-[20px] bg-[#1d1d1c] p-1.5 text-white shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)] [-webkit-user-select:none] [bottom:max(0.75rem,env(safe-area-inset-bottom))]"
+          className="fixed inset-x-3 z-[60] mx-auto max-w-lg select-none rounded-[20px] bg-[var(--toast-bg)] ring-1 ring-inset ring-[var(--toast-edge)] p-1.5 text-snow shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)] [-webkit-user-select:none] [bottom:max(0.75rem,env(safe-area-inset-bottom))]"
         >
           <div className="flex items-center gap-1">
             {clearButton}
@@ -181,12 +181,12 @@ export function SelectionBar({
                 if (selection.allSelected) selection.clear()
                 else selection.selectAll()
               }}
-              className="ms-auto min-h-9 rounded-xl px-3 text-[13px] font-medium text-white/75 transition-colors active:bg-white/[0.12]"
+              className="ms-auto min-h-9 rounded-xl px-3 text-[13px] font-medium text-snow/75 transition-colors active:bg-snow/[0.12]"
             >
               {selection.allSelected ? (fa ? 'هیچ‌کدام' : 'None') : fa ? 'انتخاب همه' : 'Select all'}
             </button>
           </div>
-          <div className="mt-1 flex gap-1 border-t border-white/[0.1] pt-1">
+          <div className="mt-1 flex gap-1 border-t border-snow/[0.1] pt-1">
             {actions.map((action) => actionButton(action, true))}
           </div>
         </motion.div>

@@ -111,9 +111,9 @@ export function ScrollFx() {
 		let compactable = false
 
 		const measure = () => {
-			compactable = document.querySelector('.shell-slot') !== null
+			compactable = document.querySelector('.shell-slot, .mhead') !== null
 			const anchor = document.querySelector<HTMLElement>('[data-sfx-anchor]')
-			const header = document.querySelector<HTMLElement>('.dashboard-shell-header')
+			const header = document.querySelector<HTMLElement>('.dashboard-shell-header, .mhead, .topbar')
 			if (!anchor || !header) {
 				anchorLine = -1
 				return

@@ -3,6 +3,7 @@ import type { ChannelType, Prisma } from '@prisma/client'
 import { Users, UserPlus, GitMerge, Tag } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { ContactsSummary, type ContactsStats } from '@/components/crm/contacts-summary'
 import { contactBuyerScore, EMPTY_OUTCOMES, outcomesFromDrafts } from '@/lib/crm/buyer-score'
 import { conversationPreviewText } from '@/lib/conversations/preview'
 import { ContactsView, type ContactRow } from '@/components/crm/contacts-view'
@@ -281,6 +282,29 @@ export default async function ContactsPage(
     }
   })
 
+  // Summary cards over the list (artifact «پنل طلایی»): only on the first page of the customer list.
+  const summaryStats: ContactsStats | null = !audienceView && page === 1 && !query && !stage && !channel && !tag ? await (async () => {
+    const day = 86_400_000
+    const nowMs = Date.now()
+    const scope = { workspaceId: user.workspaceId, ...CUSTOMER_WHERE }
+    const [activeMonth, activePrevMonth, wroteThisWeek, stageGroups, newMonth, waiting, faces] = await Promise.all([
+      prisma.contact.count({ where: { ...scope, lastActivityAt: { gte: new Date(nowMs - 30 * day) } } }),
+      prisma.contact.count({ where: { ...scope, lastActivityAt: { gte: new Date(nowMs - 60 * day), lt: new Date(nowMs - 30 * day) } } }),
+      prisma.contact.count({ where: { ...scope, lastActivityAt: { gte: new Date(nowMs - 7 * day) } } }),
+      prisma.contact.groupBy({ by: ['stage'], where: scope, _count: { _all: true } }),
+      prisma.contact.count({ where: { ...scope, createdAt: { gte: new Date(nowMs - 30 * day) } } }),
+      prisma.contact.count({ where: { ...scope, conversations: { some: { status: 'HANDED_OFF', handedOff: true, deletedAt: null } } } }),
+      Promise.resolve(rows.filter((row) => row.lastActivity && nowMs - new Date(row.lastActivity).getTime() < 30 * day).slice(0, 6)),
+    ]).catch(() => [0, 0, 0, [], 0, 0, []] as const)
+    const stageCount = (key: string) => (stageGroups as Array<{ stage: string; _count: { _all: number } }>).find((group) => group.stage === key)?._count._all ?? 0
+    return {
+      activeMonth, activePrevMonth, wroteThisWeek, total: totalCount,
+      stages: { lead: stageCount('lead'), qualified: stageCount('qualified'), customer: stageCount('customer'), lost: stageCount('lost') },
+      newMonth, waiting,
+      faces: (faces as typeof rows).map((row) => ({ id: row.id, name: row.name || row.phone || '؟', src: row.avatarUrl ?? null })),
+    }
+  })() : null
+
   return (
     <div className="mx-auto max-w-none space-y-6">
       <ContactsView
@@ -296,6 +320,7 @@ export default async function ContactsPage(
           audienceCount: audienceView ? totalCount : otherListCount,
         }}
         query={query}
+        summary={summaryStats ? <ContactsSummary stats={summaryStats} fa={locale === 'fa'} /> : null}
         initialStageFilter={stage}
         initialChannelFilter={channel}
         initialTagFilter={tag}
