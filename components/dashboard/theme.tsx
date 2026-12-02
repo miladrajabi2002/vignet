@@ -64,7 +64,7 @@ export function switchTheme(next: PanelTheme, origin?: HTMLElement | null) {
 		.then(() => {
 			root.animate(
 				{ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
-				{ duration: 680, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' },
+				{ duration: 680, easing: 'cubic-bezier(0.77,0,0.175,1)', pseudoElement: '::view-transition-new(root)' },
 			)
 		})
 		.catch(() => {})

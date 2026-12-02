@@ -1,478 +1,286 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
-import {
-  ArrowLeft,
-  ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  Clock,
-  MessagesSquare,
-  Sparkles,
-  Star,
-  Zap,
-} from 'lucide-react'
+import { BarChart3, Download, Star } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
-import { DashboardPanel } from '@/components/dashboard/panel'
 import { PageHeader } from '@/components/dashboard/page-header'
-import { FilterChips } from '@/components/ui/filter-chips'
-import { StatsCard } from '@/components/dashboard/stats-card'
-import { ConversationChart, ChannelDonut } from '@/components/dashboard/charts/lazy'
+import { KpiStrip, type Kpi } from '@/components/dashboard/overview/kpi-strip'
+import { TrendCompare } from '@/components/dashboard/analytics/trend-compare'
 import { satisfactionBucket } from '@/lib/ai/turn-signal'
-import { topicLabel } from '@/lib/conversations/topic-labels'
-import type { TrendPoint } from '@/components/dashboard/charts/conversation-chart'
-import { channelLabel } from '@/components/crm/channel-badge'
-import { cn } from '@/lib/utils'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import { weeklyQuality } from '@/lib/analytics/quality'
-import { progressStyle } from '@/lib/motion'
+import { tehranDayStart } from '@/lib/dashboard/overview'
 
 export const generateMetadata = dashboardTitle('تحلیل‌ها', 'Analytics')
 
-/** OV-D2: the period is picked on the page and kept in its address (?days=). */
+/*
+ * Analytics (artifact «پنل طلایی»): one strip of numbers, conversations
+ * against the period before, the way from a message to a payment, the busy
+ * hours of the week, how satisfied customers were and the questions the
+ * agent could not answer. The quality score stays (owner's choice). The
+ * period is in the address (?days=7|30|90: هفته / ماه / فصل).
+ */
 const RANGES = [7, 30, 90] as const
 type Range = (typeof RANGES)[number]
-
-function daysAgo(n: number) {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  d.setDate(d.getDate() - n)
-  return d
-}
-
-function nfFa(n: number, fa: boolean) {
-  return n.toLocaleString(fa ? 'fa-IR' : 'en-US')
-}
+const DAY_MS = 86_400_000
+const WEEK_FA = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه']
+const WEEK_EN = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri']
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
-  const requested = Number((await searchParams).days)
-  const TREND_DAYS: Range = RANGES.includes(requested as Range) ? (requested as Range) : 30
-  const user = await requireUser()
-  const locale = await getLocale()
-  const lang: 'fa' | 'en' = locale === 'en' ? 'en' : 'fa'
-  const fa = lang === 'fa'
-  const workspaceId = user.workspaceId
+	const requested = Number((await searchParams).days)
+	const DAYS: Range = RANGES.includes(requested as Range) ? (requested as Range) : 30
+	const user = await requireUser()
+	const fa = (await getLocale()) !== 'en'
+	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
+	const pct = (value: number) => `${nf.format(value)}${fa ? '٪' : '%'}`
+	const workspaceId = user.workspaceId
+	const now = new Date()
+	const since = tehranDayStart(now, -(DAYS - 1))
+	const prevSince = new Date(since.getTime() - DAYS * DAY_MS)
 
-  const since = daysAgo(TREND_DAYS)
-  const prevSince = daysAgo(TREND_DAYS * 2)
+	const [
+		workspace,
+		total,
+		prevTotal,
+		resolved,
+		prevResolved,
+		rows,
+		prevRows,
+		csatRows,
+		buyers,
+		orders,
+		paid,
+		busy,
+		unanswered,
+		primaryAgent,
+		quality,
+	] = await Promise.all([
+		prisma.workspace.findUniqueOrThrow({ where: { id: workspaceId }, select: { name: true } }),
+		prisma.conversation.count({ where: { workspaceId, createdAt: { gte: since } } }),
+		prisma.conversation.count({ where: { workspaceId, createdAt: { gte: prevSince, lt: since } } }),
+		// Silence-closed chats (24 h idle) are not outcomes.
+		prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', handedOff: false, OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }], createdAt: { gte: since } } }),
+		prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', handedOff: false, OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }], createdAt: { gte: prevSince, lt: since } } }),
+		prisma.conversation.findMany({ where: { workspaceId, createdAt: { gte: since } }, select: { createdAt: true } }),
+		prisma.conversation.findMany({ where: { workspaceId, createdAt: { gte: prevSince, lt: since } }, select: { createdAt: true } }),
+		// Satisfaction is read from the conversations themselves; customers are never asked to rate.
+		prisma.conversationSalesInsight.findMany({
+			where: { workspaceId, satisfaction: { not: null }, conversation: { lastMessageAt: { gte: since }, deletedAt: null } },
+			select: { satisfaction: true },
+		}).catch(() => [] as Array<{ satisfaction: number | null }>),
+		prisma.conversationSalesInsight.count({ where: { workspaceId, leadType: 'BUYER', conversation: { createdAt: { gte: since }, deletedAt: null } } }).catch(() => 0),
+		prisma.orderDraft.count({ where: { workspaceId, submittedAt: { gte: since } } }).catch(() => 0),
+		prisma.cardPayment.count({ where: { workspaceId, status: 'PAID', verifiedAt: { gte: since } } }).catch(() => 0),
+		// Customer messages per weekday × hour, Tehran time (Saturday first).
+		prisma.$queryRaw<Array<{ d: number; h: number; n: bigint }>>`
+			SELECT ((EXTRACT(DOW FROM (m."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Tehran')::int + 1) % 7) AS d,
+			       EXTRACT(HOUR FROM (m."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Tehran')::int AS h,
+			       COUNT(*) AS n
+			FROM "Message" m
+			JOIN "Conversation" c ON c.id = m."conversationId"
+			WHERE c."workspaceId" = ${workspaceId} AND NOT c."isPlayground" AND c."deletedAt" IS NULL
+			  AND m.role = 'USER' AND m."createdAt" >= ${since}
+			GROUP BY 1, 2`.catch(() => []),
+		prisma.message.findMany({
+			where: { unanswered: true, role: 'USER', createdAt: { gte: since }, conversation: { workspaceId, isPlayground: false, deletedAt: null } },
+			orderBy: { createdAt: 'desc' },
+			take: 40,
+			select: { content: true },
+		}).catch(() => []),
+		prisma.agent.findFirst({ where: { workspaceId }, orderBy: { createdAt: 'asc' }, select: { id: true } }),
+		weeklyQuality(workspaceId, DAYS).catch(() => null),
+	])
 
-  const [
-    workspace,
-    totalConversations,
-    resolvedConversations,
-    handedOff,
-    openConversations,
-    prevPeriodConversations,
-    channelCounts,
-    agentStats,
-    trendRows,
-    assistantMsgCount,
-    csatRows,
-    idleClosed,
-    quality,
-  ] = await Promise.all([
-    prisma.workspace.findUniqueOrThrow({
-      where: { id: workspaceId },
-      select: { name: true, businessType: true, createdAt: true },
-    }),
-    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: since } } }),
-    // Silence-closed chats (24 h idle) are not outcomes; they are counted apart.
-    prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }], createdAt: { gte: since } } }),
-    prisma.conversation.count({ where: { workspaceId, status: 'HANDED_OFF', createdAt: { gte: since } } }),
-    prisma.conversation.count({ where: { workspaceId, status: 'OPEN' } }),
-    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: prevSince, lt: since } } }),
-    prisma.conversation.groupBy({
-      by: ['channel'],
-      where: { workspaceId, createdAt: { gte: since } },
-      _count: { _all: true },
-      orderBy: { _count: { channel: 'desc' } },
-    }),
-    prisma.agent.findMany({
-      where: { workspaceId },
-      select: {
-        id: true,
-        name: true,
-        roleTemplate: true,
-        _count: { select: { conversations: { where: { createdAt: { gte: since }, deletedAt: null } } } },
-      },
-      orderBy: { conversations: { _count: 'desc' } },
-      take: 6,
-    }),
-    prisma.conversation.findMany({
-      where: { workspaceId, createdAt: { gte: since } },
-      select: { createdAt: true, status: true },
-      orderBy: { createdAt: 'asc' },
-    }),
-    prisma.message.aggregate({
-      where: {
-        conversation: { workspaceId, isPlayground: false },
-        role: 'ASSISTANT',
-        createdAt: { gte: since },
-      },
-      _count: { _all: true },
-    }),
-    // Satisfaction is read from the conversations themselves (see
-    // lib/ai/turn-signal.ts) — customers are never asked to rate.
-    prisma.conversationSalesInsight.findMany({
-      where: {
-        workspaceId,
-        satisfaction: { not: null },
-        conversation: { lastMessageAt: { gte: since }, deletedAt: null },
-      },
-      select: { satisfaction: true, topics: true },
-      // Empty until the satisfaction migration is applied.
-    }).catch(() => [] as Array<{ satisfaction: number | null; topics: string[] }>),
-    prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', resolvedReason: 'IDLE', createdAt: { gte: since } } }),
-    weeklyQuality(workspaceId, TREND_DAYS).catch(() => null),
-  ])
+	// ── Per-day counts, this period and the one before.
+	const dayIndex = (at: Date, start: Date) => Math.floor((at.getTime() - start.getTime()) / DAY_MS)
+	const current = Array.from({ length: DAYS }, () => 0)
+	for (const row of rows) { const i = dayIndex(row.createdAt, since); if (i >= 0 && i < DAYS) current[i] += 1 }
+	const previous = Array.from({ length: DAYS }, () => 0)
+	for (const row of prevRows) { const i = dayIndex(row.createdAt, prevSince); if (i >= 0 && i < DAYS) previous[i] += 1 }
+	const dayFmt = new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-US', { day: 'numeric', month: 'short', timeZone: 'Asia/Tehran' })
+	const labels = current.map((_, i) => dayFmt.format(new Date(since.getTime() + i * DAY_MS + DAY_MS / 2)))
+	const delta = prevTotal > 0 ? Math.round(((total - prevTotal) / prevTotal) * 100) : null
+	const rate = total > 0 ? Math.round((resolved / total) * 100) : null
+	const prevRate = prevTotal > 0 ? Math.round((prevResolved / prevTotal) * 100) : null
 
-  const resolveRate = totalConversations > 0 ? Math.round((resolvedConversations / totalConversations) * 100) : 0
-  const delta = prevPeriodConversations > 0 ? Math.round(((totalConversations - prevPeriodConversations) / prevPeriodConversations) * 100) : null
+	// ── Satisfaction: five bands of the 0–100 read, 5 the happiest.
+	const bands = [0, 0, 0, 0, 0]
+	const decided = { satisfied: 0, dissatisfied: 0 }
+	for (const row of csatRows) {
+		if (row.satisfaction === null) continue
+		bands[Math.min(4, Math.floor(row.satisfaction / 20))] += 1
+		const bucket = satisfactionBucket(row.satisfaction)
+		if (bucket !== 'neutral') decided[bucket] += 1
+	}
+	const scored = bands.reduce((a, b) => a + b, 0)
+	const csatPct = decided.satisfied + decided.dissatisfied > 0 ? Math.round((decided.satisfied / (decided.satisfied + decided.dissatisfied)) * 100) : null
 
-  // Build 30-day trend
-  const dayMap = new Map<string, { total: number; resolved: number; handoff: number }>()
-  for (let i = TREND_DAYS - 1; i >= 0; i--) {
-    const d = daysAgo(i)
-    const key = d.toISOString().slice(0, 10)
-    dayMap.set(key, { total: 0, resolved: 0, handoff: 0 })
-  }
-  for (const row of trendRows) {
-    const key = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(row.createdAt)
-    const bucket = dayMap.get(key)
-    if (bucket) {
-      bucket.total += 1
-      if (row.status === 'RESOLVED') bucket.resolved += 1
-      if (row.status === 'HANDED_OFF') bucket.handoff += 1
-    }
-  }
-  const trend: TrendPoint[] = Array.from(dayMap.values()).map((b, i) => ({
-    label: `${i + 1}`,
-    value: b.total,
-    resolved: b.resolved,
-    handoff: b.handoff,
-  }))
+	// ── Busy hours.
+	const heat = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0))
+	for (const cell of busy) heat[Number(cell.d)][Number(cell.h)] = Number(cell.n)
+	const heatMax = Math.max(1, ...heat.flat())
+	let peak = { d: 0, h: 0, n: 0 }
+	heat.forEach((row, d) => row.forEach((n, h) => { if (n > peak.n) peak = { d, h, n } }))
+	const days = fa ? WEEK_FA : WEEK_EN
 
-  const channelData = channelCounts.map((c) => ({
-    label: channelLabel(c.channel, locale),
-    value: c._count._all,
-  }))
+	// ── Questions the agent could not answer, most asked first.
+	const askedCounts = new Map<string, number>()
+	for (const message of unanswered) {
+		const text = message.content.replace(/\s+/g, ' ').trim().slice(0, 120)
+		if (text) askedCounts.set(text, (askedCounts.get(text) ?? 0) + 1)
+	}
+	const asked = [...askedCounts.entries()].sort((a, b) => b[1] - a[1])
+	const teachHref = primaryAgent ? `/agents/${primaryAgent.id}/improve` : '/agents'
 
-  const avgMsgsPerConv = totalConversations > 0 ? Math.round((assistantMsgCount._count._all / totalConversations) * 10) / 10 : null
-  const csat = { satisfied: 0, neutral: 0, dissatisfied: 0 }
-  const topicCounts = new Map<string, number>()
-  for (const row of csatRows) {
-    if (row.satisfaction === null) continue
-    csat[satisfactionBucket(row.satisfaction)] += 1
-    for (const topic of row.topics) topicCounts.set(topic, (topicCounts.get(topic) ?? 0) + 1)
-  }
-  const csatCount = csat.satisfied + csat.neutral + csat.dissatisfied
-  // The headline is the classic CSAT ratio: of the customers who showed how
-  // they felt, how many left satisfied. Neutral threads are neither counted
-  // nor shown.
-  const csatDecided = csat.satisfied + csat.dissatisfied
-  const csatPct = csatDecided > 0 ? Math.round((csat.satisfied / csatDecided) * 100) : null
-  const topTopics = Array.from(topicCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 4)
-  const pctSign = fa ? '٪' : '%'
+	// ── The funnel, each step a real record.
+	const funnel = [
+		{ label: fa ? 'گفتگو' : 'Chats', value: total },
+		{ label: fa ? 'خریدار احتمالی' : 'Likely buyers', value: buyers },
+		{ label: fa ? 'سفارش' : 'Orders', value: orders },
+		{ label: fa ? 'پرداخت' : 'Paid', value: paid },
+	]
+	const funnelPaidPct = total > 0 ? Math.round((paid / total) * 100) : null
 
-  const Arrow = fa ? ArrowLeft : ArrowRight
+	const kpis: Kpi[] = [
+		{ href: '/conversations', label: fa ? 'گفتگوها' : 'Conversations', value: nf.format(total), count: total, delta: delta === null ? undefined : { value: delta, text: pct(Math.abs(delta)), hint: fa ? 'نسبت به بازهٔ قبل' : 'vs the period before' } },
+		{ href: '/conversations?status=RESOLVED', label: fa ? 'حل‌شده بدون شما' : 'Closed without you', value: rate === null ? '—' : pct(rate), delta: rate !== null && prevRate !== null ? { value: rate - prevRate, text: nf.format(Math.abs(rate - prevRate)), hint: fa ? 'واحد نسبت به بازهٔ قبل' : 'points vs the period before' } : undefined },
+		{ href: '/conversations?sales=DISSATISFIED', label: fa ? 'رضایت مشتری' : 'Satisfaction', value: csatPct === null ? '—' : pct(csatPct), note: scored ? (fa ? `از ${nf.format(scored)} گفتگو` : `of ${scored} chats`) : undefined },
+		{ href: '/conversations?sales=DISSATISFIED', label: fa ? 'امتیاز کیفیت' : 'Quality score', value: quality?.current.pct == null ? '—' : pct(quality.current.pct), delta: quality && quality.current.pct !== null && quality.previous.pct !== null ? { value: quality.current.pct - quality.previous.pct, text: nf.format(Math.abs(quality.current.pct - quality.previous.pct)), hint: fa ? 'گفتگوهایی که بدون شما و بدون نارضایتی تمام شد' : 'Chats that ended without you and without an unhappy customer' } : undefined },
+	]
 
-  const kpis = [
-    {
-      icon: MessagesSquare,
-      label: fa ? `گفتگو در ${nfFa(TREND_DAYS, fa)} روز` : `Conversations, ${TREND_DAYS}d`,
-      value: nfFa(totalConversations, fa),
-      hint: delta === null ? (fa ? 'شروع اندازه‌گیری' : 'just started') : `${delta > 0 ? '+' : ''}${nfFa(delta, fa)}${fa ? '٪' : '%'} ${fa ? 'نسبت به ماه قبل' : 'vs last month'}`,
-      tone: 'default' as const,
-    },
-    {
-      icon: CheckCircle2,
-      label: fa ? 'نرخ حل گفتگو' : 'Resolution rate',
-      value: `${nfFa(resolveRate, fa)}${fa ? '٪' : '%'}`,
-      hint: fa
-        ? `${nfFa(resolvedConversations, fa)} از ${nfFa(totalConversations, fa)}${idleClosed ? ` · ${nfFa(idleClosed, fa)} بسته با سکوت` : ''}`
-        : `${nfFa(resolvedConversations, fa)} of ${nfFa(totalConversations, fa)}${idleClosed ? ` · ${nfFa(idleClosed, fa)} closed by silence` : ''}`,
-      tone: 'success' as const,
-    },
-    {
-      icon: Clock,
-      label: fa ? 'پیام در هر گفتگو' : 'Msgs per convo',
-      value: avgMsgsPerConv !== null ? `${nfFa(avgMsgsPerConv, fa)}` : null,
-      hint: fa ? 'میانگین پاسخ‌های ایجنت' : 'avg agent replies',
-      tone: 'default' as const,
-    },
-    {
-      icon: Star,
-      label: fa ? 'رضایت مشتری' : 'CSAT',
-      value: csatPct !== null ? `${nfFa(csatPct, fa)}${pctSign}` : null,
-      hint: fa ? `از ${nfFa(csatDecided, fa)} گفتگو` : `from ${nfFa(csatDecided, fa)} conversations`,
-      tone: 'success' as const,
-    },
-  ]
+	const rangeLinks: Array<[Range, string]> = [[7, fa ? 'هفته' : 'Week'], [30, fa ? 'ماه' : 'Month'], [90, fa ? 'فصل' : 'Quarter']]
+	const card = 'rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-[14px] shadow-[var(--elev-1)]'
 
-  return (
-    <div className="mx-auto max-w-none space-y-5">
-      <PageHeader
-        icon={BarChart3}
-        title={fa ? 'تحلیل گفتگوها' : 'Conversation analytics'}
-        subtitle={fa ? `${nfFa(TREND_DAYS, fa)} روز گذشته · ${workspace.name}` : `Last ${TREND_DAYS} days · ${workspace.name}`}
-      />
+	return (
+		<div className="mx-auto flex max-w-none flex-col gap-2.5">
+			<PageHeader
+				icon={BarChart3}
+				title={fa ? 'تحلیل‌ها' : 'Analytics'}
+				subtitle={fa ? `عملکرد ایجنت و اتصال‌های شما · ${nf.format(DAYS)} روز گذشته · ${workspace.name}` : `Your agent and apps · last ${DAYS} days · ${workspace.name}`}
+				actions={
+					<>
+						<nav aria-label={fa ? 'بازهٔ زمانی' : 'Period'} className="ui-seg grid-flow-col">
+							{rangeLinks.map(([value, label]) => (
+								<Link key={value} href={value === 30 ? '/analytics' : `/analytics?days=${value}`} scroll={false} aria-current={DAYS === value ? 'page' : undefined} className="ui-seg-tab min-h-8 px-3.5 text-[12.5px]">{label}</Link>
+							))}
+						</nav>
+						<a href={`/api/dashboard/overview-export?range=${DAYS === 7 ? 'w' : 'm'}`} download className="inline-flex min-h-[2.375rem] items-center gap-1.5 rounded-full bg-black px-4 text-[13px] font-bold text-white shadow-[var(--shadow-control)] hover:opacity-90 max-sm:hidden">
+							<Download className="h-4 w-4" aria-hidden="true" />{fa ? 'خروجی' : 'Export'}
+						</a>
+					</>
+				}
+			/>
 
-      {/* OV-D2: one small control for the period, sticking under the header;
-          every number on the page (the quality card too) follows it. */}
-      <div className="sticky-under-header z-20 -mx-1 bg-[var(--bg-base)] px-1 py-1">
-        <FilterChips
-          label={fa ? 'بازهٔ زمانی' : 'Period'}
-          active={String(TREND_DAYS)}
-          items={RANGES.map((days) => ({ key: String(days), href: days === 30 ? '/analytics' : `/analytics?days=${days}`, label: fa ? `${nfFa(days, fa)} روز` : `${days} days` }))}
-        />
-      </div>
+			<KpiStrip items={kpis} label={fa ? 'شاخص‌ها' : 'Key numbers'} locale={fa ? 'fa-IR' : 'en-US'} />
 
-      {/* C-6: the one number to follow every week. */}
-      {quality ? (
-        <section aria-labelledby="quality-title" className="spatial-surface flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card p-5 sm:p-6">
-          <div className="min-w-0 flex-1 basis-[18rem]">
-            <h2 id="quality-title" className="text-[14px] font-bold text-[var(--text-secondary)]">{fa ? `کیفیت گفتگوها در ${nfFa(TREND_DAYS, fa)} روز اخیر` : `Conversation quality, last ${TREND_DAYS} days`}</h2>
-            <p className="mt-1 text-[13px] leading-6 text-[var(--text-muted)]">
-              {fa
-                ? 'سهم گفتگوهایی که بدون نیاز به شما و بدون نارضایتی مشتری تمام شد.'
-                : 'Share of conversations that ended without needing you and without an unhappy customer.'}
-              {quality.current.total > 0 ? (
-                <span className="block text-[12px] text-[var(--text-hint)]">
-                  {fa
-                    ? `رضایت در ${nfFa(quality.current.scored, fa)} گفتگو از روی خود پیام‌ها سنجیده شد؛ بقیه فقط از نظر سپردن به شما شمرده شده‌اند.`
-                    : `Satisfaction was read from ${nfFa(quality.current.scored, fa)} conversations; the rest count only by whether they needed you.`}
-                </span>
-              ) : null}
-            </p>
-          </div>
-          <div className="flex items-end gap-4">
-            <p className="text-[40px] font-bold leading-none tabular-nums text-[var(--text-primary)]">
-              {quality.current.pct === null ? '—' : `${nfFa(quality.current.pct, fa)}${fa ? '٪' : '%'}`}
-            </p>
-            <div className="pb-1 text-[13px] leading-5 text-[var(--text-muted)]">
-              <p>{quality.current.total ? (fa ? `${nfFa(quality.current.clean, fa)} از ${nfFa(quality.current.total, fa)} گفتگو` : `${nfFa(quality.current.clean, fa)} of ${nfFa(quality.current.total, fa)} conversations`) : (fa ? 'در این بازه هنوز گفتگویی نبوده' : 'No conversations in this period yet')}</p>
-              {quality.current.pct !== null && quality.previous.pct !== null ? (
-                <p className={cn('font-semibold', quality.current.pct >= quality.previous.pct ? 'text-[var(--ok-ink,#047857)]' : 'text-amber-800')}>
-                  {quality.current.pct === quality.previous.pct
-                    ? (fa ? 'مثل بازهٔ قبل' : 'Same as the period before')
-                    : `${quality.current.pct > quality.previous.pct ? '+' : '−'}${nfFa(Math.abs(quality.current.pct - quality.previous.pct), fa)} ${fa ? `واحد نسبت به ${nfFa(TREND_DAYS, fa)} روز قبل از آن` : `points vs the ${TREND_DAYS} days before`}`}
-                </p>
-              ) : null}
-            </div>
-          </div>
-        </section>
-      ) : null}
+			<div className="grid gap-2.5 lg:grid-cols-[1.7fr_1fr]">
+				<section className={card}>
+					<div className="flex flex-wrap items-center gap-2">
+						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'گفتگوها' : 'Conversations'}</h2>
+						<span className="ms-auto flex gap-3 text-[12px] text-[var(--text-muted)]">
+							<span className="flex items-center gap-1.5"><i className="h-[2.5px] w-3 rounded-sm bg-[var(--chart)]" />{fa ? 'این بازه' : 'This period'}</span>
+							<span className="flex items-center gap-1.5"><i className="w-3 border-t-[1.5px] border-dashed border-[var(--text-muted)]" />{fa ? 'بازهٔ قبل' : 'Period before'}</span>
+						</span>
+					</div>
+					<div className="mb-1 mt-1.5 flex flex-wrap items-center gap-2.5">
+						<b className="text-[28px] font-bold tabular-nums text-[var(--text-primary)]">{nf.format(total)}</b>
+						{delta !== null && <span className={delta < 0 ? 'ui-chip ui-chip-danger' : 'ui-chip ui-chip-signal'} dir="ltr">{delta > 0 ? '+' : delta < 0 ? '−' : ''}{pct(Math.abs(delta))}</span>}
+						<span className="text-[12.5px] text-[var(--text-muted)]">{fa ? `در برابر ${nf.format(prevTotal)} در بازهٔ قبل` : `vs ${prevTotal} the period before`}</span>
+					</div>
+					<TrendCompare current={current} previous={previous} labels={labels} fa={fa} />
+				</section>
 
-      {/* KPI row */}
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {kpis.map((kpi) => (
-          <StatsCard
-            key={kpi.label}
-            label={kpi.label}
-            value={kpi.value}
-            icon={kpi.icon}
-            hint={kpi.hint}
-            emptyText={fa ? 'بدون داده' : 'No data'}
-            tone={kpi.tone === 'success' ? 'signal' : 'default'}
-          />
-        ))}
-      </section>
+				<section className={card}>
+					<div className="flex items-center gap-2">
+						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'از پیام تا پرداخت' : 'From message to payment'}</h2>
+						{funnelPaidPct !== null && <span className="ui-chip ui-chip-signal ms-auto">{fa ? `${pct(funnelPaidPct)} پرداخت کردند` : `${pct(funnelPaidPct)} paid`}</span>}
+					</div>
+					<div className="mt-4 space-y-3">
+						{funnel.map((step, index) => {
+							const width = total > 0 ? Math.max(4, Math.round((step.value / total) * 100)) : 0
+							return (
+								<div key={step.label}>
+									<div className="flex items-center justify-between text-[12.5px]">
+										<span className="text-[var(--text-secondary)]">{step.label}</span>
+										<b className="tabular-nums text-[var(--text-primary)]">{nf.format(step.value)}{index > 0 && total > 0 ? <span className="ms-1.5 font-normal text-[var(--text-muted)]">{pct(Math.round((step.value / total) * 100))}</span> : null}</b>
+									</div>
+									<div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--bg-muted)]">
+										<i className="block h-full rounded-full" style={{ width: `${width}%`, background: index === funnel.length - 1 ? 'var(--chart)' : `rgba(212, 160, 23, ${0.22 + index * 0.18})` }} />
+									</div>
+								</div>
+							)
+						})}
+					</div>
+					<p className="mb-0 mt-4 text-[12px] leading-6 text-[var(--text-muted)]">{fa ? 'خریدار احتمالی را ایجنت از خود گفتگو تشخیص می‌دهد؛ سفارش و پرداخت ثبت‌شده‌ها هستند.' : 'The agent reads likely buyers from the chat itself; orders and payments are recorded ones.'}</p>
+				</section>
+			</div>
 
-      {/* Main trend + channel donut */}
-      <section className="grid gap-4 xl:grid-cols-[1.4fr_0.6fr]">
-        <DashboardPanel
-          title={fa ? `روند ${nfFa(TREND_DAYS, fa)} روزه گفتگوها` : `${TREND_DAYS}-day conversation trend`}
-          subtitle={fa ? 'گفتگوهای روزانه به‌همراه حل‌شده و سپرده به شما' : 'Daily conversations, resolutions and handoffs'}
-        >
-          <ConversationChart
-            data={trend}
-            empty={{
-              title: fa ? 'هنوز گفتگویی ثبت نشده' : 'No conversations yet',
-              hint: fa ? 'با اولین گفتگو، روند همین‌جا رسم می‌شود.' : 'The trend is drawn here from the first conversation.',
-              action: { href: '/integrations', label: fa ? 'افزودن اتصال' : 'Connect an app' },
-            }}
-          />
-          <div className={cn('mt-3 flex flex-wrap items-center gap-4 text-[12px]', totalConversations === 0 && 'text-[var(--text-muted)]')}>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--signal)]" />{fa ? 'کل گفتگوها' : 'Total'}</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[var(--text-primary)]" />{fa ? 'حل‌شده' : 'Resolved'}</span>
-            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-600" />{fa ? 'سپرده به شما' : 'Handed off'}</span>
-          </div>
-        </DashboardPanel>
+			<div className="grid gap-2.5 lg:grid-cols-[1.45fr_1fr_1fr]">
+				<section className={card}>
+					<div className="flex flex-wrap items-center gap-2">
+						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'ساعت‌های شلوغ' : 'Busy hours'}</h2>
+						{peak.n > 0 && <span className="text-[12px] text-[var(--text-muted)]">{fa ? 'شلوغ‌ترین: ' : 'Busiest: '}<b className="text-[var(--text-primary)]">{days[peak.d]} {nf.format(peak.h)}:{fa ? '۰۰' : '00'}</b></span>}
+					</div>
+					<div className="mt-3.5 grid gap-1" dir="ltr" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
+						{heat.map((row, d) => row.map((n, h) => (
+							<i
+								key={`${d}-${h}`}
+								title={fa ? `${days[d]} · ساعت ${nf.format(h)} · ${nf.format(n)} پیام` : `${days[d]} · ${h}:00 · ${n} messages`}
+								className="block aspect-square rounded-full"
+								style={{ background: n === 0 ? 'var(--bg-muted)' : `rgba(212, 160, 23, ${(0.15 + (n / heatMax) * 0.85).toFixed(2)})` }}
+							/>
+						)))}
+					</div>
+					<div className="mt-2 flex justify-between text-[11.5px] text-[var(--text-muted)]">
+						<span>{fa ? 'شنبه تا جمعه · ساعت ۰ تا ۲۳' : 'Saturday to Friday · 0 to 23'}</span>
+						<span className="flex items-center gap-1">{fa ? 'کم' : 'Few'}{[0.2, 0.45, 0.7, 1].map((alpha) => <i key={alpha} className="h-2 w-2 rounded-full" style={{ background: `rgba(212, 160, 23, ${alpha})` }} />)}{fa ? 'زیاد' : 'Many'}</span>
+					</div>
+				</section>
 
-        <DashboardPanel
-          title={fa ? 'سهم هر اتصال' : 'Channel distribution'}
-          subtitle={fa ? 'بیشتر پیام‌ها از کدام اتصال می‌آید' : 'Where conversations come from'}
-        >
-          {channelData.length > 0 ? (
-            <ChannelDonut data={channelData} />
-          ) : (
-            <div className="grid h-40 place-items-center px-3 text-center text-sm leading-6 text-[var(--text-muted)]">{fa ? 'سهم هر اتصال بعد از اولین گفتگوها اینجا دیده می‌شود.' : 'Each app’s share appears here after the first conversations.'}</div>
-          )}
-        </DashboardPanel>
-      </section>
+				<section className={card}>
+					<div className="flex items-center gap-2">
+						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'رضایت مشتری' : 'Customer satisfaction'}</h2>
+						<span className="ms-auto text-[12px] text-[var(--text-muted)]">{fa ? `${nf.format(scored)} گفتگو` : `${scored} chats`}</span>
+					</div>
+					{scored ? (
+						<div className="mt-3.5 flex h-[130px] items-end gap-2.5">
+							{[4, 3, 2, 1, 0].map((band) => {
+								const share = Math.round((bands[band] / scored) * 100)
+								return (
+									<div key={band} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+										<span className="text-[11.5px] tabular-nums text-[var(--text-muted)]">{pct(share)}</span>
+										<i className="block w-full rounded-lg" style={{ height: `${Math.max(3, share * 0.9)}%`, background: band === 4 ? 'var(--chart)' : 'var(--bg-muted)' }} />
+										<span className="flex items-center gap-0.5 text-[12px] tabular-nums text-[var(--text-primary)]">{nf.format(band + 1)}<Star className="h-3 w-3" aria-hidden="true" /></span>
+									</div>
+								)
+							})}
+						</div>
+					) : (
+						<p className="mt-6 text-center text-[13px] leading-6 text-[var(--text-muted)]">{fa ? 'رضایت از خودِ گفتگوها خوانده می‌شود؛ با اولین گفتگوها همین‌جا دیده می‌شود.' : 'Satisfaction is read from the chats themselves; it appears here with the first ones.'}</p>
+					)}
+					<p className="mb-0 mt-2 text-[11.5px] text-[var(--text-hint)]">{fa ? 'از لحن و نتیجهٔ گفتگو؛ از مشتری نظرسنجی نمی‌شود.' : 'From the tone and outcome of each chat; customers are never surveyed.'}</p>
+				</section>
 
-      {/* Agent performance + funnel */}
-      <section className="grid gap-4 xl:grid-cols-[1fr_1fr]">
-        <DashboardPanel
-          title={fa ? 'عملکرد ایجنت‌ها' : 'Agent performance'}
-          subtitle={fa ? `تعداد گفتگو و سهم هر ایجنت در ${nfFa(TREND_DAYS, fa)} روز` : `Conversations handled per agent, ${TREND_DAYS} days`}
-        >
-          {agentStats.length > 0 ? (
-            <div className="divide-y divide-[var(--border-subtle)]">
-              {agentStats.map((agent) => {
-                const total = agentStats.reduce((s, a) => s + a._count.conversations, 0) || 1
-                const share = Math.round((agent._count.conversations / total) * 100)
-                return (
-                  <div key={agent.id} className="flex items-center gap-3 py-2.5">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-secondary)]">
-                      <Sparkles className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{agent.name}</span>
-                        <span className="shrink-0 text-[12px] text-[var(--text-muted)]">{nfFa(share, fa)}{fa ? '٪' : '%'}</span>
-                      </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]">
-                        <div className="h-full rounded-full bg-[var(--text-primary)]" style={{ width: `${share}%` }} />
-                      </div>
-                    </div>
-                    <span className="shrink-0 text-xs font-medium tabular-nums text-[var(--text-secondary)]">{nfFa(agent._count.conversations, fa)}</span>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="grid h-32 place-items-center text-sm text-[var(--text-muted)]">{fa ? 'ایجنتی ساخته نشده' : 'No agents yet'}</div>
-          )}
-        </DashboardPanel>
-
-        <DashboardPanel
-          title={fa ? 'قیف حل گفتگو' : 'Resolution funnel'}
-          subtitle={fa ? 'از دریافت تا حل موفق' : 'From received to successfully resolved'}
-        >
-          <div className="space-y-3 py-2">
-            {[
-              { label: fa ? 'گفتگو دریافت شد' : 'Conversations received', value: totalConversations, color: 'bg-stone-300' },
-              { label: fa ? 'ایجنت جواب داد' : 'Answered by agent', value: totalConversations - handedOff, color: 'bg-stone-500' },
-              { label: fa ? 'حل شد' : 'Resolved', value: resolvedConversations, color: 'bg-[var(--text-primary)]' },
-              { label: fa ? 'سپرده به شما' : 'Handed to you', value: handedOff, color: 'bg-amber-600' },
-            ].map((step) => {
-              const max = totalConversations || 1
-              const pct = Math.round((step.value / max) * 100)
-              return (
-                <div key={step.label}>
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="text-[var(--text-secondary)]">{step.label}</span>
-                    <span className="font-medium tabular-nums text-[var(--text-primary)]">{nfFa(step.value, fa)} · {nfFa(pct, fa)}{fa ? '٪' : '%'}</span>
-                  </div>
-                  <div className="h-7 overflow-hidden rounded-lg bg-[var(--bg-muted)]">
-                    <div className={cn('progress-fill h-full rounded-lg', step.color)} style={progressStyle(pct)} />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </DashboardPanel>
-      </section>
-
-      {/* CSAT + open conversations */}
-      <section className="grid gap-4 xl:grid-cols-[0.6fr_1fr]">
-        <DashboardPanel
-          title={fa ? 'رضایت مشتری' : 'Customer satisfaction'}
-          subtitle={fa ? `از لحن و نتیجهٔ گفتگوهای ${nfFa(TREND_DAYS, fa)} روز اخیر` : `From the tone and outcome of the last ${TREND_DAYS} days of conversations`}
-        >
-          {csatCount > 0 ? (
-            <div className="py-2">
-              <div className="flex items-end justify-between gap-3">
-                <p className="text-3xl font-bold tabular-nums text-[var(--text-primary)]">
-                  {csatPct !== null ? `${nfFa(csatPct, fa)}${pctSign}` : '—'}
-                </p>
-                <p className="text-end text-xs leading-5 text-[var(--text-muted)]">
-                  {csatPct !== null
-                    ? (fa
-                        ? `${nfFa(csat.satisfied, fa)} راضی از ${nfFa(csatDecided, fa)} گفتگو با نظر روشن`
-                        : `${nfFa(csat.satisfied, fa)} satisfied of ${nfFa(csatDecided, fa)} with a clear view`)
-                    : (fa ? 'هنوز هیچ مشتری نظر روشنی نشان نداده' : 'No customer has shown a clear view yet')}
-                </p>
-              </div>
-              <div className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-[var(--bg-muted)]" aria-hidden="true">
-                {csatDecided > 0 && (
-                  <>
-                    <div className="h-full bg-emerald-500" style={{ width: `${(csat.satisfied / csatDecided) * 100}%` }} />
-                    <div className="h-full bg-red-500" style={{ width: `${(csat.dissatisfied / csatDecided) * 100}%` }} />
-                  </>
-                )}
-              </div>
-              <dl className="mt-3 grid grid-cols-2 gap-2 text-center">
-                {([
-                  ['satisfied', fa ? 'راضی' : 'Satisfied', 'bg-emerald-500'],
-                  ['dissatisfied', fa ? 'ناراضی' : 'Dissatisfied', 'bg-red-500'],
-                ] as const).map(([key, label, dot]) => (
-                  <div key={key} className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-2">
-                    <dd className="text-lg font-bold tabular-nums text-[var(--text-primary)]">{nfFa(csat[key], fa)}</dd>
-                    <dt className="mt-0.5 flex items-center justify-center gap-1.5 text-xs text-[var(--text-muted)]">
-                      <span className={cn('h-1.5 w-1.5 rounded-full', dot)} aria-hidden="true" />
-                      {label}
-                    </dt>
-                  </div>
-                ))}
-              </dl>
-              {csat.dissatisfied > 0 && (
-                <Link
-                  href="/conversations?sales=DISSATISFIED"
-                  className="ui-link mt-3 inline-flex items-center gap-1 text-xs font-semibold"
-                >
-                  {fa ? 'دیدن گفتگوهای ناراضی' : 'See dissatisfied conversations'}
-                  <Arrow className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              )}
-              {topTopics.length > 0 && (
-                <p className="mt-3 border-t border-[var(--border-subtle)] pt-3 text-xs leading-6 text-[var(--text-secondary)]">
-                  <span className="font-semibold">{fa ? 'بیشترین موضوع‌ها: ' : 'Top topics: '}</span>
-                  {topTopics
-                    .map(([topic, count]) => `${topicLabel(topic, lang)} (${nfFa(count, fa)})`)
-                    .join(fa ? '، ' : ', ')}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="grid h-40 place-items-center px-2 text-center">
-              <div>
-                <p className="text-sm font-medium text-[var(--text-secondary)]">{fa ? 'هنوز گفتگویی تحلیل نشده' : 'No conversations analysed yet'}</p>
-                <p className="mx-auto mt-1.5 max-w-xs text-xs leading-6 text-[var(--text-muted)]">
-                  {fa
-                    ? 'رضایت از خودِ گفتگوها خوانده می‌شود؛ لازم نیست مشتری امتیاز بدهد. با اولین گفتگوها همین‌جا دیده می‌شود.'
-                    : 'Satisfaction is read from the conversations themselves; customers never have to rate. It appears here with the first conversations.'}
-                </p>
-              </div>
-            </div>
-          )}
-        </DashboardPanel>
-
-        <DashboardPanel
-          title={fa ? 'وضعیت فعلی' : 'Current status'}
-          subtitle={fa ? 'گفتگوهایی که همین حالا باز هستند' : 'Live snapshot of active conversations'}
-        >
-          <div className="grid grid-cols-3 gap-3 py-2">
-            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-center">
-              <p className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">{nfFa(openConversations, fa)}</p>
-              <p className="mt-1 text-[12px] text-[var(--text-muted)]">{fa ? 'گفتگوی باز' : 'Open'}</p>
-            </div>
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">
-              <p className="text-2xl font-bold tabular-nums text-amber-700">{nfFa(handedOff, fa)}</p>
-              <p className="mt-1 text-[12px] text-amber-700/70">{fa ? 'سپرده به شما' : 'Handed off'}</p>
-            </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center">
-              <p className="text-2xl font-bold tabular-nums text-emerald-700">{nfFa(resolvedConversations, fa)}</p>
-              <p className="mt-1 text-[12px] text-emerald-700/70">{fa ? `حل‌شده (${nfFa(TREND_DAYS, fa)} روز)` : `Resolved (${TREND_DAYS}d)`}</p>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--bg-surface)] p-3 text-[12px] text-[var(--text-muted)]">
-            <Zap className="h-3.5 w-3.5 shrink-0 text-[var(--ok)]" />
-            {fa ? 'برای بهبود نرخ حل، قانون‌های سپردن گفتگو به شما را در تنظیمات ایجنت دقیق‌تر کنید.' : 'Tune handoff rules per agent to lift your resolution rate.'}
-          </div>
-        </DashboardPanel>
-      </section>
-    </div>
-  )
+				<section className={card}>
+					<div className="flex items-center gap-2">
+						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'سؤال‌های بی‌جواب' : 'Unanswered questions'}</h2>
+						<span className="ui-chip ui-chip-neutral">{nf.format(asked.length)}</span>
+					</div>
+					{asked.length ? (
+						<ul className="mt-1.5 divide-y divide-[var(--border-subtle)]">
+							{asked.slice(0, 4).map(([question, count]) => (
+								<li key={question} className="flex items-center gap-3 py-2">
+									<b dir="auto" className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--text-primary)]" title={question}>{question}</b>
+									{count > 1 && <span className="text-[11.5px] text-[var(--text-muted)]">×{nf.format(count)}</span>}
+									<Link href={teachHref} className="ui-link whitespace-nowrap text-[12px] font-bold">{fa ? 'یاد بده' : 'Teach'}</Link>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className="mt-6 text-center text-[13px] leading-6 text-[var(--text-muted)]">{fa ? 'ایجنت در این بازه به همهٔ سؤال‌ها جواب داد.' : 'The agent answered every question in this period.'}</p>
+					)}
+				</section>
+			</div>
+		</div>
+	)
 }

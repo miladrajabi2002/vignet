@@ -53,6 +53,9 @@ const DOT: Record<State, string> = {
  * and their last message; the rest a red one and «وصل نیست», and open the
  * page where they are connected.
  */
+/* The share bar: the leading app in chart gold, the rest in fading ink. */
+const SHARE_FILL = ['var(--chart)', 'rgba(var(--ink-rgb), 0.62)', 'rgba(var(--ink-rgb), 0.4)', 'rgba(var(--ink-rgb), 0.24)', 'rgba(var(--ink-rgb), 0.13)']
+
 export function Connections({
   lang,
   now,
@@ -62,6 +65,7 @@ export function Connections({
   store,
   devices,
   connectHref,
+  share = [],
 }: {
   lang: 'fa' | 'en'
   now: Date
@@ -74,6 +78,8 @@ export function Connections({
   devices: { id: string; name: string; lastSmsAt: string | null }[] | null
   /** Where an app that is not connected yet is connected. */
   connectHref: string
+  /** Today's conversations per app, for the share bar (artifact note 5). */
+  share?: Array<{ type: OverviewChannel['type']; count: number }>
 }) {
   const fa = lang === 'fa'
   const nf = numberFormat(lang)
@@ -163,6 +169,8 @@ export function Connections({
     })
   }
 
+  const shareRows = share.filter((row) => row.count > 0).sort((a, b) => b.count - a.count)
+  const shareTotal = shareRows.reduce((sum, row) => sum + row.count, 0)
   const connected = tiles.filter((tile) => tile.state !== 'off').length
   const broken = tiles.filter((tile) => tile.state === 'down' || tile.state === 'warn').length
 
@@ -174,6 +182,34 @@ export function Connections({
         {broken ? <Chip tone="bad">{fa ? `${nf.format(broken)} نیاز به اقدام` : `${broken} need action`}</Chip> : null}
         <ArrowLink href="/integrations" className="ms-auto max-lg:min-h-11">{fa ? 'همه' : 'All'}</ArrowLink>
       </div>
+
+      {shareTotal > 0 && (
+        <div className="mt-2.5">
+          <div className="flex items-baseline gap-2">
+            <b className="text-[22px] font-bold leading-tight text-[var(--text-primary)]">{nf.format(shareTotal)}</b>
+            <span className="text-[12px] text-[var(--text-muted)]">{fa ? `گفتگوی امروز از ${nf.format(shareRows.length)} اتصال` : `chats today from ${shareRows.length} apps`}</span>
+          </div>
+          <div className="mt-2 flex h-2 gap-[3px]" role="img" aria-label={shareRows.map((row) => `${channelLabel(row.type, lang)} ${nf.format(row.count)}`).join('، ')}>
+            {shareRows.map((row, index) => (
+              <i
+                key={row.type}
+                title={`${channelLabel(row.type, lang)} · ${nf.format(row.count)} ${fa ? 'گفتگو' : 'chats'} · ${nf.format(Math.round((row.count * 100) / shareTotal))}${fa ? '٪' : '%'}`}
+                className="block min-w-[6px] first:rounded-s-[5px] last:rounded-e-[5px] rounded-[2px]"
+                style={{ flex: row.count, background: SHARE_FILL[Math.min(index, SHARE_FILL.length - 1)] }}
+              />
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[11.5px] text-[var(--text-secondary)]">
+            {shareRows.slice(0, 3).map((row, index) => (
+              <span key={row.type} className="inline-flex items-center gap-1.5">
+                <i className="h-2 w-2 rounded-[2.5px]" style={{ background: SHARE_FILL[index] }} />
+                {channelLabel(row.type, lang)}
+                <b className="font-medium text-[var(--text-muted)]">{nf.format(Math.round((row.count * 100) / shareTotal))}{fa ? '٪' : '%'}</b>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {tiles.map((tile) => (

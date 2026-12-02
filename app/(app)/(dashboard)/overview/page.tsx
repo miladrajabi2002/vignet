@@ -40,7 +40,9 @@ import {
   type SetupGap,
 } from '@/components/dashboard/completion-checklist'
 import { OverviewLowerSkeleton } from '@/components/dashboard/dashboard-skeletons'
-import { OverviewHeader, type SentencePart } from '@/components/dashboard/overview/header'
+import { OverviewHeader, type OverviewRange, type SentencePart } from '@/components/dashboard/overview/header'
+import { TodayChats } from '@/components/dashboard/overview/today-chats'
+import { loadTodayFaces } from '@/lib/dashboard/today-faces'
 import { OverviewHero } from '@/components/dashboard/overview/hero'
 import { OverviewWaiting, type WaitingRow } from '@/components/dashboard/overview/waiting'
 import { KpiStrip, type Kpi } from '@/components/dashboard/overview/kpi-strip'
@@ -63,7 +65,9 @@ const DAY_MS = 86_400_000
  * the rows below are `display: contents` under lg and every block carries
  * its place in the phone column (`max-lg:order-*`).
  */
-export default async function OverviewPage() {
+export default async function OverviewPage(props: { searchParams: Promise<{ range?: string }> }) {
+  const rangeParam = (await props.searchParams).range
+  const range: OverviewRange = rangeParam === 'w' ? 'w' : rangeParam === 'm' ? 'm' : 'd'
   const user = await requireUser()
   const locale = await getLocale()
   const lang: OverviewLang = locale === 'en' ? 'en' : 'fa'
@@ -199,6 +203,23 @@ export default async function OverviewPage() {
 
   // ── Share of this week's chats the agent closed alone.
   const autoRate = conversations7d > 0 ? Math.round((resolved7d / conversations7d) * 100) : null
+
+  // ── The header's period (امروز / هفته / ماه) for the numbers in the strip.
+  const rangeStart = range === 'd' ? tehranDayStart(now) : new Date(now.getTime() - (range === 'w' ? 7 : 30) * DAY_MS)
+  const rangeSpan = now.getTime() - rangeStart.getTime()
+  const prevStart = new Date(rangeStart.getTime() - (range === 'd' ? DAY_MS : rangeSpan))
+  const prevEnd = range === 'd' ? new Date(now.getTime() - DAY_MS) : rangeStart
+  const [rangeCount, prevCount, rangeResolved, todayFaces] = await Promise.all([
+    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: rangeStart } } }),
+    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: prevStart, lt: prevEnd } } }),
+    prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }], createdAt: { gte: rangeStart } } }),
+    loadTodayFaces(workspaceId, now),
+  ])
+  const rangeRate = rangeCount > 0 ? Math.round((rangeResolved / rangeCount) * 100) : null
+  const tehranHour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Tehran' }).format(now))
+  const greeting = fa
+    ? tehranHour < 5 ? 'شب بخیر' : tehranHour < 12 ? 'صبح بخیر' : tehranHour < 17 ? 'ظهر بخیر' : tehranHour < 21 ? 'عصر بخیر' : 'شب بخیر'
+    : tehranHour < 5 ? 'Good night' : tehranHour < 12 ? 'Good morning' : tehranHour < 17 ? 'Good afternoon' : tehranHour < 21 ? 'Good evening' : 'Good night'
 
   // ── What waits for the owner; each thing counted once.
   const bookingsLive = stageModules.bookings?.state === 'live' ? stageModules.bookings : null
@@ -359,7 +380,7 @@ export default async function OverviewPage() {
   }
 
   // ── KPI strip.
-  const todayDelta = percentDelta(pulse.today, pulse.yesterdaySoFar)
+  const todayDelta = range === 'd' ? percentDelta(pulse.today, pulse.yesterdaySoFar) : percentDelta(rangeCount, prevCount)
   const sales7 = stageModules.store?.orders7.toman ?? gatewayWeek?.amount ?? 0
   const thirdKpi: Kpi = focus === 'bookings'
     ? { href: '/appointments', label: fa ? 'نوبت‌های این هفته' : 'Bookings this week', value: nf.format(pulse.week?.total ?? 0), count: pulse.week?.total ?? 0, note: pulse.week?.byAgent ? (fa ? `${nf.format(pulse.week.byAgent)} را ایجنت گرفت` : `${pulse.week.byAgent} by the agent`) : undefined }
@@ -371,16 +392,16 @@ export default async function OverviewPage() {
   const kpis: Kpi[] = [
     {
       href: '/conversations',
-      label: fa ? 'گفتگوهای امروز' : 'Chats today',
-      value: nf.format(pulse.today),
-      count: pulse.today,
-      delta: todayDelta === null ? undefined : { value: todayDelta, text: `${nf.format(Math.abs(todayDelta))}${fa ? '٪' : '%'}`, hint: fa ? 'نسبت به دیروز تا همین ساعت' : 'vs yesterday at this hour' },
+      label: range === 'd' ? (fa ? 'گفتگوهای امروز' : 'Chats today') : range === 'w' ? (fa ? 'گفتگوهای ۷ روز' : 'Chats, 7 days') : (fa ? 'گفتگوهای ۳۰ روز' : 'Chats, 30 days'),
+      value: nf.format(range === 'd' ? pulse.today : rangeCount),
+      count: range === 'd' ? pulse.today : rangeCount,
+      delta: todayDelta === null ? undefined : { value: todayDelta, text: `${nf.format(Math.abs(todayDelta))}${fa ? '٪' : '%'}`, hint: range === 'd' ? (fa ? 'نسبت به دیروز تا همین ساعت' : 'vs yesterday at this hour') : (fa ? 'نسبت به بازهٔ قبل' : 'vs the period before') },
     },
     {
       href: '/conversations?status=RESOLVED',
       label: fa ? 'بسته‌شده بدون شما' : 'Closed without you',
-      value: autoRate === null ? '—' : `${nf.format(autoRate)}${fa ? '٪' : '%'}`,
-      note: resolved7d ? (fa ? `${nf.format(resolved7d)} گفتگو` : `${resolved7d} chats`) : undefined,
+      value: (range === 'w' ? autoRate : rangeRate) === null ? '—' : `${nf.format((range === 'w' ? autoRate : rangeRate)!)}${fa ? '٪' : '%'}`,
+      note: (range === 'w' ? resolved7d : rangeResolved) ? (fa ? `${nf.format(range === 'w' ? resolved7d : rangeResolved)} گفتگو` : `${range === 'w' ? resolved7d : rangeResolved} chats`) : undefined,
     },
     thirdKpi,
   ]
@@ -394,6 +415,9 @@ export default async function OverviewPage() {
         lang={lang}
         date={weekdayDate(now, lang)}
         sentence={sentence}
+        greeting={greeting}
+        range={range}
+        agentHref={primaryAgent ? `/agents/${primaryAgent.id}` : undefined}
       />
       {/* OV-A2: the title and today's sentence first; setup is one slim row under them. */}
       {showChecklist ? <DashboardCompletionChecklist locale={lang} facts={checklistFacts} /> : <SetupGapsCard locale={lang} gaps={setupGaps} />}
@@ -404,7 +428,8 @@ export default async function OverviewPage() {
             (right-hand) column. Once it is empty the main card leads again. */}
         {waitingFirst ? (
           <>
-        <Slot className={cn('lg:col-span-4 lg:self-start', waitingFirst ? 'max-lg:order-1' : 'max-lg:order-2')}>
+        <Slot className={cn('flex flex-col gap-3.5 lg:col-span-4 lg:self-start lg:gap-4', waitingFirst ? 'max-lg:order-1' : 'max-lg:order-2')}>
+          <TodayChats lang={lang} today={pulse.today} yesterdaySoFar={pulse.yesterdaySoFar} talkingNow={pulse.talkingNow} faces={todayFaces} />
           <OverviewWaiting
             lang={lang}
             rows={waiting}
@@ -457,7 +482,8 @@ export default async function OverviewPage() {
             recent={focus !== 'chats' && feedItems.length ? { items: feedItems, saleLabel } : null}
           />
         </Slot>
-        <Slot className={cn('lg:col-span-4 lg:self-start', waitingFirst ? 'max-lg:order-1' : 'max-lg:order-2')}>
+        <Slot className={cn('flex flex-col gap-3.5 lg:col-span-4 lg:self-start lg:gap-4', waitingFirst ? 'max-lg:order-1' : 'max-lg:order-2')}>
+          <TodayChats lang={lang} today={pulse.today} yesterdaySoFar={pulse.yesterdaySoFar} talkingNow={pulse.talkingNow} faces={todayFaces} />
           <OverviewWaiting
             lang={lang}
             rows={waiting}
@@ -475,6 +501,7 @@ export default async function OverviewPage() {
 
       <Suspense fallback={<LowerSkeleton />}>
         <OverviewLower
+          workspaceId={workspaceId}
           data={loadLowerData({
             workspaceId,
             gatewayLive: Boolean(gatewayWeek),
@@ -534,6 +561,7 @@ function loadLowerData(params: { workspaceId: string; gatewayLive: boolean; card
 }
 
 async function OverviewLower({
+  workspaceId,
   data,
   lang,
   now,
@@ -545,6 +573,7 @@ async function OverviewLower({
   agentHref,
   permissions,
 }: {
+  workspaceId: string
   data: ReturnType<typeof loadLowerData>
   lang: OverviewLang
   now: Date
@@ -556,7 +585,11 @@ async function OverviewLower({
   agentHref: string
   permissions: Permission[]
 }) {
-  const [trend, devices, idleCard, lastWidgetMessageAt] = await data
+  const [[trend, devices, idleCard, lastWidgetMessageAt], shareGroups] = await Promise.all([
+    data,
+    prisma.conversation.groupBy({ by: ['channel'], where: { workspaceId: workspaceId, lastMessageAt: { gte: tehranDayStart(now) } }, _count: { _all: true } }).catch(() => []),
+  ])
+  const share = shareGroups.map((group) => ({ type: group.channel as OverviewChannel['type'], count: group._count._all }))
   const fa = lang === 'fa'
   const todayStart = tehranDayStart(now)
 
@@ -602,6 +635,7 @@ async function OverviewLower({
             store={stageModules.store}
             devices={devices}
             connectHref={`${agentHref}/channels`}
+            share={share}
           />
         </Slot>
       </Row>

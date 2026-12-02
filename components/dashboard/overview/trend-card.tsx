@@ -131,10 +131,10 @@ export function TrendCard({
             className="relative mt-7 h-[140px] cursor-crosshair touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-4 lg:mt-[30px] lg:h-[190px]"
           >
             <svg viewBox="0 0 600 180" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={fa ? `نمودار گفتگوی روزانه، جمع ${nf.format(total)}` : `Daily chats, ${total} in total`}>
-              <path d="M0 170H600M0 117H600M0 65H600M0 12H600" stroke="rgba(17,17,17,.06)" strokeWidth="1" fill="none" vectorEffect="non-scaling-stroke" />
-              {area ? <path d={area} fill="rgba(17,17,17,.05)" /> : null}
-              {line ? <path d={line} fill="none" stroke="#111" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
-              {today ? <path d={today} fill="none" stroke="var(--signal)" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> : null}
+              <path d="M0 170H600M0 117H600M0 65H600M0 12H600" stroke="rgba(var(--ink-rgb),.06)" strokeWidth="1" fill="none" vectorEffect="non-scaling-stroke" />
+              {area ? <path d={area} fill="var(--chart-soft)" opacity={0.6} /> : null}
+              {line ? <path d={line} fill="none" stroke="var(--chart)" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
+              {today ? <path d={today} fill="none" stroke="var(--chart)" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> : null}
             </svg>
             {shown.map((mark) => (
               <span key={mark.index + mark.label} aria-hidden>

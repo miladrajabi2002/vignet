@@ -123,7 +123,6 @@ export const config = {
         '/store/:path*',
     '/api/agents/:path*',
     '/api/products/:path*',
-    '/api/campaigns/:path*',
     '/api/integrations/:path*',
     '/api/payments/:path*',
     // /api/sync/* is deliberately NOT matched: the WooCommerce webhook posts

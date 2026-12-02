@@ -180,7 +180,7 @@ export default async function AgentDetailPage(props: { params: Promise<{ agentId
             handoff={settings.handoff}
           />
         </div>
-        <div className="min-w-0 max-md:order-first xl:self-stretch">
+        <div id="test" className="min-w-0 scroll-mt-20 max-md:order-first xl:self-stretch">
           <AgentTestPanel agentId={agent.id} welcomeMessage={agent.welcomeMessage} suggestedPrompts={suggestedPrompts} />
         </div>
       </div>

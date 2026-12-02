@@ -19,13 +19,13 @@ export interface Kpi {
 /** Three numbers in one 60px strip; each opens its own page. */
 export function KpiStrip({ items, label, locale }: { items: Kpi[]; label: string; locale?: string }) {
   return (
-    <section aria-label={label} className="grid min-h-[72px] grid-cols-3 overflow-hidden rounded-[18px] border border-[var(--border-subtle)] bg-white lg:min-h-[60px]">
+    <section aria-label={label} className={`grid min-h-[72px] overflow-hidden rounded-[18px] border border-[var(--border-subtle)] bg-white lg:min-h-[60px] ${items.length > 3 ? 'max-sm:!grid-cols-2 max-sm:[&>a:nth-child(3)]:border-s-0 max-sm:[&>a:nth-child(n+3)]:border-t max-sm:[&>a:nth-child(n+3)]:border-[var(--border-subtle)]' : ''}`} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
       {items.map((item) => (
         <Link
           key={item.label}
           href={item.href}
           title={item.delta?.hint}
-          className="flex min-w-0 flex-col-reverse justify-center border-s border-[rgba(17,17,17,.08)] p-2.5 text-[var(--text-primary)] first:border-s-0 hover:bg-[var(--bg-surface)] lg:flex-row lg:items-center lg:gap-2.5 lg:px-[18px] lg:py-0"
+          className="flex min-w-0 flex-col-reverse justify-center border-s border-[var(--border-subtle)] p-2.5 text-[var(--text-primary)] first:border-s-0 hover:bg-[var(--bg-surface)] lg:flex-row lg:items-center lg:gap-2.5 lg:px-[18px] lg:py-0"
         >
           <span className="mt-0.5 block text-[11.5px] leading-4 text-[var(--text-secondary)] lg:mt-0 lg:whitespace-nowrap lg:text-[13px]">{item.label}</span>
           <span className="flex items-center gap-1.5 whitespace-nowrap lg:ms-auto lg:gap-2.5">

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Fragment, type ReactNode } from 'react'
+import { Download, LayoutDashboard, MessagesSquare } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { LiveDot } from '@/components/dashboard/page-header'
 
@@ -8,36 +9,67 @@ export type SentencePart = { text: string; strong?: boolean; tone?: 'warn' | 'ba
 
 const TONE = { warn: 'text-[var(--warn-ink)]', bad: 'text-[var(--danger-ink)]' }
 
+export type OverviewRange = 'd' | 'w' | 'm'
+
 /**
- * «نمای کلی» with the day and one sentence about today built from real
- * counts (a clause with a zero is left out).
+ * The overview's head (artifact «پنل طلایی» · note 6): the ink tile, a
+ * greeting for the hour and one sentence built from real counts (a clause
+ * with a zero is left out), the day after it. On the end: the period the
+ * numbers below cover, an export of that period and «تست ایجنت».
  */
 export function OverviewHeader({
   lang,
   date,
   sentence,
+  greeting,
+  range,
+  agentHref,
 }: {
   lang: 'fa' | 'en'
   date: string
   sentence: SentencePart[][]
+  greeting: string
+  range: OverviewRange
+  agentHref?: string
 }) {
   const fa = lang === 'fa'
+  const ranges: Array<[OverviewRange, string]> = [['d', fa ? 'امروز' : 'Today'], ['w', fa ? 'هفته' : 'Week'], ['m', fa ? 'ماه' : 'Month']]
   return (
-    <header className="min-w-0 px-0.5 pb-1.5 pt-1">
-      <div className="flex items-baseline gap-2.5">
-        <h1 className="m-0 text-[20px] font-bold leading-[30px] text-[var(--text-primary)] lg:text-[22px] lg:leading-[34px]">{fa ? 'نمای کلی' : 'Overview'}<LiveDot label={fa ? 'به‌روزرسانی زنده' : 'Live updates'} className="ms-2" /></h1>
-        <span className="text-[12.5px] text-[var(--text-muted)]">{date}</span>
-      </div>
-      {sentence.length ? (
-        <p className="mb-0 mt-1 text-[13.5px] leading-6 text-[var(--text-secondary)] lg:mt-0.5 lg:text-[14.5px] lg:leading-[26px]">
+    <header className="pageh mb-0">
+      <span className="pageh-tile"><LayoutDashboard aria-hidden="true" /></span>
+      <div className="pageh-main">
+        <div className="pageh-ttl">
+          <h1>{greeting}</h1>
+          <LiveDot label={fa ? 'به‌روزرسانی زنده' : 'Live updates'} />
+        </div>
+        <p className="pageh-sub">
           {sentence.map((clause, index) => (
             <Fragment key={index}>
-              {index ? ' ' : null}
+              {index ? <span aria-hidden="true"> · </span> : null}
               {clause.map((part, partIndex) => <Part key={partIndex} part={part} />)}
             </Fragment>
           ))}
+          {sentence.length ? <span aria-hidden="true"> · </span> : null}
+          <span>{date}</span>
         </p>
-      ) : null}
+      </div>
+      <div className="pageh-acts">
+        <nav aria-label={fa ? 'بازهٔ اعداد' : 'Period'} className="ui-seg grid-flow-col max-sm:hidden">
+          {ranges.map(([key, label]) => (
+            <Link key={key} href={key === 'd' ? '/overview' : `/overview?range=${key}`} scroll={false} aria-current={range === key ? 'page' : undefined} className="ui-seg-tab min-h-8 px-3.5 text-[12.5px]">
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <a href={`/api/dashboard/overview-export?range=${range}`} className="shell-ibtn max-sm:hidden" style={{ width: 'auto', paddingInline: '0.875rem', gap: '0.4rem', display: 'inline-flex', alignItems: 'center', fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }} download>
+          <Download className="h-4 w-4" aria-hidden="true" />{fa ? 'خروجی' : 'Export'}
+        </a>
+        {agentHref && (
+          <Link href={`${agentHref}#test`} className="inline-flex min-h-[2.375rem] items-center gap-1.5 rounded-full bg-black px-4 text-[13px] font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 max-sm:hidden">
+            <MessagesSquare className="h-4 w-4" aria-hidden="true" />{fa ? 'تست ایجنت' : 'Test the agent'}
+          </Link>
+        )}
+      </div>
     </header>
   )
 }
