@@ -65,14 +65,15 @@ export function AutomationsReportSummary({
   // One quiet line of figures above the scenarios; the list is the page.
   return (
     <section className="px-1" aria-label={fa ? 'جمع سناریوهای این ورودی در ۳۰ روز گذشته' : 'This entry, all scenarios, last 30 days'}>
-      <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[12px] text-[var(--text-muted)]">
+      {/* SC-B2: one line on phones (it slides sideways), wraps from 640px. */}
+      <dl className="flex flex-nowrap items-baseline gap-x-5 gap-y-1 overflow-x-auto whitespace-nowrap text-[12px] text-[var(--text-muted)] [scrollbar-width:none] sm:flex-wrap sm:whitespace-normal">
         {tiles.map(({ key, label, value, hint }) => (
-          <div key={key} className="flex items-baseline gap-1.5">
+          <div key={key} className="flex shrink-0 items-baseline gap-1.5">
             <dd className="text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{fmt(value, fa)}</dd>
             <dt>{label}{hint ? ` (${hint})` : ''}</dt>
           </div>
         ))}
-        <div className="ms-auto flex flex-wrap items-baseline gap-x-3">
+        <div className="ms-auto flex shrink-0 items-baseline gap-x-3 sm:flex-wrap">
           {best && results(best) > 0 && names[best.automationId] && (
             <span className="font-medium text-[var(--text-secondary)]">{fa ? `پربازده‌ترین: «${names[best.automationId]}»` : `Top: “${names[best.automationId]}”`}</span>
           )}

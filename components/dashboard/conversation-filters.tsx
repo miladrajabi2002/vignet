@@ -3,11 +3,11 @@
 import { type FormEvent, useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
-        MessageCircleWarning,
         SlidersHorizontal,
         X,
 } from 'lucide-react'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
+import { FilterChips } from '@/components/ui/filter-chips'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { cn } from '@/lib/utils'
@@ -131,8 +131,7 @@ export function ConversationFilters({
 
         const totalResults =
                 statusOptions.find((option) => option.key === 'ALL')?.count ?? 0
-        const operatorCount =
-                statusOptions.find((option) => option.key === 'HANDED_OFF')?.count ?? 0
+        const buyerCount = salesOptions.find((option) => option.key === 'BUYER')?.count
         const nf = new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US')
         const activeItems = [
                 activeStatus
@@ -171,7 +170,9 @@ export function ConversationFilters({
                                   clear: () => navigate({ sales: '' }),
                           }
                         : null,
-        ].filter((item): item is NonNullable<typeof item> => Boolean(item))
+        ]
+                // The status is a chip in the row under the search (CV-x4).
+                .filter((item): item is NonNullable<typeof item> => Boolean(item) && item?.key !== 'status')
 
         const searchProps = {
                 value: searchValue,
@@ -249,19 +250,6 @@ export function ConversationFilters({
                                         className="min-w-[12rem] flex-1"
                                 />
 
-                                <MaterialSelect
-                                        value={activeStatus ?? ''}
-                                        onValueChange={(status) => navigate({ status })}
-                                        ariaLabel={isFa ? 'وضعیت گفتگو' : 'Conversation status'}
-                                        label={isFa ? 'وضعیت' : 'Status'}
-                                        className="min-w-40"
-                                        options={statusOptions.map((option) => ({
-                                                value: option.key === 'ALL' ? '' : option.key,
-                                                label: option.label,
-                                                meta: nf.format(option.count),
-                                        }))}
-                                />
-
                                 {channelOptions.length > 0 && (
                                         <MaterialSelect
                                                 value={activeChannel ?? ''}
@@ -319,33 +307,6 @@ export function ConversationFilters({
                                         />
                                 )}
 
-                                <button
-                                        type="button"
-                                        onClick={() =>
-                                                navigate({
-                                                        status:
-                                                                activeStatus === 'HANDED_OFF'
-                                                                        ? ''
-                                                                        : 'HANDED_OFF',
-                                                })
-                                        }
-                                        aria-pressed={activeStatus === 'HANDED_OFF'}
-                                        className={cn(
-                                                'spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-3 text-xs font-semibold transition-[background-color,border-color,color] duration-150',
-                                                activeStatus === 'HANDED_OFF'
-                                                        ? 'border-amber-400 bg-amber-400 text-black'
-                                                        : 'border-amber-400/25 bg-amber-400/[0.08] text-amber-700 hover:bg-amber-400/[0.14]',
-                                        )}
-                                >
-                                        <MessageCircleWarning className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span className="hidden sm:inline">
-                                                {isFa ? 'منتظر شما' : 'Waiting for you'}
-                                        </span>
-                                        <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[12px] tabular-nums">
-                                                {nf.format(operatorCount)}
-                                        </span>
-                                </button>
-
                                 {hasActiveFilter && (
                                         <button
                                                 type="button"
@@ -357,6 +318,27 @@ export function ConversationFilters({
                                         </button>
                                 )}
                         </form>
+
+                        {/* CV-x4 / SH-H2: the statuses people switch between all day are
+                            chips under the search, on phones too; app, agent and the
+                            other sales categories stay in the filter sheet. */}
+                        <FilterChips
+                                className="mt-2"
+                                label={isFa ? 'وضعیت گفتگو' : 'Conversation status'}
+                                active={activeSales === 'BUYER' ? 'BUYER' : activeStatus || 'ALL'}
+                                onSelect={(key) => key === 'BUYER'
+                                        ? navigate({ status: '', sales: activeSales === 'BUYER' ? '' : 'BUYER' })
+                                        : navigate({ status: key === 'ALL' ? '' : key, sales: activeSales === 'BUYER' ? '' : activeSales ?? '' })}
+                                items={[
+                                        ...statusOptions.map((option) => ({
+                                                key: option.key,
+                                                label: option.key === 'HANDED_OFF' ? (isFa ? 'منتظر شما' : 'Waiting for you') : option.label,
+                                                count: option.count,
+                                                alert: option.key === 'HANDED_OFF',
+                                        })),
+                                        ...(buyerCount !== undefined ? [{ key: 'BUYER', label: isFa ? 'خریدار' : 'Buyers', count: buyerCount }] : []),
+                                ]}
+                        />
 
                         <MobileBottomSheet
                                 mobileOnly={false}
@@ -391,19 +373,6 @@ export function ConversationFilters({
                                 }
                         >
                                 <div className="space-y-4">
-                                        <FilterField label={isFa ? 'وضعیت گفتگو' : 'Conversation status'}>
-                                                <MaterialSelect
-                                                        value={activeStatus ?? ''}
-                                                        onValueChange={(status) => navigate({ status })}
-                                                        ariaLabel={isFa ? 'وضعیت گفتگو' : 'Conversation status'}
-                                                        options={statusOptions.map((option) => ({
-                                                                value: option.key === 'ALL' ? '' : option.key,
-                                                                label: option.label,
-                                                                meta: nf.format(option.count),
-                                                        }))}
-                                                />
-                                        </FilterField>
-
                                         {channelOptions.length > 0 && (
                                                 <FilterField label={isFa ? 'اتصال' : 'Channel'}>
                                                         <MaterialSelect

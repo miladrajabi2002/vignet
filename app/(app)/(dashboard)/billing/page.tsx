@@ -17,6 +17,7 @@ import { AGENT_MODELS } from '@/lib/ai/models'
 import { cn } from '@/lib/utils'
 import { getActiveChannelConnectionCount, getMonthlyMessageCount } from '@/lib/billing/entitlements'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { PlanRing } from '@/components/ui/plan-ring'
 import { CreditFlowMotion } from '@/components/motion/explainers'
 import { audienceBlockMessage, formatFollowers, getInstagramAudience, needsSupportQuote, planFitsAudience, PLAN_MAX_IG_FOLLOWERS, smallestPlanForAudience, SUPPORT_QUOTE_IG_FOLLOWERS } from '@/lib/billing/instagram-audience'
 import { carryOverDays, carryOverMs, planChange, upgradedPeriodEnd } from '@/lib/billing/plan-change'
@@ -224,28 +225,44 @@ export default async function BillingPage(
         </div>
       )}
 
-      {/* Status first: what the workspace has (plan) and what it can spend
-          (credit), each with its own action right inside the card. */}
+      {/* BK-D2 — one summary card in the header's language: the same ring,
+          larger, the plan and its days, the credit under it, and the two
+          things to do. The details follow in their own cards. */}
+      <section className="spatial-surface rounded-card p-4 sm:p-5">
+        <div className="flex items-center gap-4">
+          <PlanRing standing={{ plan, active: daysLeft > 0, daysLeft: periodEnd ? daysLeft : null }} fa={locale === 'fa'} showDays className="h-16 w-16 shrink-0 sm:h-[4.5rem] sm:w-[4.5rem]" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">{t(PLAN_KEY[plan] ?? 'planTrial')}</p>
+              <StatusPill tone={planStatus.tone}>{planStatus.label}</StatusPill>
+            </div>
+            <p className="mt-0.5 text-[12.5px] text-[var(--text-secondary)]">
+              {periodEnd
+                ? <>{subscription ? t('renewsOn') : t('trialEnds')} {formatLocalizedDate(periodEnd, locale)} · <span className="tabular-nums">{locale === 'fa' ? `${nf.format(daysLeft)} روز مانده` : `${nf.format(daysLeft)} days left`}</span></>
+                : t('noSubscription')}
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-[var(--border-subtle)] pt-4">
+          <p className="min-w-0">
+            <span className="block text-[12px] text-[var(--text-muted)]">{locale === 'fa' ? 'اعتبار هوش مصنوعی · منقضی نمی‌شود' : 'AI credit · never expires'}</span>
+            <span className="text-xl font-bold tabular-nums text-[var(--text-primary)]">{nf.format(balanceIRR / 10)} <span className="text-xs font-normal text-[var(--text-muted)]">{toman}</span></span>
+          </p>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <a href="#credit-topup" className="spatial-press inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-primary)]">
+              {locale === 'fa' ? 'افزایش اعتبار' : 'Add credit'}
+            </a>
+            <a href="#vigent-plans" className="spatial-press inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-elevated)]">
+              {locale === 'fa' ? (subscription ? 'تمدید' : 'انتخاب پلن') : (subscription ? 'Renew' : 'Choose a plan')}
+            </a>
+          </div>
+        </div>
+      </section>
+
       <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <section className="spatial-surface flex flex-col rounded-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xs font-medium text-[var(--text-muted)]">{t('currentPlan')}</h2>
-            <StatusPill tone={planStatus.tone}>{planStatus.label}</StatusPill>
-          </div>
-          <p className="mt-1 text-2xl font-bold text-[var(--text-primary)]">{t(PLAN_KEY[plan] ?? 'planTrial')}</p>
-          {periodEnd ? (
-            <>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
-                <span>{subscription ? t('renewsOn') : t('trialEnds')} {formatLocalizedDate(periodEnd, locale)}</span>
-                <span className="tabular-nums">
-                  {locale === 'fa' ? `${nf.format(daysLeft)} روز مانده` : `${nf.format(daysLeft)} days left`}
-                </span>
-              </div>
-              {subscription && <Meter className="mt-2" ratio={daysLeft / PERIOD_DAYS} />}
-            </>
-          ) : (
-            <p className="mt-2 text-xs text-[var(--text-secondary)]">{t('noSubscription')}</p>
-          )}
+          <h2 className="text-xs font-medium text-[var(--text-muted)]">{locale === 'fa' ? 'سقف‌های پلن' : 'Plan limits'}</h2>
+          {subscription && periodEnd && <Meter className="mt-2" ratio={daysLeft / PERIOD_DAYS} />}
 
           <div className="mt-4 grid gap-3 border-t border-[var(--border-subtle)] pt-4">
             {capacity.map((item) => {
@@ -274,23 +291,10 @@ export default async function BillingPage(
             })}
           </div>
 
-          <div className="mt-auto pt-5">
-            <a href="#vigent-plans" className="spatial-press inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--text-primary)] px-5 text-sm font-bold text-[var(--bg-elevated)]">
-              {locale === 'fa'
-                ? (subscription ? 'تمدید یا تغییر پلن' : 'انتخاب پلن')
-                : (subscription ? 'Renew or change plan' : 'Choose a plan')}
-            </a>
-          </div>
         </section>
 
-        <section className="spatial-surface rounded-card p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xs font-medium text-[var(--text-muted)]">{locale === 'fa' ? 'اعتبار هوش مصنوعی' : 'AI credit'}</h2>
-            <span className="text-xs text-[var(--text-muted)]">{locale === 'fa' ? 'منقضی نمی‌شود' : 'Never expires'}</span>
-          </div>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-            {nf.format(balanceIRR / 10)} <span className="text-xs font-normal text-[var(--text-muted)]">{toman}</span>
-          </p>
+        <section id="credit-topup" className="spatial-surface scroll-mt-28 rounded-card p-4 sm:p-5">
+          <h2 className="text-xs font-medium text-[var(--text-muted)]">{locale === 'fa' ? 'اعتبار به چند پاسخ می‌رسد' : 'What the credit buys'}</h2>
           {reservedIRR > 0 && (
             <p className="mt-1 text-xs tabular-nums text-[var(--text-secondary)]">
               {locale === 'fa'

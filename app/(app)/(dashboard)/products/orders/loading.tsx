@@ -1,4 +1,4 @@
-import { CommerceTabsSkeleton, DashboardHeaderSkeleton } from '@/components/dashboard/dashboard-skeletons'
+import { CommerceTabsSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import {
   MobileOrderCardSkeleton,
   OrdersSearchSkeleton,
@@ -13,8 +13,7 @@ import {
  */
 export default function ProductOrdersLoading() {
   return (
-    <div className="mx-auto max-w-none space-y-6">
-      <DashboardHeaderSkeleton actions={2} />
+    <div className="mx-auto max-w-none space-y-4 sm:space-y-5">
 
       {/* Products / orders tabs */}
       <CommerceTabsSkeleton delay={-80} />

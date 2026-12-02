@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { AgentTabs, type AgentTabItem } from '@/components/agents/agent-tabs'
 import { AgentRenameButton } from '@/components/agents/agent-rename-button'
 import { BackButton } from '@/components/dashboard/back-button'
-import { cn } from '@/lib/utils'
+import { SectionHead } from '@/components/dashboard/section-head'
 import { LearningCountProvider } from '@/components/agents/learning-count'
 import { getDashboardModules } from '@/lib/verticals/registry'
 import { workspaceCapabilities } from '@/lib/verticals/profile'
@@ -53,36 +53,22 @@ export default async function AgentLayout(
 
   return (
     <LearningCountProvider key={agent.id} initialCount={learningCount}>
-    <div className="mx-auto max-w-none space-y-6">
-      {/* Only workspaces that still have several agents have a list to return to. */}
-      {agentCount > 1 && <BackButton href="/agents" label={t('title')} />}
-      <section className="spatial-surface overflow-hidden rounded-card">
-        <div className="flex items-center gap-4 p-4 sm:p-5">
-          {/* The status is a light on the icon — green and pulsing while the
-              agent is on, red when it is off — so the name keeps the full row. */}
-          <div className="relative shrink-0" title={agent.active ? t('active') : t('inactive')}>
-            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-black text-white shadow-[var(--shadow-control)]">
-              <Bot className="h-5 w-5" />
-            </div>
-            <span className="absolute -end-1 -top-1 flex h-3.5 w-3.5">
-              {agent.active && (
-                <span className="ui-live-ring text-emerald-500" />
-              )}
-              <span className={cn('relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white', agent.active ? 'bg-emerald-500' : 'bg-red-500')} />
-            </span>
-            <span className="sr-only">{agent.active ? t('active') : t('inactive')}</span>
-          </div>
-          <div className="flex min-w-0 flex-1 items-center gap-1">
-            <h1 className="line-clamp-2 min-w-0 text-xl font-bold leading-8 tracking-tight text-[var(--text-primary)] [overflow-wrap:anywhere]">
-              {agent.name}
-            </h1>
-            <AgentRenameButton agentId={agent.id} name={agent.name} />
-          </div>
-        </div>
-        <AgentTabs agentId={agent.id} tabs={tabs} />
-      </section>
+    <div className="mx-auto max-w-none">
+      {/* SH-D2: the section head card. Its tabs are a sibling, not a child,
+          so they can stick under the header for the whole page. */}
+      <SectionHead
+        className="mb-1"
+        icon={<Bot />}
+        light={agent.active ? 'live' : 'off'}
+        lightLabel={agent.active ? t('active') : t('inactive')}
+        title={agent.name}
+        titleExtra={<AgentRenameButton agentId={agent.id} name={agent.name} />}
+        // AG-x2: only workspaces that still have several agents have a list to return to.
+        back={agentCount > 1 ? <BackButton href="/agents" label={t('title')} variant="icon" /> : undefined}
+      />
+      <AgentTabs agentId={agent.id} tabs={tabs} />
 
-      {children}
+      <div className="mt-4 sm:mt-5">{children}</div>
     </div>
     </LearningCountProvider>
   )

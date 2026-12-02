@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from 'framer-motion'
 import { type ReactNode, useEffect, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { StatusChip, type ChipTone } from '@/components/ui/status-chip'
 import { cn } from '@/lib/utils'
@@ -58,10 +58,17 @@ export function ChannelBoard({
   initialOpen?: string | null
 }) {
   const t = useTranslations('channels')
+  const fa = useLocale() !== 'en'
   const [openKey, setOpenKey] = useState<string | null>(
     initialOpen && items.some((item) => item.key === initialOpen) ? initialOpen : null,
   )
   const open = items.find((item) => item.key === openKey) ?? null
+  const connected = items.filter((item) => item.status !== 'off')
+  const rest = items.filter((item) => item.status === 'off')
+  const groups = [
+    { key: 'connected', title: fa ? 'وصل‌شده' : 'Connected', items: connected },
+    { key: 'new', title: fa ? 'اتصال تازه' : 'Add a connection', items: rest },
+  ].filter((group) => group.items.length > 0)
 
   // Keep the address in step so a reload (or a shared link) lands on the same sheet.
   useEffect(() => {
@@ -73,29 +80,38 @@ export function ChannelBoard({
 
   return (
     <>
-      <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3" aria-label={t('mobileChannelList')}>
-        {items.map((item) => (
-          <li key={item.key}>
-            <button
-              type="button"
-              onClick={() => setOpenKey(item.key)}
-              aria-haspopup="dialog"
-              className="spatial-surface flex h-full w-full flex-col gap-3 rounded-card p-4 text-start ui-card-hover hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:p-5"
-            >
-              <span className="flex items-center justify-between gap-2">
-                {item.mark}
-                <StatusChip tone={TONE[item.status]} dot={item.status !== 'off'}>
-                  {t(STATUS_KEY[item.status])}
-                </StatusChip>
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-bold text-[var(--text-primary)]">{item.label}</span>
-                <span className="mt-0.5 block truncate text-xs text-[var(--text-muted)]"><bdi>{item.hint}</bdi></span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {/* SC-x2: what is connected first, then «اتصال تازه». Phones get one
+          column of equal rows (mark, name, state); cards from 640px. */}
+      {groups.map((group) => (
+        <section key={group.key} aria-label={group.title} className={cn(group.key === 'new' && connected.length > 0 && 'mt-6')}>
+          {connected.length > 0 && rest.length > 0 && (
+            <h2 className="mb-2.5 px-1 text-[13px] font-bold text-[var(--text-secondary)]">{group.title}</h2>
+          )}
+          <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" aria-label={t('mobileChannelList')}>
+            {group.items.map((item) => (
+              <li key={item.key}>
+                <button
+                  type="button"
+                  onClick={() => setOpenKey(item.key)}
+                  aria-haspopup="dialog"
+                  className="spatial-surface grid h-full min-h-[4.5rem] w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 rounded-card p-3.5 text-start ui-card-hover hover:border-[var(--border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:grid-cols-[auto_minmax(0,1fr)] sm:p-5"
+                >
+                  <span className="sm:col-start-1 sm:row-start-1">{item.mark}</span>
+                  <span className="min-w-0 sm:col-span-2 sm:row-start-2">
+                    <span className="block truncate text-sm font-bold text-[var(--text-primary)]">{item.label}</span>
+                    <span className="mt-0.5 block truncate text-xs text-[var(--text-muted)]"><bdi>{item.hint}</bdi></span>
+                  </span>
+                  <span className="sm:col-start-2 sm:row-start-1 sm:justify-self-end">
+                    <StatusChip tone={TONE[item.status]} dot={item.status !== 'off'}>
+                      {t(STATUS_KEY[item.status])}
+                    </StatusChip>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       <AnimatePresence>
       {open && (

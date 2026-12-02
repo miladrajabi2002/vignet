@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { prisma } from '@/lib/prisma'
-import { ContactAvatar } from '@/components/crm/contact-avatar'
+import { ConversationRowBody } from '@/components/crm/conversation-row-body'
 import { Skeleton } from '@/components/ui/skeleton'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { channelAvatarFor, channelHandleFor, contactDisplayName } from '@/lib/crm/display'
@@ -76,7 +76,9 @@ export async function ConversationRail({
           </span>
         )}
       </div>
-      <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin]">
+      {/* relative: the rows' sr-only labels are absolutely placed; without a
+          positioned scroller they escape it and stretch the page. */}
+      <ul className="relative min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-2 [scrollbar-width:thin]">
         {rows.map((row) => {
           const current = row.id === currentId
           const attention = row.handedOff && row.status !== 'RESOLVED'
@@ -117,17 +119,19 @@ export async function ConversationRail({
                   current ? 'bg-[var(--bg-muted)]' : 'hover:bg-[var(--bg-hover)]',
                 )}
               >
-                <ContactAvatar src={contactAvatarSrc({ contactId: row.contact?.id, channel: row.channel, rawUrl: rawAvatar })} alt="" size="sm" />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span dir="auto" className={cn('min-w-0 flex-1 truncate text-[13px] text-[var(--text-primary)]', attention || current ? 'font-bold' : 'font-medium')}>{who}</span>
-                    <span className="shrink-0 text-[11px] text-[var(--text-muted)] tabular-nums">{smartTime(at, locale)}</span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span dir="auto" className="min-w-0 flex-1 truncate text-[12px] text-[var(--text-muted)]">{preview}</span>
-                    {attention && <span aria-label={fa ? 'منتظر شما' : 'Waiting for you'} className="h-2 w-2 shrink-0 rounded-full bg-[var(--notif-strong)]" />}
-                  </span>
-                </span>
+                {/* CV-x1: the inbox's own row, a size smaller. */}
+                <ConversationRowBody
+                  size="sm"
+                  who={who}
+                  avatarSrc={contactAvatarSrc({ contactId: row.contact?.id, channel: row.channel, rawUrl: rawAvatar })}
+                  channel={row.channel}
+                  time={smartTime(at, locale)}
+                  preview={preview}
+                  attention={attention}
+                  open={current || row.status === 'OPEN'}
+                  statusLabel={attention ? (fa ? 'منتظر شما' : 'Waiting for you') : row.status === 'RESOLVED' ? (fa ? 'بسته‌شده' : 'Resolved') : (fa ? 'باز' : 'Open')}
+                  locale={locale}
+                />
               </Link>
             </li>
           )

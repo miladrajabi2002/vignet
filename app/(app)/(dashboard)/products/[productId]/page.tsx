@@ -93,13 +93,14 @@ export default async function ProductDetailPage(
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 sm:space-y-5">
-      <div className="flex items-center justify-between">
-        <BackButton href="/products" label={t('title')} />
+      {/* SL-x2: back and edit as one row of round controls, like a customer's page. */}
+      <div className="flex items-center justify-between gap-2">
+        <BackButton href="/products" label={t('title')} variant="icon" />
         <Link
           href={`/products/${product.id}/edit`}
-          className="fixed inset-x-4 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)] shadow-[var(--shadow-floating)] transition-opacity hover:opacity-90 md:static md:min-h-11 md:shadow-[var(--shadow-control)]"
+          className="spatial-press inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 text-[13px] font-bold text-[var(--bg-base)] shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
         >
-          <Pencil className="h-4 w-4" />
+          <Pencil className="h-4 w-4" aria-hidden="true" />
           {t('edit')}
         </Link>
       </div>

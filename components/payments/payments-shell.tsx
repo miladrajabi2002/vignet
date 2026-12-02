@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft, CreditCard, ListChecks, PartyPopper, PlugZap, Settings2, WalletCards } from 'lucide-react'
+import { ArrowLeft, PartyPopper, WalletCards } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
+import { PaymentsTabs } from '@/components/payments/payments-tabs'
+import { SectionHead } from '@/components/dashboard/section-head'
+import { BackButton } from '@/components/dashboard/back-button'
 import { GatewaySetup } from '@/components/payments/gateway-setup'
 import type { GatewayOverview } from '@/lib/payments/card/dashboard'
 import { LiveDot } from '@/components/dashboard/page-header'
@@ -15,11 +17,11 @@ export type PaymentsTab = 'payments' | 'cards' | 'devices' | 'sites' | 'settings
  * The SMS phone has no tab of its own once the gateway is live: it sits in
  * Settings (with its switch button), and its guide page counts as Settings.
  */
-const TABS: Array<{ key: PaymentsTab; href: string; icon: typeof ListChecks; fa: string; en: string }> = [
-	{ key: 'payments', href: '/payments', icon: ListChecks, fa: 'پرداخت‌ها', en: 'Payments' },
-	{ key: 'cards', href: '/payments/cards', icon: CreditCard, fa: 'کارت‌ها', en: 'Cards' },
-	{ key: 'sites', href: '/payments/sites', icon: PlugZap, fa: 'سایت و API', en: 'Sites & API' },
-	{ key: 'settings', href: '/payments/settings', icon: Settings2, fa: 'تنظیمات', en: 'Settings' },
+const TABS: Array<{ key: PaymentsTab; href: string; fa: string; en: string }> = [
+	{ key: 'payments', href: '/payments', fa: 'پرداخت‌ها', en: 'Payments' },
+	{ key: 'cards', href: '/payments/cards', fa: 'کارت‌ها', en: 'Cards' },
+	{ key: 'sites', href: '/payments/sites', fa: 'سایت و API', en: 'Sites & API' },
+	{ key: 'settings', href: '/payments/settings', fa: 'تنظیمات', en: 'Settings' },
 ]
 
 const PILL = {
@@ -29,7 +31,6 @@ const PILL = {
 	neutral: 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
 } as const
 
-const LIGHT = { live: 'bg-emerald-500', setup: 'bg-amber-500', alert: 'bg-red-500', off: 'bg-neutral-400' } as const
 
 /** The «it's live» note stays on the gateway's pages for this long after activation. */
 const JUST_ACTIVATED_MS = 30 * 60_000
@@ -53,7 +54,7 @@ export function PaymentsShell({ active, overview, locale, action, live, children
 	const attention = overview.counts.review + overview.counts.unmatched
 	const hasCard = overview.cards.some((card) => card.active)
 	const step = setup.current ? GATEWAY_SETUP_STEPS.indexOf(setup.current) + 1 : 4
-	const state: { tone: keyof typeof PILL; light: keyof typeof LIGHT; text: string } = !overview.platformEnabled
+	const state: { tone: keyof typeof PILL; light: 'live' | 'setup' | 'alert' | 'off'; text: string } = !overview.platformEnabled
 		? { tone: 'neutral', light: 'off', text: fa ? 'موقتاً در دسترس نیست' : 'Temporarily unavailable' }
 		: overview.suspended
 			? { tone: 'danger', light: 'alert', text: fa ? 'متوقف از طرف ویجنت' : 'Paused by Vigent' }
@@ -69,77 +70,40 @@ export function PaymentsShell({ active, overview, locale, action, live, children
 	const shownTab: PaymentsTab = active === 'devices' ? 'settings' : active
 	const justActivated = overview.activatedAt != null && Date.now() - Date.parse(overview.activatedAt) < JUST_ACTIVATED_MS
 
-	function tab(item: (typeof TABS)[number], compact: boolean) {
-		const Icon = item.icon
-		const current = shownTab === item.key
-		return (
-			<Link
-				key={item.key}
-				href={item.href}
-				aria-current={current ? 'page' : undefined}
-				// Same as the agent's tabs: ink text on an ink underline.
-				className={cn(
-					'group relative inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-chip text-[13px] transition-colors duration-150 after:pointer-events-none after:absolute after:bottom-0 after:h-0.5 after:rounded-full after:bg-[var(--text-primary)] after:opacity-0 after:transition-opacity after:duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1',
-					compact ? 'flex-col gap-1 px-1 py-1.5 text-[12px] after:inset-x-3' : 'shrink-0 whitespace-nowrap px-3.5 after:inset-x-2.5',
-					current ? 'font-bold text-[var(--text-primary)] after:opacity-100' : 'font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
-				)}
-			>
-				<span className="relative">
-					<Icon
-						className={cn('h-[1.05rem] w-[1.05rem] shrink-0 transition-colors duration-150', current ? 'text-[var(--text-primary)]' : 'text-[var(--text-hint)] group-hover:text-[var(--text-muted)]')}
-						strokeWidth={current ? 2.2 : 1.9}
-						aria-hidden
-					/>
-					{missing[item.key] ? <span aria-hidden className="absolute -end-1 -top-1 size-2 rounded-full bg-amber-500 ring-2 ring-white" /> : null}
-				</span>
-				<span className="flex max-w-full min-w-0 items-center justify-center gap-1.5">
-					<span className="min-w-0 truncate">{fa ? item.fa : item.en}</span>
-					{item.key === 'payments' && attention > 0 ? <NavigationCountBadge count={attention} active={current} locale={numbers} label={fa ? 'منتظر تصمیم شما' : 'Waiting for you'} /> : null}
-					{missing[item.key] ? <span className="sr-only">{fa ? '(کامل نیست)' : '(incomplete)'}</span> : null}
-				</span>
-			</Link>
-		)
-	}
-
 	return (
-		<div className="mx-auto max-w-none space-y-5">
-			<section className="spatial-surface overflow-hidden rounded-card">
-				<div className="flex items-center gap-4 p-4 sm:p-5">
-					{/* The gateway's state is a light on its icon, like an agent's. */}
-					<div className="relative shrink-0">
-						<div className="grid h-11 w-11 place-items-center rounded-2xl bg-black text-white shadow-[var(--shadow-control)]">
-							<WalletCards className="h-5 w-5" aria-hidden />
-						</div>
-						<span className="absolute -end-1 -top-1 flex h-3.5 w-3.5">
-							{state.light === 'live' ? <span className="ui-live-ring text-emerald-500" /> : null}
-							<span className={cn('relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-white', LIGHT[state.light])} />
-						</span>
-					</div>
-					<div className="min-w-0 flex-1">
-						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-							<h1 className="text-xl font-bold leading-8 tracking-tight text-[var(--text-primary)]">{fa ? 'درگاه پرداخت' : 'Payment gateway'}{live && <LiveDot label={fa ? 'به‌روزرسانی زنده' : 'Live updates'} className="ms-2" />}</h1>
-							<span role="status" className={cn('inline-flex min-h-7 items-center rounded-full px-3 text-[12.5px] font-bold', PILL[state.tone])}>{state.text}</span>
-						</div>
-						<p className="mt-0.5 hidden text-[13px] leading-6 text-[var(--text-secondary)] sm:block">
-							{fa
-								? 'مشتری کارت‌به‌کارت می‌کند و ویجنت از روی پیامک واریز بانک، پرداخت را خودکار تأیید می‌کند.'
-								: 'Customers pay by card-to-card and Vigent confirms the payment from your bank’s deposit SMS.'}
-						</p>
-					</div>
-					{action && !settingUp ? <div className="shrink-0">{action}</div> : null}
-				</div>
-				{settingUp ? null : (
-					<>
-						<nav className="grid grid-cols-4 gap-1 border-t border-black/[0.055] px-1.5 md:hidden" aria-label={fa ? 'بخش‌های درگاه پرداخت' : 'Payment gateway sections'}>
-							{TABS.map((item) => tab(item, true))}
-						</nav>
-						<nav className="scrollbar-none hidden gap-1 overflow-x-auto border-t border-black/[0.055] px-2.5 md:flex" aria-label={fa ? 'بخش‌های درگاه پرداخت' : 'Payment gateway sections'}>
-							{TABS.map((item) => tab(item, false))}
-						</nav>
-					</>
-				)}
-			</section>
+		<div className="mx-auto max-w-none">
+			{/* SH-D2: the gateway's head card; its tabs follow it (PY-x1) so
+			    they can stick under the header. */}
+			<SectionHead
+					className="mb-1"
+					icon={<WalletCards aria-hidden />}
+					light={state.light === 'alert' ? 'off' : state.light === 'setup' ? 'warn' : state.light === 'live' ? 'live' : 'idle'}
+					lightLabel={state.text}
+					title={fa ? 'درگاه پرداخت' : 'Payment gateway'}
+					titleExtra={live ? <LiveDot label={fa ? 'به‌روزرسانی زنده' : 'Live updates'} /> : undefined}
+					status={<span role="status" className={cn('inline-flex min-h-7 items-center rounded-full px-3 text-[12.5px] font-bold', PILL[state.tone])}>{state.text}</span>}
+					summary={<span className="max-sm:hidden">{fa
+						? 'مشتری کارت‌به‌کارت می‌کند و ویجنت از روی پیامک واریز بانک، پرداخت را خودکار تأیید می‌کند.'
+						: 'Customers pay by card-to-card and Vigent confirms the payment from your bank’s deposit SMS.'}</span>}
+					// PY-x5: the SMS phone's page sits under Settings, with a way back to it.
+					back={active === 'devices' ? <BackButton href="/payments/settings" label={fa ? 'تنظیمات درگاه' : 'Gateway settings'} variant="icon" /> : undefined}
+					actions={action && !settingUp ? action : undefined}
+				/>
+			{settingUp ? null : (
+				<PaymentsTabs
+					label={fa ? 'بخش‌های درگاه پرداخت' : 'Payment gateway sections'}
+					active={shownTab}
+					items={TABS.map((item) => ({
+						key: item.key,
+						href: item.href,
+						label: fa ? item.fa : item.en,
+						badge: item.key === 'payments' ? attention : undefined,
+						incomplete: Boolean(missing[item.key]),
+					}))}
+				/>
+			)}
 
+			<div className="mt-4 space-y-4 sm:mt-5 sm:space-y-5">
 			{overview.suspended ? (
 				<div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800">
 					<b>{fa ? 'درگاه پرداخت شما از طرف ویجنت متوقف شده است.' : 'Vigent has paused your payment gateway.'}</b>{' '}
@@ -183,6 +147,7 @@ export function PaymentsShell({ active, overview, locale, action, live, children
 					{children}
 				</>
 			)}
+			</div>
 		</div>
 	)
 }

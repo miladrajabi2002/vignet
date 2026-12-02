@@ -5,7 +5,6 @@ import { Prisma, type ChannelType, type ContentType, type ConvStatus } from '@pr
 import { MessagesSquare } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
-import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ConversationFilters } from '@/components/dashboard/conversation-filters'
 import { CrmFiltersSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import { smartTime, formatDateTime } from '@/lib/format'
@@ -16,15 +15,12 @@ import {
         channelAvatarFor,
 } from '@/lib/crm/display'
 import { Pagination } from '@/components/ui/pagination'
-import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { CampaignLaunchButton } from '@/components/crm/campaign-launch-button'
 import { inboundSourceTag, readInboundSource } from '@/lib/conversations/source'
 import { isStandaloneInstagramReaction, presentConversationMessages } from '@/lib/conversations/reactions'
 import { conversationLiveVersion } from '@/lib/crm/live-version'
-import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
-import { PaidOrderTag, SalesInsightText, SatisfactionText } from '@/components/crm/sales-insight'
 import { conversationsAwaitingHandling } from '@/lib/payments/card/fulfilment'
 import { SalesInsightBackfill } from '@/components/crm/sales-insight-backfill'
 import { SALES_INTELLIGENCE_VERSION } from '@/lib/ai/sales-intelligence'
@@ -37,6 +33,7 @@ import {
         LiveArrivalStatus,
         LiveRefreshProbe,
 } from '@/components/crm/live-arrivals'
+import { ConversationRowBody } from '@/components/crm/conversation-row-body'
 import { MobileConversationCard } from '@/components/crm/mobile-conversation-card'
 import { MobileConversationList } from '@/components/crm/mobile-conversation-list'
 import { ConversationLink } from '@/components/crm/conversation-link'
@@ -45,7 +42,6 @@ import { searchVariants } from '@/lib/search/persian'
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
 import { ConversationSelectCheckbox, ConversationSelectRow, ConversationSelectionProvider } from '@/components/crm/conversation-selection'
 import { InboxRowPending } from '@/components/crm/inbox-row-pending'
-import { ConversationStatusDot } from '@/components/crm/conversation-status-dot'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('گفتگوها', 'Conversations')
@@ -444,7 +440,6 @@ export default async function ConversationsPage(props: {
         return (
                 <div className="mx-auto flex min-w-0 max-w-none flex-col gap-3">
                         <PageHeader
-                                collapse
                                 icon={MessagesSquare}
                                 title={t('title')}
                                 subtitle={t('subtitle')}
@@ -556,7 +551,7 @@ export default async function ConversationsPage(props: {
 
                                         <MobileConversationList
                                                 empty={emptyInbox}
-                                                rows={inboxItems.map(({ conversation: c, lastCustomerMessage, sourceTag, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => ({
+                                                rows={inboxItems.map(({ conversation: c, last, lastCustomerMessage, sourceTag, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => ({
                                                         id: c.id,
                                                         content: (
                                                                 <ConversationSelectRow id={c.id} className="ui-select-card">
@@ -570,6 +565,7 @@ export default async function ConversationsPage(props: {
                                                                         sourceTag={sourceTag}
                                                                         handoff={c.handoffAlerts[0]}
                                                                         lastCustomerMessage={lastCustomerMessage}
+                                                                        preview={rowPreview(last, c.agent.name, isFa)}
                                                                         buyerProbability={c.salesInsight && c.salesInsight.leadType !== 'UNCLEAR' ? c.salesInsight : null}
                                                                         relativeTimeLabel={smartTime(when, locale)}
                                                                         channel={c.channel}
@@ -587,46 +583,34 @@ export default async function ConversationsPage(props: {
 
                                         {pageItems.length > 0 ? (
                                                         <div className="hidden divide-y divide-[var(--border-subtle)] md:block md:[@media(hover:none)_and_(pointer:coarse)]:hidden">
-                                                                {inboxItems.map(({ conversation: c, last, reactionEmoji, sourceTag, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => {
-                                                                        const preview = last ? `${conversationPreviewText(last.content)}${last.role === 'ASSISTANT' ? ' ↩' : ''}` : c.agent.name
+                                                                {inboxItems.map(({ conversation: c, last, reactionEmoji, channelHandle, channelAvatarSrc, who, when, attention, displayStatus, statusLabel }) => {
                                                                         return (
                                                                         <LiveArrivalItem key={`desktop-${c.id}`} itemId={c.id} className="group/inbox-row flex items-center transition-colors hover:bg-[var(--bg-hover)] focus-within:bg-[var(--bg-hover)] motion-reduce:transition-none">
                                                                                 <ConversationSelectRow id={c.id} className="flex min-w-0 flex-1 items-center">
                                                                                 <ConversationSelectCheckbox id={c.id} label={isFa ? `انتخاب ${who}` : `Select ${who}`} className="ms-4 sm:ms-5" />
+                                                                                {/* CV-F1 / CV-x1: the same row as the phone and the rail. */}
                                                                                 <ConversationLink
                                                                                         href={`/conversations/${c.id}`}
                                                                                         morph
                                                                                         dir={isFa ? 'rtl' : 'ltr'}
-                                                                                        className="grid min-w-0 flex-1 grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-3 px-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
+                                                                                        className="flex min-w-0 flex-1 items-center px-3 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
                                                                                 >
-                                                                                        <ConversationStatusDot attention={attention} open={displayStatus === 'OPEN'} label={statusLabel} />
-                                                                                        <ContactAvatar src={channelAvatarSrc} alt={who} />
-                                                                                        <div className="min-w-0">
-                                                                                                <div className="flex min-w-0 items-center gap-1.5">
-                                                                                                        <span dir="auto" className={cn('min-w-0 truncate text-sm text-[var(--text-primary)]', displayStatus === 'RESOLVED' ? 'font-medium' : 'font-bold')} title={who}>{who}</span>
-                                                                                                        {channelHandle && who !== channelHandle && <span dir="ltr" className="max-w-32 shrink truncate rounded-full bg-[var(--bg-base)] px-1.5 py-0.5 text-[12px] text-[var(--text-secondary)]" title={`@${channelHandle}`}>{`@${channelHandle}`}</span>}
-                                                                                                        {/* The app, and for Instagram the entry the customer used: "Instagram Direct", "Instagram Comment"… */}
-                                                                                                        <ChannelBadge type={c.channel} label={sourceTag} />
-                                                                                                        {/* How they feel and how likely they buy, as tags beside the app; a paid order outranks the guess. */}
-                                                                                                        <SatisfactionText satisfaction={c.salesInsight?.satisfaction} locale={locale} variant="tag" />
-                                                                                                        {paidWaiting.has(c.id)
-                                                                                                                ? <PaidOrderTag locale={locale} />
-                                                                                                                : c.salesInsight && c.salesInsight.leadType !== 'UNCLEAR' && <SalesInsightText insight={c.salesInsight} locale={locale} variant="tag" className="hidden lg:inline-flex" />}
-                                                                                                        <InboxRowPending />
-                                                                                                        <span
-                                                                                                                className={cn('ms-auto shrink-0 whitespace-nowrap ps-1 text-[12px] tabular-nums text-[var(--text-muted)]', attention && 'font-medium text-[var(--text-primary)]')}
-                                                                                                                title={`${formatDateTime(when, locale)} · ${fmt(c.messageCount)} ${isFa ? 'پیام' : 'messages'}`}
-                                                                                                        >
-                                                                                                                {smartTime(when, locale)}
-                                                                                                        </span>
-                                                                                                </div>
-                                                                                                <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-                                                                                                        {reactionEmoji && (
-                                                                                                                <span dir="ltr" className="emoji-glyph shrink-0 text-[13px] leading-none" aria-label={isFa ? 'واکنش مشتری' : 'Customer reaction'}>{reactionEmoji}</span>
-                                                                                                        )}
-                                                                                                        <p dir={isFa ? 'rtl' : 'ltr'} className={cn('min-w-0 flex-1 truncate text-start text-[13px] leading-5', attention ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)]')} title={preview}>{preview}</p>
-                                                                                                </div>
-                                                                                        </div>
+                                                                                        <ConversationRowBody
+                                                                                                who={who}
+                                                                                                avatarSrc={channelAvatarSrc}
+                                                                                                channel={c.channel}
+                                                                                                handle={channelHandle}
+                                                                                                time={smartTime(when, locale)}
+                                                                                                timeTitle={`${formatDateTime(when, locale)} · ${fmt(c.messageCount)} ${isFa ? 'پیام' : 'messages'}`}
+                                                                                                preview={rowPreview(last, c.agent.name, isFa)}
+                                                                                                reaction={reactionEmoji}
+                                                                                                attention={attention}
+                                                                                                open={displayStatus === 'OPEN'}
+                                                                                                statusLabel={statusLabel}
+                                                                                                paid={paidWaiting.has(c.id)}
+                                                                                                locale={locale}
+                                                                                                trailing={<InboxRowPending />}
+                                                                                        />
                                                                                 </ConversationLink>
                                                                                 <InboxConversationActions conversationId={c.id} status={displayStatus} who={who} />
                                                                                 </ConversationSelectRow>
@@ -652,4 +636,10 @@ export default async function ConversationsPage(props: {
                         </LiveArrivalProvider>
                 </div>
         )
+}
+
+/** A row's second line: the last message, with «شما:» when it was the business's reply (CV-B2). */
+function rowPreview(last: { content: string; role: string } | null | undefined, fallback: string, isFa: boolean) {
+        if (!last) return fallback
+        return `${last.role === 'ASSISTANT' ? (isFa ? 'شما: ' : 'You: ') : ''}${conversationPreviewText(last.content)}`
 }

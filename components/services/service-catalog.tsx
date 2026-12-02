@@ -13,6 +13,8 @@ import {
   Trash2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { KpiLine } from '@/components/ui/kpi-line'
+import { FilterChips } from '@/components/ui/filter-chips'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { Switch } from '@/components/ui/switch'
 import { normalizePersian } from '@/lib/search/persian'
@@ -133,24 +135,32 @@ export function ServiceCatalog({
         </section>
       ) : (
         <>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <dl className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white/80 rtl:divide-x-reverse lg:w-[26rem] lg:shrink-0">
-              <Kpi label="خدمت فعال" value={num(stats.active, true)} />
-              <Kpi label="رزرو ثبت‌شده" value={num(stats.bookings, true)} />
-              <Kpi label="میانگین مدت" value={stats.average ? durationLabel(stats.average, true) : '—'} small />
-            </dl>
-            <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-              <label className="relative block flex-1">
-                <span className="sr-only">جستجوی خدمات</span>
-                <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-hint)]" aria-hidden />
-                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جستجوی نام، توضیح یا محل…" className="input min-h-12 w-full rounded-2xl ps-10" />
-              </label>
-              <div className="ui-seg grid-cols-3 sm:w-64" role="tablist" aria-label="فیلتر وضعیت">
-                {([['all', 'همه'], ['active', 'فعال'], ['inactive', 'غیرفعال']] as const).map(([key, label]) => (
-                  <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)} className="ui-seg-tab text-[13px]">{label}</button>
-                ))}
-              </div>
-            </div>
+          {/* BK-x1 / BK-x2: the shared line of numbers; search, then the status
+              as chips with counts. */}
+          <KpiLine
+            locale="fa"
+            items={[
+              { label: 'خدمت فعال', value: stats.active },
+              { label: 'رزرو ثبت‌شده', value: stats.bookings },
+              { label: 'میانگین مدت', value: stats.average ? durationLabel(stats.average, true) : '—' },
+            ]}
+          />
+          <div className="space-y-2">
+            <label className="relative block">
+              <span className="sr-only">جستجوی خدمات</span>
+              <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-hint)]" aria-hidden />
+              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جستجوی نام، توضیح یا محل…" className="input min-h-12 w-full rounded-2xl ps-10" />
+            </label>
+            <FilterChips
+              label="فیلتر وضعیت"
+              active={filter}
+              onSelect={(key) => setFilter(key as typeof filter)}
+              items={[
+                { key: 'all', label: 'همه', count: services.length },
+                { key: 'active', label: 'فعال', count: services.filter((service) => service.active).length },
+                { key: 'inactive', label: 'غیرفعال', count: services.filter((service) => !service.active).length },
+              ]}
+            />
           </div>
 
           {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2.5 text-xs font-medium text-red-700">{error}</p>}
@@ -243,15 +253,6 @@ export function ServiceCatalog({
         />
       )}
       </AnimatePresence>
-    </div>
-  )
-}
-
-function Kpi({ label, value, small = false }: { label: string; value: string; small?: boolean }) {
-  return (
-    <div className="flex min-w-0 flex-col-reverse px-2 py-2.5 text-center">
-      <dt className="truncate text-[12px] text-[var(--text-muted)]">{label}</dt>
-      <dd className={cn('truncate font-bold tabular-nums leading-7 text-[var(--text-primary)]', small ? 'text-[15px]' : 'text-lg')}>{value}</dd>
     </div>
   )
 }

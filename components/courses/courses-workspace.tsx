@@ -19,6 +19,8 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { KpiLine } from '@/components/ui/kpi-line'
+import { FilterChips } from '@/components/ui/filter-chips'
 import { StatusChip } from '@/components/ui/status-chip'
 import { CourseEditor } from '@/components/courses/course-editor'
 import { CourseRoster } from '@/components/courses/course-roster'
@@ -106,26 +108,27 @@ export function CoursesWorkspace({
         <Onboarding fa={fa} onCreate={(template) => setEditor({ open: true, template })} />
       ) : (
         <>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="ui-seg w-full grid-cols-3 lg:w-[24rem]" role="tablist" aria-label={fa ? 'وضعیت دوره‌ها' : 'Course status'}>
-              {([
-                ['active', fa ? 'فعال' : 'Active', groups.active.length],
-                ['draft', fa ? 'پیش‌نویس' : 'Drafts', groups.draft.length],
-                ['archived', fa ? 'بایگانی' : 'Archived', groups.archived.length],
-              ] as const).map(([key, label, count]) => (
-                <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)} className="ui-seg-tab text-sm">
-                  {label}
-                  {count > 0 && <span className="ui-tab-count">{num(count, fa)}</span>}
-                </button>
-              ))}
-            </div>
-            <dl className="grid grid-cols-4 divide-x divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white/80 rtl:divide-x-reverse lg:min-w-[28rem]">
-              <Kpi label={fa ? 'در حال ثبت‌نام' : 'Enrolling'} value={totals.open} fa={fa} />
-              <Kpi label={fa ? 'ثبت‌نامی' : 'Enrolled'} value={totals.enrolled} fa={fa} />
-              <Kpi label={fa ? 'جای خالی' : 'Seats left'} value={totals.seatsLeft} fa={fa} />
-              <Kpi label={fa ? 'در انتظار' : 'Waitlist'} value={totals.waitlisted} fa={fa} tone={totals.waitlisted ? 'warn' : undefined} />
-            </dl>
-          </div>
+          {/* BK-x1 / BK-x2: one line of numbers, then the status as chips (it
+              narrows the list; it is not a page of its own). */}
+          <KpiLine
+            locale={fa ? 'fa' : 'en'}
+            items={[
+              { label: fa ? 'در حال ثبت‌نام' : 'Enrolling', value: totals.open },
+              { label: fa ? 'ثبت‌نامی' : 'Enrolled', value: totals.enrolled },
+              { label: fa ? 'جای خالی' : 'Seats left', value: totals.seatsLeft },
+              { label: fa ? 'در انتظار' : 'Waitlist', value: totals.waitlisted, tone: totals.waitlisted ? 'warn' : undefined },
+            ]}
+          />
+          <FilterChips
+            label={fa ? 'وضعیت دوره‌ها' : 'Course status'}
+            active={filter}
+            onSelect={(key) => setFilter(key as typeof filter)}
+            items={[
+              { key: 'active', label: fa ? 'فعال' : 'Active', count: groups.active.length },
+              { key: 'draft', label: fa ? 'پیش‌نویس' : 'Drafts', count: groups.draft.length },
+              { key: 'archived', label: fa ? 'بایگانی' : 'Archived', count: groups.archived.length },
+            ]}
+          />
 
           {visible.length ? (
             <div className="grid gap-4 md:grid-cols-2">
@@ -176,15 +179,6 @@ export function CoursesWorkspace({
         />
       )}
       </AnimatePresence>
-    </div>
-  )
-}
-
-function Kpi({ label, value, fa, tone }: { label: string; value: number; fa: boolean; tone?: 'warn' }) {
-  return (
-    <div className="px-3 py-2.5 text-center">
-      <dt className="text-[12px] text-[var(--text-muted)]">{label}</dt>
-      <dd className={cn('mt-0.5 text-lg font-bold tabular-nums', tone === 'warn' ? 'text-[var(--warn-ink)]' : 'text-[var(--text-primary)]')}>{num(value, fa)}</dd>
     </div>
   )
 }

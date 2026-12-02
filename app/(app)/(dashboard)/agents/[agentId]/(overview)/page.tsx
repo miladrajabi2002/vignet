@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { ArrowLeft, CheckCircle2, CircleDashed, TriangleAlert } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
-import { TestPlayground } from '@/components/agent-builder/test-playground'
+import { AgentTestPanel } from '@/components/agents/agent-test-panel'
 import { AgentQuickSettings } from '@/components/agents/agent-quick-settings'
 import { loadAgentSettings } from '@/components/agents/agent-configuration'
 import { getDashboardModules } from '@/lib/verticals/registry'
@@ -180,8 +180,8 @@ export default async function AgentDetailPage(props: { params: Promise<{ agentId
             handoff={settings.handoff}
           />
         </div>
-        <div className="min-w-0">
-          <TestPlayground agentId={agent.id} welcomeMessage={agent.welcomeMessage} suggestedPrompts={suggestedPrompts} />
+        <div className="min-w-0 max-md:order-first xl:self-stretch">
+          <AgentTestPanel agentId={agent.id} welcomeMessage={agent.welcomeMessage} suggestedPrompts={suggestedPrompts} />
         </div>
       </div>
     </div>

@@ -290,9 +290,12 @@ export function LiveArrivalItem({
         reduceMotion
           ? { opacity: { duration: 0.16 } }
           : {
-              transform: { type: 'spring', duration: 0.42, bounce: 0 },
+              // SL-x4 / PY-x2 / CV-x2: one entrance for a new conversation,
+              // order or payment (ط۱۸: 280ms on the arriving curve); the rows
+              // under it make room on a settling spring.
+              transform: { duration: 0.28, ease: [0.23, 1, 0.32, 1] },
               opacity: { duration: 0.2, ease: [0.23, 1, 0.32, 1] },
-              layout: { type: 'spring', duration: 0.38, bounce: 0 },
+              layout: { type: 'spring', duration: 0.32, bounce: 0 },
             }
       }
       data-live-arrival={isRecent ? 'true' : undefined}

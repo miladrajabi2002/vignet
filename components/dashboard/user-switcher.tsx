@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
-import { Check, ChevronsUpDown, LoaderCircle, Search, ShieldCheck, Undo2 } from 'lucide-react'
+import { Check, ChevronsUpDown, Eye, LoaderCircle, Search, ShieldCheck, Undo2 } from 'lucide-react'
+import { setUserView } from '@/app/actions/user-view'
 import { Spinner } from '@/components/ui/spinner'
 import {
   loadSwitchableUsers,
@@ -20,6 +21,7 @@ import { cn } from '@/lib/utils'
 
 /** Sentinel for the "back to my own account" row's pending state. */
 const OWN_ACCOUNT = '__own__'
+const USER_VIEW = '__user_view__'
 
 /** The list's tabs: everyone, or only accounts on a live paid plan. Both by recent activity. */
 type PlanFilter = 'all' | 'subscribed'
@@ -184,6 +186,26 @@ export function UserSwitcher({
         />
       </label>
 
+      {/* Hides this switcher and the admin shortcut until it is turned off
+          again from Settings, so the panel reads exactly as a customer's. */}
+      <form
+        action={async () => { await setUserView(true); window.location.reload() }}
+        onSubmit={() => setPendingId(USER_VIEW)}
+        className="mt-2 shrink-0"
+      >
+        <button
+          type="submit"
+          disabled={pendingId !== null}
+          className="spatial-press flex min-h-11 w-full items-center gap-2.5 rounded-control border border-black/[0.08] bg-white px-3 text-start text-[13px] font-semibold text-[var(--text-primary)] outline-none transition-colors hover:bg-black/[0.03] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60"
+        >
+          {pendingId === USER_VIEW
+            ? <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
+            : <Eye aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />}
+          <span className="min-w-0 flex-1">{fa ? 'نمای کاربر عادی' : 'View as a regular user'}</span>
+          <span className="text-[11.5px] font-normal text-[var(--text-muted)]">{fa ? 'بازگشت از تنظیمات' : 'Undo in Settings'}</span>
+        </button>
+      </form>
+
       {impersonating && (
         <form action={() => switchTo(stopUserImpersonation)} onSubmit={() => setPendingId(OWN_ACCOUNT)} className="mt-2 shrink-0">
         <button
@@ -303,10 +325,10 @@ export function UserSwitcher({
           'spatial-press relative flex min-w-0 items-center border bg-white/90 text-start text-[var(--text-primary)] shadow-[var(--elev-1)] outline-none transition-[border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 motion-reduce:transition-none',
           impersonating
             ? 'border-amber-300/80 hover:border-amber-400'
-            : 'border-black/[0.08] hover:border-black/[0.15]',
+            : 'shell-plan-card border-black/[0.08] hover:border-black/[0.15]',
           compact
             ? 'h-12 w-full max-w-[16rem] gap-2 rounded-control px-1.5 pe-2.5'
-            : 'h-14 w-[14rem] gap-2.5 rounded-card px-3 lg:w-[14.5rem] xl:h-[4.25rem] xl:w-[16rem] xl:px-3.5',
+            : 'shell-plan h-14 w-[14rem] gap-2.5 rounded-card px-3 lg:w-[14.5rem] xl:h-[4.25rem] xl:w-[16rem] xl:px-3.5',
         )}
       >
         {badge ?? (
@@ -319,6 +341,7 @@ export function UserSwitcher({
         <span className="min-w-0 flex-1">
           <span className={cn(
             'block truncate font-bold',
+            'shell-plan-title',
             compact ? 'text-[12px] leading-4' : 'text-[13px] leading-4 xl:text-[15px] xl:leading-5',
           )}>
             {currentName}

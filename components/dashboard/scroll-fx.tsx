@@ -31,8 +31,12 @@ import { cn } from '@/lib/utils'
  *   html[data-sfx-mini]        …and it is showing now. A state, not a
  *                              scrubbed value: the swap runs as one short
  *                              transition, so it never rests half-way.
- *   html[data-shell-hidden]    phones: the bottom bar has stepped aside.
- *                              The header itself never moves.
+ *   html[data-shell-hidden]    phones: on the way down. The bottom bar
+ *                              gets smaller (labels fade, icons stay), the
+ *                              «new …» button folds into its +.
+ *   html[data-shell-compact]   user panel: the page has left the top, so
+ *                              the header frame is compact (SH-A2 / SH-F2).
+ *                              The header keeps its place in the page.
  */
 
 const TITLE_RANGE = 56
@@ -46,6 +50,12 @@ const HIDE_AFTER = 12
 const SHOW_AFTER = 8
 /** Never hidden this close to the top of the page. */
 const HIDE_FLOOR = 120
+/** The header gets compact past this offset… */
+const COMPACT_ON = 12
+/** …and returns to full height only back at the top. */
+const COMPACT_OFF = 4
+/** A page that barely scrolls keeps the full header. */
+const COMPACT_ROOM = 160
 const PHONE = '(max-width: 767px)'
 const REDUCE = '(prefers-reduced-motion: reduce)'
 /** Pages where the owner types (a conversation thread): the bottom bar is not there. */
@@ -97,8 +107,11 @@ export function ScrollFx() {
 		// scroll offset at which the anchor's bottom meets the header's.
 		// Measured only when asked (mount, resize, a bridge mounting).
 		let anchorLine = -1
+		// Only the user panel's header has a compact form (.shell-slot).
+		let compactable = false
 
 		const measure = () => {
+			compactable = document.querySelector('.shell-slot') !== null
 			const anchor = document.querySelector<HTMLElement>('[data-sfx-anchor]')
 			const header = document.querySelector<HTMLElement>('.dashboard-shell-header')
 			if (!anchor || !header) {
@@ -141,6 +154,11 @@ export function ScrollFx() {
 			} else {
 				setMini(false)
 			}
+
+			// ── the header (user panel, every width) ───────────────────────
+			const compact = root.hasAttribute('data-shell-compact')
+			const wantCompact = compactable && (compact ? y > COMPACT_OFF : y > COMPACT_ON && max > COMPACT_ROOM)
+			if (wantCompact !== compact) root.toggleAttribute('data-shell-compact', wantCompact)
 
 			// ── the bottom bar (phones) ────────────────────────────────────
 			const dy = y - lastY
@@ -210,6 +228,7 @@ export function ScrollFx() {
 			document.removeEventListener('focusin', onFocusIn)
 			document.removeEventListener('click', onClick)
 			root.removeAttribute('data-shell-hidden')
+			root.removeAttribute('data-shell-compact')
 			root.removeAttribute('data-sfx-mini')
 		}
 	}, [])

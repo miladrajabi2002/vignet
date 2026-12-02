@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
+  Settings2,
   Loader2,
   MapPin,
   MoreHorizontal,
@@ -28,6 +29,10 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { SectionTabs } from '@/components/ui/section-tabs'
+import { CreateFab } from '@/components/ui/create-fab'
+import { KpiLine } from '@/components/ui/kpi-line'
+import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { BulkDeleteMenu } from '@/components/ui/bulk-delete-menu'
 import { MaterialSelect } from '@/components/ui/material-select'
@@ -105,6 +110,8 @@ export function AppointmentsWorkspace({
   const [week, setWeek] = useState<Record<string, DaySummary>>({})
   const [stats, setStats] = useState<Record<string, DaySummary>>({})
   const [booking, setBooking] = useState<{ open: boolean; reschedule?: AppointmentRow | null; serviceId?: string }>({ open: false })
+  const [remindersOpen, setRemindersOpen] = useState(false)
+  const remindersTriggerRef = useRef<HTMLButtonElement>(null)
   const [editor, setEditor] = useState<{ open: boolean; service?: ServiceRow | null; template?: ServiceTemplate | null }>(() => {
     const service = initialEditId ? initialServices.find((item) => item.id === initialEditId) : undefined
     return service ? { open: true, service } : { open: false }
@@ -303,11 +310,9 @@ export function AppointmentsWorkspace({
       {/* ── Header ── */}
       {liveVersion !== undefined && <LiveRefreshProbe resource="appointments" initialVersion={liveVersion} onChange={() => void quietReload()} />}
       <PageHeader
-        collapse
         icon={CalendarCheck2}
         live={liveVersion !== undefined ? (fa ? 'به‌روزرسانی زنده' : 'Live updates') : undefined}
         title={title}
-        stackActions
         subtitle={fa
           ? 'خدمت و ساعت کاری را تعریف کنید؛ ایجنت در گفتگو زمان آزاد واقعی را پیشنهاد می‌دهد، بدون تداخل رزرو می‌کند و به شما خبر می‌دهد.'
           : 'Define services and hours; the agent offers real free times in chat, books without conflicts and alerts you.'}
@@ -333,15 +338,40 @@ export function AppointmentsWorkspace({
                 void refreshAll()
               }}
             />
-            <button type="button" onClick={() => openCreate()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
-              <Plus className="h-4 w-4" />{fa ? 'خدمت جدید' : 'New service'}
-            </button>
-            <button type="button" onClick={() => setBooking({ open: true })} disabled={!activeServices.length} className="spatial-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:opacity-45">
+            {/* BK-A2: reminders are a gear on phones and tablets (the side column has them from 1280px). */}
+            {bookingCapability && (
+              <button
+                ref={remindersTriggerRef}
+                type="button"
+                onClick={() => setRemindersOpen(true)}
+                aria-label={fa ? 'یادآوری نوبت' : 'Booking reminders'}
+                title={fa ? 'یادآوری نوبت' : 'Booking reminders'}
+                className="spatial-press inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:text-[var(--text-primary)] xl:hidden"
+              >
+                <Settings2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            {/* BK-x4: «خدمت جدید» lives on the services tab; «ثبت نوبت» floats on phones (SH-G2). */}
+            <button type="button" onClick={() => setBooking({ open: true })} disabled={!activeServices.length} className="spatial-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:opacity-45 max-md:hidden">
               <CalendarCheck2 className="h-4 w-4" />{fa ? 'ثبت نوبت' : 'Book'}
             </button>
+            {activeServices.length > 0 && <CreateFab label={fa ? 'ثبت نوبت' : 'Book'} icon={CalendarCheck2} onClick={() => setBooking({ open: true })} />}
           </>
         )}
       />
+
+      {bookingCapability && (
+        <MobileBottomSheet
+          mobileOnly={false}
+          open={remindersOpen}
+          title={fa ? 'یادآوری نوبت' : 'Booking reminders'}
+          closeLabel={fa ? 'بستن' : 'Close'}
+          triggerRef={remindersTriggerRef}
+          onClose={() => setRemindersOpen(false)}
+        >
+          <ReminderSettingsCard fa={fa} initialEnabled={remindersEnabled} />
+        </MobileBottomSheet>
+      )}
 
       {noServices ? (
         <>
@@ -350,24 +380,25 @@ export function AppointmentsWorkspace({
         </>
       ) : (
         <>
-          {/* ── Tabs + KPIs ── */}
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="ui-seg w-full grid-cols-2 lg:w-[22rem]" role="tablist" aria-label={fa ? 'بخش‌ها' : 'Sections'}>
-              <button type="button" role="tab" aria-selected={tab === 'schedule'} onClick={() => switchTab('schedule')} className="ui-seg-tab text-sm">
-                <CalendarClock className="h-4 w-4" />{fa ? 'برنامه نوبت‌ها' : 'Schedule'}
-              </button>
-              <button type="button" role="tab" aria-selected={tab === 'services'} onClick={() => switchTab('services')} className="ui-seg-tab text-sm">
-                <LayoutGrid className="h-4 w-4" />{fa ? 'خدمات' : 'Services'}
-                {services.length > 0 && <span className="ui-tab-count">{num(services.length, fa)}</span>}
-              </button>
-            </div>
-            <dl className="grid grid-cols-4 divide-x divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white/80 rtl:divide-x-reverse lg:min-w-[30rem]">
-              <Kpi label={fa ? 'امروز' : 'Today'} value={statTotals.today} fa={fa} />
-              <Kpi label={fa ? '۷ روز آینده' : 'Next 7 days'} value={statTotals.week} fa={fa} />
-              <Kpi label={fa ? 'در انتظار تأیید' : 'Pending'} value={statTotals.pending} fa={fa} tone={statTotals.pending ? 'warn' : undefined} />
-              <Kpi label={fa ? 'نفر امروز' : 'People today'} value={statTotals.people} fa={fa} />
-            </dl>
-          </div>
+          {/* ── Tabs + KPIs ── BK-A2: the tabs stick (SH-E2); the numbers are one line. */}
+          <SectionTabs
+            label={fa ? 'بخش‌ها' : 'Sections'}
+            active={tab}
+            onSelect={(key) => switchTab(key as typeof tab)}
+            items={[
+              { key: 'schedule', label: fa ? 'برنامه نوبت‌ها' : 'Schedule', icon: CalendarClock },
+              { key: 'services', label: fa ? 'خدمات' : 'Services', icon: LayoutGrid, count: services.length || undefined },
+            ]}
+          />
+          <KpiLine
+            locale={fa ? 'fa' : 'en'}
+            items={[
+              { label: fa ? 'امروز' : 'Today', value: statTotals.today },
+              { label: fa ? '۷ روز آینده' : 'Next 7 days', value: statTotals.week },
+              { label: fa ? 'در انتظار تأیید' : 'Pending', value: statTotals.pending, tone: statTotals.pending ? 'warn' : undefined },
+              { label: fa ? 'نفر امروز' : 'People today', value: statTotals.people },
+            ]}
+          />
 
           {tab === 'services' ? (
             <ServicesBoard
@@ -409,8 +440,10 @@ export function AppointmentsWorkspace({
                   )}
                 </div>
 
-                {/* Week strip with load bars */}
-                <div className="mt-4 grid grid-cols-7 gap-1.5 sm:gap-2" role="listbox" aria-label={fa ? 'انتخاب روز' : 'Choose a day'}>
+                {/* Week strip with load bars. BK-A2: it sticks under the tabs, so the
+                    day can be changed from the middle of a busy day's list. */}
+                <div className="sticky-under-header z-10 -mx-4 mt-2 bg-white px-4 py-2 sm:-mx-5 sm:px-5">
+                <div className="grid grid-cols-7 gap-1.5 sm:gap-2" role="listbox" aria-label={fa ? 'انتخاب روز' : 'Choose a day'}>
                   {weekDays.map((key) => {
                     const active = week[key]?.active ?? 0
                     const pending = week[key]?.pending ?? 0
@@ -460,6 +493,7 @@ export function AppointmentsWorkspace({
                       </button>
                     )
                   })}
+                </div>
                 </div>
 
                 {/* Selected day header */}
@@ -565,15 +599,6 @@ export function AppointmentsWorkspace({
         />
       )}
       </AnimatePresence>
-    </div>
-  )
-}
-
-function Kpi({ label, value, fa, tone }: { label: string; value: number; fa: boolean; tone?: 'warn' }) {
-  return (
-    <div className="flex min-w-0 flex-col-reverse px-2 py-2.5 text-center sm:px-3">
-      <dt className="truncate text-[12px] text-[var(--text-muted)]">{label}</dt>
-      <dd className={cn('text-lg font-bold tabular-nums leading-7', tone === 'warn' ? 'text-amber-700' : 'text-[var(--text-primary)]')}>{num(value, fa)}</dd>
     </div>
   )
 }
@@ -859,7 +884,7 @@ function AgentPanel({ fa, services, onManage, remindersEnabled, bookingCapabilit
     ? ['مشتری در دایرکت یا سایت وقت می‌خواهد', 'ایجنت ظرفیت واقعی را می‌خواند', 'بعد از تأیید مشتری، بدون تداخل ثبت می‌کند', 'در پنل و با اعلان گوشی خبردار می‌شوید']
     : ['A customer asks for a time in DM or on site', 'The agent reads live capacity', 'It books conflict-free after the customer confirms', 'You get a panel and phone notification']
   return (
-    <aside className="space-y-4">
+    <aside className="space-y-4 xl:sticky-aside">
       <section className="spatial-surface rounded-card p-4">
         <div className="flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--text-primary)] text-white"><Bot className="h-4 w-4" /></span>
@@ -889,7 +914,7 @@ function AgentPanel({ fa, services, onManage, remindersEnabled, bookingCapabilit
           ))}
         </ol>
       </section>
-      <ReminderSettingsCard fa={fa} initialEnabled={remindersEnabled} />
+      <div className="max-xl:hidden"><ReminderSettingsCard fa={fa} initialEnabled={remindersEnabled} /></div>
       <section className="spatial-surface rounded-card p-4">
         <p className="ui-h3">{fa ? 'قوانین ایمنی رزرو' : 'Booking safeguards'}</p>
         <ul className="mt-2 space-y-1.5 text-[13px] leading-6 text-[var(--text-secondary)]">

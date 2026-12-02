@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, CheckCircle2, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { LiveArrivalItem, LiveArrivalProvider } from '@/components/crm/live-arrivals'
 import { Chip, OvCard } from './parts'
 import { NotifyRow } from './notify-row'
 
@@ -55,11 +56,14 @@ export function OverviewWaiting({
       </div>
 
       {rows.length ? (
+        // OV-x2: a new row comes in with the inbox's own entrance.
+        <LiveArrivalProvider ids={rows.map((row) => row.key)}>
         <ul className="m-0 list-none p-0">
           {rows.map((row) => {
             const Icon = row.icon
             return (
               <li key={row.key}>
+                <LiveArrivalItem itemId={row.key}>
                 <Link href={row.href} className="group flex min-h-14 items-center gap-2.5 border-t border-[rgba(17,17,17,.055)] px-3.5 py-1.5 text-[var(--text-primary)] lg:min-h-[66px] lg:px-0 lg:py-3">
                   <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full lg:hidden', DOT_TONE[row.tone])} />
                   <span aria-hidden className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-[10px] max-lg:hidden', ICON_TONE[row.tone])}>
@@ -74,14 +78,17 @@ export function OverviewWaiting({
                   ) : (
                     <span className="shrink-0 whitespace-nowrap text-[12.5px] font-bold max-lg:hidden">{row.action} <Arrow aria-hidden className="inline h-3 w-3" /></span>
                   )}
-                  <span aria-label={row.action} className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl lg:hidden', row.primary ? 'bg-[#111] text-white' : 'bg-[#f0f0ee]')}>
-                    <Arrow aria-hidden className="h-[18px] w-[18px]" />
+                  {/* OV-B2: phones get the action's own word too («جواب»), not a bare arrow. */}
+                  <span className={cn('inline-flex min-h-10 shrink-0 items-center rounded-[10px] px-3.5 text-[12.5px] font-bold lg:hidden', row.primary ? 'bg-[#111] text-white' : 'bg-[#f0f0ee] text-[var(--text-primary)]')}>
+                    {row.action}
                   </span>
                 </Link>
+                </LiveArrivalItem>
               </li>
             )
           })}
         </ul>
+        </LiveArrivalProvider>
       ) : (
         <div className="mx-3.5 mb-3.5 rounded-2xl bg-[#f5f5f3] px-4 py-5 lg:mx-0 lg:mb-0">
           <p className="m-0 flex items-center gap-2 text-[14px] font-bold text-[var(--text-primary)]">

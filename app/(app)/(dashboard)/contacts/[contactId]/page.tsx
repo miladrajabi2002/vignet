@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations, getLocale } from 'next-intl/server'
 import type { ChannelType } from '@prisma/client'
-import { Phone, MessageSquare } from 'lucide-react'
+import { Pencil, Phone, MessageSquare } from 'lucide-react'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { ChannelBadge, ChannelGlyph, SourceTagBadges } from '@/components/crm/channel-badge'
@@ -10,6 +10,7 @@ import { conversationPreviewText } from '@/lib/conversations/preview'
 import { ContactDetailEditor } from '@/components/crm/contact-detail'
 import { contactDisplayName } from '@/lib/crm/display'
 import { BackButton } from '@/components/dashboard/back-button'
+import { SectionTabs } from '@/components/ui/section-tabs'
 import { relativeTime } from '@/lib/format'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
@@ -28,12 +29,18 @@ export const generateMetadata = dashboardTitle('مشتری', 'Customer')
 /** Conversations listed before the rest fold away. */
 const HISTORY_SHOWN = 5
 
+const CONTACT_TABS = ['summary', 'purchases', 'conversations', 'notes'] as const
+type ContactTab = (typeof CONTACT_TABS)[number]
+
 export default async function ContactDetailPage(
   props: {
     params: Promise<{ contactId: string }>
+    searchParams: Promise<{ tab?: string }>
   }
 ) {
   const params = await props.params;
+  const requestedTab = (await props.searchParams).tab
+  const tab: ContactTab = CONTACT_TABS.includes(requestedTab as ContactTab) ? (requestedTab as ContactTab) : 'summary'
   const user = await requireUser()
   const t = await getTranslations('contacts')
   const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
@@ -187,13 +194,37 @@ export default async function ContactDetailPage(
     </Link>
   )
 
-  return (
-    <div className="mx-auto max-w-none space-y-4">
-      <BackButton href="/contacts" label={t('title')} />
+  const tabHref = (key: ContactTab) => (key === 'summary' ? `/contacts/${contact.id}` : `/contacts/${contact.id}?tab=${key}`)
+  const purchaseCount = purchases.length + contact.manualOrders.length
 
-      {/* Header: who this is, the one useful action, and delete. */}
-      <div className="spatial-surface rounded-card p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-3">
+  return (
+    <div className="mx-auto max-w-none">
+      {/* CV-E2: the customer's card, with a round way back, «گفتگو» and «ویرایش». */}
+      <div className="spatial-surface mb-1 rounded-card p-3.5 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <BackButton href="/contacts" label={t('title')} variant="icon" />
+          <div className="flex items-center gap-2">
+            <ContactDeleteAction contactId={contact.id} compact />
+            <Link
+              href={tabHref('notes')}
+              scroll={false}
+              className="spatial-press inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-[var(--text-primary)]"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              {locale === 'fa' ? 'ویرایش' : 'Edit'}
+            </Link>
+            {latest && (
+              <Link
+                href={`/conversations/${latest.id}`}
+                className="spatial-press inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 text-[13px] font-bold text-white shadow-[var(--shadow-control)]"
+              >
+                <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                {locale === 'fa' ? 'گفتگو' : 'Message'}
+              </Link>
+            )}
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-3">
           <ContactAvatar
             src={avatarUrl}
             fallbackSrc={avatarFallbackUrl}
@@ -202,8 +233,8 @@ export default async function ContactDetailPage(
             loading="eager"
             className="bg-[color:color-mix(in_srgb,var(--text-primary)_5%,transparent)] text-[var(--text-primary)]"
           />
-          <div className="min-w-[10rem] flex-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-[22px] font-bold leading-9 tracking-tight text-[var(--text-primary)]">
+          <div className="min-w-0 flex-1">
+            <h1 className="flex flex-wrap items-center gap-2 text-[20px] font-bold leading-8 tracking-tight text-[var(--text-primary)] sm:text-[22px] sm:leading-9">
               {who}
               <SourceTagBadges tags={contact.tags} />
             </h1>
@@ -218,46 +249,26 @@ export default async function ContactDetailPage(
               )}
             </p>
           </div>
-          {latest && (
-            <Link
-              href={`/conversations/${latest.id}`}
-              className="spatial-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-[13px] font-semibold text-white shadow-[var(--shadow-control)]"
-            >
-              <MessageSquare className="h-4 w-4" />
-              {locale === 'fa' ? 'پیام به مشتری' : 'Message customer'}
-            </Link>
-          )}
-          <ContactDeleteAction contactId={contact.id} compact />
         </div>
       </div>
 
-      {!contact.identifiedAt && <ContactCustomerToggle contactId={contact.id} identified={false} />}
-
-      <ContactPurchases
-        contactId={contact.id}
-        locale={locale}
-        purchases={purchases.map((purchase) => ({ ...purchase, paidAt: purchase.paidAt.toISOString(), handledAt: purchase.handledAt?.toISOString() ?? null }))}
-        manualOrders={contact.manualOrders.map((order) => ({ ...order, items: readPayItems(order.items), orderedAt: order.orderedAt.toISOString() }))}
+      <SectionTabs
+        label={locale === 'fa' ? 'بخش‌های مشتری' : 'Customer sections'}
+        active={tab}
+        items={[
+          { key: 'summary', href: tabHref('summary'), label: locale === 'fa' ? 'خلاصه' : 'Summary' },
+          { key: 'purchases', href: tabHref('purchases'), label: locale === 'fa' ? 'خریدها' : 'Purchases', count: purchaseCount || undefined },
+          { key: 'conversations', href: tabHref('conversations'), label: locale === 'fa' ? 'گفتگوها' : 'Conversations', count: contact.conversations.length || undefined },
+          { key: 'notes', href: tabHref('notes'), label: locale === 'fa' ? 'یادداشت و مشخصات' : 'Notes & details' },
+        ]}
       />
 
-      {/* grid-cols-1 is minmax(0,1fr): an auto track grew to the widest
-          conversation preview and pushed the page past a phone's edge. */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        {/* Editable details */}
-        <ContactDetailEditor
-          contactId={contact.id}
-          initialName={contact.name ?? ''}
-          initialStage={contact.stage}
-          initialTags={contact.tags}
-          initialNotes={contact.notes ?? ''}
-          initialAiBrief={contact.aiBrief ?? ''}
-          initialCustomFields={readCustomFields(contact.customFields)}
-          initialMarketingOptIn={contact.marketingOptIn}
-        />
+      <div key={tab} className="section-panel mt-4 space-y-4">
+        {!contact.identifiedAt && tab === 'summary' && <ContactCustomerToggle contactId={contact.id} identified={false} />}
 
-        {/* Summary and timeline */}
-        <div className="spatial-surface min-w-0 rounded-card p-5 sm:p-6">
-          <h2 className="ui-h3">{locale === 'fa' ? 'خلاصه' : 'Summary'}</h2>
+        {tab === 'summary' && (
+          <div className="spatial-surface min-w-0 rounded-card p-5 sm:p-6">
+            <h2 className="ui-h3">{locale === 'fa' ? 'خلاصه' : 'Summary'}</h2>
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[13px]">
             {contact.identifiedAt && (
               <>
@@ -299,7 +310,21 @@ export default async function ContactDetailPage(
             )}
           </dl>
 
-          <h2 className="ui-h3 mt-5 border-t border-[var(--border-subtle)] pt-4">{t('detail.history')}</h2>
+          </div>
+        )}
+
+        {tab === 'purchases' && (
+      <ContactPurchases
+          contactId={contact.id}
+          locale={locale}
+          purchases={purchases.map((purchase) => ({ ...purchase, paidAt: purchase.paidAt.toISOString(), handledAt: purchase.handledAt?.toISOString() ?? null }))}
+          manualOrders={contact.manualOrders.map((order) => ({ ...order, items: readPayItems(order.items), orderedAt: order.orderedAt.toISOString() }))}
+        />
+        )}
+
+        {tab === 'conversations' && (
+          <div className="spatial-surface min-w-0 rounded-card p-5 sm:p-6">
+            <h2 className="ui-h3">{t('detail.history')}</h2>
           {contact.conversations.length === 0 ? (
             <p className="py-6 text-center text-sm text-[var(--text-muted)]">
               {t('detail.noHistory')}
@@ -324,9 +349,22 @@ export default async function ContactDetailPage(
               )}
             </div>
           )}
-        </div>
-      </div>
+          </div>
+        )}
 
+        {tab === 'notes' && (
+        <ContactDetailEditor
+          contactId={contact.id}
+          initialName={contact.name ?? ''}
+          initialStage={contact.stage}
+          initialTags={contact.tags}
+          initialNotes={contact.notes ?? ''}
+          initialAiBrief={contact.aiBrief ?? ''}
+          initialCustomFields={readCustomFields(contact.customFields)}
+          initialMarketingOptIn={contact.marketingOptIn}
+        />
+        )}
+      </div>
     </div>
   )
 }

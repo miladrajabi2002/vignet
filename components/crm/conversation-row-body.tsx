@@ -1,0 +1,96 @@
+import type { ReactNode } from 'react'
+import type { ChannelType } from '@prisma/client'
+import { ChannelGlyph } from '@/components/crm/channel-badge'
+import { ContactAvatar } from '@/components/crm/contact-avatar'
+import { ConversationStatusDot } from '@/components/crm/conversation-status-dot'
+import { PaidOrderTag } from '@/components/crm/sales-insight'
+import { cn } from '@/lib/utils'
+
+/**
+ * CV-B2 / CV-x1 — one conversation row, as a messaging app draws it, shared
+ * by the phone inbox, the desktop inbox and the rail beside an open
+ * conversation, so the three never drift apart:
+ *
+ *   (avatar·app)  Name                               2m
+ *                 Last message …                     ●
+ *
+ * The app is a small mark on the avatar. A conversation waiting for the
+ * owner is bold and carries the amber «waiting» dot (ط۱۸ rule 6); a paid
+ * order waiting for delivery is the only tag. No unread count: none is
+ * stored.
+ */
+export function ConversationRowBody({
+	who,
+	avatarSrc,
+	channel,
+	time,
+	timeTitle,
+	preview,
+	attention,
+	open,
+	statusLabel,
+	paid = false,
+	reaction,
+	handle,
+	size = 'md',
+	locale,
+	trailing,
+}: {
+	who: string
+	avatarSrc?: string | null
+	channel: ChannelType
+	time: string
+	timeTitle?: string
+	preview: string
+	attention: boolean
+	/** Still open (not resolved): the name stays bold. */
+	open: boolean
+	statusLabel: string
+	paid?: boolean
+	/** The customer's reaction to the last message. */
+	reaction?: string | null
+	/** Wide rows: the channel handle beside the name. */
+	handle?: string | null
+	size?: 'sm' | 'md'
+	locale: 'fa' | 'en'
+	/** Wide rows: something after the time (a pending mark). */
+	trailing?: ReactNode
+}) {
+	const strong = attention || open
+	return (
+		<span className="relative flex min-w-0 flex-1 items-center gap-3">
+			<span className="relative shrink-0">
+				<ContactAvatar src={avatarSrc} alt="" size={size === 'sm' ? 'sm' : 'md'} />
+				<span aria-hidden="true" className="absolute -bottom-0.5 -end-1 grid h-[1.125rem] w-[1.125rem] place-items-center rounded-full bg-white shadow-[0_1px_2px_rgba(17,17,17,0.18)] [&_svg]:!h-[0.7rem] [&_svg]:!w-[0.7rem]">
+					<ChannelGlyph type={channel} />
+				</span>
+			</span>
+			<span className="min-w-0 flex-1">
+				<span className="flex min-w-0 items-center gap-2">
+					<span dir="auto" className={cn('min-w-0 truncate text-[var(--text-primary)]', size === 'sm' ? 'text-[13px]' : 'text-[14.5px]', strong ? 'font-bold' : 'font-medium')} title={who}>
+						{who}
+					</span>
+					{handle && who !== handle && (
+						<span dir="ltr" className="hidden max-w-32 shrink truncate text-[12px] text-[var(--text-muted)] lg:inline" title={`@${handle}`}>{`@${handle}`}</span>
+					)}
+					{trailing}
+					<span title={timeTitle} className={cn('ms-auto shrink-0 whitespace-nowrap tabular-nums', size === 'sm' ? 'text-[11px]' : 'text-[12px]', attention ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
+						{time}
+					</span>
+				</span>
+				<span className="mt-0.5 flex min-w-0 items-center gap-2">
+					{reaction && <span dir="ltr" className="emoji-glyph shrink-0 text-[13px] leading-none" aria-label={locale === 'fa' ? 'واکنش مشتری' : 'Customer reaction'}>{reaction}</span>}
+					<span dir="auto" className={cn('min-w-0 flex-1 truncate text-start leading-5', size === 'sm' ? 'text-[12px]' : 'text-[13px]', attention ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
+						{preview}
+					</span>
+					{paid && <PaidOrderTag locale={locale} />}
+					{attention ? (
+						<ConversationStatusDot attention open={false} label={statusLabel} />
+					) : (
+						<span className="sr-only">{statusLabel}</span>
+					)}
+				</span>
+			</span>
+		</span>
+	)
+}

@@ -28,7 +28,7 @@ export function CampaignLaunchButton({
         disabled={disabled}
         aria-label={buttonLabel}
         title={disabled ? (locale === 'fa' ? 'هنوز مخاطبی برای ارسال پیام نیست' : 'No recipients yet') : buttonLabel}
-        className={`spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${compactOnMobile ? 'w-11 px-0 sm:w-auto sm:px-4' : 'px-4'}`}
+        className={`spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 ${compactOnMobile ? 'w-11 px-0 max-sm:h-10 max-sm:min-h-10 max-sm:w-10 max-sm:rounded-full max-sm:bg-black/[0.045] max-sm:text-[var(--text-primary)] max-sm:shadow-none sm:w-auto sm:px-4' : 'px-4'}`}
       >
         <Megaphone className="h-4 w-4" aria-hidden="true" />
         <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>

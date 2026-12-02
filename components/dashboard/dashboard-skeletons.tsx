@@ -630,18 +630,32 @@ export function PlanTileSkeleton({ delay = 0, featured = false }: { delay?: numb
 
 /* ─────────────────────────── products blocks ─────────────────────────── */
 
-/** Mirrors the commerce tabs bar (products / orders). */
-export function CommerceTabsSkeleton({ delay = 0 }: { delay?: number }) {
+/** Mirrors a section head card and its tab row (SectionHead + SectionTabs). */
+export function SectionHeadSkeleton({ delay = 0, tabs = 3 }: { delay?: number; tabs?: number }) {
   return (
-    <nav className="ui-seg grid-cols-3 sm:inline-grid sm:min-w-[30rem]" aria-label="commerce tabs">
-      {Array.from({ length: 3 }).map((_, index) => (
-        <span key={index} className="ui-seg-tab gap-1.5 px-1.5 sm:gap-2 sm:px-4" data-active={index === 0 ? 'true' : undefined}>
-          <Skeleton delay={delay + index * 60} className="h-7 w-7 shrink-0 rounded-lg" />
-          <Skeleton delay={delay + index * 60} className="h-3.5 w-14 max-w-full rounded-full" />
-        </span>
-      ))}
-    </nav>
+    <div aria-hidden="true">
+      <div className="spatial-surface flex items-center gap-3 rounded-card p-3.5 sm:gap-4 sm:p-5">
+        <Skeleton delay={delay} className="h-11 w-11 shrink-0 rounded-2xl" />
+        <div className="min-w-0 flex-1">
+          <Skeleton delay={delay} className="h-5 w-28 rounded-md" />
+          <Skeleton delay={delay - 80} className="mt-2 h-3 w-48 max-w-full rounded-full" />
+        </div>
+      </div>
+      <div className="mt-1 flex gap-1 border-b border-[var(--border-subtle)] px-1">
+        {Array.from({ length: tabs }).map((_, index) => (
+          <span key={index} className="flex min-h-[2.875rem] items-center gap-1.5 px-3">
+            <Skeleton delay={delay + index * 60} className="size-4 shrink-0 rounded-md" />
+            <Skeleton delay={delay + index * 60} className="h-3.5 w-14 rounded-full" />
+          </span>
+        ))}
+      </div>
+    </div>
   )
+}
+
+/** Mirrors the sales head card and its tabs (products / orders / requests). */
+export function CommerceTabsSkeleton({ delay = 0 }: { delay?: number }) {
+  return <SectionHeadSkeleton delay={delay} tabs={3} />
 }
 
 /** Mirrors the WooSetupCard: icon + title/desc + action. */

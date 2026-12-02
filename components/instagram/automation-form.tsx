@@ -55,6 +55,7 @@ import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-bu
 import { IphonePreview, type CommentPreviewView } from '@/components/instagram/iphone-preview'
 import type { MediaItem } from '@/components/instagram/media-uploader'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { SectionChips } from '@/components/ui/section-chips'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import {
         type Automation,
@@ -1120,6 +1121,20 @@ export function AutomationForm({
 
         const modeLabel = isDm ? 'دایرکت' : isComment ? 'کامنت پست' : 'پاسخ استوری'
         const flowSteps = buildFlowSteps(form, type)
+        const keywordMissing = form.keywordFilter === 'SPECIFIC' && form.keywords.length === 0 && !keywordInput.trim()
+        const messagesMissing = showBuilder
+                ? !form.messages.some(hasMessageContent) || form.messages.some((m) => hasMessageContent(m) && messageProblem(m) !== null)
+                : isComment && form.replyMode === 'MULTI_MESSAGE' && !form.messages.some((m) => m.text.trim())
+        const formSteps = [
+                { key: 'automation-condition', label: 'نام', filled: Boolean(form.name.trim()), incomplete: !form.name.trim() },
+                { key: 'automation-trigger', label: 'شرط اجرا', incomplete: keywordMissing },
+                { key: 'automation-response', label: 'پاسخ' },
+                ...(isComment && form.dmOnComment ? [{ key: 'automation-comment-reply', label: 'پاسخ کامنت' }] : []),
+                ...(showBuilder || (isComment && form.replyMode === 'MULTI_MESSAGE')
+                        ? [{ key: 'automation-messages', label: isComment && form.dmOnComment ? 'دایرکت' : 'پیام‌ها', incomplete: messagesMissing, filled: messagesMissing ? undefined : true }]
+                        : []),
+                { key: 'automation-follow-gate', label: 'شرط فالو', filled: form.followGate },
+        ]
 
         // Mobile preview sheet — opened from the top card or the save dock.
         const [previewOpen, setPreviewOpen] = useState(false)
@@ -1182,6 +1197,14 @@ export function AutomationForm({
                         <form onSubmit={submit} className="grid grid-cols-1 gap-6 lg:grid-cols-[1.1fr_0.9fr]">
                                 {/* ── LEFT: form fields ────────────────────────────────────── */}
                                 <div className="space-y-6">
+                                        {/* SC-x5 / SH-I2: the scenario's steps, in the order it runs, as
+                                            chips that stick under the header. A tap glides to the step;
+                                            green is done, amber is what still blocks saving. */}
+                                        <SectionChips
+                                                desktop="row"
+                                                label="مراحل سناریو"
+                                                sections={formSteps}
+                                        />
                                         {/* Scenario name */}
                                         <Section id="automation-condition" title="مشخصات سناریو">
                                                 <div className="space-y-1.5">
@@ -1446,7 +1469,7 @@ export function AutomationForm({
                                             short operator-configured line under the comment itself
                                             so the comment isn't left unanswered. */}
                                         {isComment && form.dmOnComment && (
-                                                <Section title="پاسخ روی کامنت" Icon={MessageSquare} onFocusCapture={() => followPreview('comment')}>
+                                                <Section id="automation-comment-reply" title="پاسخ روی کامنت" Icon={MessageSquare} onFocusCapture={() => followPreview('comment')}>
                                                         <div className="flex items-start justify-between gap-3">
                                                                 <div className="flex min-w-0 items-start gap-2.5">
                                                                         <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
@@ -1716,7 +1739,7 @@ export function AutomationForm({
 
                                 {/* ── RIGHT: sticky live iPhone preview ──────────────────── */}
                                 <div className="hidden lg:block">
-                                        <div className="sticky top-24">
+                                        <div className="sticky-aside">
                                                 <PreviewStage
                                                         modeLabel={modeLabel}
                                                         steps={flowSteps}
@@ -2305,7 +2328,7 @@ function Section({
         const [open, setOpen] = useState(!defaultCollapsed)
         if (!collapsible) {
                 return (
-                        <section id={id} onFocusCapture={onFocusCapture} className="spatial-surface scroll-mt-28 space-y-4 rounded-card p-5 sm:p-6">
+                        <section id={id} onFocusCapture={onFocusCapture} className="section-anchor spatial-surface space-y-4 rounded-card p-5 sm:p-6">
                                 <div className="flex items-center gap-2.5">
                                         {Icon && (
                                                 <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[color:color-mix(in_srgb,var(--text-primary)_10%,transparent)] text-[var(--text-primary)]">
@@ -2319,7 +2342,7 @@ function Section({
                 )
         }
         return (
-                <section id={id} onFocusCapture={onFocusCapture} className="spatial-surface scroll-mt-28 overflow-hidden rounded-card">
+                <section id={id} onFocusCapture={onFocusCapture} className="section-anchor spatial-surface overflow-hidden rounded-card">
                         <button
                                 type="button"
                                 onClick={() => setOpen((v) => !v)}

@@ -1,43 +1,62 @@
 import Link from 'next/link'
-import { BarChart3, GraduationCap } from 'lucide-react'
-import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
+import { ArrowLeft, BarChart3 } from 'lucide-react'
+import { BackButton } from '@/components/dashboard/back-button'
 import { Skeleton } from '@/components/ui/skeleton'
 
-const navClassName = 'ui-seg grid grid-cols-2 sm:inline-grid sm:min-w-[22rem]'
-const tabClassName = 'ui-seg-tab min-h-11 gap-1.5 text-[13px]'
-
-/** «عملکرد» holds two views: the numbers, and suggestions learned from real chats. */
-export function PerformanceNav({ agentId, active, fa, pending = 0 }: { agentId: string; active: 'learning' | 'stats'; fa: boolean; pending?: number }) {
-  const items = [
-    { key: 'learning' as const, href: `/agents/${agentId}/improve`, label: fa ? 'پیشنهادهای بهبود' : 'Suggestions', icon: GraduationCap },
-    { key: 'stats' as const, href: `/agents/${agentId}/analytics`, label: fa ? 'آمار' : 'Numbers', icon: BarChart3 },
-  ]
+/**
+ * AG-B2 — «عملکرد» is one page: two headline numbers and a link to all the
+ * numbers, then the suggestions (with «در انتظار / اعمال‌شده» chips instead
+ * of a «سابقه» tab). The full numbers page has a way back here.
+ */
+export function PerformanceSummary({
+  agentId,
+  fa,
+  conversations,
+  resolveRate,
+  days,
+}: {
+  agentId: string
+  fa: boolean
+  conversations: number
+  /** Percent of conversations closed without the owner. */
+  resolveRate: number | null
+  days: number
+}) {
+  const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
   return (
-    <nav aria-label={fa ? 'بخش‌های عملکرد' : 'Performance views'} className={navClassName}>
-      {items.map((item) => (
-        <Link key={item.key} href={item.href} aria-current={active === item.key ? 'page' : undefined} className={tabClassName}>
-          <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {item.label}
-          {item.key === 'learning' && (
-            <NavigationCountBadge count={pending} active={active === item.key} locale={fa ? 'fa-IR' : 'en-US'} label={fa ? 'پیشنهادهای در انتظار' : 'Pending suggestions'} />
-          )}
-        </Link>
-      ))}
-    </nav>
+    <section className="spatial-surface flex items-stretch overflow-hidden rounded-card" aria-label={fa ? 'خلاصهٔ عملکرد' : 'Performance summary'}>
+      <dl className="grid min-w-0 flex-1 grid-cols-2">
+        <div className="min-w-0 px-4 py-3.5 sm:px-5">
+          <dt className="truncate text-[12px] font-medium text-[var(--text-muted)]">{fa ? `گفتگو در ${nf.format(days)} روز` : `Chats in ${days} days`}</dt>
+          <dd className="mt-1 text-xl font-extrabold tabular-nums text-[var(--text-primary)]">{nf.format(conversations)}</dd>
+        </div>
+        <div className="min-w-0 border-s border-[var(--border-subtle)] px-4 py-3.5 sm:px-5">
+          <dt className="truncate text-[12px] font-medium text-[var(--text-muted)]">{fa ? 'حل‌شده بدون شما' : 'Resolved without you'}</dt>
+          <dd className="mt-1 text-xl font-extrabold tabular-nums text-[var(--text-primary)]">{resolveRate === null ? '—' : `${nf.format(resolveRate)}${fa ? '٪' : '%'}`}</dd>
+        </div>
+      </dl>
+      <Link
+        href={`/agents/${agentId}/analytics`}
+        className="flex shrink-0 items-center gap-1.5 border-s border-[var(--border-subtle)] px-4 text-[13px] font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:px-5"
+      >
+        <BarChart3 className="h-4 w-4 max-sm:hidden" aria-hidden="true" />
+        {fa ? 'همهٔ آمار' : 'All numbers'}
+        <ArrowLeft className="h-4 w-4 ltr:rotate-180" aria-hidden="true" />
+      </Link>
+    </section>
   )
 }
 
-export function PerformanceNavSkeleton({ active }: { active: 'learning' | 'stats' }) {
+export function PerformanceSummarySkeleton() {
   return (
-    <div className={navClassName} aria-hidden="true">
-      <div className={tabClassName} data-active={active === 'learning' || undefined}>
-        <Skeleton className="size-4 shrink-0 rounded-md" />
-        <Skeleton className="h-3.5 w-24 max-w-full rounded-md" />
-      </div>
-      <div className={tabClassName} data-active={active === 'stats' || undefined}>
-        <Skeleton delay={-80} className="size-4 shrink-0 rounded-md" />
-        <Skeleton delay={-80} className="h-3.5 w-10 max-w-full rounded-md" />
-      </div>
+    <div className="spatial-surface flex h-[4.75rem] items-center gap-6 rounded-card px-5" aria-hidden="true">
+      <Skeleton className="h-9 w-28 rounded-lg" />
+      <Skeleton delay={-80} className="h-9 w-28 rounded-lg" />
     </div>
   )
+}
+
+/** The full numbers page: back to «عملکرد». */
+export function PerformanceBack({ agentId, fa }: { agentId: string; fa: boolean }) {
+  return <BackButton href={`/agents/${agentId}/improve`} label={fa ? 'عملکرد' : 'Performance'} />
 }

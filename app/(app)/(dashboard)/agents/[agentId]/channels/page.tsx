@@ -29,7 +29,8 @@ import { loadChatLinkShowcase } from '@/lib/chat-link/showcase'
 import { PlanLimitNotice, type PlanLimitInfo } from '@/components/billing/plan-limit-notice'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import { instagramApprovalRequired, readInstagramAccess } from '@/lib/instagram/access'
-import { ChannelsTabs } from '@/components/integrations/channels-tabs'
+import { ChannelsTabs, InstagramScenariosCard } from '@/components/integrations/channels-tabs'
+import { instagramHasOwnRow } from '@/lib/dashboard/instagram-row'
 
 export const generateMetadata = dashboardTitle('اتصال‌های ایجنت', 'Agent connections')
 
@@ -361,7 +362,12 @@ export default async function AgentChannelsPage(
       {initialOpen !== 'INSTAGRAM' && instagramFeedback}
 
       {/* «اتصال‌ها» in the menu lands here; Instagram's scenarios are its second tab. */}
-      {agent.channels.some((c) => c.type === 'INSTAGRAM') && <ChannelsTabs active="channels" fa={locale === 'fa'} />}
+      {/* SC-A2: the shared tabs only while Instagram has no menu row of its own. */}
+      {agent.channels.some((c) => c.type === 'INSTAGRAM') && (
+        (await instagramHasOwnRow(user.workspaceId))
+          ? <InstagramScenariosCard fa={locale === 'fa'} />
+          : <ChannelsTabs active="channels" fa={locale === 'fa'} />
+      )}
 
       <ChannelBoard items={channelItems} initialOpen={initialOpen} />
 

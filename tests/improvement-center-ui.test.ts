@@ -20,7 +20,10 @@ describe('improvement center interaction contract', () => {
     expect(source).toMatch(/<Slider[^>]*min=\{10\}/)
     expect(source).toMatch(/max=\{500\}/)
     expect(source).toMatch(/step=\{5\}/)
-    expect(source).toContain("['suggestions', 'history'] as const")
+    // AG-B2: pending and applied suggestions are chips on one list, not a second row of tabs.
+    expect(source).toContain('<FilterChips')
+    expect(source).toContain("key: 'history'")
+    expect(source).not.toContain('role="tablist"')
     expect(source).not.toContain('analysis-panel-conversations')
     expect(source).not.toContain('تحلیل دوبارهٔ گفتگوی بدون تغییر')
   })

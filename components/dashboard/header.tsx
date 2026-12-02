@@ -58,7 +58,7 @@ function PlanCredit({
         : daysLeft < 0 ? planDaysLabel(standing, fa) : null
   return (
     <span className={cn(
-      'block min-w-0 truncate whitespace-nowrap text-[12px] leading-4 text-[var(--text-muted)]',
+      'shell-credit block min-w-0 truncate whitespace-nowrap text-[12px] leading-4 text-[var(--text-muted)]',
       compact ? 'mt-0.5' : 'mt-1 xl:text-[12px]',
     )}>
       <span className="font-bold tabular-nums text-[var(--text-secondary)]"><AnimatedNumber value={creditToman} locale={fa ? 'fa-IR' : 'en-US'} /></span>
@@ -105,15 +105,15 @@ function HeaderPlan({
       className={cn(
         'spatial-press group flex min-w-0 items-center border border-black/[0.08] bg-white/90 text-[var(--text-primary)] shadow-[var(--elev-1)] outline-none transition-[border-color,box-shadow,transform] duration-200 hover:border-black/[0.15] hover:shadow-[var(--elev-1)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:active:transform-none',
         compact
-          ? 'h-12 w-full max-w-[16rem] gap-2 rounded-control px-1.5 pe-2.5'
-          : 'h-14 w-[14rem] gap-2.5 rounded-card px-3 lg:w-[14.5rem] xl:h-[4.25rem] xl:w-[16rem] xl:rounded-card xl:px-3.5',
+          ? 'shell-plan-card h-12 w-full max-w-[16rem] gap-2 rounded-control px-1.5 pe-2.5'
+          : 'shell-plan shell-plan-card h-14 w-[14rem] gap-2.5 rounded-card px-3 lg:w-[14.5rem] xl:h-[4.25rem] xl:w-[16rem] xl:rounded-card xl:px-3.5',
       )}
     >
-      <PlanRing standing={standing} fa={fa} className={compact ? 'h-9 w-9' : 'h-10 w-10 xl:h-12 xl:w-12'} />
+      <PlanRing standing={standing} fa={fa} className={compact ? 'h-9 w-9' : 'shell-plan-ring h-10 w-10 xl:h-12 xl:w-12'} />
 
       <span className="min-w-0 flex-1">
         <span className={cn(
-          'flex min-w-0 items-center font-bold text-[var(--text-primary)]',
+          'shell-plan-title flex min-w-0 items-center font-bold text-[var(--text-primary)]',
           compact ? 'text-[12px] leading-4' : 'text-[13px] leading-4 xl:text-[15px] xl:leading-5',
         )}>
           <span className="truncate">{planTitle}</span>
@@ -226,8 +226,11 @@ export async function Header({
   }).format(new Date())
 
   return (
-    <header className="dashboard-shell-header sticky top-0 z-30 [padding-top:max(0.75rem,env(safe-area-inset-top))]">
-      <div className="dashboard-shell-frame flex min-h-[4.5rem] items-center justify-between gap-3 rounded-card border border-black/[0.07] bg-white px-3 shadow-[var(--elev-2)] sm:px-4 xl:min-h-[5.5rem] xl:rounded-sheet xl:px-5">
+    // SH-A2 / SH-F2: once the page scrolls the frame gets smaller inside a
+    // slot that keeps its full height, so nothing under the header moves
+    // (app/globals.css, "Panel shell").
+    <header className="dashboard-shell-header shell-slot sticky top-0 z-30 [padding-top:max(0.75rem,env(safe-area-inset-top))]">
+      <div className="dashboard-shell-frame shell-frame flex items-center justify-between gap-3 rounded-card border border-black/[0.07] bg-white px-3 shadow-[var(--elev-2)] sm:px-4 xl:rounded-sheet xl:px-5">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3.5 xl:gap-4">
           {/* On phones the plan card (or the owner's account switcher) takes the start slot so it gets the full free width. */}
           <div className="min-w-0 flex-1 sm:hidden">
@@ -254,10 +257,10 @@ export async function Header({
           </div>
           <MobileNav businessType={businessType} agentHref={agentHref} capabilities={capabilities} handedOffCount={handedOffCount} instagramConnected={instagramConnected} storeConnected={storeConnected} navStatus={navStatus} />
           <div className="hidden min-w-0 sm:block">
-            <div className="truncate text-sm font-bold leading-5 text-[var(--text-primary)] xl:text-[15px] xl:leading-6">
+            <div className="shell-greet truncate text-sm font-bold leading-5 text-[var(--text-primary)] xl:text-[15px] xl:leading-6">
               {name ? t('greeting', { name }) : t('welcome')}
             </div>
-            <div className="mt-1 hidden items-center gap-2 text-[12px] leading-4 text-[var(--text-muted)] sm:flex xl:mt-1.5 xl:text-xs">
+            <div className="shell-greet-sub mt-1 hidden items-center gap-2 text-[12px] leading-4 text-[var(--text-muted)] sm:flex xl:mt-1.5 xl:text-xs">
               <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-full', health.tone === 'ok' ? 'bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.08)]' : health.tone === 'alert' ? 'bg-red-500' : 'bg-amber-500')} />
               {health.href ? (
                 <Link href={health.href} className={cn('truncate font-medium underline-offset-2 hover:underline', health.tone === 'alert' ? 'text-red-600' : 'text-amber-700')}>
@@ -273,14 +276,14 @@ export async function Header({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-1.5 xl:gap-2.5">
+        <div className="shell-actions flex shrink-0 items-center justify-end gap-1.5 xl:gap-2.5">
           <div className="hidden sm:block">
             {userSwitcher ? (
               <UserSwitcher
                 key={userSwitcher.currentUserId}
                 fa={fa}
                 {...userSwitcher}
-                badge={<PlanRing standing={standing} fa={fa} showDays className="h-10 w-10 xl:h-12 xl:w-12" />}
+                badge={<PlanRing standing={standing} fa={fa} showDays className="shell-plan-ring h-10 w-10 xl:h-12 xl:w-12" />}
                 detail={<PlanCredit fa={fa} creditToman={creditToman} standing={standing} nf={nf} />}
               />
             ) : (

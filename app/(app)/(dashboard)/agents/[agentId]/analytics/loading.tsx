@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { PerformanceNavSkeleton } from '@/components/agents/performance-nav'
 import { DashboardPanelSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import { AgentStatCardSkeleton } from '@/components/dashboard/agent-detail-skeletons'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -7,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 export default function AgentAnalyticsLoading() {
   return (
     <div className="space-y-6" aria-hidden="true">
-      <PerformanceNavSkeleton active="stats" />
+      <Skeleton className="h-8 w-28 rounded-full" />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[0, 1, 2, 3].map((index) => <AgentStatCardSkeleton key={index} delay={index * 60} />)}
       </div>

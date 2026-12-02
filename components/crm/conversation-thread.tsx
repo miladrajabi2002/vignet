@@ -28,7 +28,7 @@
 import { MessageSources } from '@/components/crm/message-sources'
 import { readTurnSources } from '@/lib/conversations/sources'
 import type { ChannelType } from '@prisma/client'
-import { Fragment, useState, useEffect, useRef, useCallback } from 'react'
+import { Fragment, useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
@@ -565,9 +565,7 @@ export function ConversationThread({
                                                                                         locale={locale}
                                                                                 />
                                                                                 {mediaOnlyLabel && (
-                                                                                        <span className="mt-0.5 px-1 text-[12px] text-[var(--text-muted)]">
-                                                                                                {formatDateTime(new Date(m.createdAt), locale)}
-                                                                                        </span>
+                                                                                        <MessageTime at={m.createdAt} locale={locale} side={isUser ? 'start' : 'end'} className="mt-1 w-full px-1 text-[var(--text-muted)]" />
                                                                                 )}
                                                                         </div>
                                                                 )}
@@ -634,17 +632,14 @@ export function ConversationThread({
                                                                         {/* text-end resolves against the LTR-pinned list, so the
                                                                             timestamp sits in the bubble's trailing corner in both
                                                                             locales instead of following the page direction. */}
-                                                                        <span
-                                                                                className={cn(
-                                                                                        'mt-1 block text-end text-[12px]',
-                                                                                        isOperator
-                                                                                                ? 'text-[var(--bg-base)]'
-                                                                                                : 'text-[var(--text-muted)]',
-                                                                                )}
-                                                                        >
-                                                                                <span className={cn(isOperator && 'opacity-40')}>{formatDateTime(new Date(m.createdAt), locale)}</span>
-                                                                                {ticks}
-                                                                        </span>
+                                                                        <MessageTime
+                                                                                at={m.createdAt}
+                                                                                locale={locale}
+                                                                                side={isUser ? 'start' : 'end'}
+                                                                                ticks={ticks}
+                                                                                className={cn('mt-1', isOperator ? 'text-[var(--bg-base)]' : 'text-[var(--text-muted)]')}
+                                                                                dim={isOperator}
+                                                                        />
                                                                 </ConversationBubble>
                                                                 </div>
                                                                 )}
@@ -679,10 +674,7 @@ export function ConversationThread({
                                                                     payment or checkout card, media) keeps its time and ticks
                                                                     on a line under what it sent. */}
                                                                 {!isUser && !displayText && !scenarioReceipt && (
-                                                                        <span className="mt-0.5 px-1 text-[12px] text-[var(--text-muted)]">
-                                                                                {formatDateTime(new Date(m.createdAt), locale)}
-                                                                                {ticks}
-                                                                        </span>
+                                                                        <MessageTime at={m.createdAt} locale={locale} side="end" ticks={ticks} className="mt-1 w-full px-1 text-[var(--text-muted)]" />
                                                                 )}
                                                                 {reactions.length > 0 && (
                                                                         <div
@@ -770,5 +762,36 @@ export function ConversationThread({
                                 />
                         </div>
                 </div>
+        )
+}
+
+/**
+ * A message's time (and our ticks) on the message's own side: the
+ * customer's at the left edge, ours at the right with the ticks outermost.
+ * The list is pinned LTR, so the date is isolated to read in its own
+ * direction («۱۰ آذر ۱۴۰۵، ۱۹:۵۱», not scrambled by the LTR line).
+ */
+function MessageTime({
+        at,
+        locale,
+        side,
+        ticks,
+        dim = false,
+        className,
+}: {
+        at: string
+        locale: 'fa' | 'en'
+        side: 'start' | 'end'
+        ticks?: ReactNode
+        dim?: boolean
+        className?: string
+}) {
+        return (
+                // dir="ltr": the bubble's text may be RTL, but left/right here are
+                // physical (customer left, us right), like the list itself.
+                <span dir="ltr" className={cn('flex items-center gap-1 text-[11.5px] leading-4 tabular-nums', side === 'end' ? 'justify-end' : 'justify-start', className)}>
+                        <bdi dir={locale === 'fa' ? 'rtl' : 'ltr'} className={cn(dim && 'opacity-40')}>{formatDateTime(new Date(at), locale)}</bdi>
+                        {ticks}
+                </span>
         )
 }

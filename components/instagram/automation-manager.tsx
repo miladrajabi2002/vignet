@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import {
     MessageCircle,
@@ -9,7 +9,6 @@ import {
     Plus,
     Loader2,
     Settings2,
-    ChevronDown,
     Camera,
     PowerOff,
     Unplug,
@@ -22,6 +21,9 @@ import type { AutomationReportMap } from '@/lib/instagram/automation-report'
 import { InstagramScenarioDemo } from '@/components/instagram/scenario-demo'
 import type { InstagramDemoMode } from '@/components/marketing/home-variants/shared/mocks'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { SectionTabs } from '@/components/ui/section-tabs'
+import { CreateFab } from '@/components/ui/create-fab'
+import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { Switch } from '@/components/ui/switch'
 import { TagInput } from '@/components/ui/tag-input'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -123,6 +125,8 @@ export function InstagramAutomationManager({
         const [deleting, setDeleting] = useState(false)
         const [agentActive, setAgentActive] = useState(initialAgentActive)
         const [resuming, setResuming] = useState(false)
+        const [settingsOpen, setSettingsOpen] = useState(false)
+        const settingsTriggerRef = useRef<HTMLButtonElement>(null)
         // Disconnecting the Instagram account from this page: the connection's
         // own control panel, not a quiet link at the bottom of the channels sheet.
         const [disconnectOpen, setDisconnectOpen] = useState(false)
@@ -289,16 +293,16 @@ export function InstagramAutomationManager({
                                 )}
                                 actions={(
                                         <div className="flex items-center gap-2">
+                                                {/* SC-E1 / SC-x4: beside the title from 768px; a floating button on phones (SH-G2). */}
                                                 <button
                                                         type="button"
                                                         onClick={() => router.push(newHref)}
-                                                        aria-label={fa ? 'سناریوی جدید' : 'New scenario'}
-                                                        title={fa ? 'سناریوی جدید' : 'New scenario'}
-                                                        className="spatial-press inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-xl bg-black px-0 text-sm font-semibold text-white shadow-[var(--shadow-control)] sm:w-auto sm:px-4"
+                                                        className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] max-md:hidden"
                                                 >
                                                         <Plus className="h-4 w-4" />
-                                                        <span className="hidden sm:inline">{fa ? 'سناریوی جدید' : 'New scenario'}</span>
+                                                        <span>{fa ? 'سناریوی تازه' : 'New scenario'}</span>
                                                 </button>
+                                                <CreateFab href={newHref} label={fa ? 'سناریوی تازه' : 'New scenario'} />
                                                 {channelId && !connectionNotice && (
                                                         <button
                                                                 type="button"
@@ -340,33 +344,32 @@ export function InstagramAutomationManager({
                                 </div>
                         )}
 
-                        {/* One tab bar drives both the scenario list and that entry's settings. */}
-                        <div className="ui-seg grid-cols-3" role="tablist" aria-label={t('manager.tabAria')}>
-                                {TABS.map(({ key, labelKey, Icon }) => {
-                                        const activeCount = byType[key].filter((a) => a.active).length
-                                        const active = key === activeTab
-                                        return (
-                                                <button
-                                                        key={key}
-                                                        id={`scenario-tab-${key}`}
-                                                        type="button"
-                                                        role="tab"
-                                                        aria-selected={active}
-                                                        aria-controls={`scenario-panel-${key}`}
-                                                        onClick={() => selectTab(key)}
-                                                        className="ui-seg-tab min-h-12 gap-2 px-2 text-[13px]"
-                                                >
-                                                        <Icon className="hidden h-4 w-4 shrink-0 sm:block" />
-                                                        <span className="truncate">
-                                                                {key === 'STORY'
-                                                                        ? <>{fa ? 'استوری' : 'Story'}<span className="hidden sm:inline">{fa ? ' و واکنش' : ' & reactions'}</span></>
-                                                                        : t(labelKey)}
-                                                        </span>
-                                                        {activeCount > 0 && <span className="ui-tab-count">{activeCount.toLocaleString(numLocale)}</span>}
-                                                </button>
-                                        )
-                                })}
-                        </div>
+                        {/* SC-B2: one row of tabs drives both the scenario list and that
+                            entry's settings; it sticks under the header (SH-E2). On phones
+                            and tablets the entry's settings are the gear at its end. */}
+                        <SectionTabs
+                                label={t('manager.tabAria')}
+                                active={activeTab}
+                                onSelect={(key) => selectTab(key as typeof activeTab)}
+                                items={TABS.map(({ key, labelKey, Icon }) => ({
+                                        key,
+                                        icon: Icon,
+                                        label: key === 'STORY' ? (fa ? 'استوری و واکنش' : 'Story & reactions') : t(labelKey),
+                                        count: byType[key].filter((a) => a.active).length || undefined,
+                                }))}
+                                trailing={(
+                                        <button
+                                                ref={settingsTriggerRef}
+                                                type="button"
+                                                onClick={() => setSettingsOpen(true)}
+                                                aria-label={fa ? 'تنظیمات این بخش' : 'Settings for this entry'}
+                                                title={fa ? 'تنظیمات این بخش' : 'Settings for this entry'}
+                                                className="spatial-press grid h-10 w-10 place-items-center rounded-full text-[var(--text-secondary)] hover:bg-black/[0.05] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:hidden"
+                                        >
+                                                <Settings2 className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
+                                        </button>
+                                )}
+                        />
 
                         <AutomationsReportSummary
                                 fa={fa}
@@ -375,23 +378,23 @@ export function InstagramAutomationManager({
                                 names={Object.fromEntries(current.map((item) => [item.id, item.name]))}
                         />
 
-                        {/* Phones and tablets: the entry's settings fold above its scenarios. */}
-                        <details className="group overflow-hidden rounded-card border border-[var(--border-subtle)] bg-white shadow-[var(--elev-1)] lg:hidden">
-                                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[13px] [&::-webkit-details-marker]:hidden">
-                                        <Settings2 className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                                        <span className="font-bold text-[var(--text-primary)]">{fa ? 'تنظیمات این بخش' : 'Settings for this entry'}</span>
-                                        <span className="truncate text-[var(--text-muted)]">· {t(REPLY_POLICY_LABEL_KEY[settings[POLICY_KEY[activeTab]]])}</span>
-                                        <ChevronDown className="ms-auto h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-open:rotate-180" />
-                                </summary>
-                                <div className="border-t border-[var(--border-subtle)] p-4">{settingsPanel}</div>
-                        </details>
+                        <MobileBottomSheet
+                                mobileOnly={false}
+                                open={settingsOpen}
+                                title={fa ? 'تنظیمات این بخش' : 'Settings for this entry'}
+                                description={t(REPLY_POLICY_LABEL_KEY[settings[POLICY_KEY[activeTab]]])}
+                                closeLabel={fa ? 'بستن' : 'Close'}
+                                triggerRef={settingsTriggerRef}
+                                onClose={() => setSettingsOpen(false)}
+                        >
+                                {settingsPanel}
+                        </MobileBottomSheet>
 
                         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
                                 <div
                                         id={`scenario-panel-${activeTab}`}
                                         role="tabpanel"
-                                        aria-labelledby={`scenario-tab-${activeTab}`}
-                                        className="min-w-0"
+                                                                                className="min-w-0"
                                 >
                                         {current.length === 0 ? (
                                                 <EmptyState
@@ -416,7 +419,7 @@ export function InstagramAutomationManager({
                                                 </div>
                                         )}
                                 </div>
-                                <aside className="spatial-surface hidden rounded-card p-4 lg:sticky lg:top-24 lg:block" aria-label={fa ? 'تنظیمات این بخش' : 'Settings for this entry'}>
+                                <aside className="spatial-surface hidden rounded-card p-4 lg:sticky-aside lg:block" aria-label={fa ? 'تنظیمات این بخش' : 'Settings for this entry'}>
                                         {settingsPanel}
                                 </aside>
                         </div>

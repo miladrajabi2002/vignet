@@ -266,7 +266,9 @@ export function MobileNav({
 					<nav
 						data-mobile-nav
 						aria-label={t('mobileNavigation')}
-						className="fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 rounded-card border border-black/[0.08] bg-white p-1 shadow-[var(--elev-2)] [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+						// SH-C2: the card is .shell-bar::before, so on the way down it can
+						// shrink with a transform while the icons stay (app/globals.css).
+						className="shell-bar fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 p-1 [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
 					>
 						{bottomNav.map(({ key, href, icon: Icon }) => {
 							const active = isDashboardNavActive(pathname, { key, href }, nav)
@@ -282,7 +284,7 @@ export function MobileNav({
 								>
 									{/* Active tab: a soft pill behind the icon and ink label — calmer
 										than an ink tile, which outweighed the page content. */}
-									<span className={cn('relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', active ? 'bg-black/[0.07] text-[var(--text-primary)]' : 'group-hover:bg-black/[0.045]')}>
+									<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', active ? 'bg-black/[0.07] text-[var(--text-primary)]' : 'group-hover:bg-black/[0.045]')}>
 										<Icon className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" strokeWidth={active ? 2.2 : 1.9} />
 										{key === 'conversations' && (
 											<NavigationCountBadge
@@ -298,7 +300,7 @@ export function MobileNav({
 											<NavStatusMark status={navStatus[key]!} locale={locale} className="absolute -top-1.5 end-0 rounded-full ring-2 ring-white" />
 										)}
 									</span>
-									<span className="max-w-full truncate">
+									<span className="shell-bar-label max-w-full truncate">
 										{key === 'products' ? t('sales') : key === 'integrations' ? t('channelsHub') : getDashboardModuleLabel(key, businessType, locale, t(key))}
 									</span>
 								</Link>
@@ -316,7 +318,7 @@ export function MobileNav({
 								moreActive ? 'font-bold text-[var(--text-primary)]' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]',
 							)}
 						>
-							<span className={cn('relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', moreActive ? 'bg-black/[0.07]' : 'group-hover:bg-black/[0.045]')}>
+							<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', moreActive ? 'bg-black/[0.07]' : 'group-hover:bg-black/[0.045]')}>
 								<Menu className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" strokeWidth={moreActive ? 2.2 : 1.9} />
 								{alertInSheet ? (
 									<span aria-hidden="true" className="absolute end-2.5 top-1 h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
@@ -324,7 +326,7 @@ export function MobileNav({
 									<span aria-hidden="true" className="absolute end-2.5 top-1 h-2 w-2 rounded-full bg-[var(--text-primary)] ring-2 ring-white" />
 								)}
 							</span>
-							<span>{t('more')}</span>
+							<span className="shell-bar-label">{t('more')}</span>
 						</button>
 					</nav>,
 					document.body,

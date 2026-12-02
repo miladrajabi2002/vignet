@@ -386,19 +386,33 @@ export default async function OverviewPage() {
   ]
 
   const showChecklist = !workspace.dashboardChecklistDismissedAt && !checklistCompleted
+  const waitingFirst = waiting.length > 0
   return (
     <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 lg:gap-4">
-      {showChecklist ? <DashboardCompletionChecklist locale={lang} facts={checklistFacts} /> : <SetupGapsCard locale={lang} gaps={setupGaps} />}
-
       <LiveRefreshProbe resource="overview" initialVersion={await pageLiveVersion('overview', workspaceId)} intervalMs={10_000} />
       <OverviewHeader
         lang={lang}
         date={weekdayDate(now, lang)}
         sentence={sentence}
       />
+      {/* OV-A2: the title and today's sentence first; setup is one slim row under them. */}
+      {showChecklist ? <DashboardCompletionChecklist locale={lang} facts={checklistFacts} /> : <SetupGapsCard locale={lang} gaps={setupGaps} />}
 
       <Row className="lg:items-stretch">
-        <Slot className="max-lg:order-1 lg:col-span-8 [&>*]:h-full">
+        {/* OV-B2 / OV-E2: while someone waits for the owner, «منتظر شما» comes
+            first — on phones above the main card, on desktop in the first
+            (right-hand) column. Once it is empty the main card leads again. */}
+        {waitingFirst ? (
+          <>
+        <Slot className={cn('lg:col-span-4 lg:self-start', waitingFirst ? 'max-lg:order-1' : 'max-lg:order-2')}>
+          <OverviewWaiting
+            lang={lang}
+            rows={waiting}
+            talkingNow={pulse.talkingNow}
+            idle={{ href: '/conversations', label: fa ? `دیدن گفتگوهای امروز (${nf.format(pulse.today)})` : `See today’s chats (${pulse.today})` }}
+          />
+        </Slot>
+        <Slot className={cn('lg:col-span-8 [&>*]:h-full', waitingFirst ? 'max-lg:order-2' : 'max-lg:order-1')}>
           <OverviewHero
             lang={lang}
             focus={focus}
@@ -419,7 +433,31 @@ export default async function OverviewPage() {
             recent={focus !== 'chats' && feedItems.length ? { items: feedItems, saleLabel } : null}
           />
         </Slot>
-        <Slot className="max-lg:order-2 lg:col-span-4 [&>*]:h-full">
+          </>
+        ) : (
+          <>
+        <Slot className={cn('lg:col-span-8 [&>*]:h-full', waitingFirst ? 'max-lg:order-2' : 'max-lg:order-1')}>
+          <OverviewHero
+            lang={lang}
+            focus={focus}
+            now={now.toISOString()}
+            bookings={stageModules.bookings}
+            courses={stageModules.courses}
+            enrollments={enrollments}
+            products={heroProducts}
+            store={stageModules.store}
+            salesToday={gatewayWeek ? gatewayWeek.daily[gatewayWeek.daily.length - 1] ?? 0 : null}
+            chats={chats}
+            handedOff={handedOff}
+            conversationsToday={pulse.today}
+            openConversations={openConversations}
+            contacts7d={contacts7d}
+            // Chat-first businesses already list their chats in the hero; elsewhere
+            // «چه گذشت» follows the rows, and is left out when nothing happened.
+            recent={focus !== 'chats' && feedItems.length ? { items: feedItems, saleLabel } : null}
+          />
+        </Slot>
+        <Slot className={cn('lg:col-span-4 lg:self-start', waitingFirst ? 'max-lg:order-1' : 'max-lg:order-2')}>
           <OverviewWaiting
             lang={lang}
             rows={waiting}
@@ -427,6 +465,8 @@ export default async function OverviewPage() {
             idle={{ href: '/conversations', label: fa ? `دیدن گفتگوهای امروز (${nf.format(pulse.today)})` : `See today’s chats (${pulse.today})` }}
           />
         </Slot>
+          </>
+        )}
       </Row>
 
       <div className="max-lg:order-3">

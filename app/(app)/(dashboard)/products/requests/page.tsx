@@ -6,7 +6,6 @@ import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { orderRef } from '@/lib/commerce/order-ref'
 import { cn } from '@/lib/utils'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { CommerceTabs } from '@/components/products/commerce-tabs'
 import { ChatRequestAction } from '@/components/products/chat-request-action'
 import { RequestDeleteButton } from '@/components/products/request-delete-button'
@@ -170,13 +169,9 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
   }
 
   return (
-    <div className="mx-auto max-w-none space-y-6">
-      <PageHeader
-        icon={MessageSquareText}
-        title={fa ? 'درخواست‌های چت' : 'Chat requests'}
-        subtitle={fa
-          ? 'پیش‌سفارش‌هایی که مشتری در گفتگو تأیید کرده و هنوز پرداخت نشده‌اند، و مشتری‌هایی که منتظر موجود شدن محصول‌اند. سفارش‌های پرداخت‌شده در «سفارش‌ها» هستند.'
-          : 'Pre-orders customers confirmed in chat that are not paid yet, and customers waiting for a product to be back in stock. Paid orders are under Orders.'}
+    <div className="mx-auto max-w-none space-y-4 sm:space-y-5">
+
+      <CommerceTabs
         actions={filterCounts.closed > 0 ? (
           <BulkDeleteMenu
             endpoint="/api/products/requests/bulk"
@@ -192,9 +187,6 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
             extraWarning={fa ? 'پیش‌سفارش‌های باز (منتظر شما یا منتظر پرداخت) حذف نمی‌شوند؛ گفتگوها دست نمی‌خورند' : 'Open pre-orders (for you or paying) are kept; conversations are not touched'}
           />
         ) : undefined}
-      />
-
-      <CommerceTabs
         active="requests"
         productsLabel={productsT('title')}
         ordersLabel={productsT('orders.title')}

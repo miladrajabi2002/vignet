@@ -579,38 +579,38 @@ export function KbManager({
         </div>
 
         <div className="space-y-5 px-5 py-5 sm:px-6 sm:py-6">
-          <div
-            className="ui-seg grid-cols-1 sm:grid-cols-3"
-            role="tablist"
-            aria-label={t('tabsAria')}
-          >
-            {tabs.map(({ key, label, description, icon: Icon }) => {
-              const active = mode === key
-              return (
-                <button
-                  key={key}
-                  id={`knowledge-tab-${key}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  aria-controls="knowledge-source-panel"
-                  onClick={() => setMode(key)}
-                  className="ui-seg-tab group min-h-[4.5rem] justify-start gap-3 px-3.5 py-3 text-start"
+          {/* AG-D2: text, file or website as one three-way control; what the
+              chosen source does is said once, under it. */}
+          <div>
+            <div
+              className="ui-seg grid-cols-3"
+              role="tablist"
+              aria-label={t('tabsAria')}
+            >
+              {tabs.map(({ key, label, icon: Icon }) => {
+                const active = mode === key
+                return (
+                  <button
+                    key={key}
+                    id={`knowledge-tab-${key}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    aria-controls="knowledge-source-panel"
+                    onClick={() => setMode(key)}
+                    className="ui-seg-tab min-h-11 gap-1.5 px-2 text-[13px]"
                   >
-                  <span className="ui-seg-icon h-9 w-9">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{label}</span>
-                    <span
-                      className="mt-0.5 block text-[13px] font-normal leading-5 text-[var(--text-muted)]"
-                    >
-                      {description}
+                    <span className="ui-seg-icon">
+                      <Icon className="h-4 w-4" />
                     </span>
-                  </span>
-                </button>
-              )
-            })}
+                    <span className="truncate font-semibold">{label}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-2 px-1 text-[12.5px] leading-6 text-[var(--text-muted)]">
+              {tabs.find((tab) => tab.key === mode)?.description}
+            </p>
           </div>
 
           <div

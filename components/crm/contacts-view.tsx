@@ -13,6 +13,7 @@ import { contactDisplayName } from '@/lib/crm/display'
 import { displayPhone } from '@/lib/phone'
 import { cn } from '@/lib/utils'
 import { MaterialSelect } from '@/components/ui/material-select'
+import { SectionTabs } from '@/components/ui/section-tabs'
 import { PageHeader } from '@/components/dashboard/page-header'
 import {
         LiveArrivalItem,
@@ -427,13 +428,22 @@ export function ContactsView({
                 />
                 <div className="space-y-3">
                         <PageHeader
-                                collapse
                                 icon={Users}
                                 title={t('title')}
                                 subtitle={t('subtitle')}
                                 actions={
                                         <>
                                                 {/* At the limit the notice below carries the upgrade; no second button for it here. */}
+                                                {/* CV-D2: list or funnel is a view of the same people, so one icon button beside the title. */}
+                                                <button
+                                                        type="button"
+                                                        onClick={() => setView(view === 'list' ? 'pipeline' : 'list')}
+                                                        aria-label={view === 'list' ? t('pipeline') : t('list')}
+                                                        title={view === 'list' ? t('pipeline') : t('list')}
+                                                        className="spatial-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] shadow-[var(--shadow-xs)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                                >
+                                                        {view === 'list' ? <Columns3 className="h-4 w-4" aria-hidden="true" /> : <LayoutList className="h-4 w-4" aria-hidden="true" />}
+                                                </button>
                                                 {!customerLimitReached && <ContactQuickAdd locale={locale} />}
                                                 {exportLink}
                                                 {/* Rule-based clean-ups only; the selection's own actions
@@ -460,47 +470,18 @@ export function ContactsView({
 
                         {limitNotice}
 
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                {audience ? (
-                                        <nav className="ui-seg grid-flow-col" aria-label={locale === 'fa' ? 'مشتریان یا مخاطبان' : 'Customers or audience'}>
-                                                <Link
-                                                        href="/contacts"
-                                                        aria-current={!audience.active ? 'page' : undefined}
-                                                        data-active={!audience.active}
-                                                        className="ui-seg-tab min-h-9 gap-1.5 px-3 text-[13px]"
-                                                >
-                                                        {locale === 'fa' ? 'مشتریان' : 'Customers'}
-                                                        <span className="tabular-nums text-[var(--text-muted)]">{audience.customerCount.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US')}</span>
-                                                </Link>
-                                                <Link
-                                                        href="/contacts?view=audience"
-                                                        aria-current={audience.active ? 'page' : undefined}
-                                                        data-active={audience.active}
-                                                        title={locale === 'fa'
-                                                                ? 'کسانی که فقط پیام داده‌اند یا سناریوی اینستاگرام را اجرا کرده‌اند؛ نه نام و شماره‌ای داده‌اند، نه خریدی کرده‌اند'
-                                                                : 'People who only messaged or ran an Instagram scenario — no name, phone or purchase'}
-                                                        className="ui-seg-tab min-h-9 gap-1.5 px-3 text-[13px]"
-                                                >
-                                                        {locale === 'fa' ? 'مخاطبان' : 'Audience'}
-                                                        <span className="tabular-nums text-[var(--text-muted)]">{audience.audienceCount.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US')}</span>
-                                                </Link>
-                                        </nav>
-                                ) : <span />}
-                                <div className="ui-seg grid-flow-col" role="group">
-                                        <ToggleBtn
-                                                active={view === 'list'}
-                                                onClick={() => setView('list')}
-                                                icon={<LayoutList className="h-4 w-4" />}
-                                                label={t('list')}
-                                        />
-                                        <ToggleBtn
-                                                active={view === 'pipeline'}
-                                                onClick={() => setView('pipeline')}
-                                                icon={<Columns3 className="h-4 w-4" />}
-                                                label={t('pipeline')}
-                                        />
-                                </div>
-                        </div>
+                        {/* CV-D2: customers and audience are two pages of one section:
+                            the shared sticky tabs (SH-E2), each with its total. */}
+                        {audience && (
+                                <SectionTabs
+                                        label={locale === 'fa' ? 'مشتریان یا مخاطبان' : 'Customers or audience'}
+                                        active={audience.active ? 'audience' : 'customers'}
+                                        items={[
+                                                { key: 'customers', href: '/contacts', label: locale === 'fa' ? 'مشتریان' : 'Customers', count: audience.customerCount },
+                                                { key: 'audience', href: '/contacts?view=audience', label: locale === 'fa' ? 'مخاطبان' : 'Audience', count: audience.audienceCount },
+                                        ]}
+                                />
+                        )}
 
                         <div className="spatial-surface min-w-0 rounded-card md:overflow-hidden">
                         <div className="sticky-under-header z-20 rounded-t-card border-b border-[var(--border-subtle)] bg-white p-2.5 md:static md:z-auto md:rounded-none md:p-3">
@@ -796,30 +777,6 @@ function FilterField({ label, children }: { label: string; children: React.React
         )
 }
 
-function ToggleBtn({
-        active,
-        onClick,
-        icon,
-        label,
-}: {
-        active: boolean
-        onClick: () => void
-        icon: React.ReactNode
-        label: string
-}) {
-        return (
-                <button
-                        type="button"
-                        onClick={onClick}
-                        aria-pressed={active}
-                        data-active={active}
-                        className="ui-seg-tab min-h-9 gap-1.5 px-3 text-[13px]"
-                >
-                        {icon}
-                        {label}
-                </button>
-        )
-}
 
 function StageSelect({
         value,

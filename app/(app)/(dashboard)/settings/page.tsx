@@ -13,6 +13,8 @@ import { getCapabilityReadiness } from '@/lib/verticals/readiness'
 import type { BusinessTypeValue } from '@/lib/verticals/registry'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { SettingsMobileTabs } from '@/components/settings/settings-mobile-tabs'
+import { canSwitchUsers } from '@/lib/admin/user-switcher'
+import { inUserView } from '@/lib/admin/user-view'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('تنظیمات', 'Settings')
@@ -76,6 +78,7 @@ export default async function SettingsPage() {
         subtitle={locale === 'fa' ? 'کسب‌وکار، اعلان‌ها و حساب شما.' : 'Your business, notifications and your account.'}
       />
       <SettingsMobileTabs
+        userViewExit={canSwitchUsers(user) && (await inUserView())}
         navigationLabel={locale === 'fa' ? 'بخش‌های تنظیمات' : 'Settings sections'}
         labels={{
           business: locale === 'fa' ? 'کسب‌وکار' : 'Business',

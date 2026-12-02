@@ -15,7 +15,8 @@ import { WOO_LINK_CARD, WOO_TINT } from '@/components/integrations/woo-styles'
 import { StatusChip } from '@/components/ui/status-chip'
 import { prisma } from '@/lib/prisma'
 import { PageHeader } from '@/components/dashboard/page-header'
-import { ChannelsTabs } from '@/components/integrations/channels-tabs'
+import { ChannelsTabs, InstagramScenariosCard } from '@/components/integrations/channels-tabs'
+import { instagramHasOwnRow } from '@/lib/dashboard/instagram-row'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('اتصال‌ها', 'Connections')
@@ -74,15 +75,23 @@ export default async function IntegrationsPage() {
         })
         const storeHost = store?.storeUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') ?? null
 
+        const instagramOwnRow = await instagramHasOwnRow(user.workspaceId)
+        const instagramConnected = (counts.get('INSTAGRAM') ?? 0) > 0
+
         return (
-                <div className="mx-auto max-w-none space-y-6">
+                <div className="mx-auto max-w-none space-y-5">
                         <PageHeader
                                 icon={Plug}
                                 title={t('title')}
                                 subtitle={t('subtitle')}
                         />
-                        {/* D-9: channels and Instagram scenarios are one place. */}
-                        <ChannelsTabs active="channels" fa={locale === 'fa'} />
+                        {/* SC-A2: one section with Instagram's scenarios only when Instagram
+                            has no menu row of its own; otherwise a card leads there. */}
+                        {instagramOwnRow ? (
+                                instagramConnected && <InstagramScenariosCard fa={locale === 'fa'} />
+                        ) : (
+                                <ChannelsTabs active="channels" fa={locale === 'fa'} />
+                        )}
 
                         <Link
                                 href="/store"

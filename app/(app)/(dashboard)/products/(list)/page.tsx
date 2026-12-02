@@ -15,11 +15,11 @@ import { DashboardPanel } from '@/components/dashboard/panel'
 import { DashboardBarList } from '@/components/dashboard/bar-list'
 import { ConversationChart } from '@/components/dashboard/charts/lazy'
 import { productsDailyByWorkspace } from '@/lib/dashboard/charts'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { dateLocaleTag } from '@/lib/localized-date'
 import type { WooIntegrationState } from '@/components/products/woo-setup-card'
 import { ProductSourceCard, type ProductSource } from '@/components/products/product-source-card'
 import { CommerceTabs } from '@/components/products/commerce-tabs'
+import { CreateFab } from '@/components/ui/create-fab'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
 import { BulkDeleteMenu } from '@/components/ui/bulk-delete-menu'
 import { PlanLimitNotice, type PlanLimitInfo } from '@/components/billing/plan-limit-notice'
@@ -278,25 +278,24 @@ export default async function ProductsPage(
   const emptyCatalog = products.length === 0 && !q && !categoryId && !stock
 
   return (
-    <div className="mx-auto max-w-none space-y-6">
-      <PageHeader
-        collapse
-        icon={Package}
-        title={t('title')}
-        subtitle={t('subtitle')}
+    <div className="mx-auto max-w-none space-y-4 sm:space-y-5">
+
+      <CommerceTabs
         actions={
           <>
             {/* At the limit the notice under the tabs carries the upgrade; no second button for it here. */}
             {productCapacity.allowed && (
-              <Link
-                href="/products/new"
-                aria-label={t('new')}
-                title={t('new')}
-                className="inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-0 text-sm font-bold text-[var(--bg-base)] shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 sm:w-auto sm:px-4"
-              >
-                <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">{t('new')}</span>
-              </Link>
+              <>
+                {/* SL-F1 / SL-x5: labelled beside the section's name from 768px; a floating button on phones. */}
+                <Link
+                  href="/products/new"
+                  className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)] shadow-[var(--shadow-control)] max-md:hidden"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>{t('new')}</span>
+                </Link>
+                <CreateFab href="/products/new" label={t('new')} />
+              </>
             )}
             <Link
               href="/products/categories"
@@ -328,9 +327,6 @@ export default async function ProductsPage(
             />
           </>
         }
-      />
-
-      <CommerceTabs
         active="products"
         productsLabel={t('title')}
         ordersLabel={t('orders.title')}

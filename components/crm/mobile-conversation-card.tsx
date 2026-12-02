@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { ChannelType, ContentType, ConvStatus } from '@prisma/client'
-import { ArrowLeft, Check, Headphones, Loader2, MessageSquareText, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, CheckSquare, Headphones, Loader2, MessageSquareText, Trash2 } from 'lucide-react'
 import { SwipeRow, type SwipeAction } from '@/components/ui/swipe-row'
 import { ChannelBadge } from '@/components/crm/channel-badge'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
@@ -11,18 +11,18 @@ import { ConversationLink } from '@/components/crm/conversation-link'
 import { ConversationDeleteAction } from '@/components/crm/conversation-actions'
 import { useInboxReplyAction } from '@/components/crm/inbox-conversation-actions'
 import { useConversationInlineUndo } from '@/components/crm/mobile-conversation-list'
+import { useConversationSelection } from '@/components/crm/conversation-selection'
 import { ConversationStatusBadge } from '@/components/crm/conversation-status-badge'
-import { ConversationStatusDot } from '@/components/crm/conversation-status-dot'
-import { PaidOrderTag, SalesInsightText, SatisfactionText, type SalesInsightView } from '@/components/crm/sales-insight'
+import { ConversationRowBody } from '@/components/crm/conversation-row-body'
+import { SalesInsightText, SatisfactionText, type SalesInsightView } from '@/components/crm/sales-insight'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
-import { cn } from '@/lib/utils'
 
 const CUSTOMER_MESSAGE_FALLBACK: Record<'fa' | 'en', Record<ContentType, string>> = {
   fa: { TEXT: 'متن پیام در دسترس نیست.', AUDIO: 'پیام صوتی', IMAGE: 'تصویر' },
   en: { TEXT: 'Message text is unavailable.', AUDIO: 'Voice message', IMAGE: 'Image' },
 }
 
-/** One conversation in the phone inbox with a sheet for details and actions. */
+/** One conversation in the phone inbox: a tap opens it, holding it opens a sheet with details and actions. */
 export function MobileConversationCard({
   conversationId,
   who,
@@ -37,6 +37,7 @@ export function MobileConversationCard({
   satisfaction,
   handoff,
   lastCustomerMessage,
+  preview,
   buyerProbability,
   locale,
   paidWaiting = false,
@@ -56,6 +57,8 @@ export function MobileConversationCard({
   satisfaction?: number | null
   handoff?: { reason: string | null }
   lastCustomerMessage: { text: string; type: ContentType } | null
+  /** The row's second line: the last message either way (CV-B2). */
+  preview?: string
   buyerProbability?: Pick<SalesInsightView, 'leadType' | 'buyerProbability'> | null
   locale: 'fa' | 'en'
   /** A paid order here waits for the owner to deliver it. */
@@ -63,10 +66,11 @@ export function MobileConversationCard({
 }) {
   const [open, setOpen] = useState(false)
   const [deleteFailed, setDeleteFailed] = useState(false)
-  const triggerRef = useRef<HTMLButtonElement>(null)
+  const triggerRef = useRef<HTMLAnchorElement>(null)
   const isFa = locale === 'fa'
   const t = useTranslations('conversations')
   const offerUndo = useConversationInlineUndo()
+  const selection = useConversationSelection()
   const { action: ownershipAction, feedback } = useInboxReplyAction(conversationId, status)
   const ReplyIcon = feedback === 'saved' ? Check : feedback === 'busy' ? Loader2 : ownershipAction.icon
   const customerMessageText = lastCustomerMessage
@@ -88,54 +92,76 @@ export function MobileConversationCard({
     },
   }
 
+  // CV-A2: a tap opens the conversation, like any messenger. Holding the
+  // row for 400ms (a short buzz) or a right click opens the sheet with the
+  // details and quick actions; a swipe still shows delete and ownership.
+  const pressTimer = useRef<number | null>(null)
+  const pressStart = useRef<{ x: number; y: number } | null>(null)
+  const longPressed = useRef(false)
+  const cancelPress = () => {
+    if (pressTimer.current) window.clearTimeout(pressTimer.current)
+    pressTimer.current = null
+    pressStart.current = null
+  }
+
   return (
     <>
       <SwipeRow actions={[deleteAction, ownershipAction]} hint>
-      <article
-        className={cn(
-          'bg-white transition-shadow duration-150',
-          attention && 'ring-1 ring-inset ring-amber-300/70',
-          paidWaiting && !attention && 'ring-1 ring-inset ring-emerald-300',
-        )}
-      >
-        <button
+      <article className="bg-white">
+        <ConversationLink
           ref={triggerRef}
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-label={`${isFa ? 'نمایش جزئیات گفتگو با' : 'Show conversation details for'} ${who}`}
-          className="spatial-press block min-h-16 w-full p-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+          href={`/conversations/${conversationId}`}
+          aria-label={`${who}، ${relativeTimeLabel}`}
+          aria-describedby={`conv-hint-${conversationId}`}
+          onPointerDown={(event) => {
+            if (event.pointerType === 'mouse') return
+            // In selection mode a tap toggles the row (SelectableRow); holding does nothing extra.
+            if (selection && selection.size > 0) return
+            // This row's hold opens the sheet; the sheet can start selection instead.
+            event.stopPropagation()
+            longPressed.current = false
+            pressStart.current = { x: event.clientX, y: event.clientY }
+            pressTimer.current = window.setTimeout(() => {
+              longPressed.current = true
+              pressTimer.current = null
+              navigator.vibrate?.(12)
+              setOpen(true)
+            }, 400)
+          }}
+          onPointerMove={(event) => {
+            const start = pressStart.current
+            if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) cancelPress()
+          }}
+          onPointerUp={cancelPress}
+          onPointerCancel={cancelPress}
+          onContextMenu={(event) => {
+            event.preventDefault()
+            cancelPress()
+            setOpen(true)
+          }}
+          onClick={(event) => {
+            if (!longPressed.current) return
+            event.preventDefault()
+            longPressed.current = false
+          }}
+          className="spatial-press flex min-h-[4.25rem] w-full select-none items-center px-4 py-3 text-start [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
         >
-          <div className="flex min-w-0 items-center gap-3">
-            <ContactAvatar src={avatarSrc} alt={who} size="md" />
-            <div className="min-w-0 flex-1">
-              <div className="flex min-w-0 items-center gap-2">
-                {(attention || status === 'OPEN') && (
-                  <ConversationStatusDot attention={attention} open={status === 'OPEN'} label={statusLabel} />
-                )}
-                <span
-                  dir="auto"
-                  className={cn('min-w-0 truncate text-[15px] text-[var(--text-primary)]', status === 'RESOLVED' ? 'font-medium' : 'font-bold')}
-                >
-                  {who}
-                </span>
-                <span className="ms-auto shrink-0 whitespace-nowrap text-[12px] text-[var(--text-muted)]">
-                  {relativeTimeLabel}
-                </span>
-              </div>
-              <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
-                {paidWaiting && <PaidOrderTag locale={locale} />}
-                <ChannelBadge type={channel} label={sourceTag} />
-                <SatisfactionText satisfaction={satisfaction} locale={locale} variant="tag" />
-              </div>
-            </div>
-            <ArrowLeft
-              className="h-4 w-4 shrink-0 text-[var(--text-hint)] ltr:rotate-180"
-              aria-hidden="true"
-            />
-          </div>
-        </button>
+          <ConversationRowBody
+            who={who}
+            avatarSrc={avatarSrc}
+            channel={channel}
+            time={relativeTimeLabel}
+            preview={preview ?? customerMessageText}
+            attention={attention}
+            open={status === 'OPEN'}
+            statusLabel={statusLabel}
+            paid={paidWaiting}
+            locale={locale}
+          />
+        </ConversationLink>
+        <span id={`conv-hint-${conversationId}`} className="sr-only">
+          {isFa ? 'برای جزئیات و کارهای سریع، نگه دارید.' : 'Hold for details and quick actions.'}
+        </span>
       </article>
       </SwipeRow>
       {((feedback === 'error' && !open) || deleteFailed) && (
@@ -164,6 +190,19 @@ export function MobileConversationCard({
               {ownershipAction.label}
             </button>
             {feedback === 'error' && <p role="alert" className="col-span-full text-xs text-red-700">{t('aiControlError')}</p>}
+            {selection && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  selection.toggle(conversationId, { value: true })
+                }}
+                className="col-span-full inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              >
+                <CheckSquare className="size-4" aria-hidden="true" />
+                {isFa ? 'انتخاب چند گفتگو' : 'Select several'}
+              </button>
+            )}
             <ConversationDeleteAction
               conversationId={conversationId}
               variant="sheet"
@@ -181,7 +220,7 @@ export function MobileConversationCard({
               href={`/conversations/${conversationId}`}
               className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-2.5 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 min-[360px]:px-4"
             >
-              {isFa ? 'ورود به گفتگو' : 'Open conversation'}
+              {isFa ? 'مشاهده گفتگو' : 'View conversation'}
               <ArrowLeft className="h-4 w-4 shrink-0 ltr:rotate-180" aria-hidden="true" />
             </ConversationLink>
           </div>

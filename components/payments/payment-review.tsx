@@ -1,15 +1,16 @@
 import Link from 'next/link'
 import { ChevronDown, CircleAlert, Hourglass, PartyPopper, ShoppingBag } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
-import { BankMark } from '@/components/payments/bank-card'
 import { PaymentActions, PaymentHandledButton } from '@/components/payments/payment-actions'
+import { PaymentReviewSheet } from '@/components/payments/payment-review-sheet'
 import { PurchaseCard } from '@/components/payments/purchase-card'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { awaitingHandlingWhere, loadConversationPurchases } from '@/lib/payments/card/fulfilment'
 
 /**
  * «بررسی پرداخت» inside a conversation: a customer said they paid and no bank
- * SMS has matched, so the owner decides — shown in red until they do. A
+ * SMS has matched, so the owner decides — a quiet bar that opens the review
+ * sheet (PaymentReviewSheet) until they do. A
  * payment that is simply waiting for its transfer shows as a quiet line.
  * Tolerates a database without the gateway tables (before the migration).
  */
@@ -55,21 +56,19 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 				)
 			})}
 			{payments.map((payment) => payment.status === 'CLAIMED' ? (
-				<section key={payment.id} role="alert" className="rounded-card border border-red-300 bg-red-50 p-3.5 sm:p-4">
-					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-						<CircleAlert className="size-5 shrink-0 text-red-600" aria-hidden />
-						<h2 className="text-[15px] font-bold text-red-800">{fa ? 'بررسی پرداخت' : 'Payment review'}</h2>
-						<span dir="ltr" className="font-mono text-sm font-bold text-red-900">#{displayOrderCode(payment.reference)}</span>
-						<span className="text-sm font-bold text-red-900">{money(payment.payAmount)}</span>
-						<span className="inline-flex items-center gap-1.5 text-[13px] text-red-800"><BankMark bankKey={payment.card.bankKey} size={20} /><span dir="ltr" className="font-mono">…{payment.card.last4}</span></span>
-					</div>
-					<p className="mt-1.5 max-w-3xl text-[13.5px] leading-7 text-red-900">
-						{fa
-							? 'مشتری می‌گوید این مبلغ را واریز کرده، ولی پیامک واریز بانک به ویجنت نرسیده. موجودی همین کارت را در همراه‌بانک نگاه کنید: اگر رسیده «تأیید» و اگر نرسیده «رد» را بزنید. تا تصمیم شما، ایجنت به مشتری نمی‌گوید پرداخت تأیید شده است.'
-							: 'The customer says this amount was transferred, but no deposit SMS reached Vigent. Check this card in your bank app: confirm if it arrived, reject if it did not. Until you decide, the agent does not tell the customer the payment is confirmed.'}
-					</p>
-					<div className="mt-3"><PaymentActions paymentId={payment.id} mode="review" /></div>
-				</section>
+				<PaymentReviewSheet
+					key={payment.id}
+					locale={locale}
+					payment={{
+						id: payment.id,
+						code: displayOrderCode(payment.reference),
+						payAmount: payment.payAmount,
+						bankKey: payment.card.bankKey,
+						last4: payment.card.last4,
+						customerName: payment.customerName,
+						claimedAt: payment.claimedAt?.toISOString() ?? null,
+					}}
+				/>
 			) : (
 				<section key={payment.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-card border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
 					<Hourglass className="size-4 shrink-0 text-amber-700" aria-hidden />

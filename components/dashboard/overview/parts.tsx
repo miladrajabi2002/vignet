@@ -21,7 +21,8 @@ export function Chip({ tone, children, className }: { tone: Tone; children: Reac
 
 export function OvCard({ children, className, id, label }: { children: ReactNode; className?: string; id?: string; label?: string }) {
   return (
-    <section id={id} aria-label={label} className={cn('min-w-0 rounded-[18px] border border-[var(--border-subtle)] bg-white', className)}>
+    // OV-x1: the same surface, radius and shadow as every other card in the panel.
+    <section id={id} aria-label={label} className={cn('spatial-surface min-w-0 rounded-card', className)}>
       {children}
     </section>
   )

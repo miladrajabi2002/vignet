@@ -1029,18 +1029,19 @@
                 pointer-events: none;
         }
 
+        /* The same ink tile as a section's head card (SH-D2), so every page
+           title starts the same way. */
         .page-header-icon {
                 display: grid;
                 place-items: center;
                 flex-shrink: 0;
-                width: 2.75rem;
-                height: 2.75rem;
-                border-radius: var(--radius-control);
-                color: var(--text-primary);
-                background: #ffffff;
-                border: 1px solid rgba(17, 17, 17, 0.1);
-                box-shadow: var(--shadow-xs);
+                width: 2.5rem;
+                height: 2.5rem;
+                border-radius: 0.875rem;
+                color: #ffffff;
+                background: var(--text-primary);
         }
+        .page-header-icon svg { width: 1.15rem; height: 1.15rem; }
 
         .page-header-title {
                 /* Long names may wrap between words, never inside one. */
@@ -1067,7 +1068,7 @@
         @media (max-width: 639px) {
                 .dashboard-page-header { padding-bottom: 0.9rem; }
                 .page-header-icon { width: 2.5rem; height: 2.5rem; }
-                .dashboard-page-header .page-header-title { font-size: 22px; line-height: 1.5; }
+                .dashboard-page-header .page-header-title { font-size: 20px; line-height: 1.5; }
         }
 
         /* The "today" card is a plain white surface like every other panel;
@@ -3097,8 +3098,20 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 /* Out: quick and firm. In: settles softly. */
                 --sfx-ease: var(--ease-spatial);
                 --sfx-ease-out: var(--ease-exit);
-                /* Header frame (4.5rem) plus a hairline, under the safe area. */
-                --sfx-under-header: calc(max(0.75rem, env(safe-area-inset-top)) + 4.6rem);
+                /* The header frame's height: full at the top of the page,
+                   compact once the page has scrolled (html[data-shell-compact],
+                   set by ScrollFx). Bars that stick under the header follow it. */
+                --shell-frame-full: 4.5rem;
+                --shell-frame-h: var(--shell-frame-full);
+                /* Header frame plus a hairline, under the safe area. */
+                --sfx-under-header: calc(max(0.75rem, env(safe-area-inset-top)) + var(--shell-frame-h) + 0.1rem);
+        }
+        @media (min-width: 1280px) {
+                :root { --shell-frame-full: 5.5rem; }
+        }
+        html[data-shell-compact] { --shell-frame-h: 3.5rem; }
+        @media (min-width: 1280px) {
+                html[data-shell-compact] { --shell-frame-h: 4rem; }
         }
 
         /* ۱ — <PageHeader collapse>: the big title fades and settles back a
@@ -3188,16 +3201,48 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 top: var(--sfx-under-header);
         }
 
-        /* ۴ — phones: on the way down the bottom bar steps aside (quick, it
-           is getting out of the way); a little scroll up brings it back
-           (softer, it is arriving). The header stays put. */
+        /* ۴ — phones: on the way down the bottom bar does not leave, it gets
+           smaller (html[data-shell-hidden]): the labels fade, the card
+           shrinks toward the bottom edge and the icons settle into it, so
+           every section stays one tap away. A little scroll up restores it.
+           Only transform and opacity move (ط۱۸). */
         @media (max-width: 767px) {
-                [data-mobile-nav] {
-                        transition: transform 380ms var(--sfx-ease);
+                .shell-bar::before {
+                        content: "";
+                        position: absolute;
+                        inset: 0;
+                        z-index: -1;
+                        border-radius: var(--radius-card);
+                        border: 1px solid rgba(0, 0, 0, 0.08);
+                        background: #fff;
+                        box-shadow: var(--elev-2);
+                        transform-origin: 50% 100%;
+                        transition: transform 280ms var(--sfx-ease);
                 }
-                html[data-shell-hidden] [data-mobile-nav] {
-                        transform: translateY(calc(100% + max(0.75rem, env(safe-area-inset-bottom)) + 0.5rem));
-                        transition: transform 240ms var(--sfx-ease-out);
+                .shell-bar-icon { transition: transform 280ms var(--sfx-ease); }
+                .shell-bar-label { transition: opacity 160ms ease-out 60ms; }
+                html[data-shell-hidden] .shell-bar::before {
+                        transform: scale(0.78);
+                        transition: transform 200ms var(--sfx-ease-out);
+                }
+                /* Each icon slides toward the middle by its share of the
+                   narrower pill: (its slot − the middle slot) × 4.4% of the bar. */
+                .shell-bar { --bar-step: calc(0.044 * (min(100vw - 1.5rem, 32rem) - 0.5rem)); }
+                html[data-shell-hidden] .shell-bar-icon {
+                        transform: translate(calc(var(--bar-slot, 0) * var(--bar-step)), 1.05rem);
+                        transition: transform 200ms var(--sfx-ease-out);
+                }
+                html[dir="rtl"] .shell-bar > :nth-child(1) { --bar-slot: -2; }
+                html[dir="rtl"] .shell-bar > :nth-child(2) { --bar-slot: -1; }
+                html[dir="rtl"] .shell-bar > :nth-child(4) { --bar-slot: 1; }
+                html[dir="rtl"] .shell-bar > :nth-child(5) { --bar-slot: 2; }
+                html[dir="ltr"] .shell-bar > :nth-child(1) { --bar-slot: 2; }
+                html[dir="ltr"] .shell-bar > :nth-child(2) { --bar-slot: 1; }
+                html[dir="ltr"] .shell-bar > :nth-child(4) { --bar-slot: -1; }
+                html[dir="ltr"] .shell-bar > :nth-child(5) { --bar-slot: -2; }
+                html[data-shell-hidden] .shell-bar-label {
+                        opacity: 0;
+                        transition: opacity 120ms ease-out;
                 }
                 /* The bar floats above the bottom edge. Fill the strip under it
                    with the canvas so page content does not peek out between the
@@ -3291,7 +3336,9 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 html[data-sfx-mini] .sfx-swap[data-sfx-live] > .sfx-swap-main,
                 html[data-sfx-mini] .sfx-swap[data-sfx-live] .sfx-mini-rich > * { transform: none !important; }
                 .section-marker,
-                [data-mobile-nav] { transition: none !important; }
+                [data-mobile-nav],
+                .shell-bar::before,
+                .shell-bar-icon { transition: none !important; }
                 .sfx-pill,
                 .sfx-pill[data-show],
                 .sfx-pill[data-show]:active { transform: translateX(-50%); }
@@ -3325,4 +3372,374 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
         .ai-control[data-took-over],
         .ai-control-note,
         .operator-takeover-note { animation: none; }
+}
+
+/* ── Panel shell: compact header, section tabs, filter chips, create button ──
+   SH-A2 / SH-F2: the user panel's header gets smaller once the page has
+   scrolled (html[data-shell-compact], set by ScrollFx). The header keeps its
+   place in the page, so nothing under it moves: the frame shrinks inside its
+   slot, the canvas mask follows it up, and the plan card and buttons settle
+   to the new height. Header-only layout; everything else is transform and
+   opacity (ط۱۸). */
+@layer components {
+        .shell-slot {
+                /* min-height: the improvement banner under the frame may add to it. */
+                min-height: calc(max(0.75rem, env(safe-area-inset-top)) + var(--shell-frame-full));
+                pointer-events: none;
+        }
+        .shell-slot > * { pointer-events: auto; }
+        .shell-slot::before {
+                transform: translateY(calc(var(--shell-frame-h) - var(--shell-frame-full)));
+                transition: transform 280ms var(--ease-move);
+        }
+        .shell-frame {
+                height: var(--shell-frame-h);
+                transition: height 280ms var(--ease-move);
+        }
+        .shell-plan-title,
+        .shell-greet { transition: transform 280ms var(--ease-move); }
+        /* The plan card and the square buttons get smaller with the frame. Their
+           size changes (not a scale): the switcher's menu and the panels they
+           open must keep their own size and position. */
+        .shell-actions .h-12.w-12,
+        .shell-plan,
+        .shell-plan-ring {
+                transition: height 280ms var(--ease-move), width 280ms var(--ease-move), transform var(--motion-press) var(--ease-spatial), background-color var(--motion-press) ease, border-color var(--motion-press) ease, color var(--motion-press) ease;
+        }
+        html[data-shell-compact] .shell-actions .h-12.w-12 { height: 2.5rem; width: 2.5rem; }
+        html[data-shell-compact] .shell-plan { height: 3rem; }
+        html[data-shell-compact] .shell-plan-ring { height: 2.25rem; width: 2.25rem; }
+        .shell-credit,
+        .shell-greet-sub { transition: opacity 200ms ease-out 80ms; }
+        html[data-shell-compact] .shell-plan-title { transform: translateY(0.6rem); }
+        html[data-shell-compact] .shell-greet { transform: translateY(0.65rem); }
+        html[data-shell-compact] .shell-credit,
+        html[data-shell-compact] .shell-greet-sub {
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 140ms ease-out;
+        }
+
+        /* A column that sticks beside the content on wide screens (scenario
+           preview, agent quick settings, settings menu): it follows the
+           header's height instead of a fixed top-24. */
+        .sticky-aside {
+                position: sticky;
+                top: calc(var(--sfx-under-header) + 1rem + var(--tabs-h, 0px));
+        }
+
+        /* SH-E2 — one row of section tabs for every section that has them:
+           ink text over a 2px ink line that slides to the tab you pick. It
+           sticks under the header; once stuck it becomes a white bar that
+           floats under the header card. */
+        /* Under the header (z-30), clear of its canvas fade, so the header's
+           own menus always open over it. */
+        /* SH-D2 on phones: the head card's icon actions are quiet round
+           buttons, not bordered squares, so the top of a section stays calm. */
+        @media (max-width: 639px) {
+                .section-head-actions > :is(a, button),
+                .section-head-actions > div > button[aria-haspopup] {
+                        width: 2.5rem;
+                        min-width: 2.5rem;
+                        height: 2.5rem;
+                        min-height: 2.5rem;
+                        padding: 0;
+                        border-color: transparent;
+                        border-radius: 9999px;
+                        background-color: rgba(17, 17, 17, 0.045);
+                        box-shadow: none;
+                        color: var(--text-secondary);
+                }
+                .section-head-actions > div > button[aria-haspopup].text-red-700 {
+                        background-color: rgba(229, 72, 77, 0.08);
+                        color: #b42318;
+                }
+        }
+        /* Compact header: the plan card drops its frame (SH-A2), so the
+           header reads as one quiet bar. */
+        .shell-plan-card { transition: border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out, height 280ms var(--ease-move), width 280ms var(--ease-move), transform var(--motion-press) var(--ease-spatial); }
+        html[data-shell-compact] .shell-plan-card {
+                border-color: transparent;
+                background-color: transparent;
+                box-shadow: none;
+        }
+
+        /* The page column's side padding, so a strip can run edge to edge. */
+        :root { --content-pad: 1rem; }
+        @media (min-width: 640px) { :root { --content-pad: 1.75rem; } }
+        @media (min-width: 1024px) { :root { --content-pad: 3rem; } }
+        @media (min-width: 1280px) { :root { --content-pad: 4rem; } }
+        /* A strip, not a card: on the canvas it is just the tabs over a
+           hairline; stuck, it runs edge to edge right under the header and
+           turns white. */
+        .section-tabs {
+                position: sticky;
+                top: calc(var(--sfx-under-header) + 0.25rem);
+                z-index: 29;
+                isolation: isolate;
+                margin-inline: calc(-1 * var(--content-pad));
+                padding-inline: calc(var(--content-pad) - 0.25rem);
+        }
+        .section-tabs[data-static] { position: relative; top: auto; z-index: auto; }
+        .section-tabs::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+                background: #fff;
+                box-shadow: 0 10px 18px -16px rgba(17, 17, 17, 0.28);
+                opacity: 0;
+                transition: opacity 160ms ease-out;
+                pointer-events: none;
+        }
+        .section-tabs[data-stuck]::before { opacity: 1; }
+        /* The sliver between the header and the stuck strip is canvas, so
+           content never shows faded through it. */
+        .section-tabs[data-stuck]::after {
+                content: "";
+                position: absolute;
+                inset-inline: 0;
+                bottom: 100%;
+                height: 0.75rem;
+                z-index: -1;
+                background: var(--bg-base);
+                pointer-events: none;
+        }
+        .section-tabs-row {
+                position: relative;
+                display: flex;
+                min-width: 0;
+                align-items: stretch;
+                gap: 0.125rem;
+                overflow-x: auto;
+                scrollbar-width: none;
+                padding-inline: 0.25rem;
+                border-bottom: 1px solid var(--border-subtle);
+                transition: border-color 160ms ease-out;
+        }
+        .section-tabs-row::-webkit-scrollbar { display: none; }
+        .section-tabs[data-stuck] .section-tabs-row { border-bottom-color: transparent; }
+        .section-tab {
+                position: relative;
+                display: inline-flex;
+                min-height: 2.875rem;
+                flex-shrink: 0;
+                align-items: center;
+                gap: 0.4rem;
+                padding-inline: 0.75rem;
+                color: var(--text-muted);
+                font-size: 13px;
+                font-weight: 600;
+                white-space: nowrap;
+                -webkit-tap-highlight-color: transparent;
+                transition: color var(--motion-press) ease;
+        }
+        .section-tab svg { color: var(--text-hint); transition: color var(--motion-press) ease; }
+        .section-tab[aria-current="page"],
+        .section-tab[aria-selected="true"] { color: var(--text-primary); font-weight: 800; }
+        .section-tab[aria-current="page"] svg,
+        .section-tab[aria-selected="true"] svg { color: var(--text-primary); }
+        .section-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; border-radius: 10px; }
+        @media (hover: hover) and (pointer: fine) {
+                .section-tab:hover { color: var(--text-primary); }
+        }
+        /* The line under the current tab: placed by SectionTabs, it slides
+           (translate + scaleX on a 100px bar) to the tab you pick. */
+        .section-tabs-line {
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                width: 100px;
+                height: 2px;
+                border-radius: 2px 2px 0 0;
+                background: var(--text-primary);
+                transform-origin: 0 50%;
+                transition: transform 280ms var(--ease-move);
+                pointer-events: none;
+        }
+        .section-tabs-line[data-instant] { transition: none; }
+        .section-tabs-trail {
+                display: flex;
+                flex-shrink: 0;
+                align-items: center;
+                padding-inline: 0.25rem;
+                border-bottom: 1px solid var(--border-subtle);
+        }
+        .section-tabs[data-stuck] .section-tabs-trail { border-bottom-color: transparent; }
+        /* A tab with something waiting that has scrolled out of the row
+           leaves a dot at that edge (AG-x3). */
+        .section-tabs-edge {
+                position: absolute;
+                top: 50%;
+                z-index: 2;
+                width: 0.5rem;
+                height: 0.5rem;
+                margin-top: -0.25rem;
+                border-radius: 999px;
+                background: var(--text-primary);
+                box-shadow: 0 0 0 2px #fff;
+                pointer-events: none;
+        }
+        /* A tab's content fades in when the tab changes (ط۱۶, opacity only). */
+        .section-panel { animation: ui-page-in 160ms ease-out backwards; }
+
+        /* A list's search bar sticks under the section tabs when the page has them. */
+        html:has(.section-tabs:not([data-static])) .sticky-under-header {
+                top: calc(var(--sfx-under-header) + 0.25rem + var(--tabs-h));
+        }
+
+        /* SH-I2 — a long form's section chips stick under the header, or
+           under the section tabs when the page has them (AG-x1). */
+        :root { --tabs-h: 0px; }
+        html:has(.section-tabs:not([data-static])) { --tabs-h: 3.125rem; }
+        .section-chips {
+                position: sticky;
+                top: calc(var(--sfx-under-header) + 0.25rem + var(--tabs-h));
+        }
+        @media (min-width: 1024px) {
+                .section-chips-side { top: calc(var(--sfx-under-header) + 1rem + var(--tabs-h)); }
+        }
+        .section-anchor { scroll-margin-top: calc(var(--sfx-under-header) + var(--tabs-h) + 4.25rem); }
+        @media (min-width: 1024px) {
+                html:has(.section-chips-side) .section-anchor { scroll-margin-top: calc(var(--sfx-under-header) + var(--tabs-h) + 1.25rem); }
+        }
+
+        /* SH-H2 — a list's status filter: a row of chips with counts. */
+        .filter-chips {
+                display: flex;
+                min-width: 0;
+                gap: 0.375rem;
+                overflow-x: auto;
+                scrollbar-width: none;
+                padding-block: 0.125rem;
+        }
+        .filter-chips::-webkit-scrollbar { display: none; }
+        .filter-chip {
+                display: inline-flex;
+                min-height: 2.25rem;
+                flex-shrink: 0;
+                align-items: center;
+                gap: 0.375rem;
+                padding-inline: 0.875rem;
+                border-radius: 999px;
+                border: 1px solid var(--border-subtle);
+                background: #fff;
+                color: var(--text-secondary);
+                font-size: 12.5px;
+                font-weight: 600;
+                white-space: nowrap;
+                -webkit-tap-highlight-color: transparent;
+                transition: background-color var(--motion-press) ease, color var(--motion-press) ease, border-color var(--motion-press) ease;
+        }
+        .filter-chip-count {
+                font-weight: 800;
+                font-variant-numeric: tabular-nums;
+                color: var(--text-muted);
+        }
+        .filter-chip[aria-current="true"],
+        .filter-chip[aria-pressed="true"] {
+                border-color: var(--text-primary);
+                background: var(--text-primary);
+                color: #fff;
+        }
+        .filter-chip[aria-current="true"] .filter-chip-count,
+        .filter-chip[aria-pressed="true"] .filter-chip-count { color: rgba(255, 255, 255, 0.72); }
+        .filter-chip-count[data-alert] { color: #dc2626; }
+        .filter-chip[aria-current="true"] .filter-chip-count[data-alert],
+        .filter-chip[aria-pressed="true"] .filter-chip-count[data-alert] { color: #fca5a5; }
+        .filter-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+        @media (hover: hover) and (pointer: fine) {
+                .filter-chip:not([aria-current="true"]):not([aria-pressed="true"]):hover {
+                        border-color: var(--border-default);
+                        color: var(--text-primary);
+                }
+        }
+
+        /* SH-G2 — phones: a section's "new …" action floats above the bottom
+           bar. On the way down (the bar gets smaller) the label slides back
+           into the + and the button follows the bar down. */
+        .create-fab {
+                position: fixed;
+                inset-inline-start: 1rem;
+                bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.85rem);
+                z-index: 39;
+                display: flex;
+                align-items: center;
+                transition: transform 280ms var(--sfx-ease);
+        }
+        .create-fab-btn {
+                position: relative;
+                z-index: 1;
+                display: grid;
+                width: 3.25rem;
+                height: 3.25rem;
+                place-items: center;
+                border-radius: 1.125rem;
+                background: var(--text-primary);
+                color: #fff;
+                box-shadow: 0 14px 30px -12px rgba(17, 17, 17, 0.55);
+        }
+        .create-fab-label {
+                display: flex;
+                height: 3.25rem;
+                align-items: center;
+                margin-inline-start: -1.625rem;
+                padding-inline: 2rem 1.25rem;
+                border-radius: 1.125rem;
+                background: var(--text-primary);
+                color: #fff;
+                font-size: 13.5px;
+                font-weight: 700;
+                white-space: nowrap;
+                box-shadow: 0 14px 30px -12px rgba(17, 17, 17, 0.55);
+                transition: opacity 200ms ease-out 60ms, transform 280ms var(--sfx-ease);
+        }
+        html[data-shell-hidden] .create-fab {
+                transform: translateY(0.85rem);
+                transition: transform 200ms var(--sfx-ease-out);
+        }
+        html[data-shell-hidden] .create-fab-label {
+                opacity: 0;
+                transform: translateX(2.5rem) scale(0.9);
+                pointer-events: none;
+                transition: opacity 120ms ease-out, transform 200ms var(--sfx-ease-out);
+        }
+        html[dir="ltr"][data-shell-hidden] .create-fab-label { transform: translateX(-2.5rem) scale(0.9); }
+        /* The back-to-top pill would sit on the same line: it moves up. */
+        html:has(.create-fab) .sfx-top-pill { bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 8.75rem); }
+        @media (max-width: 767px) {
+                /* The last rows of a list scroll clear of the button. */
+                html:has(.create-fab) #dashboard-main { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+        }
+        @media (min-width: 768px) {
+                .create-fab { display: none; }
+        }
+
+        /* One row of numbers for a section (BK-x1): label over value, hairline
+           between cells. Phones keep it to one line. */
+        .kpi-line {
+                display: grid;
+                grid-auto-columns: minmax(0, 1fr);
+                grid-auto-flow: column;
+                overflow: hidden;
+                border-radius: var(--radius-card);
+                border: 1px solid var(--border-subtle);
+                background: #fff;
+        }
+        .kpi-line > * + * { border-inline-start: 1px solid var(--border-subtle); }
+
+        @media (prefers-reduced-motion: reduce) {
+                .shell-slot::before,
+                .shell-frame,
+                .shell-actions .h-12.w-12,
+                .shell-plan,
+                .shell-plan-ring,
+                .shell-plan-title,
+                .shell-greet,
+                .section-tabs-line,
+                .create-fab,
+                .create-fab-label { transition: none !important; }
+                .section-panel { animation: none; }
+        }
 }

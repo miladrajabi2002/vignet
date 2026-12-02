@@ -1,11 +1,11 @@
-import { PerformanceNavSkeleton } from '@/components/agents/performance-nav'
+import { PerformanceSummarySkeleton } from '@/components/agents/performance-nav'
 import { ImprovementListSkeleton } from '@/components/dashboard/agent-detail-skeletons'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export default function AgentImproveLoading() {
   return (
     <div className="space-y-4" aria-hidden="true">
-      <PerformanceNavSkeleton active="learning" />
+      <PerformanceSummarySkeleton />
       <div className="min-w-0 space-y-4 pb-4">
         <div className="spatial-surface overflow-hidden rounded-card p-4 sm:p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -28,15 +28,9 @@ export default function AgentImproveLoading() {
             <Skeleton delay={-210} className="h-3 w-28 rounded-md" />
           </div>
         </div>
-        <div className="ui-seg grid-cols-2">
-          <div className="ui-seg-tab min-h-12 gap-1.5 px-1.5 sm:gap-2" data-active="true">
-            <Skeleton className="size-4 shrink-0 rounded-md" />
-            <Skeleton className="h-3.5 w-16 rounded-md" />
-          </div>
-          <div className="ui-seg-tab min-h-12 gap-1.5 px-1.5 sm:gap-2">
-            <Skeleton delay={-80} className="size-4 shrink-0 rounded-md" />
-            <Skeleton delay={-80} className="h-3.5 w-12 rounded-md" />
-          </div>
+        <div className="flex gap-1.5">
+          <Skeleton className="h-9 w-24 rounded-full" />
+          <Skeleton delay={-80} className="h-9 w-20 rounded-full" />
         </div>
         <ImprovementListSkeleton />
       </div>

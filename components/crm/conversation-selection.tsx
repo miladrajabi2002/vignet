@@ -153,7 +153,8 @@ export function ConversationSelectionProvider({
   )
 }
 
-function useConversationSelection() {
+/** The inbox's selection, if the row sits inside one (CV-A2's sheet starts it). */
+export function useConversationSelection() {
   return useContext(SelectionContext)
 }
 

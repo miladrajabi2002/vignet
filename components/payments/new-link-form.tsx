@@ -8,6 +8,7 @@ import { useLocale } from 'next-intl'
 import { AlertTriangle, CheckCircle2, Link2, Lock, MessageSquareText, Plus, Send, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
+import { CreateFab } from '@/components/ui/create-fab'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { toEnglishDigits } from '@/lib/phone'
 import { AmountField, formatAmountInput, ItemsEditor, itemsTotal, RecipientPicker, RecipientRow, toPayItems, type EditorItem, type Recipient } from '@/components/payments/payment-request-fields'
@@ -115,9 +116,11 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 
 	return (
 		<>
-			<Button onClick={() => setOpen(true)} aria-label={fa ? 'ساخت پرداخت تازه' : 'Create a payment'} className="max-sm:size-11 max-sm:px-0">
-				<Plus className="size-4" aria-hidden /><span className="max-sm:sr-only">{fa ? 'پرداخت تازه' : 'New payment'}</span>
+			{/* PY-x4: phones get the floating button (SH-G2); the card keeps this one from 768px. */}
+			<Button onClick={() => setOpen(true)} aria-label={fa ? 'ساخت پرداخت تازه' : 'Create a payment'} className="max-md:hidden">
+				<Plus className="size-4" aria-hidden /><span>{fa ? 'پرداخت تازه' : 'New payment'}</span>
 			</Button>
+			<CreateFab label={fa ? 'لینک پرداخت' : 'Payment link'} onClick={() => setOpen(true)} />
 			<AnimatePresence>
 			{open && (
 				<SideSheet

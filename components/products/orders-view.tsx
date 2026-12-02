@@ -3,7 +3,6 @@ import { ShoppingBag } from 'lucide-react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { cn } from '@/lib/utils'
-import { PageHeader } from '@/components/dashboard/page-header'
 import { CommerceTabs } from '@/components/products/commerce-tabs'
 import { Pagination } from '@/components/ui/pagination'
 import { displayPhone } from '@/lib/phone'
@@ -98,7 +97,7 @@ export async function OrdersView({
     ? await loadGatewayOrders(workspaceId, { query: needle ? searchVariants(needle) : undefined, handled: gatewayStatus })
     : []
 
-  const [orders, totalOrders, orderCapacity, planDefs, attention] = await Promise.all([
+  const [orders, totalOrders, orderCapacity, planDefs, attention, byStatus] = await Promise.all([
     prisma.storeOrder.findMany({
       where,
       orderBy: [{ orderDate: 'desc' }, { createdAt: 'desc' }],
@@ -114,7 +113,19 @@ export async function OrdersView({
     checkWorkspaceResourceCreateAllowed(workspaceId, 'orders'),
     getEffectivePlanDefs(),
     loadCommerceAttention(workspaceId),
+    // SL-x6: the count on each status chip (search narrows them too).
+    prisma.storeOrder.groupBy({ by: ['status'], where: { ...where, status: undefined }, _count: { _all: true } }),
   ])
+  const statusCounts: Record<string, number> = Object.fromEntries(byStatus.map((row) => [row.status, row._count._all]))
+  // Card-to-card orders are listed beside the store's (waiting = «در حال
+  // انجام», handled = «تکمیل‌شده»), so their chips count them too.
+  const gatewayForCounts = status === '' && page === 1
+    ? gatewayOrders
+    : await loadGatewayOrders(workspaceId, { query: needle ? searchVariants(needle) : undefined })
+  for (const order of gatewayForCounts) {
+    const key = order.handledAt ? 'completed' : 'processing'
+    statusCounts[key] = (statusCounts[key] ?? 0) + 1
+  }
 
   const recommendedPlan = recommendedUpgradePlan(
     planDefs,
@@ -302,14 +313,11 @@ export async function OrdersView({
   }
 
   return (
-    <div className="mx-auto max-w-none space-y-6">
+    <div className="mx-auto max-w-none space-y-4 sm:space-y-5">
       <LiveRefreshProbe resource="orders" initialVersion={liveVersion} enabled={page === 1} deferLabel={locale === 'fa' ? 'سفارش تازه' : 'New orders'} />
-      <PageHeader
-        collapse
-        icon={ShoppingBag}
-        live={page === 1 ? (locale === 'en' ? 'Live updates' : 'به‌روزرسانی زنده') : undefined}
-        title={t('title')}
-        subtitle={t('subtitle')}
+
+      <CommerceTabs
+        live={page === 1}
         actions={
           <>
             <BulkDeleteMenu
@@ -333,9 +341,6 @@ export async function OrdersView({
             </span>
           </>
         }
-      />
-
-      <CommerceTabs
         active="orders"
         productsLabel={productsT('title')}
         ordersLabel={t('title')}
@@ -364,6 +369,7 @@ export async function OrdersView({
         filtersLabel={t('filters')}
         closeFilters={t('showResults')}
         resultsLabel={t('results', { count: listedCount })}
+        statusCounts={statusCounts}
       />
 
       {listed.length === 0 ? (

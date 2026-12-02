@@ -123,7 +123,42 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+      {/* SL-B2 — phones: one card of 56px rows (photo, name, stock, price), about
+          twice the products on a screen. Edit and delete are on the product's page. */}
+      <ul className="spatial-surface divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card sm:hidden">
+        {products.map((p) => {
+          const stockDot = p.stock === null ? 'bg-[var(--text-hint)]' : p.stock > 0 ? 'bg-success' : 'bg-danger'
+          const stockLabel = p.stock === null ? t('unlimited') : p.stock > 0 ? t('inStock') : t('outOfStock')
+          return (
+            <li key={p.id}>
+              <Link href={`/products/${p.id}`} className="flex min-h-14 items-center gap-3 px-3.5 py-2 transition-colors active:bg-[var(--bg-hover)] focus-visible:bg-[var(--bg-hover)] focus-visible:outline-none">
+                <span className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-muted)]">
+                  {p.images[0] ? (
+                    <ProductImage src={p.images[0]} alt="" width={80} height={80} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="grid h-full place-items-center text-[var(--text-muted)]"><Package className="h-4 w-4" aria-hidden="true" /></span>
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13.5px] font-semibold text-[var(--text-primary)]">{p.name}</span>
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
+                    <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', stockDot)} />
+                    <span className="truncate">{p.category ? `${stockLabel} · ${p.category.name}` : stockLabel}</span>
+                  </span>
+                </span>
+                {p.price != null && (
+                  <span className="shrink-0 text-end text-[13px] font-bold tabular-nums text-[var(--text-primary)]">
+                    {fmt(p.price)}
+                    {p.comparePrice != null && <span className="block text-[11.5px] font-normal text-[var(--text-muted)] line-through">{fmt(p.comparePrice)}</span>}
+                  </span>
+                )}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="grid grid-cols-1 gap-3 max-sm:hidden sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {products.map((p) => {
           const stockLabel =
             p.stock === null

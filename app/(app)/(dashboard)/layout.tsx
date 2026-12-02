@@ -14,6 +14,7 @@ import { ScopedIntlProvider } from '@/components/i18n/scoped-intl-provider'
 import { DASHBOARD_CLIENT_MESSAGE_PATHS } from '@/lib/i18n/client-messages'
 import { UserSwitcher } from '@/components/dashboard/user-switcher'
 import { canSwitchUsers } from '@/lib/admin/user-switcher'
+import { inUserView } from '@/lib/admin/user-view'
 import { daysUntil } from '@/lib/billing/plan-standing'
 import { GlobalUndoToast } from '@/components/ui/global-undo-toast'
 import { ScrollRestoration } from '@/components/dashboard/scroll-restoration'
@@ -36,7 +37,8 @@ export default async function DashboardLayout({
 }) {
   const user = await requireUser()
   const t = await getTranslations('dashboard')
-  const userSwitcher = canSwitchUsers(user)
+  // The owner's «نمای کاربر عادی» drops the switcher and admin shortcut.
+  const userSwitcher = canSwitchUsers(user) && !(await inUserView())
     ? {
         currentUserId: user.id,
         currentName: user.name ?? user.phone ?? user.email ?? '',

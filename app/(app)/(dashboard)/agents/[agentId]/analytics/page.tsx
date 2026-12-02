@@ -25,7 +25,7 @@ import {
 import { BarList } from '@/components/dashboard/charts/bar-list'
 import { channelLabel } from '@/components/crm/channel-badge'
 import { dateLocaleTag } from '@/lib/localized-date'
-import { PerformanceNav } from '@/components/agents/performance-nav'
+import { PerformanceBack } from '@/components/agents/performance-nav'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 
 export const generateMetadata = dashboardTitle('تحلیل ایجنت', 'Agent analytics')
@@ -54,7 +54,6 @@ export default async function AgentAnalyticsPage(
   since.setDate(since.getDate() - (DAYS - 1))
 
   const where = { workspaceId: ws, agentId: agent.id }
-  const pendingSuggestions = await prisma.improvementSuggestion.count({ where: { workspaceId: ws, agentId: agent.id, status: 'PENDING' } })
 
   const [convos, channelGroups, ratingAgg, resolved, totalConvos, usageAgg, products, unansweredMsgs, openCount, handedOffCount] =
     await Promise.all([
@@ -130,7 +129,7 @@ export default async function AgentAnalyticsPage(
 
   return (
     <div className="space-y-6">
-      <PerformanceNav agentId={agent.id} active="stats" fa={locale === 'fa'} pending={pendingSuggestions} />
+      <PerformanceBack agentId={agent.id} fa={locale === 'fa'} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatsCard
           label={t('totalConversations')}

@@ -5,6 +5,8 @@ import { prisma } from '@/lib/prisma'
 import { InstagramAccessGate } from '@/components/channels/instagram-access-gate'
 import AgentInstagramPage from '@/app/(app)/(dashboard)/agents/[agentId]/instagram/page'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { ChannelsTabs } from '@/components/integrations/channels-tabs'
+import { instagramHasOwnRow } from '@/lib/dashboard/instagram-row'
 import { readInstagramAccess } from '@/lib/instagram/access'
 import { hasMultipleInstagramAccounts, instagramChannelFilter } from '@/lib/instagram/accounts'
 
@@ -69,8 +71,12 @@ export default async function InstagramWorkspacePage({
     </div>
   )
 
+  // SC-A2: under «اتصال‌ها» (no menu row of its own) this page carries the same two tabs.
+  const sharedTabs = agent ? !(await instagramHasOwnRow(user.workspaceId)) : false
+
   return (
     <div className="mx-auto max-w-none">
+      {sharedTabs && <div className="mb-4"><ChannelsTabs active="instagram" fa={locale !== 'en'} /></div>}
       {agent ? (
         <AgentInstagramPage
           params={Promise.resolve({ agentId: agent.id })}

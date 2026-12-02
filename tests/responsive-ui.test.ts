@@ -61,19 +61,20 @@ describe('shared adaptive mobile UI contract', () => {
     const tabs = source('components/products/commerce-tabs.tsx')
 
     expect(search).toContain('sticky-under-header')
-    expect(search).toContain('<MobileBottomSheet')
-    expect(search).toContain('<MaterialSelect')
+    // SL-x6 / SH-H2: the status is a row of chips with counts, not a select behind a sheet.
+    expect(search).toContain('<FilterChips')
+    expect(search).not.toContain('<MaterialSelect')
     expect(search).not.toContain('aria-live="polite"')
     expect(orders).toContain('<OrderEntry')
     expect(mobileOrder).toContain('<SideSheet')
     expect(mobileOrder).toContain("'aria-haspopup': 'dialog'")
     expect(orders).toContain('spatial-surface hidden overflow-hidden rounded-card !bg-white')
-    expect(search).toContain('spatial-surface rounded-card !bg-white')
-    // Products / orders / chat requests share the app-wide segmented control.
-    expect(tabs).toContain("'ui-seg sm:inline-grid'")
-    expect(tabs).toContain('className="ui-seg-tab')
-    expect(tabs).toContain("items.length === 3 ? 'grid-cols-3")
-    expect(tabs).toContain("aria-current={selected ? 'page' : undefined}")
+    expect(search).toContain('spatial-surface space-y-2 rounded-card !bg-white')
+    // SL-A2: products / orders / chat requests are one «فروش» head card with
+    // the shared sticky section tabs under it.
+    expect(tabs).toContain('<SectionHead')
+    expect(tabs).toContain('<SectionTabs')
+    expect(tabs).toContain("key: 'requests'")
   })
 
   it('keeps fixed feedback and actions above the mobile bottom navigation', () => {
@@ -136,7 +137,7 @@ describe('shared adaptive mobile UI contract', () => {
     expect(contacts).toContain('<ContactDetailSheet')
     expect(contactDetail).toContain('motionPreset="detail"')
     expect(orderSearch).toContain('type="search"')
-    expect(orderSearch).toContain('<MobileBottomSheet')
+    expect(orderSearch).toContain('<FilterChips')
     expect(orderDetail).toContain('<SideSheet')
     for (const file of [adminUsers, adminPayments]) {
       expect(file).toContain('<AdminUsersSearchForm')
@@ -155,7 +156,7 @@ describe('shared adaptive mobile UI contract', () => {
     expect(adminBlog).toContain('md:hidden')
   })
 
-  it('opens a compact mobile conversation preview before entering the thread', () => {
+  it('opens the thread on tap and a compact preview on a long press', () => {
     const page = source('app/(app)/(dashboard)/conversations/(list)/page.tsx')
     const card = source('components/crm/mobile-conversation-card.tsx')
     const filters = source('components/dashboard/conversation-filters.tsx')
@@ -163,7 +164,11 @@ describe('shared adaptive mobile UI contract', () => {
     expect(page).toContain('<MobileConversationCard')
     expect(card).toContain('<MobileBottomSheet')
     expect(card).toContain('motionPreset="detail"')
-    expect(card).toContain('ورود به گفتگو')
+    // CV-A2: a tap is the conversation; holding the row (400ms) opens the sheet.
+    expect(card).toContain('href={`/conversations/${conversationId}`}')
+    expect(card).toContain('}, 400)')
+    expect(card).toContain('مشاهده گفتگو')
+    expect(card).not.toContain("'RESOLVED' })")
     expect(card).not.toContain('agent')
     expect(card).not.toContain('message summary')
     expect((filters.match(/منتظر شما/g) ?? [])).toHaveLength(1)
@@ -203,7 +208,7 @@ describe('shared adaptive mobile UI contract', () => {
   it('keeps plan status beside notifications and derives its ring from subscription days', () => {
     const dashboardHeader = source('components/dashboard/header.tsx')
     const actionGroupStart = dashboardHeader.indexOf(
-      '<div className="flex shrink-0 items-center justify-end gap-1.5 xl:gap-2.5">',
+      '<div className="shell-actions flex shrink-0 items-center justify-end gap-1.5 xl:gap-2.5">',
     )
     const actionGroup = dashboardHeader.slice(actionGroupStart)
 
@@ -229,15 +234,25 @@ describe('shared adaptive mobile UI contract', () => {
     expect(dashboardHeader).toContain("t('greeting', { name })")
     expect(dashboardHeader).toContain('<HeaderPlan')
     expect(dashboardHeader).not.toContain('data-shell-title-slot')
+    // SH-A2 / SH-F2: scrolled, the frame gets compact inside a slot that keeps
+    // its height; only the credit and date lines fade.
+    expect(dashboardHeader).toContain('shell-slot')
+    expect(dashboardHeader).toContain('shell-frame')
+    expect(source('components/dashboard/scroll-fx.tsx')).toContain("'data-shell-compact'")
   })
 
   it('keeps navigation counts inside tabs instead of overlapping their edges', () => {
+    // SH-x2: every section's tabs are the shared SectionTabs, which carries
+    // the count inside the tab.
     const agentTabs = source('components/agents/agent-tabs.tsx')
-    const performanceNav = source('components/agents/performance-nav.tsx')
+    const sectionTabs = source('components/ui/section-tabs.tsx')
     const countBadge = source('components/ui/navigation-count-badge.tsx')
 
-    expect(agentTabs).toContain('<NavigationCountBadge')
-    expect(performanceNav).toContain('<NavigationCountBadge')
+    expect(agentTabs).toContain('<SectionTabs')
+    expect(sectionTabs).toContain('<NavigationCountBadge')
+    expect(source('components/payments/payments-shell.tsx')).toContain('<PaymentsTabs')
+    expect(source('components/payments/payments-tabs.tsx')).toContain('<SectionTabs')
+    expect(source('components/products/commerce-tabs.tsx')).toContain('<SectionTabs')
     expect(agentTabs).not.toContain('absolute -end-1 -top-1')
     expect(countBadge).toContain("count > 99 ? `${formatter.format(99)}+`")
     // Counts are neutral ink; gold is reserved for live / AI states.

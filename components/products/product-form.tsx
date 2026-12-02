@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useUnsavedChangesGuard } from '@/lib/hooks/use-unsaved-changes-guard'
 import { cn } from '@/lib/utils'
+import { SectionChips } from '@/components/ui/section-chips'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowRight, ChevronUp, ImageOff, Layers, Link2, ListChecks, Plus, Shirt, Sparkles, Star, Tag, Truck, X, type LucideIcon } from 'lucide-react'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
@@ -304,9 +305,24 @@ export function ProductForm({
         </div>
       )}
 
+      {/* SL-x7 / SH-I2: the form's sections as chips that stick under the
+          header on phones and tablets; a missing photo, name or price gets
+          an amber dot. (From 1024px the form is two columns, all in view.) */}
+      <SectionChips
+        desktop="row"
+        className="lg:hidden"
+        label={L('بخش‌های فرم محصول', 'Product form sections')}
+        sections={[
+          { key: 'pf-s-images', label: t('images'), incomplete: form.images.length === 0 },
+          { key: 'pf-s-info', label: L('اطلاعات اصلی', 'Details'), incomplete: !form.name.trim() },
+          { key: 'pf-s-price', label: L('قیمت و موجودی', 'Price & stock'), incomplete: !String(form.price ?? '').trim() },
+          { key: 'pf-s-status', label: L('وضعیت', 'Status') },
+        ]}
+      />
+
       <div className="flex flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-          <section className={cn(card, 'max-lg:order-1')} aria-labelledby="pf-images">
+          <section id="pf-s-images" className={cn(card, 'section-anchor max-lg:order-1')} aria-labelledby="pf-images">
             <h2 id="pf-images" className={cn(cardTitle, 'mb-1')}>{t('images')}</h2>
             <p className={cn(cardHint, 'mb-3 mt-0')}>{L('تصویر اول در کارت محصول و پاسخ ایجنت نشان داده می‌شود.', 'The first image is shown on the product card and in agent replies.')}</p>
         {form.images.length > 0 && (
@@ -381,7 +397,7 @@ export function ProductForm({
         </div>
           </section>
 
-          <section className={cn(card, 'space-y-4 max-lg:order-2')} aria-labelledby="pf-info">
+          <section id="pf-s-info" className={cn(card, 'section-anchor space-y-4 max-lg:order-2')} aria-labelledby="pf-info">
             <h2 id="pf-info" className={cardTitle}>{L('اطلاعات اصلی', 'Details')}</h2>
             <Field label={t('name')} hint={t('nameHint')}>
               <input value={form.name} onChange={(e) => set('name', e.target.value)} placeholder={t('namePlaceholder')} className="input" />
@@ -391,7 +407,7 @@ export function ProductForm({
             </Field>
           </section>
 
-          <section className={cn(card, 'max-lg:order-3')} aria-labelledby="pf-price">
+          <section id="pf-s-price" className={cn(card, 'section-anchor max-lg:order-3')} aria-labelledby="pf-price">
             <h2 id="pf-price" className={cn(cardTitle, 'mb-4')}>{L('قیمت و موجودی', 'Price & stock')}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t('price')}>
@@ -607,7 +623,7 @@ export function ProductForm({
         </div>
 
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-          <section className={cn(card, 'max-lg:order-9')} aria-labelledby="pf-status">
+          <section id="pf-s-status" className={cn(card, 'section-anchor max-lg:order-9')} aria-labelledby="pf-status">
             <div className="flex items-center justify-between gap-3">
               <h2 id="pf-status" className={cardTitle}>{L('وضعیت', 'Status')}</h2>
               <Switch checked={form.active} onChange={(on) => set('active', on)} aria-label={L('محصول فعال است', 'Product is active')} />

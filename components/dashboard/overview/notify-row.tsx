@@ -30,11 +30,11 @@ export function NotifyRow({ lang }: { lang: 'fa' | 'en' }) {
 
   if (!state || !FIXABLE.includes(state)) return null
   return (
-    <div className="mx-3.5 mb-3.5 mt-1 flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[#fafaf8] p-3 lg:mx-0 lg:mb-0 lg:mt-3">
+    <div className="mx-3.5 mb-3.5 mt-1 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[#fafaf8] p-3 lg:mx-0 lg:mb-0 lg:mt-3">
       <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[var(--text-primary)] shadow-[0_0_0_1px_rgba(17,17,17,.06)]">
         <BellRing className="h-4 w-4" />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-[10rem] flex-1">
         <b className="block text-[13px] leading-5 text-[var(--text-primary)]">
           {fa ? 'اعلان این دستگاه خاموش است' : 'Alerts are off on this device'}
         </b>

@@ -1,29 +1,40 @@
+'use client'
+
 import Link from 'next/link'
-import { Camera, Plug } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { ArrowLeft, Camera, Plug } from 'lucide-react'
+import { SectionTabs } from '@/components/ui/section-tabs'
 
 /**
- * D-9 «اتصال‌ها»: connecting channels and Instagram's scenarios are one
- * place — two tabs over their own pages.
+ * D-9 / SC-A2 «اتصال‌ها»: when Instagram has no menu row of its own, connecting
+ * channels and Instagram's scenarios are one section — the same two tabs on
+ * both pages, so going back and forth is one tap. (Not sticky: the scenario
+ * page's own tabs stick.)
  */
 export function ChannelsTabs({ active, fa, instagram = true }: { active: 'channels' | 'instagram'; fa: boolean; instagram?: boolean }) {
-  const items = [
-    { key: 'channels' as const, href: '/integrations', label: fa ? 'همهٔ اتصال‌ها' : 'All connections', icon: Plug },
-    ...(instagram ? [{ key: 'instagram' as const, href: '/instagram', label: fa ? 'سناریوهای اینستاگرام' : 'Instagram scenarios', icon: Camera }] : []),
-  ]
-  if (items.length < 2) return null
+  if (!instagram) return null
   return (
-    <nav aria-label={fa ? 'بخش‌های اتصال‌ها' : 'Connection sections'} className={cn('ui-seg grid grid-cols-2 sm:inline-grid sm:min-w-[24rem]')}>
-      {items.map((item) => {
-        const Icon = item.icon
-        const selected = active === item.key
-        return (
-          <Link key={item.key} href={item.href} aria-current={selected ? 'page' : undefined} className="ui-seg-tab gap-1.5 whitespace-nowrap px-2 text-xs sm:gap-2 sm:px-4 sm:text-sm">
-            <span className="ui-seg-icon h-7 w-7"><Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" /></span>
-            <span className="min-w-0 truncate">{item.label}</span>
-          </Link>
-        )
-      })}
-    </nav>
+    <SectionTabs
+      sticky={false}
+      active={active}
+      label={fa ? 'بخش‌های اتصال‌ها' : 'Connection sections'}
+      items={[
+        { key: 'channels', href: '/integrations', label: fa ? 'همهٔ اتصال‌ها' : 'All connections', icon: Plug },
+        { key: 'instagram', href: '/instagram', label: fa ? 'سناریوهای اینستاگرام' : 'Instagram scenarios', icon: Camera },
+      ]}
+    />
+  )
+}
+
+/** SC-A2: with Instagram in its own menu row, connections link to its scenarios with one card instead of tabs. */
+export function InstagramScenariosCard({ fa }: { fa: boolean }) {
+  return (
+    <Link href="/instagram" className="spatial-surface group flex items-center gap-3 rounded-card p-4 transition-colors hover:bg-[var(--bg-hover)] sm:p-5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#fdf2f8] text-[#be185d]"><Camera className="h-5 w-5" aria-hidden="true" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-[var(--text-primary)]">{fa ? 'سناریوهای اینستاگرام' : 'Instagram scenarios'}</span>
+        <span className="mt-0.5 block text-[13px] text-[var(--text-muted)]">{fa ? 'پاسخ خودکار به دایرکت، کامنت و استوری' : 'Automatic replies to DMs, comments and stories'}</span>
+      </span>
+      <ArrowLeft className="h-4 w-4 shrink-0 text-[var(--text-muted)] ltr:rotate-180" aria-hidden="true" />
+    </Link>
   )
 }

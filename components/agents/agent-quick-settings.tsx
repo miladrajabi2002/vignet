@@ -139,7 +139,7 @@ export function AgentQuickSettings({
 
   if (wide) {
     return (
-      <aside className="spatial-surface space-y-4 rounded-card p-4 xl:sticky xl:top-24" aria-label={fa ? 'تنظیمات سریع' : 'Quick settings'}>
+      <aside className="spatial-surface space-y-4 rounded-card p-4 xl:sticky-aside" aria-label={fa ? 'تنظیمات سریع' : 'Quick settings'}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--text-primary)]">{fa ? 'تنظیمات سریع' : 'Quick settings'}</h2>
           <AutoSaveStatus status={s.status} onRetry={s.flush} className="-me-2.5" />

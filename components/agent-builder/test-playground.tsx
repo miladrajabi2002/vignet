@@ -3,7 +3,7 @@
 import { MessageSources } from '@/components/crm/message-sources'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Bot, Mic, ThumbsUp, ThumbsDown, SquarePen } from 'lucide-react'
+import { Bot, ChevronRight, Mic, ThumbsUp, ThumbsDown, SquarePen } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ChatComposer, type ChatComposerHandle } from '@/components/chat/chat-composer'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
@@ -42,6 +42,9 @@ export function TestPlayground({
         suggestedPrompts = [],
         showSources = false,
         heightClass = 'h-[640px] max-h-[calc(100dvh-7rem)] min-h-[480px]',
+        variant = 'card',
+        onClose,
+        autoSend,
 }: {
         agentId: string
         welcomeMessage?: string | null
@@ -50,6 +53,12 @@ export function TestPlayground({
         /** The card's height; setup gives it a shorter one beside the tone card. */
         heightClass?: string
         suggestedPrompts?: string[]
+        /** `screen`: the phone's full-screen test chat (AG-C2), edge to edge. */
+        variant?: 'card' | 'screen'
+        /** Full screen: the back control at the start of the header. */
+        onClose?: () => void
+        /** Full screen opened from a suggested question: send it right away. */
+        autoSend?: string
 }) {
         const t = useTranslations('agents.playground')
         const locale = useLocale() === 'en' ? 'en' : 'fa'
@@ -301,6 +310,15 @@ export function TestPlayground({
                 }).catch(() => {})
         }
 
+        // Opened from a suggested question (AG-C2): ask it once.
+        const autoSent = useRef(false)
+        useEffect(() => {
+                if (!autoSend || autoSent.current) return
+                autoSent.current = true
+                void send(autoSend)
+                // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [autoSend])
+
         // Before the first question the canvas is the widget's welcome: the agent's
         // greeting with the suggested questions under it. A restored thread
         // (activeConversationId) is never an intro, even while its history loads.
@@ -311,10 +329,20 @@ export function TestPlayground({
         const introText = messages[0]?.content || ''
 
         return (
-                <section className={`spatial-surface flex flex-col overflow-hidden rounded-card ${heightClass}`}>
+                <section className={cn('flex flex-col overflow-hidden', variant === 'screen' ? 'h-full bg-[var(--bg-base)]' : cn('spatial-surface rounded-card', heightClass))}>
                         {/* One header for the whole card: what this is, that it is live, and a fresh start. */}
-                        <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-white px-4 py-3">
+                        <div className={cn('flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-white px-4 py-3', variant === 'screen' && 'ps-2 [padding-top:max(0.75rem,env(safe-area-inset-top))]')}>
                                 <div className="flex min-w-0 items-center gap-3">
+                                        {onClose && (
+                                                <button
+                                                        type="button"
+                                                        onClick={onClose}
+                                                        aria-label={locale === 'fa' ? 'بستن آزمایش' : 'Close test chat'}
+                                                        className="spatial-press -me-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-[var(--text-primary)] hover:bg-black/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                                >
+                                                        <ChevronRight className="h-5 w-5 ltr:rotate-180" aria-hidden="true" />
+                                                </button>
+                                        )}
                                         <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-control border border-[var(--border-default)] bg-white text-[var(--text-primary)] shadow-[var(--shadow-xs)]">
                                                 <Bot className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" />
                                                 <span className="absolute -end-0.5 -top-0.5 flex h-2.5 w-2.5" aria-hidden="true">
@@ -502,7 +530,7 @@ export function TestPlayground({
                         )}
 
                         <div className="shrink-0 border-t border-[var(--border-subtle)] bg-white">
-                                <div className="p-3">
+                                <div className={cn('p-3', variant === 'screen' && '[padding-bottom:max(0.75rem,env(safe-area-inset-bottom))]')}>
                                         <ChatComposer
                                                 ref={inputRef}
                                                 value={input}

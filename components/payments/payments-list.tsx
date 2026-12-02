@@ -1,6 +1,7 @@
 'use client'
 
 import { AnimatePresence } from 'framer-motion'
+import { LiveArrivalItem, LiveArrivalProvider } from '@/components/crm/live-arrivals'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -436,12 +437,15 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 				<span>{fa ? 'وضعیت' : 'Status'}</span>
 				<span className="text-end">{fa ? 'کارها' : 'Actions'}</span>
 			</div>
+			<LiveArrivalProvider ids={rows.map((row) => row.id)}>
 			<ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] md:border-t-0">
 				{rows.map((row) => {
 					const open = row.status === 'PENDING' || row.status === 'CLAIMED'
 					const meta = [row.conversation ? null : row.subject, row.siteName, !row.conversation && row.customerName && row.title !== row.customerName ? row.customerName : null, time(row.createdAt)].filter(Boolean).join(' · ')
 					return (
 						<li key={row.id}>
+							{/* PY-x2: a new payment comes in like a new conversation or order. */}
+							<LiveArrivalItem itemId={row.id}>
 							<div
 								role="button"
 								tabIndex={0}
@@ -494,10 +498,12 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 									)}
 								</div>
 							</div>
+							</LiveArrivalItem>
 						</li>
 					)
 				})}
 			</ul>
+			</LiveArrivalProvider>
 			<AnimatePresence>
 			{selected ? <Detail row={selected} onClose={() => setOpenId(null)} /> : null}
 			</AnimatePresence>

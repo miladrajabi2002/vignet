@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -19,6 +19,7 @@ import { ModelSelect } from '@/components/agent-builder/model-select'
 import { NaturalConversationControls } from '@/components/agent-builder/natural-conversation-controls'
 import { Switch, SwitchCard } from '@/components/ui/switch'
 import { AutoSaveStatus } from '@/components/ui/auto-save-status'
+import { SectionChips } from '@/components/ui/section-chips'
 import { AutoTextarea } from '@/components/ui/auto-textarea'
 import { resolveModelAlias, type ModelAlias } from '@/lib/ai/models'
 import {
@@ -32,7 +33,6 @@ import {
 } from '@/lib/ai/prompt-builder'
 import { PROMPT_SCOPE_RULE_LIMIT } from '@/lib/agents/prompt-config-limits'
 import { cn } from '@/lib/utils'
-import { useEdgeFade } from '@/lib/hooks/use-edge-fade'
 import { useAgentSettings, type AgentEditable } from '@/components/agents/use-agent-settings'
 import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
 
@@ -114,7 +114,7 @@ const toman = (irr: number, fa: boolean) => new Intl.NumberFormat(fa ? 'fa-IR' :
 
 type SectionKey = 'basics' | 'start' | 'handoff' | 'persona' | 'scope' | 'fallback'
 
-const SECTION_SCROLL_MARGIN = 'scroll-mt-[calc(max(0.75rem,env(safe-area-inset-top))+8.5rem)] lg:scroll-mt-28'
+const SECTION_SCROLL_MARGIN = 'section-anchor'
 
 /** Agent controls, conversation flow, and reply behavior. Each field saves automatically. */
 export function AgentSettingsForm({
@@ -160,74 +160,13 @@ export function AgentSettingsForm({
                 },
                 { key: 'fallback' },
         ]
-        const followed = useActiveSection(sections.map((section) => section.key))
-        // A tapped section holds the marker while the page glides to it, so it
-        // doesn't stop at every section on the way.
-        const [pinned, setPinned] = useState<string | null>(null)
-        const current = pinned ?? followed
-        useEffect(() => {
-                if (!pinned) return
-                const release = () => setPinned(null)
-                const timer = window.setTimeout(release, 1000)
-                window.addEventListener('scrollend', release, { once: true })
-                return () => {
-                        window.clearTimeout(timer)
-                        window.removeEventListener('scrollend', release)
-                }
-        }, [pinned])
-
-        const sectionList = useRef<HTMLOListElement>(null)
-        const marker = useRef<HTMLLIElement>(null)
-        useEdgeFade(sectionList)
-        useSectionMarker(sectionList, marker, current)
-
-        useEffect(() => {
-                const list = sectionList.current
-                const active = list?.querySelector<HTMLAnchorElement>('[aria-current="location"]')
-                if (!list || !active || list.scrollWidth <= list.clientWidth) return
-
-                const row = list.getBoundingClientRect()
-                const link = active.getBoundingClientRect()
-                const padding = 6
-                if (link.left < row.left + padding || link.right > row.right - padding) {
-                        list.scrollBy({ left: (link.left + link.right - row.left - row.right) / 2 })
-                }
-        }, [current])
-
         return (
                 <div ref={fragmentRoot} className="space-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0" onBlur={s.flush}>
-                        {/* Phones: one row of section chips. Desktop: a side list. */}
-                        <nav
-                                aria-label={fa ? 'بخش‌های رفتار و پاسخ' : 'Behavior sections'}
-                                className="sticky-under-header z-20 -mx-1 rounded-2xl border border-[var(--border-subtle)] bg-white/95 backdrop-blur-xl lg:top-24 lg:mx-0"
-                        >
-                                <ol ref={sectionList} className="scrollbar-none relative flex gap-1.5 overflow-x-auto p-1.5 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2">
-                                        <li ref={marker} aria-hidden="true" data-instant="" className="section-marker" />
-                                        {sections.map((section) => (
-                                                <li key={section.key} className="shrink-0">
-                                                        <a
-                                                                href={`#${section.key}`}
-                                                                aria-current={current === section.key ? 'location' : undefined}
-                                                                onClick={() => setPinned(section.key)}
-                                                                className={cn(
-                                                                        'relative z-[1] flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
-                                                                        current === section.key
-                                                                                ? 'font-bold text-[var(--bg-base)]'
-                                                                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
-                                                                )}
-                                                        >
-                                                                <span className="min-w-0 truncate lg:flex-1">{titles[section.key]}</span>
-                                                                {section.filled !== undefined && (
-                                                                        <span
-                                                                                aria-hidden="true"
-                                                                                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', section.filled ? 'bg-emerald-500' : 'bg-black/15')}
-                                                                        />
-                                                                )}
-                                                        </a>
-                                                </li>
-                                        ))}
-                                </ol>
-                        </nav>
+                        {/* Phones: one row of section chips under the agent's tabs (AG-x1). Desktop: a side list. */}
+                        <SectionChips
+                                label={fa ? 'بخش‌های رفتار و پاسخ' : 'Behavior sections'}
+                                sections={sections.map((section) => ({ key: section.key, label: titles[section.key], filled: section.filled }))}
+                        />
 
                         <div className="min-w-0 space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
@@ -384,74 +323,6 @@ export function AgentSettingsForm({
 
                 </div>
         )
-}
-
-/**
- * The ink marker behind the current section's link slides to it (240ms) in
- * the phone's horizontal row and in the desktop's vertical list alike. It
- * lives inside the scrolling list, so it scrolls with the links.
- */
-function useSectionMarker(
-        list: RefObject<HTMLOListElement | null>,
-        marker: RefObject<HTMLLIElement | null>,
-        current: string,
-) {
-        useLayoutEffect(() => {
-                const ol = list.current
-                const el = marker.current
-                if (!ol || !el) return
-                const place = () => {
-                        const link = ol.querySelector<HTMLAnchorElement>(`a[href="#${current}"]`)
-                        if (!link) return
-                        el.style.width = `${link.offsetWidth}px`
-                        el.style.height = `${link.offsetHeight}px`
-                        el.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`
-                }
-                place()
-                // The first placement lands without travelling.
-                const frame = requestAnimationFrame(() => el.removeAttribute('data-instant'))
-                const resize = new ResizeObserver(place)
-                resize.observe(ol)
-                return () => {
-                        cancelAnimationFrame(frame)
-                        resize.disconnect()
-                }
-        }, [list, marker, current])
-}
-
-/** Follow the last section whose heading has reached the upper viewport. */
-function useActiveSection(keys: SectionKey[]) {
-        const [current, setCurrent] = useState<string>(keys[0])
-        const joined = keys.join(',')
-        useEffect(() => {
-                const sections = joined.split(',').flatMap((id) => {
-                        const section = document.getElementById(id)
-                        return section ? [section] : []
-                })
-                const reversed = [...sections].reverse()
-                let frame = 0
-                function update() {
-                        frame = 0
-                        const atBottom = window.scrollY > 0 &&
-                                window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
-                        const active = atBottom
-                                ? reversed[0]
-                                : reversed.find((section) => section.getBoundingClientRect().top <= window.innerHeight * 0.3)
-                        if (active || sections[0]) setCurrent((active ?? sections[0]).id)
-                }
-                function scheduleUpdate() {
-                        if (!frame) frame = requestAnimationFrame(update)
-                }
-                update()
-                window.addEventListener('scroll', scheduleUpdate, { passive: true })
-                window.addEventListener('resize', scheduleUpdate)
-                return () => {
-                        cancelAnimationFrame(frame)
-                        window.removeEventListener('scroll', scheduleUpdate)
-                        window.removeEventListener('resize', scheduleUpdate)
-                }
-        }, [joined])
-        return current
 }
 
 function Section({ id, title, hint, children }: { id: string; title: string; hint?: string; children: ReactNode }) {

@@ -92,9 +92,13 @@ describe('omnichannel CRM user-visible contract', () => {
     expect(list).toContain('key={`desktop-${c.id}`}')
     // From the tablet breakpoint up it is a full-width list; each row opens the conversation page.
     expect(list).toContain('href={`/conversations/${c.id}`}')
-    // Each row carries its state as one coloured dot beside the avatar; the
-    // amber one blinks while the conversation waits for an operator.
-    expect(list).toContain("<ConversationStatusDot attention={attention} open={displayStatus === 'OPEN'}")
+    // CV-x1: the phone, desktop and rail rows share one body; a conversation
+    // waiting for an operator carries the blinking amber dot.
+    const rowBody = source('components/crm/conversation-row-body.tsx')
+    expect(list).toContain('<ConversationRowBody')
+    expect(source('components/crm/mobile-conversation-card.tsx')).toContain('<ConversationRowBody')
+    expect(source('components/crm/conversation-rail.tsx')).toContain('<ConversationRowBody')
+    expect(rowBody).toContain('<ConversationStatusDot attention open={false}')
     const dot = source('components/crm/conversation-status-dot.tsx')
     expect(dot).toContain('ui-live-ring')
     expect(dot).toContain("attention ? 'bg-amber-500' : open ? 'bg-[var(--text-primary)]'")
@@ -116,13 +120,15 @@ describe('omnichannel CRM user-visible contract', () => {
 })
 
 describe('CRM avatar and customer deletion contract', () => {
-  it('uses the internal Instagram avatar proxy and puts channel identity in the trailing column', () => {
+  it('uses the internal Instagram avatar proxy and marks the channel on the avatar', () => {
     const contacts = source('app/(app)/(dashboard)/contacts/(list)/page.tsx')
     const conversations = source('app/(app)/(dashboard)/conversations/(list)/page.tsx')
     const avatar = source('components/crm/contact-avatar.tsx')
 
     expect(contacts).toContain('contactAvatarSrc({')
-    expect(conversations).toContain('<ContactAvatar src={channelAvatarSrc} alt={who} />')
+    // CV-B2: the app is a small mark on the avatar.
+    expect(conversations).toContain('avatarSrc={channelAvatarSrc}')
+    expect(source('components/crm/conversation-row-body.tsx')).toContain('<ChannelGlyph type={channel} />')
     expect(source('app/(app)/(dashboard)/conversations/[conversationId]/page.tsx')).toContain('<ConversationStatusBadge')
     expect(avatar).toContain('setUsingFallback(true)')
     expect(avatar).toContain('setBroken(true)')
@@ -164,7 +170,8 @@ describe('conversation sales intelligence UI contract', () => {
     const filter = source('components/dashboard/conversation-filters.tsx')
     const backfill = source('components/crm/sales-insight-backfill.tsx')
 
-    expect(list).toContain('<SalesInsightText insight={c.salesInsight}')
+    // CV-B2: the row keeps only the paid tag; the sales read is in the held row's sheet and the thread.
+    expect(source('components/crm/mobile-conversation-card.tsx')).toContain('<SalesInsightText insight={buyerProbability}')
     expect(list).toContain("'HIGH_INTENT'")
     expect(filter).toContain('activeSales')
     expect(detail).toContain('loadConversationView({')

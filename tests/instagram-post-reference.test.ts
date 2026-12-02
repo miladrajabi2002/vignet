@@ -47,8 +47,9 @@ describe('Instagram post references', () => {
     expect(form).not.toContain('افزودن دستی با لینک')
     expect(form).toContain('فعال‌کردن شرط فالو')
     expect(form).toContain('id="automation-follow-gate"')
-    // The "new scenario" action lives in the page header now.
+    // The "new scenario" action sits in the page header from 768px and floats on phones (SH-G2).
     expect(manager).toContain('actions={(')
-    expect(manager).toContain('سناریوی جدید')
+    expect(manager).toContain('سناریوی تازه')
+    expect(manager).toContain('<CreateFab')
   })
 })

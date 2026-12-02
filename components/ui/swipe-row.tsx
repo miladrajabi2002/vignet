@@ -28,8 +28,8 @@ import { cn } from '@/lib/utils'
  *     moment it arms, and on release snaps off into a drop that pops while
  *     the row slides away. Pair it with an inline undo (SwipeUndoStrip).
  *   • Peek hint: with `hint`, the first such row on screen nudges twice
- *     toward its rail and shows a small "swipe for options" pill, once per
- *     page visit, unless the person has already swiped a row there.
+ *     toward its rail and shows a small "swipe for options" pill, once on
+ *     this device, unless the person has already swiped a row.
  *   • A gesture is claimed only once it is clearly horizontal, so vertical
  *     scrolling never fights it, and touches starting at the screen edge are
  *     left to the browser's back gesture.
@@ -98,6 +98,17 @@ let openRow: { close: () => void } | null = null
  * unmounted, i.e. they left the page, so coming back peeks again.
  */
 let hintClaimed = false
+/**
+ * The peek plays once for good, not once per page: it counts only once it has
+ * actually played on a row (or the person found the swipe on their own).
+ */
+const HINT_SEEN_KEY = 'vigent:swipe-hint-seen'
+function hintSeen() {
+  try { return window.localStorage.getItem(HINT_SEEN_KEY) === '1' } catch { return false }
+}
+function markHintSeen() {
+  try { window.localStorage.setItem(HINT_SEEN_KEY, '1') } catch { /* private mode: once per page */ }
+}
 /** Every mounted hinted row, so the topmost one on screen is the one that peeks. */
 const hintedRows = new Set<HTMLElement>()
 
@@ -183,8 +194,9 @@ export function SwipeRow({
     setOpen(nextOpen)
     animate(x, target, reduceMotion ? { duration: 0 } : { ...SNAP, velocity })
     if (nextOpen) {
-      // They found the gesture on their own; no peek for the rest of this page.
+      // They found the gesture on their own; no peek again.
       hintClaimed = true
+      markHintSeen()
       if (openRow && openRow !== handle) openRow.close()
       openRow = handle
     } else if (openRow === handle) {
@@ -454,7 +466,7 @@ export function SwipeRow({
       pending = false
       hintClaimed = false
     }
-    const observer = reduceMotion || hintClaimed ? null : new IntersectionObserver(([entry]) => {
+    const observer = reduceMotion || hintClaimed || hintSeen() ? null : new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting || entry.intersectionRatio < 0.9 || hintClaimed) return
       if (rowAboveIsVisible(root)) return
       hintClaimed = true
@@ -466,6 +478,7 @@ export function SwipeRow({
           return
         }
         pending = false
+        markHintSeen()
         const peek = swipeDirection(stateRef.current.rtl) * HINT_PEEK
         setHinting(true)
         // Two knocks: the second smaller, like a nudge saying "there's more here".

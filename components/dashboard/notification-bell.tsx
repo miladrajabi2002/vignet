@@ -23,7 +23,6 @@ import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import { formatDateTime, smartTime } from '@/lib/format'
 import { claimNotificationArrivals } from '@/lib/notifications/browser-delivery'
-import { SwipeRow } from '@/components/ui/swipe-row'
 import { OPEN_INSTALL_GUIDE_EVENT, PUSH_ARRIVED_EVENT, PUSH_STATE_EVENT, readPushState, showLocalNotification, subscribePush, syncAppBadge, type PushState } from '@/lib/push/client'
 import { RollingNumber } from '@/components/ui/rolling-number'
 import { SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
@@ -803,13 +802,8 @@ function NotificationRow({
 				!first && 'before:absolute before:end-3 before:start-[4rem] before:top-0 before:h-px before:bg-black/[0.06] before:content-[""]',
 			)}
 		>
-			{/* On phones (no hover button) a swipe marks one alert read. */}
-			<SwipeRow
-				disabled={item.read || reading}
-				hint
-				actions={[{ key: 'read', label: markReadLabel, icon: Check, tone: 'brand', onAction: onMarkRead }]}
-				className="bg-white sm:bg-transparent"
-			>
+			{/* No swipe here: opening an alert, or «همه خوانده شد», marks it read. */}
+			<div className="relative bg-white sm:bg-transparent">
 				{item.link ? (
 					<Link href={item.link} onClick={onOpen} className={rowClass}>
 						{content}
@@ -822,7 +816,7 @@ function NotificationRow({
 				{!item.read && (
 					<span aria-hidden="true" className="pointer-events-none absolute end-[1.15rem] top-[1.35rem] h-2 w-2 rounded-full bg-[var(--notif)] ring-1 ring-[var(--notif-strong)] transition-opacity [@media(hover:hover)]:group-focus-within:opacity-0 [@media(hover:hover)]:group-hover:opacity-0" />
 				)}
-			</SwipeRow>
+			</div>
 			{!item.read && (
 				<>
 					<button

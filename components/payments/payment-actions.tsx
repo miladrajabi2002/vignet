@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import { Ban, Check, ChevronDown, CreditCard, Loader2, RotateCcw, Trash2, X } from 'lucide-react'
@@ -16,14 +16,21 @@ export function PaymentActions({ paymentId, mode, compact = false }: { paymentId
 	const [busy, setBusy] = useState<string | null>(null)
 	const [error, setError] = useState<string | null>(null)
 
+	const root = useRef<HTMLDivElement>(null)
+
 	async function act(action: 'confirm' | 'reject' | 'cancel') {
 		setBusy(action)
 		setError(null)
+		// PY-x3: a decided review row folds away at once (200ms) and the list
+		// under it rises; if the decision is not saved, it opens back up.
+		const row = mode === 'review' ? root.current?.closest('li') ?? null : null
+		const fold = row ? foldRow(row) : null
 		try {
 			const response = await fetch(`/api/payments/${paymentId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
 			if (!response.ok && response.status !== 409) throw new Error('failed')
 			router.refresh()
 		} catch {
+			fold?.restore()
 			setError(fa ? 'انجام نشد؛ دوباره تلاش کنید.' : 'That did not work; try again.')
 		} finally {
 			setBusy(null)
@@ -33,7 +40,7 @@ export function PaymentActions({ paymentId, mode, compact = false }: { paymentId
 	if (mode === 'review') {
 		// Two equal buttons side by side, wide enough to hit on a phone.
 		return (
-			<div className="grid gap-2">
+			<div ref={root} className="grid gap-2">
 				<div className="grid grid-cols-2 gap-2 sm:flex sm:justify-start">
 					<Button size="md" variant="primary" loading={busy === 'confirm'} disabled={busy !== null} onClick={() => act('confirm')} className="text-[14px] sm:min-w-44">
 						{busy === 'confirm' ? null : <Check className="size-4" strokeWidth={2.6} aria-hidden />}
@@ -328,4 +335,31 @@ export function PaymentHandledButton({ paymentId, handled, size = 'sm', classNam
 			{error ? <span role="alert" className="text-xs text-red-600">{error}</span> : null}
 		</span>
 	)
+}
+
+/** Folds a list row to nothing (opacity, then its height) and can open it back up. */
+function foldRow(row: HTMLElement) {
+	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		row.style.display = 'none'
+		return { restore: () => { row.style.display = '' } }
+	}
+	const height = row.offsetHeight
+	row.style.overflow = 'hidden'
+	const animation = row.animate(
+		[
+			{ height: `${height}px`, opacity: 1 },
+			{ height: `${height}px`, opacity: 0, offset: 0.4 },
+			{ height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px' },
+		],
+		{ duration: 200, easing: 'cubic-bezier(0.55, 0, 1, 0.45)', fill: 'forwards' },
+	)
+	return {
+		restore: () => {
+			animation.reverse()
+			animation.onfinish = () => {
+				animation.cancel()
+				row.style.overflow = ''
+			}
+		},
+	}
 }

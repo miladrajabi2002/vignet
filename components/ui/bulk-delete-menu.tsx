@@ -376,7 +376,8 @@ export function BulkDeleteMenu({
         title={triggerLabel}
         className={cn(
           'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
-          compactOnMobile ? 'w-11 px-0 sm:w-auto sm:px-3' : 'px-3',
+          // Phones: a quiet round icon, like every head's icon actions.
+          compactOnMobile ? 'w-11 px-0 max-sm:h-10 max-sm:min-h-10 max-sm:w-10 max-sm:rounded-full max-sm:border-transparent max-sm:bg-red-500/[0.08] sm:w-auto sm:px-3' : 'px-3',
         )}
       >
         <Trash2 className="h-3.5 w-3.5" />

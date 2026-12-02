@@ -1,7 +1,12 @@
 'use client'
 
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
-import { BellRing, Building2, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react'
+import Link from 'next/link'
+import { useLocale } from 'next-intl'
+import { BellRing, Building2, ChevronLeft, CreditCard, EyeOff, LogOut, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react'
+import { setUserView } from '@/app/actions/user-view'
+import { logout } from '@/app/actions/auth'
+import { cn } from '@/lib/utils'
 
 type SettingsTab = 'business' | 'capabilities' | 'notifications' | 'account'
 
@@ -11,14 +16,38 @@ export function SettingsMobileTabs({
   account,
   labels,
   navigationLabel,
+  userViewExit = false,
 }: {
   business: ReactNode
   notifications: ReactNode
   account: ReactNode
   labels: Record<SettingsTab, string>
   navigationLabel: string
+  /** Owner in «نمای کاربر عادی»: the only way back to the owner header. */
+  userViewExit?: boolean
 }) {
+  const fa = useLocale() !== 'en'
   const [active, setActive] = useState<SettingsTab>('business')
+  // BK-C2 — phones: the first screen is a list of the sections, like a
+  // phone's own settings; a row opens its section, Back returns to the list.
+  // From 1024px the side list and the open section sit side by side.
+  const [phoneOpen, setPhoneOpen] = useState(false)
+  const SUMMARY: Record<SettingsTab, string> = fa
+    ? { business: 'نام، نوع کسب‌وکار و اطلاعاتی که ایجنت می‌داند', capabilities: 'بخش‌هایی که ایجنت و منو دارند', notifications: 'کجا و برای چه خبرتان کنیم', account: 'نام، شماره و ورود به حساب' }
+    : { business: 'Name, business type and what the agent knows', capabilities: 'What the agent and the menu can do', notifications: 'Where and when we alert you', account: 'Name, phone and sign-in' }
+  function openSection(key: SettingsTab) {
+    setActive(key)
+    setPhoneOpen(true)
+    window.history.pushState({ ...window.history.state, settingsSection: key }, '')
+    window.scrollTo({ top: 0 })
+  }
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      if (!event.state?.settingsSection) setPhoneOpen(false)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const barRef = useRef<HTMLDivElement>(null)
   // "Business" and "Capabilities" are two views of one panel (they share its
@@ -49,6 +78,7 @@ export function SettingsMobileTabs({
       if (!target || !panelKey) return
       const key: SettingsTab = panelKey === 'business' && target.closest('.settings-capabilities') ? 'capabilities' : panelKey
       setActive(key)
+      setPhoneOpen(true)
       window.requestAnimationFrame(() => {
         window.requestAnimationFrame(() => {
           // Land below the sticky tab bar (mobile) or the shell header.
@@ -85,7 +115,59 @@ export function SettingsMobileTabs({
 
   return (
     <div className="space-y-4 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-4 lg:space-y-0" data-view={active}>
-      <div ref={barRef} className="sticky-under-header z-30 -mx-1 lg:top-24 lg:mx-0">
+      {/* Phones: the list of sections. */}
+      {!phoneOpen && (
+        <div className="space-y-4 lg:hidden">
+          <ul className="spatial-surface divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card">
+            {tabs.map(({ key, icon: Icon }) => (
+              <li key={key}>
+                <button type="button" onClick={() => openSection(key)} className="flex min-h-[4.25rem] w-full items-center gap-3 px-4 py-2.5 text-start transition-colors active:bg-[var(--bg-hover)]">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><Icon className="h-[1.05rem] w-[1.05rem]" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14.5px] font-semibold text-[var(--text-primary)]">{labels[key]}</span>
+                    <span className="mt-0.5 block truncate text-[12.5px] text-[var(--text-muted)]">{SUMMARY[key]}</span>
+                  </span>
+                  <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--text-hint)] ltr:rotate-180" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          {userViewExit && <UserViewExit fa={fa} />}
+          <ul className="spatial-surface divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card">
+            <li>
+              <Link href="/billing" className="flex min-h-14 items-center gap-3 px-4 transition-colors active:bg-[var(--bg-hover)]">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><CreditCard className="h-[1.05rem] w-[1.05rem]" aria-hidden="true" /></span>
+                <span className="min-w-0 flex-1 text-[14.5px] font-semibold text-[var(--text-primary)]">{fa ? 'اشتراک و اعتبار' : 'Plan and credit'}</span>
+                <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--text-hint)] ltr:rotate-180" aria-hidden="true" />
+              </Link>
+            </li>
+            <li>
+              <form action={async () => window.location.assign(await logout())} data-vigent-logout="">
+                <button type="submit" className="flex min-h-14 w-full items-center gap-3 px-4 text-start text-danger transition-colors active:bg-[var(--bg-hover)]">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-50"><LogOut className="h-[1.05rem] w-[1.05rem] rtl:rotate-180" aria-hidden="true" /></span>
+                  <span className="text-[14.5px] font-semibold">{fa ? 'خروج از حساب' : 'Sign out'}</span>
+                </button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      )}
+      {/* Phones, a section open: the way back to the list. */}
+      {phoneOpen && (
+        <div className="flex items-center gap-2 lg:hidden">
+          <button
+            type="button"
+            onClick={() => (window.history.state?.settingsSection ? window.history.back() : setPhoneOpen(false))}
+            aria-label={fa ? 'برگشت به تنظیمات' : 'Back to settings'}
+            className="spatial-press grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--border-default)] bg-white text-[var(--text-primary)]"
+          >
+            <ChevronLeft className="h-4 w-4 rotate-180 ltr:rotate-0" aria-hidden="true" />
+          </button>
+          <h2 className="text-[16px] font-bold text-[var(--text-primary)]">{labels[active]}</h2>
+        </div>
+      )}
+
+      <div ref={barRef} className="z-30 max-lg:hidden lg:sticky-aside">
         <div role="tablist" aria-label={navigationLabel} className="ui-seg ui-seg-solid improve-nav grid-cols-4">
           {tabs.map(({ key, icon: Icon }, index) => (
             <button
@@ -106,9 +188,10 @@ export function SettingsMobileTabs({
             </button>
           ))}
         </div>
+        {userViewExit && <UserViewExit fa={fa} className="mt-3" />}
       </div>
 
-      <div className="min-w-0">
+      <div className={cn('min-w-0', !phoneOpen && 'max-lg:hidden')}>
         {panels.map(({ key, content }) => (
           <section
             key={key}
@@ -122,5 +205,19 @@ export function SettingsMobileTabs({
         ))}
       </div>
     </div>
+  )
+}
+
+function UserViewExit({ fa, className }: { fa: boolean; className?: string }) {
+  return (
+    <form action={async () => { await setUserView(false); window.location.reload() }} className={className}>
+      <button type="submit" className="spatial-press flex min-h-14 w-full items-center gap-3 rounded-card border border-amber-300/70 bg-amber-50 px-4 text-start text-amber-950 transition-colors active:bg-amber-100">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/70"><EyeOff className="h-[1.05rem] w-[1.05rem]" aria-hidden="true" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-semibold">{fa ? 'بازگشت به نمای مدیر' : 'Back to owner view'}</span>
+          <span className="mt-0.5 block truncate text-[12px] text-amber-800/80">{fa ? 'سوییچر و ادمین برمی‌گردند' : 'Brings back the switcher and admin'}</span>
+        </span>
+      </button>
+    </form>
   )
 }

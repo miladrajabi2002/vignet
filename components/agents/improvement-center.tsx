@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
+import { FilterChips } from '@/components/ui/filter-chips'
 import { behaviorValues, draftSchema, type Draft, type ReviewResult, type Selection } from '@/lib/improvement/types'
 import { LearningLoopMotion } from '@/components/motion/explainers'
 import { useLearningCount } from '@/components/agents/learning-count'
@@ -552,23 +553,24 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
         <div className="flex justify-end"><Button variant="secondary" size="sm" disabled={!!busy} onClick={() => void act({ action: 'cancel', id: activeRun.id })}>{t('توقف تحلیل', 'Stop analysis')}</Button></div>
       </section>
     )}
-    <div role="tablist" aria-label={t('بخش‌های تحلیل', 'Analysis sections')} className="ui-seg grid-cols-2">{([['suggestions', 'پیشنهادها', 'Suggestions', Sparkles], ['history', 'سابقه', 'History', History]] as const).map(([key, f, e, Icon], i) => <button role="tab" type="button" id={`analysis-tab-${key}`} aria-controls={`analysis-panel-${key}`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} key={key} onClick={() => setTab(key)} onKeyDown={(event) => {
-      const keys = ['suggestions', 'history'] as const
-      let n = i
-      if (event.key === 'Home') n = 0
-      else if (event.key === 'End') n = 1
-      else if (event.key === 'ArrowLeft') n = (i + (fa ? 1 : -1) + 2) % 2
-      else if (event.key === 'ArrowRight') n = (i + (fa ? -1 : 1) + 2) % 2
-      else return
-      event.preventDefault(); setTab(keys[n]); document.getElementById(`analysis-tab-${keys[n]}`)?.focus()
-    }} className="ui-seg-tab min-h-12 gap-1.5 px-1.5 text-xs sm:gap-2 sm:text-sm"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" />{t(f, e)}{key === 'suggestions' && !!data?.pendingCount && <span className={cn('ms-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[12px] font-bold', 'bg-[var(--text-primary)] text-white')}>{number(data.pendingCount)}</span>}</button>)}</div>
+    {/* AG-B2: one level less. The suggestions and what was done with them
+        are two chips on one list, not a second row of tabs. */}
+    <FilterChips
+      label={t('پیشنهادها', 'Suggestions')}
+      active={tab}
+      onSelect={(key) => setTab(key as 'suggestions' | 'history')}
+      items={[
+        { key: 'suggestions', label: t('در انتظار', 'Pending'), count: data?.pendingCount ?? 0 },
+        { key: 'history', label: t('اعمال‌شده', 'Applied'), count: tab === 'history' ? historyChanges.length : null },
+      ]}
+    />
     {!data && (
       <div role="status">
         <span className="sr-only">{t('در حال دریافت اطلاعات…', 'Loading…')}</span>
         <ImprovementListSkeleton history={tab === 'history'} />
       </div>
     )}
-    <section role="tabpanel" id="analysis-panel-suggestions" aria-labelledby="analysis-tab-suggestions" hidden={tab !== 'suggestions'} className="space-y-3">
+    <section id="analysis-panel-suggestions" hidden={tab !== 'suggestions'} className="space-y-3">
       {data && !pending.length && (
         <div className={`${surface} py-11 text-center`}>
           <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-black/[0.04] text-[var(--text-secondary)]"><CircleCheck className="h-6 w-6" aria-hidden="true" /></span>
@@ -650,7 +652,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
       })}
       <Pagination page={suggestionPage} total={data?.suggestionTotal ?? 0} setPage={setSuggestionPage} fa={fa} />
     </section>
-    <section role="tabpanel" id="analysis-panel-history" aria-labelledby="analysis-tab-history" hidden={tab !== 'history'} className="space-y-4">
+    <section id="analysis-panel-history" hidden={tab !== 'history'} className="space-y-4">
       <div className="px-1 pt-1">
         <h3 className="text-base font-bold text-[var(--text-primary)]">{t('تغییرهای انجام‌شده', 'Changes made')}</h3>
         <p className="mt-1 text-sm leading-7 text-[var(--text-secondary)]">{t('اینجا دقیقاً می‌بینید چه چیزی روی ایجنت تغییر کرده و آیا هنوز فعال است.', 'See exactly what changed on the agent and whether it is still active.')}</p>

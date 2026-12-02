@@ -15,6 +15,7 @@ import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { DashboardPanel } from '@/components/dashboard/panel'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { FilterChips } from '@/components/ui/filter-chips'
 import { StatsCard } from '@/components/dashboard/stats-card'
 import { ConversationChart, ChannelDonut } from '@/components/dashboard/charts/lazy'
 import { satisfactionBucket } from '@/lib/ai/turn-signal'
@@ -28,7 +29,9 @@ import { progressStyle } from '@/lib/motion'
 
 export const generateMetadata = dashboardTitle('تحلیل‌ها', 'Analytics')
 
-const TREND_DAYS = 30
+/** OV-D2: the period is picked on the page and kept in its address (?days=). */
+const RANGES = [7, 30, 90] as const
+type Range = (typeof RANGES)[number]
 
 function daysAgo(n: number) {
   const d = new Date()
@@ -41,7 +44,9 @@ function nfFa(n: number, fa: boolean) {
   return n.toLocaleString(fa ? 'fa-IR' : 'en-US')
 }
 
-export default async function AnalyticsPage() {
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  const requested = Number((await searchParams).days)
+  const TREND_DAYS: Range = RANGES.includes(requested as Range) ? (requested as Range) : 30
   const user = await requireUser()
   const locale = await getLocale()
   const lang: 'fa' | 'en' = locale === 'en' ? 'en' : 'fa'
@@ -118,7 +123,7 @@ export default async function AnalyticsPage() {
       // Empty until the satisfaction migration is applied.
     }).catch(() => [] as Array<{ satisfaction: number | null; topics: string[] }>),
     prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', resolvedReason: 'IDLE', createdAt: { gte: since } } }),
-    weeklyQuality(workspaceId).catch(() => null),
+    weeklyQuality(workspaceId, TREND_DAYS).catch(() => null),
   ])
 
   const resolveRate = totalConversations > 0 ? Math.round((resolvedConversations / totalConversations) * 100) : 0
@@ -174,7 +179,7 @@ export default async function AnalyticsPage() {
   const kpis = [
     {
       icon: MessagesSquare,
-      label: fa ? 'گفتگو در ۳۰ روز' : 'Conversations, 30d',
+      label: fa ? `گفتگو در ${nfFa(TREND_DAYS, fa)} روز` : `Conversations, ${TREND_DAYS}d`,
       value: nfFa(totalConversations, fa),
       hint: delta === null ? (fa ? 'شروع اندازه‌گیری' : 'just started') : `${delta > 0 ? '+' : ''}${nfFa(delta, fa)}${fa ? '٪' : '%'} ${fa ? 'نسبت به ماه قبل' : 'vs last month'}`,
       tone: 'default' as const,
@@ -209,14 +214,24 @@ export default async function AnalyticsPage() {
       <PageHeader
         icon={BarChart3}
         title={fa ? 'تحلیل گفتگوها' : 'Conversation analytics'}
-        subtitle={fa ? `۳۰ روز گذشته · ${workspace.name}` : `Last 30 days · ${workspace.name}`}
+        subtitle={fa ? `${nfFa(TREND_DAYS, fa)} روز گذشته · ${workspace.name}` : `Last ${TREND_DAYS} days · ${workspace.name}`}
       />
+
+      {/* OV-D2: one small control for the period, sticking under the header;
+          every number on the page (the quality card too) follows it. */}
+      <div className="sticky-under-header z-20 -mx-1 bg-[var(--bg-base)] px-1 py-1">
+        <FilterChips
+          label={fa ? 'بازهٔ زمانی' : 'Period'}
+          active={String(TREND_DAYS)}
+          items={RANGES.map((days) => ({ key: String(days), href: days === 30 ? '/analytics' : `/analytics?days=${days}`, label: fa ? `${nfFa(days, fa)} روز` : `${days} days` }))}
+        />
+      </div>
 
       {/* C-6: the one number to follow every week. */}
       {quality ? (
         <section aria-labelledby="quality-title" className="spatial-surface flex flex-wrap items-center gap-x-6 gap-y-3 rounded-card p-5 sm:p-6">
           <div className="min-w-0 flex-1 basis-[18rem]">
-            <h2 id="quality-title" className="text-[14px] font-bold text-[var(--text-secondary)]">{fa ? 'کیفیت گفتگوها در ۷ روز اخیر' : 'Conversation quality, last 7 days'}</h2>
+            <h2 id="quality-title" className="text-[14px] font-bold text-[var(--text-secondary)]">{fa ? `کیفیت گفتگوها در ${nfFa(TREND_DAYS, fa)} روز اخیر` : `Conversation quality, last ${TREND_DAYS} days`}</h2>
             <p className="mt-1 text-[13px] leading-6 text-[var(--text-muted)]">
               {fa
                 ? 'سهم گفتگوهایی که بدون نیاز به شما و بدون نارضایتی مشتری تمام شد.'
@@ -235,12 +250,12 @@ export default async function AnalyticsPage() {
               {quality.current.pct === null ? '—' : `${nfFa(quality.current.pct, fa)}${fa ? '٪' : '%'}`}
             </p>
             <div className="pb-1 text-[13px] leading-5 text-[var(--text-muted)]">
-              <p>{quality.current.total ? (fa ? `${nfFa(quality.current.clean, fa)} از ${nfFa(quality.current.total, fa)} گفتگو` : `${nfFa(quality.current.clean, fa)} of ${nfFa(quality.current.total, fa)} conversations`) : (fa ? 'این هفته هنوز گفتگویی نبوده' : 'No conversations yet this week')}</p>
+              <p>{quality.current.total ? (fa ? `${nfFa(quality.current.clean, fa)} از ${nfFa(quality.current.total, fa)} گفتگو` : `${nfFa(quality.current.clean, fa)} of ${nfFa(quality.current.total, fa)} conversations`) : (fa ? 'در این بازه هنوز گفتگویی نبوده' : 'No conversations in this period yet')}</p>
               {quality.current.pct !== null && quality.previous.pct !== null ? (
                 <p className={cn('font-semibold', quality.current.pct >= quality.previous.pct ? 'text-[var(--ok-ink,#047857)]' : 'text-amber-800')}>
                   {quality.current.pct === quality.previous.pct
-                    ? (fa ? 'مثل هفتهٔ قبل' : 'Same as last week')
-                    : `${quality.current.pct > quality.previous.pct ? '+' : '−'}${nfFa(Math.abs(quality.current.pct - quality.previous.pct), fa)} ${fa ? 'واحد نسبت به هفتهٔ قبل' : 'points vs last week'}`}
+                    ? (fa ? 'مثل بازهٔ قبل' : 'Same as the period before')
+                    : `${quality.current.pct > quality.previous.pct ? '+' : '−'}${nfFa(Math.abs(quality.current.pct - quality.previous.pct), fa)} ${fa ? `واحد نسبت به ${nfFa(TREND_DAYS, fa)} روز قبل از آن` : `points vs the ${TREND_DAYS} days before`}`}
                 </p>
               ) : null}
             </div>
@@ -266,7 +281,7 @@ export default async function AnalyticsPage() {
       {/* Main trend + channel donut */}
       <section className="grid gap-4 xl:grid-cols-[1.4fr_0.6fr]">
         <DashboardPanel
-          title={fa ? 'روند ۳۰ روزه گفتگوها' : '30-day conversation trend'}
+          title={fa ? `روند ${nfFa(TREND_DAYS, fa)} روزه گفتگوها` : `${TREND_DAYS}-day conversation trend`}
           subtitle={fa ? 'گفتگوهای روزانه به‌همراه حل‌شده و سپرده به شما' : 'Daily conversations, resolutions and handoffs'}
         >
           <ConversationChart
@@ -300,7 +315,7 @@ export default async function AnalyticsPage() {
       <section className="grid gap-4 xl:grid-cols-[1fr_1fr]">
         <DashboardPanel
           title={fa ? 'عملکرد ایجنت‌ها' : 'Agent performance'}
-          subtitle={fa ? 'تعداد گفتگو و سهم هر ایجنت در ۳۰ روز' : 'Conversations handled per agent, 30 days'}
+          subtitle={fa ? `تعداد گفتگو و سهم هر ایجنت در ${nfFa(TREND_DAYS, fa)} روز` : `Conversations handled per agent, ${TREND_DAYS} days`}
         >
           {agentStats.length > 0 ? (
             <div className="divide-y divide-[var(--border-subtle)]">
@@ -364,7 +379,7 @@ export default async function AnalyticsPage() {
       <section className="grid gap-4 xl:grid-cols-[0.6fr_1fr]">
         <DashboardPanel
           title={fa ? 'رضایت مشتری' : 'Customer satisfaction'}
-          subtitle={fa ? 'از لحن و نتیجهٔ گفتگوهای ۳۰ روز اخیر' : 'From the tone and outcome of the last 30 days of conversations'}
+          subtitle={fa ? `از لحن و نتیجهٔ گفتگوهای ${nfFa(TREND_DAYS, fa)} روز اخیر` : `From the tone and outcome of the last ${TREND_DAYS} days of conversations`}
         >
           {csatCount > 0 ? (
             <div className="py-2">
@@ -449,7 +464,7 @@ export default async function AnalyticsPage() {
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-center">
               <p className="text-2xl font-bold tabular-nums text-emerald-700">{nfFa(resolvedConversations, fa)}</p>
-              <p className="mt-1 text-[12px] text-emerald-700/70">{fa ? 'حل‌شده (۳۰ روز)' : 'Resolved (30d)'}</p>
+              <p className="mt-1 text-[12px] text-emerald-700/70">{fa ? `حل‌شده (${nfFa(TREND_DAYS, fa)} روز)` : `Resolved (${TREND_DAYS}d)`}</p>
             </div>
           </div>
           <div className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--bg-surface)] p-3 text-[12px] text-[var(--text-muted)]">

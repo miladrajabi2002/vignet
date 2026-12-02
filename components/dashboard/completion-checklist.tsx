@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import {
   ArrowLeft,
   ArrowRight,
@@ -96,6 +97,8 @@ export function DashboardCompletionChecklist({
   const router = useRouter()
   const [visible, setVisible] = useState(true)
   const [dismissing, setDismissing] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState(false)
   const fa = locale === 'fa'
   const Arrow = fa ? ArrowLeft : ArrowRight
@@ -173,10 +176,12 @@ export function DashboardCompletionChecklist({
   const pending = orderedItems.filter((item) => !item.done)
   const finished = orderedItems.filter((item) => item.done)
 
-  return (
+  const next = pending[0]
+  const ring = 2 * Math.PI * 15
+  const card = (
     <section
       aria-labelledby="dashboard-checklist-title"
-      className="dashboard-arrival spatial-surface relative overflow-hidden rounded-sheet"
+      className="spatial-surface relative overflow-hidden rounded-sheet"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--border-subtle)] px-4 py-3.5 sm:px-5">
         <h2 id="dashboard-checklist-title" className="text-[15px] font-bold text-[var(--text-primary)]">
@@ -272,5 +277,48 @@ export function DashboardCompletionChecklist({
         </details>
       )}
     </section>
+  )
+
+  // OV-A2: on the overview the setup is one slim row under the title — a
+  // ring of progress and the next thing to do. Tapping it opens the four
+  // steps in a sheet; closing the card for good works as before.
+  return (
+    <>
+      <div className="dashboard-arrival spatial-surface flex min-h-14 items-center gap-1 rounded-card pe-1.5">
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          aria-haspopup="dialog"
+          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-card px-3.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+        >
+          <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0 -rotate-90" aria-hidden="true">
+            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--bg-muted)" strokeWidth="3.5" />
+            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--text-primary)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={ring} strokeDashoffset={ring * (1 - progress / 100)} />
+          </svg>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13.5px] font-bold text-[var(--text-primary)]">
+              {next ? (fa ? `کار بعدی: ${next.title}` : `Next: ${next.title}`) : (fa ? 'راه‌اندازی' : 'Setup')}
+            </span>
+            <span className="block text-[12px] tabular-nums text-[var(--text-muted)]">
+              {fa
+                ? `${completedCount.toLocaleString('fa-IR')} از ${requiredItems.length.toLocaleString('fa-IR')} کار راه‌اندازی`
+                : `${completedCount} of ${requiredItems.length} setup tasks`}
+            </span>
+          </span>
+          <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+        </button>
+      </div>
+      <MobileBottomSheet
+        mobileOnly={false}
+        open={sheetOpen}
+        title={fa ? 'راه‌اندازی ویجنت' : 'Set up Vigent'}
+        closeLabel={fa ? 'بستن' : 'Close'}
+        triggerRef={triggerRef}
+        onClose={() => setSheetOpen(false)}
+      >
+        {card}
+      </MobileBottomSheet>
+    </>
   )
 }
