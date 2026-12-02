@@ -38,14 +38,14 @@ export async function GET(request: Request) {
 			select: { id: true, name: true, phone: true, instagramUsername: true, telegramUsername: true, stage: true },
 		}),
 		prisma.conversation.findMany({
-			where: { workspaceId, contact: { OR: contactMatch } },
+			where: { workspaceId, deletedAt: null, isPlayground: false, contact: { OR: contactMatch } },
 			orderBy: { updatedAt: 'desc' },
 			take: LIMIT,
 			select: { id: true, channel: true, status: true, updatedAt: true, contact: { select: { name: true, phone: true } } },
 		}),
 		prisma.message.findMany({
 			// Recent messages only: a content scan over years of chat would be slow.
-			where: { createdAt: { gte: new Date(Date.now() - 180 * 86_400_000) }, conversation: { workspaceId }, OR: any((v) => ({ content: { contains: v, mode: 'insensitive' as const } })) },
+			where: { createdAt: { gte: new Date(Date.now() - 180 * 86_400_000) }, conversation: { workspaceId, deletedAt: null, isPlayground: false }, OR: any((v) => ({ content: { contains: v, mode: 'insensitive' as const } })) },
 			orderBy: { createdAt: 'desc' },
 			take: LIMIT * 2,
 			select: { content: true, conversationId: true, conversation: { select: { id: true, channel: true, status: true, updatedAt: true, contact: { select: { name: true, phone: true } } } } },

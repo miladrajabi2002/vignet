@@ -28,7 +28,7 @@ const SPINNER_DELAY_MS = 300
 const SPINNER_MIN_MS = 500
 
 const BASE =
-  'spatial-press spatial-press--tight relative inline-flex items-center justify-center gap-2 rounded-control font-medium transition-colors ' +
+  'spatial-press spatial-press--tight relative inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill,var(--radius-control))] font-medium transition-colors ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 ' +
   // A busy button is disabled but not faded: it is working, not unavailable.
   'disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:opacity-40 aria-busy:cursor-progress'

@@ -45,7 +45,7 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 						const [size, left, top] = SPOTS[index]
 						return (
 							<span key={face.id} className="ov-bub" style={{ width: size, height: size, left: `${left}%`, top: `${top}%`, background: TINTS[index], fontSize: size / 2.7 }}>
-								{face.src ? <ContactAvatar src={face.src} alt="" size="md" /> : face.name.trim().slice(0, 1)}
+								{face.src ? <ContactAvatar src={face.src} alt="" size="md" className="!h-full !w-full !border-0" /> : face.name.trim().slice(0, 1)}
 							</span>
 						)
 					})}
@@ -86,7 +86,7 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 						<span className="flex">
 							{stats.faces.slice(0, 3).map((face, index) => (
 								<span key={face.id} className="grid h-7 w-7 place-items-center overflow-hidden rounded-full text-[11px] font-bold text-[#2a2418] ring-2 ring-[var(--bg-elevated)]" style={{ marginInlineStart: index ? -8 : 0, background: TINTS[index] }}>
-									{face.src ? <ContactAvatar src={face.src} alt="" size="sm" /> : face.name.trim().slice(0, 1)}
+									{face.src ? <ContactAvatar src={face.src} alt="" size="sm" className="!h-full !w-full !border-0" /> : face.name.trim().slice(0, 1)}
 								</span>
 							))}
 						</span>

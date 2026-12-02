@@ -61,7 +61,7 @@ export function OverviewHeader({
             </Link>
           ))}
         </nav>
-        <a href={`/api/dashboard/overview-export?range=${range}`} className="shell-ibtn max-sm:hidden" style={{ width: 'auto', paddingInline: '0.875rem', gap: '0.4rem', display: 'inline-flex', alignItems: 'center', fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }} download>
+        <a href={`/api/dashboard/overview-export?range=${range}`} className="inline-flex h-[2.375rem] items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 text-[13px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-hover)] max-sm:hidden" download>
           <Download className="h-4 w-4" aria-hidden="true" />{fa ? 'خروجی' : 'Export'}
         </a>
         {agentHref && (

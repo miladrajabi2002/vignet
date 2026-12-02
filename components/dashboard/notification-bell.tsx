@@ -126,8 +126,32 @@ function useIsMobile() {
 	return mobile
 }
 
-/** `phone`: the quiet round bell of the phone header; otherwise the top bar's square button. */
+/**
+ * `phone`: the quiet round bell of the phone header; otherwise the top bar's
+ * square button. Both are in the page (CSS shows one per width), so only the
+ * one for the current width mounts the bell itself: one poll, one set of
+ * toasts, one panel.
+ */
 export function NotificationBell({ variant = 'bar' }: { variant?: 'bar' | 'phone' } = {}) {
+	const [active, setActive] = useState(false)
+	useEffect(() => {
+		const query = window.matchMedia(variant === 'phone' ? '(max-width: 767px)' : '(min-width: 768px)')
+		const update = () => setActive(query.matches)
+		update()
+		query.addEventListener('change', update)
+		return () => query.removeEventListener('change', update)
+	}, [variant])
+	if (!active) {
+		return (
+			<span aria-hidden="true" className={variant === 'phone' ? 'shell-qbtn' : 'shell-ibtn'}>
+				<Bell className="h-[17px] w-[17px]" />
+			</span>
+		)
+	}
+	return <NotificationBellInner variant={variant} />
+}
+
+function NotificationBellInner({ variant }: { variant: 'bar' | 'phone' }) {
 	const t = useTranslations('notifications')
 	const router = useRouter()
 	const fa = useLocale() !== 'en'

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ContactAvatar } from '@/components/crm/contact-avatar'
 import type { TodayFace } from '@/lib/dashboard/today-faces'
 
 /* Bubble places (size, left %, top %) — the artifact's loose cluster. */
@@ -41,10 +42,7 @@ export function TodayChats({
 					const [size, left, top] = SPOTS[index]
 					return (
 						<span key={face.id} className="ov-bub" title={face.who} style={{ width: size, height: size, left: `${left}%`, top: `${top}%`, background: TINTS[index % TINTS.length], fontSize: size / 2.7 }}>
-							{face.src
-								// eslint-disable-next-line @next/next/no-img-element -- avatars come through the internal proxy at any size
-								? <img src={face.src} alt="" loading="lazy" decoding="async" />
-								: face.who.trim().slice(0, 1)}
+							{face.src ? <ContactAvatar src={face.src} alt="" size="md" className="!h-full !w-full !border-0" /> : face.who.trim().slice(0, 1)}
 						</span>
 					)
 				})}

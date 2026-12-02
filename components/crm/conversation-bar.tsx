@@ -220,7 +220,7 @@ export function ConversationBar({
 					</span>
 					<span className="conv-bar-sub">
 						<span>{busy === 'ai' ? (fa ? 'در حال تغییر…' : 'Switching…') : replier}</span>
-						{handle && <span dir="ltr" className="truncate">· @{handle.replace(/^@/, '')}</span>}
+						{handle && <><span aria-hidden="true">·</span><span dir="ltr" className="truncate">@{handle.replace(/^@/, '')}</span></>}
 					</span>
 				</button>
 				<span className="flex-1" />
