@@ -7,6 +7,11 @@ const deploymentEnv = process.env.VIGENT_DEPLOYMENT_ID
 const webBuildEnv = process.env.VIGENT_NEXT_DIST_DIR
   ? { VIGENT_NEXT_DIST_DIR: process.env.VIGENT_NEXT_DIST_DIR }
   : {};
+// One name per deploy (commit + build stamp), so Sentry can tell releases of
+// the same commit apart. Shared by web and worker.
+const releaseEnv = process.env.VIGENT_NEXT_DIST_DIR
+  ? { VIGENT_RELEASE: path.basename(process.env.VIGENT_NEXT_DIST_DIR) }
+  : {};
 
 module.exports = {
   apps: [
@@ -22,6 +27,7 @@ module.exports = {
         NODE_ENV: "production",
         ...deploymentEnv,
         ...webBuildEnv,
+        ...releaseEnv,
       },
       // Safety net against memory leaks, NOT a sizing hint (Next.js normally
       // idles around 300-500 MB). Unlimited is risky on this 7.6 GB box:
@@ -40,7 +46,7 @@ module.exports = {
       interpreter: process.execPath,
       args: ["worker/index.ts"],
       cwd: appRoot,
-      env: { NODE_ENV: "production", ...deploymentEnv },
+      env: { NODE_ENV: "production", VIGENT_PROCESS_ROLE: "worker", ...deploymentEnv, ...releaseEnv },
       max_memory_restart: "512M",
       instances: 1,
       // Without an explicit fork mode PM2 ran tsx in cluster mode, where the

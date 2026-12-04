@@ -4,6 +4,26 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 APP_ROOT="$(pwd -P)"
 
+# ─── Node.js version ────────────────────────────────────────────────────────
+# Vigent runs on the Node line in .nvmrc (24 LTS). The server's nvm default
+# stays where the other sites on this box need it; only this deploy switches.
+# Install, build and the PM2 interpreter all come from this `node`, and a
+# changed interpreter makes the PM2 apps be recreated below.
+NVM_SH="${NVM_DIR:-$HOME/.nvm}/nvm.sh"
+if [ -f .nvmrc ] && [ -s "${NVM_SH}" ]; then
+  set +u
+  # shellcheck disable=SC1090
+  . "${NVM_SH}" --no-use
+  nvm use --silent >/dev/null 2>&1 || nvm install
+  set -u
+fi
+wanted_node_major="$(tr -dc '0-9' < .nvmrc 2>/dev/null || true)"
+if [ -n "${wanted_node_major}" ] && [ "$(node -p 'process.versions.node.split(".")[0]')" != "${wanted_node_major}" ]; then
+  echo "ERROR: Node ${wanted_node_major} is required (.nvmrc) but $(node -v) is active" >&2
+  exit 1
+fi
+echo "==> Node $(node -v), npm $(npm -v)"
+
 port_listener_pids() {
   local port="$1"
 
@@ -445,9 +465,10 @@ mkdir -p .next-builds
 echo "==> Building production artifact into ${VIGENT_NEXT_DIST_DIR}"
 npm run build
 
-# Every release builds into a fresh directory, so its ~900 MB webpack cache is
-# never read again. The server only needs cache/fetch-cache (and images) at runtime.
-rm -rf "${VIGENT_NEXT_DIST_DIR}/cache/webpack"
+# Every release builds into a fresh directory, so its bundler cache (Turbopack
+# since Next 16; webpack before) is never read again. The server only needs
+# cache/fetch-cache (and images) at runtime.
+rm -rf "${VIGENT_NEXT_DIST_DIR}/cache/webpack" "${VIGENT_NEXT_DIST_DIR}/cache/turbopack"
 
 if [ -d "${active_dist_dir}/static" ]; then
   echo "==> Retaining previous release chunks for open browser tabs"
