@@ -145,7 +145,7 @@ const ICONS = [
 	['ThumbsDown', 'dislike'],
 	['Heart', 'heart'],
 	['HeartHandshake', 'hand-heart'],
-	['Bot', 'bot'],
+	['Bot', 'cpu-bolt'],
 	['BrainCircuit', 'brain'],
 	// Notifications, time and calendar
 	['Bell', 'bell'],
@@ -234,7 +234,7 @@ const ICONS = [
 	['GraduationCap', 'square-academic-cap'],
 	['Languages', 'translation'],
 	['FolderInput', 'folder-open'],
-	['FolderTree', 'folder-tree'],
+	['FolderTree', 'folders'],
 	['Flag', 'flag'],
 	['Pin', 'pin'],
 	['PinOff', 'pin-off'],

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { LayoutGrid, Package, Pencil, Rows3, Store, Trash2, Loader2, SlidersHorizontal, X } from '@/components/ui/icons'
+import { Filter, LayoutGrid, Package, Pencil, Rows3, Store, Trash2, Loader2, X } from '@/components/ui/icons'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
 import { EASE } from '@/lib/motion'
@@ -367,9 +367,12 @@ export function ProductsToolbar({
   // stock, sort) update immediately because each change is a discrete action.
   const [searchInput, setSearchInput, markSearchSent] = useUrlSearchInput(defaultQuery)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
+  // Desktop: the store card opens under the toolbar. Phones: in a bottom sheet.
   const [storeOpen, setStoreOpen] = useState(false)
+  const [storeSheetOpen, setStoreSheetOpen] = useState(false)
   const [isSearching, startSearchTransition] = useTransition()
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
+  const storeTriggerRef = useRef<HTMLButtonElement>(null)
   const activeFacetCount = [
     defaultCategory,
     defaultStock,
@@ -455,6 +458,23 @@ export function ProductsToolbar({
     </button>
   ) : null
 
+  // Phones: a round button like the filter beside it; the connection's
+  // state is a dot on its corner, as the filter's count is a badge on its.
+  const storeButton = storeLabel ? (
+    <button
+      ref={storeTriggerRef}
+      type="button"
+      onClick={() => setStoreSheetOpen(true)}
+      aria-haspopup="dialog"
+      aria-expanded={storeSheetOpen}
+      aria-label={storeLabel}
+      className="spatial-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+    >
+      <Store className="h-4 w-4" aria-hidden="true" />
+      <span className={cn('absolute end-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-white', storeTone === 'ok' ? 'bg-success' : storeTone === 'warn' ? 'bg-amber-500' : 'bg-[var(--text-hint)]')} aria-hidden="true" />
+    </button>
+  ) : null
+
   const viewToggle = (
     <div role="group" aria-label={fa ? 'نوع نمایش' : 'View'} className="flex shrink-0 rounded-control border border-[var(--border-default)] bg-white p-0.5">
       {([
@@ -534,14 +554,14 @@ export function ProductsToolbar({
                   : 'border-[var(--border-default)] text-[var(--text-secondary)]',
               )}
             >
-              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              <Filter className="h-4 w-4" aria-hidden="true" />
               {activeFacetCount > 0 && (
                 <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-amber-400 px-1 text-[12px] font-bold tabular-nums text-black">
                   {number.format(activeFacetCount)}
                 </span>
               )}
             </button>
-            {storeChip}
+            {storeButton}
           </div>
 
           {activeFacetCount > 0 && (
@@ -609,7 +629,20 @@ export function ProductsToolbar({
         </div>
       </div>
 
-      {storeOpen && <div key="store-card">{storeCard}</div>}
+      {storeOpen && <div key="store-card" className="hidden md:block">{storeCard}</div>}
+
+      {storeLabel && (
+        <MobileBottomSheet
+          open={storeSheetOpen}
+          title={fa ? 'فروشگاه' : 'Store'}
+          description={storeLabel}
+          closeLabel={fa ? 'بستن' : 'Close'}
+          triggerRef={storeTriggerRef}
+          onClose={() => setStoreSheetOpen(false)}
+        >
+          {storeCard}
+        </MobileBottomSheet>
+      )}
 
       <MobileBottomSheet
         open={filterSheetOpen}

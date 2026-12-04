@@ -1,13 +1,13 @@
 'use client'
 
-import { CreditCard, ListChecks, PlugZap, Settings2, type LucideIcon } from '@/components/ui/icons'
+import { Code, CreditCard, ListChecks, Settings, type LucideIcon } from '@/components/ui/icons'
 import { SectionTabs } from '@/components/ui/section-tabs'
 
 const ICONS: Record<string, LucideIcon> = {
 	payments: ListChecks,
 	cards: CreditCard,
-	sites: PlugZap,
-	settings: Settings2,
+	sites: Code,
+	settings: Settings,
 }
 
 /**
