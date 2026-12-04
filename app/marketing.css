@@ -8,4 +8,9 @@
 @import './tailwind-variants.css';
 @import '../components/marketing/site/site.css';
 @import './ui-system.css';
+/* The dark theme (the visitor's choice, see components/marketing/theme-toggle.tsx):
+   the panel's colour channels and tokens, then the public site's own overrides. */
+@import './theme-palette.css';
+@import './theme-dark.css';
+@import '../components/marketing/site/site-dark.css';
 @config '../tailwind.marketing.config.ts';

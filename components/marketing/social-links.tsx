@@ -123,20 +123,6 @@ export function InstagramGlyph({ strokeWidth = 2, ...props }: SVGProps<SVGSVGEle
 }
 
 /**
- * Telegram's paper plane as a single-colour line glyph (follows currentColor
- * and strokeWidth like a lucide icon) — the hollow counterpart of the filled
- * mark below, for rows of line icons.
- */
-export function TelegramGlyph({ strokeWidth = 2, ...props }: SVGProps<SVGSVGElement>) {
-	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-			<path d="M21 4 2.5 11.2l5.7 2.1L10 19.5l2.6-3.2 5 3.7L21 4z" />
-			<path d="M8.2 13.3 17 7.7l-6.2 6.9" />
-		</svg>
-	)
-}
-
-/**
  * Telegram's paper plane as drawn in the panel's channel badges (Tabler brand
  * set, MIT) — one open stroke, so the public site and the inbox show the same
  * mark. Follows currentColor and strokeWidth like a lucide icon.

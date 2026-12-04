@@ -14,9 +14,9 @@ export default async function MarketingLayout({ children, params }: { children: 
 	// the session cookie). Protected routes still verify the signed session in
 	// middleware and the dashboard server layout.
 	const { locale, signedIn: authenticated } = await enterSite(params)
-	// Single light theme site-wide (see globals.css :root). Marketing uses the
-	// same monochrome tokens (--bg-base white, --text-primary/--white-* ink) as
-	// the dashboard and admin.
+	// Light by default; the navbar toggle switches the whole site to the
+	// panel's warm dark (<html data-theme="dark">, components/marketing/site/
+	// site-dark.css). Marketing uses the same tokens as the dashboard.
 	return (
 		<ScopedIntlProvider messagePaths={MARKETING_CLIENT_MESSAGE_PATHS}>
 		<div className="vg-motion min-h-screen overflow-x-clip bg-[var(--bg-base)] pb-[calc(7rem+env(safe-area-inset-bottom))] text-[var(--text-primary)] md:pb-0">

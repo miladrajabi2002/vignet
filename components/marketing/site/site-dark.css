@@ -1,0 +1,178 @@
+/*
+ * The public site's dark theme (<html data-theme="dark">, set from the navbar
+ * toggle; see lib/marketing/site-theme.ts).
+ *
+ * app/theme-palette.css flips Tailwind's white/black and colour families and
+ * app/theme-dark.css flips the shared tokens — the same warm dark as the
+ * panel. This file adds what only the public site needs: its own `vg-*`
+ * colours, the literals in site.css, and the sections that are dark in both
+ * themes (marked `.theme-light vg-island`, so they keep their light-theme look).
+ */
+
+/* The public site has always drawn Tailwind's black as #000; theme-palette.css
+   says #111 (the panel's ink). Keep the light site exactly as it was. */
+:root,
+.theme-light {
+	--tw-black: 0 0 0;
+}
+
+html[data-theme='dark'] {
+	--vg-bg: 23 22 20;
+	--vg-ink: 243 241 236;
+	--vg-signal: 242 200 91;
+	--vg-soft: 43 37 22;
+	--vg-tint: 34 31 23;
+	--vg-sub: 179 173 163;
+	--vg-cap: 152 146 136;
+	--vg-dim: 140 134 124;
+	--vg-ok: 74 222 128;
+	--vg-line: rgba(255, 255, 255, 0.08);
+	background-color: #171614;
+}
+
+/* Always-dark sections (Instagram, the closing CTA): their own light palette back. */
+html[data-theme='dark'] .vg-island.theme-light {
+	color: #ffffff;
+}
+
+/* ── Theme switch ────────────────────────────────────────────────────── */
+.vg-theme-icons { display: inline-grid; place-items: center; }
+.vg-theme-icons > * {
+	grid-area: 1 / 1;
+	transition: opacity 260ms var(--vg-ease-out), transform 420ms var(--vg-ease-out);
+}
+.vg-theme-sun { opacity: 0; transform: rotate(-90deg) scale(.4); }
+html[data-theme='dark'] .vg-theme-moon { opacity: 0; transform: rotate(90deg) scale(.4); }
+html[data-theme='dark'] .vg-theme-sun { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+	.vg-theme-icons > * { transition: none; }
+}
+
+/* ── Interaction literals from site.css ──────────────────────────────── */
+html[data-theme='dark'] .vg-lift { box-shadow: 0 0 0 1px rgba(255, 255, 255, .04), 0 10px 28px -16px rgba(0, 0, 0, .7); }
+@media (hover: hover) and (pointer: fine) {
+	html[data-theme='dark'] .vg-lift:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 20px 40px -18px rgba(0, 0, 0, .8); border-color: rgba(255, 255, 255, .14); }
+	html[data-theme='dark'] .vg-btn-dark:hover { background-color: #ffffff; }
+	html[data-theme='dark'] .vg-btn-ghost:hover { background-color: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .2); }
+	html[data-theme='dark'] .vg-navlink:hover { color: #f3f1ec; background-color: rgba(255, 255, 255, .07); }
+	html[data-theme='dark'] .vg-flink:hover { color: #f3f1ec; }
+}
+
+/* Surfaces */
+html[data-theme='dark'] .vg-dots { background-image: radial-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px); }
+
+/* Always-dark sections keep the light theme's `vg-*` colours too. */
+html[data-theme='dark'] .vg-island {
+	--vg-bg: 245 245 243;
+	--vg-ink: 17 17 17;
+	--vg-signal: 138 99 0;
+	--vg-soft: 254 246 216;
+	--vg-tint: 255 251 235;
+	--vg-sub: 85 82 76;
+	--vg-cap: 111 106 100;
+	--vg-dim: 115 110 104;
+	--vg-ok: 21 128 61;
+	--vg-line: rgba(17, 17, 17, 0.08);
+}
+
+/* The one dark card in the capability grid (voice): a lifted warm-black
+   surface, so it still reads as the featured card on the dark page. */
+html[data-theme='dark'] .vg-card-dark {
+	background: radial-gradient(120% 90% at 85% 0%, rgba(242, 200, 91, .1), transparent 55%), #0f0e0d;
+	border-color: rgba(242, 200, 91, .16);
+}
+
+/* Section pills: the inner surface follows the page. */
+html[data-theme='dark'] .vg-sp:not(.vg-sp-dark) { background: rgba(255, 255, 255, .1); }
+html[data-theme='dark'] .vg-sp:not(.vg-sp-dark) .vg-sp-surface { background: #201f1c; }
+
+/* ── Capability scenes: the small product mock-ups ───────────────────── */
+html[data-theme='dark'] .cap-stg { --cap-surf: #2a2925; color: #f3f1ec; }
+html[data-theme='dark'] .cap-box,
+html[data-theme='dark'] .cap-mini { --cap-surf: #2a2925; background: #1c1b18; }
+html[data-theme='dark'] .cap-mini { color: #f3f1ec; }
+html[data-theme='dark'] .cap-panel { --cap-surf: #2a2925; background: #1c1b18 radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 16px 16px; }
+html[data-theme='dark'] .cap-tg { --cap-surf: #2a2925; background: #18202a; }
+html[data-theme='dark'] .cap-top,
+html[data-theme='dark'] .cap-day,
+html[data-theme='dark'] .cap-ibr em { color: #948e84; }
+html[data-theme='dark'] .cap-card-hi { box-shadow: inset 0 0 0 1px rgba(242, 200, 91, .35); }
+html[data-theme='dark'] .cap-mark { background: rgba(242, 200, 91, .16); color: #f3e7c4; }
+html[data-theme='dark'] .cap-bub-out,
+html[data-theme='dark'] .cap-btn,
+html[data-theme='dark'] .cap-ch-on,
+html[data-theme='dark'] .cap-pv > span,
+html[data-theme='dark'] .cap-tgl { background: #f3f1ec; color: #171614; }
+html[data-theme='dark'] .cap-knob { background: #171614; }
+html[data-theme='dark'] .cap-ok { background: rgba(74, 222, 128, .14); color: #86efac; }
+html[data-theme='dark'] .cap-vi { background: rgba(242, 200, 91, .12); color: #f3e7c4; }
+html[data-theme='dark'] .cap-warn { background: rgba(245, 158, 11, .14); color: #fcd34d; }
+html[data-theme='dark'] .cap-danger { background: rgba(248, 113, 113, .14); color: #fca5a5; }
+html[data-theme='dark'] .cap-plain,
+html[data-theme='dark'] .cap-tab,
+html[data-theme='dark'] [data-alt='1'] .cap-tab-a,
+html[data-theme='dark'] .cap-ch,
+html[data-theme='dark'] .cap-sys { color: #b3ada3; }
+html[data-theme='dark'] .cap-ghost,
+html[data-theme='dark'] .cap-src,
+html[data-theme='dark'] .cap-size { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+html[data-theme='dark'] .cap-sms { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+html[data-theme='dark'] .cap-sel { box-shadow: 0 0 0 3px rgba(255, 255, 255, .08); }
+html[data-theme='dark'] .cap-tabs,
+html[data-theme='dark'] .cap-seg { background: #141311; }
+html[data-theme='dark'] .cap-tab-on,
+html[data-theme='dark'] [data-alt='1'] .cap-tab-b,
+html[data-theme='dark'] .cap-seg-i { background: #2f2d29; color: #f3f1ec; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+html[data-theme='dark'] .cap-day b { color: #f3f1ec; }
+html[data-theme='dark'] .cap-slot { border-color: rgba(255, 255, 255, .08); background: #2a2925; }
+html[data-theme='dark'] .cap-slot-x { border-color: transparent; background: transparent; color: #6f6a64; }
+html[data-theme='dark'] .cap-tgm { background: #2a2925; box-shadow: none; }
+html[data-theme='dark'] .cap-tgb { background: rgba(255, 255, 255, .07); color: #7cc4f0; }
+html[data-theme='dark'] .cap-sys { background: rgba(255, 255, 255, .06); }
+html[data-theme='dark'] .cap-ibr .cap-hl { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+html[data-theme='dark'] .cap-meter,
+html[data-theme='dark'] .cap-trk-l { background: #34322e; }
+html[data-theme='dark'] .cap-ring circle { stroke: #34322e; }
+html[data-theme='dark'] .cap-area-f { fill: rgba(255, 255, 255, .1); }
+html[data-theme='dark'] .cap-size,
+html[data-theme='dark'] .cap-truck,
+html[data-theme='dark'] .cap-typing { background: #2a2925; }
+html[data-theme='dark'] .cap-tick { color: #4ade80; }
+html[data-theme='dark'] .cap-cur path { fill: #f3f1ec; stroke: #171614; }
+
+/* ── Light-only literals in the page markup ──────────────────────────── */
+html[data-theme='dark'] :is(.bg-\[\#fafaf9\], .bg-\[\#fafaf8\], .bg-\[\#f7f7f5\], .bg-\[\#f4f4f5\]):not(.vg-island *),
+html[data-theme='dark'] :is(.open\:bg-\[\#fafaf9\][open]):not(.vg-island *) { background-color: #1c1b18; }
+html[data-theme='dark'] .text-\[\#111\]:not(.vg-island *) { color: #f3f1ec; }
+html[data-theme='dark'] .text-\[\#6f6a64\]:not(.vg-island *) { color: #948e84; }
+html[data-theme='dark'] .text-\[\#1f2937\]:not(.vg-island *),
+html[data-theme='dark'] .text-\[\#47423d\]:not(.vg-island *) { color: #d6d1c8; }
+html[data-theme='dark'] .text-\[\#166534\]:not(.vg-island *) { color: #86efac; }
+html[data-theme='dark'] .text-\[\#16a34a\]:not(.vg-island *) { color: #4ade80; }
+html[data-theme='dark'] .text-\[\#b91c1c\]:not(.vg-island *) { color: #fca5a5; }
+html[data-theme='dark'] .text-\[\#92400e\]:not(.vg-island *),
+html[data-theme='dark'] .text-\[\#5f4400\]:not(.vg-island *) { color: #f3e7c4; }
+html[data-theme='dark'] .bg-\[\#dcfce7\]:not(.vg-island *),
+html[data-theme='dark'] .bg-\[\#f0fdf4\]:not(.vg-island *) { background-color: rgba(74, 222, 128, .12); }
+html[data-theme='dark'] .bg-\[\#fef3c7\]:not(.vg-island *) { background-color: rgba(245, 158, 11, .14); }
+html[data-theme='dark'] .border-\[\#fecaca\]:not(.vg-island *) { border-color: rgba(248, 113, 113, .3); }
+html[data-theme='dark'] .border-\[\#fde68a\]:not(.vg-island *) { border-color: rgba(245, 158, 11, .3); }
+
+/* Inner pages: a faint gold dawn at the top instead of the white spotlight. */
+html[data-theme='dark'] .marketing-page-shell {
+	background: radial-gradient(circle at 50% 0%, rgba(242, 200, 91, .07), transparent 32rem), var(--bg-base);
+}
+
+/* Scrims dim the page in both themes (Tailwind's black turns light in dark). */
+html[data-theme='dark'] .vg-menu-scrim { background-color: rgba(0, 0, 0, .55); }
+
+/* Solution scenes (components/marketing/site/solutions/scenes.tsx). */
+html[data-theme='dark'] :is(.bg-\[\#fafafa\], .bg-\[\#f6f7f7\]):not(.vg-island *) { background-color: #1c1b18; }
+html[data-theme='dark'] .bg-\[\#fffbeb\]:not(.vg-island *) { background-color: rgba(242, 200, 91, .1); }
+html[data-theme='dark'] .bg-\[\#fff7f7\]:not(.vg-island *) { background-color: rgba(248, 113, 113, .08); }
+html[data-theme='dark'] .bg-\[\#fee2e2\]:not(.vg-island *) { background-color: rgba(248, 113, 113, .14); }
+html[data-theme='dark'] .bg-\[\#fdf2f8\]:not(.vg-island *) { background-color: rgba(236, 72, 153, .12); }
+html[data-theme='dark'] .text-\[\#9d174d\]:not(.vg-island *) { color: #f9a8d4; }
+/* Telegram's own night colours: wallpaper and outgoing bubble. */
+html[data-theme='dark'] .bg-\[\#dfe8d5\]:not(.vg-island *) { background-color: #0e1621; }
+html[data-theme='dark'] .bg-\[\#e3fbd3\]:not(.vg-island *) { background-color: #2b5278; }

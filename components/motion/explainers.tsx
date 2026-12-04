@@ -1,6 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
 import {
-	BarChart3,
 	Bot,
 	BellRing,
 	Check,
@@ -8,10 +7,8 @@ import {
 	Code2,
 	FileText,
 	Globe,
-	Inbox,
 	Link2,
 	MessageCircle,
-	Package,
 	RefreshCw,
 	Send,
 	ShieldCheck,
@@ -19,11 +16,10 @@ import {
 	Sparkles,
 	UserPlus,
 	UserRound,
-	Users,
 	Wallet,
 	WandSparkles,
 	Zap,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { InstagramIcon } from '@/components/marketing/social-links'
 import { cn } from '@/lib/utils'
 import { DemoPointer } from './pointer'
@@ -401,50 +397,6 @@ export function ToneMotion({ locale, className }: { locale: MotionLocale; classN
 				<span>{t('ارجاع به انسان هنگام شکایت', 'Hand off to a human on complaints')}</span>
 				<span className="relative inline-block h-5 w-9 shrink-0 rounded-full bg-vg-ink"><span className="absolute end-0.5 top-0.5 size-4 rounded-full bg-white" /></span>
 			</div>
-		</Frame>
-	)
-}
-
-/* ── Sign-up: the workspace assembles itself for the business type ─────── */
-
-export function WorkspaceAssemblyMotion({ locale, className }: { locale: MotionLocale; className?: string }) {
-	const t = tr(locale)
-	const types = [t('فروشگاه', 'Store'), t('آموزش', 'Education'), t('کلینیک', 'Clinic')]
-	const modules = [
-		{ icon: Bot, label: t('ایجنت فروش', 'Sales agent') },
-		{ icon: Inbox, label: t('صندوق گفتگو', 'Inbox') },
-		{ icon: Users, label: t('CRM مشتریان', 'Customer CRM') },
-		{ icon: Package, label: t('کاتالوگ محصول', 'Product catalog') },
-		{ icon: InstagramIcon as typeof Bot, label: t('اتوماسیون اینستاگرام', 'Instagram automation') },
-		{ icon: BarChart3, label: t('گزارش‌ها', 'Reports') },
-	]
-	return (
-		<Frame dark alwaysOn label={t('آماده‌سازی پنل: با انتخاب نوع کسب‌وکار، ایجنت، صندوق گفتگو، CRM، کاتالوگ، اتوماسیون و گزارش‌ها آماده می‌شوند.', 'Workspace setup: pick your business type and the agent, inbox, CRM, catalog, automation and reports are prepared.')} clock="11s" className={className}>
-			<div className="flex flex-wrap items-center gap-1.5 text-[11.5px]">
-				<span className="text-white/50">{t('نوع کسب‌وکار:', 'Business type:')}</span>
-				{types.map((type, i) => (
-					<span key={type} className={cn('relative inline-flex h-7 items-center gap-1 rounded-full px-2.5', i === 0 ? 'bg-white font-medium text-black' : 'border border-white/10 text-white/45')}>
-						{i === 0 ? <Check className="size-3" strokeWidth={3} /> : null}
-						{type}
-						{i === 0 ? <Tap step={0} /> : null}
-					</span>
-				))}
-			</div>
-			<div className="flex h-1 gap-1">
-				{modules.map((module, i) => (
-					<span key={module.label} className="relative grow overflow-hidden rounded-full bg-white/10"><span className={cn('vg-fx absolute inset-0 rounded-full bg-[#f2c85b]', `vg-f${i + 1}`)} /></span>
-				))}
-			</div>
-			<ul className="grid grid-cols-2 gap-1.5 xl:grid-cols-3">
-				{modules.map(({ icon: Icon, label }, i) => (
-					<li key={label} className={cn(`vg-t${i + 1}`, 'flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-2.5 py-2 text-[11.5px] text-white/80')}>
-						<span className="inline-flex size-4 shrink-0 text-[#f2c85b]"><Icon className="size-full" strokeWidth={1.9} /></span>
-						<span className="min-w-0 grow truncate">{label}</span>
-						<Check className="size-3.5 shrink-0 text-emerald-300" strokeWidth={2.6} />
-					</li>
-				))}
-			</ul>
-			<span className="vg-t8 inline-flex h-8 w-fit items-center gap-1.5 self-center rounded-full bg-white px-3 text-[12px] font-medium text-black"><Sparkles className="size-3.5 text-vg-signal" strokeWidth={2} />{t('پنل شما آماده است', 'Your workspace is ready')}</span>
 		</Frame>
 	)
 }

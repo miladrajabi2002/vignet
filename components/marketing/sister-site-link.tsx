@@ -14,7 +14,7 @@ import { useSitePathname } from '@/components/marketing/site/use-site-pathname'
  * share their slug), and a page without a counterpart 404s into that site's
  * own navigation.
  */
-export function SisterSiteLink({ className, children, lang }: { className?: string; children: ReactNode; lang: Locale }) {
+export function SisterSiteLink({ className, children, lang, 'aria-label': ariaLabel }: { className?: string; children: ReactNode; lang: Locale; 'aria-label'?: string }) {
 	const pathname = useSitePathname()
 	const target = siteHref(lang, pathname)
 	const [suffix, setSuffix] = useState('')
@@ -22,7 +22,7 @@ export function SisterSiteLink({ className, children, lang }: { className?: stri
 		setSuffix(window.location.search + window.location.hash)
 	}, [target])
 	return (
-		<a href={target + suffix} onClick={() => rememberSiteLocale(lang)} hrefLang={lang} lang={lang} className={className}>
+		<a href={target + suffix} onClick={() => rememberSiteLocale(lang)} hrefLang={lang} lang={lang} aria-label={ariaLabel} className={className}>
 			{children}
 		</a>
 	)

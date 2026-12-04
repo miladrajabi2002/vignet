@@ -14,6 +14,11 @@ import {
 } from '@/lib/marketing/contact'
 
 
+// Solar is CC BY 4.0: the panel's icons (components/ui/icons.tsx) credit it here.
+const SOLAR_LINKS = [
+	{ href: 'https://www.figma.com/community/file/1166831539721848736', label: 'Solar Icon Set — 480 Design' },
+	{ href: 'https://creativecommons.org/licenses/by/4.0/', label: 'CC BY 4.0' },
+]
 type AboutCopy = {
 	title: string
 	description: string
@@ -60,6 +65,13 @@ const COPY: Record<'fa' | 'en', AboutCopy> = {
 					`تلفن (انگلیس): ${UK_PHONE_DISPLAY}`,
 				],
 			},
+			{
+				title: 'اعتبار طراحی',
+				paragraphs: [
+					'آیکون‌های پنل ویجنت از مجموعهٔ Solar Icon Set ساختهٔ ‎480 Design هستند و با مجوز Creative Commons Attribution 4.0 (CC BY 4.0) استفاده شده‌اند.',
+				],
+				links: SOLAR_LINKS,
+			},
 		],
 	},
 	en: {
@@ -95,6 +107,13 @@ const COPY: Record<'fa' | 'en', AboutCopy> = {
 					`Phone: ${UK_PHONE_DISPLAY}`,
 					`Post: ${COMPANY_NAME}, ${COMPANY_ADDRESS}`,
 				],
+			},
+			{
+				title: 'Credits',
+				paragraphs: [
+					'The icons in the Vigent panel are from the Solar Icon Set by 480 Design, used under the Creative Commons Attribution 4.0 licence (CC BY 4.0).',
+				],
+				links: SOLAR_LINKS,
 			},
 		],
 	},

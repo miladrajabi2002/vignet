@@ -285,7 +285,7 @@ export default async function SolutionsIndexPage({ params }: { params: SiteParam
 										href={`/solutions/${slug}`}
 										className={cn(
 											'vg-press vg-lift flex h-full min-h-[200px] flex-col gap-2.5 rounded-3xl border p-[22px] text-start lg:min-h-[220px] lg:p-[26px]',
-											featured ? 'border-vg-ink bg-vg-ink text-white' : 'border-vg-line bg-white text-vg-ink',
+											featured ? 'theme-light vg-island vg-card-dark border-vg-ink bg-vg-ink text-white' : 'border-vg-line bg-white text-vg-ink',
 										)}
 									>
 										<span className="flex items-center justify-between">

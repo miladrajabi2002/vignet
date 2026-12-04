@@ -834,9 +834,3 @@ function ScenarioProgress({ mode, step, reduce, fa, className }: { mode: Instagr
 		</span>
 	)
 }
-
-/* ------------------------------------------------------------------ */
-/* Trace log — terminal-style decision trace (variant 4)               */
-/* ------------------------------------------------------------------ */
-
-export type TraceLine = { tone: 'in' | 'ai' | 'tool' | 'ok' | 'warn'; text: string }

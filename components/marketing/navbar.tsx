@@ -4,7 +4,7 @@ import Link from '@/components/marketing/marketing-link'
 import { useSitePathname } from '@/components/marketing/site/use-site-pathname'
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useLocale } from 'next-intl'
-import { Check, Globe, House } from 'lucide-react'
+import { Check, House } from 'lucide-react'
 import { SisterSiteLink } from '@/components/marketing/sister-site-link'
 import { Logo } from '@/components/ui/logo'
 import { MarketingMobileBottomNav } from '@/components/marketing/mobile-bottom-nav'
@@ -12,8 +12,9 @@ import { ForwardArrow, SIGNUP_HREF, toSiteLocale } from '@/components/marketing/
 import { cn } from '@/lib/utils'
 import { AskLink } from '@/components/marketing/ask-link'
 import { MarketingMobileMenu } from '@/components/marketing/mobile-menu'
+import { ThemeToggle } from '@/components/marketing/theme-toggle'
 
-const SECTION_IDS = ['capabilities', 'instagram', 'pricing', 'blog'] as const
+const SECTION_IDS = ['capabilities', 'instagram', 'pricing'] as const
 
 const COPY = {
 	fa: {
@@ -29,7 +30,6 @@ const COPY = {
 		instagram: 'اینستاگرام',
 		solutions: 'راهکارها',
 		pricing: 'قیمت‌ها',
-		blog: 'بلاگ',
 		start: 'شروع رایگان',
 		startShort: 'شروع رایگان',
 		dashboard: 'داشبورد من',
@@ -52,7 +52,6 @@ const COPY = {
 		instagram: 'Instagram',
 		solutions: 'Solutions',
 		pricing: 'Pricing',
-		blog: 'Blog',
 		start: 'Start free',
 		startShort: 'Start free',
 		dashboard: 'My dashboard',
@@ -155,13 +154,12 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 	// desktop row, since Home sits there instead.
 	const currentPageLinkId = isLandingPath
 		? null
-		: (['solutions', 'blog', 'pricing'] as const).find((id) => pathname === `/${id}` || pathname.startsWith(`/${id}/`)) ?? null
+		: (['solutions', 'pricing'] as const).find((id) => pathname === `/${id}` || pathname.startsWith(`/${id}/`)) ?? null
 
 	const links = [
 		{ id: 'capabilities', href: `${home}#capabilities`, label: copy.capabilities },
 		{ id: 'solutions', href: '/solutions', label: copy.solutions },
 		{ id: 'pricing', href: `${home}#pricing`, label: copy.pricing },
-		{ id: 'blog', href: '/blog', label: copy.blog },
 	]
 
 	return (
@@ -192,8 +190,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				</div>
 
 				{/* Off the homepage, Home leads the row and the current page's own
-				    link steps out, so the row keeps its width (on /blog: Home takes the
-				    blog link's place). The wordmark has its own grid column, so this
+				    link steps out, so the row keeps its width. The wordmark has its own grid column, so this
 				    group can never run under it: when the row is tight, the ask field
 				    (the only item built to truncate) gives up width instead. */}
 				<div className="col-start-1 row-start-1 hidden min-w-0 items-center gap-0.5 md:flex">
@@ -218,14 +215,14 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				) : null}
 				<ul className="flex shrink-0 items-center gap-0.5">
 					{links.filter((link) => link.id !== currentPageLinkId).map((link) => {
-						const active = link.id === 'solutions' || link.id === 'blog'
+						const active = link.id === 'solutions'
 							? pathname.startsWith(`/${link.id}`)
 							: isLandingPath && activeSection === link.id
 						return (
-							<li key={link.id} className={link.id === 'blog' ? 'hidden xl:block' : undefined}>
+							<li key={link.id}>
 								<Link
 									href={link.href}
-									aria-current={active ? (link.id === 'solutions' || link.id === 'blog' ? 'page' : 'location') : undefined}
+									aria-current={active ? (link.id === 'solutions' ? 'page' : 'location') : undefined}
 									className={cn(
 										'vg-press relative inline-flex min-h-11 items-center rounded-xl px-2.5 text-[13px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:px-3.5 lg:text-[15px]',
 										active ? 'bg-black/[0.055] font-medium text-vg-ink' : 'vg-navlink text-vg-sub',
@@ -255,10 +252,19 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				</Link>
 
 				<div className="col-start-3 row-start-1 hidden min-w-0 items-center justify-end gap-1.5 md:flex lg:gap-2">
-						<SisterSiteLink lang={locale === 'en' ? 'fa' : 'en'} className="vg-navlink vg-press inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[13px] text-vg-sub lg:px-3">
-							<Globe aria-hidden className="size-4" strokeWidth={1.8} />
+					{/* Theme and language share one capsule, so they read as a single
+					    tool and no padding piles up between two separate 44px targets. */}
+					<div className="vg-tool-cap flex h-11 shrink-0 items-center rounded-control border border-vg-line">
+						<ThemeToggle locale={locale} className="size-[42px] rounded-e-none" />
+						<span aria-hidden className="vg-tool-div h-5 w-px shrink-0 bg-vg-line" />
+						<SisterSiteLink
+							lang={locale === 'en' ? 'fa' : 'en'}
+							aria-label={copy.langAria}
+							className="vg-navlink vg-press inline-flex h-[42px] min-w-[42px] items-center justify-center rounded-control rounded-s-none px-3 text-[13px] font-semibold text-vg-sub [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+						>
 							{copy.lang}
 						</SisterSiteLink>
+					</div>
 					{authenticated ? (
 						<Link href="/overview" prefetch={false} aria-label={copy.dashboardAria} className="vg-press vg-btn-dark inline-flex h-11 items-center gap-2 rounded-control bg-vg-ink px-4 text-[15px] font-medium text-white">
 							<span aria-hidden className="flex size-4 items-center justify-center rounded-full bg-emerald-500"><Check className="size-2.5" strokeWidth={3} /></span>
@@ -275,9 +281,11 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 					)}
 				</div>
 
-				{/* Phones keep the end slot empty so the wordmark sits truly centred;
-				    Home is in the menu and on the wordmark itself. */}
-				<span aria-hidden className="col-start-3 row-start-1 size-11 justify-self-end md:hidden" />
+				{/* Phones: the theme switch mirrors the menu button, so the wordmark
+				    stays truly centred; Home is in the menu and on the wordmark itself. */}
+				<div className="col-start-3 row-start-1 flex justify-end md:hidden">
+					<ThemeToggle locale={locale} />
+				</div>
 			</nav>
 
 			<MarketingMobileMenu
@@ -291,7 +299,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 					{ id: 'home', href: home, label: copy.home, active: isLandingPath && activeSection === '' },
 					...links.map((link) => ({
 						...link,
-						active: link.id === 'solutions' || link.id === 'blog'
+						active: link.id === 'solutions'
 							? pathname.startsWith(`/${link.id}`)
 							: isLandingPath && activeSection === link.id,
 					})),

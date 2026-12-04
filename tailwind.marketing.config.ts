@@ -23,7 +23,7 @@ export const MARKETING_CONTENT = [
   './components/providers.tsx',
   './components/instagram/ios-kit.tsx',
   './components/payments/bank-card.tsx',
-  './components/ui/{action-sheet,copy-button,icon-swap,language-switcher,logo,mobile-bottom-sheet}.tsx',
+  './components/ui/{action-sheet,copy-button,icon-swap,icons,language-switcher,logo,mobile-bottom-sheet}.tsx',
   './components/vigento/use-voice-recorder.ts',
 ]
 

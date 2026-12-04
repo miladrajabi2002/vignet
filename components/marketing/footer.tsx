@@ -92,7 +92,7 @@ export async function Footer() {
 function Brand({ tagline }: { tagline: string }) {
 	return (
 		<div className="flex flex-col items-center gap-2.5 lg:flex-row lg:gap-[18px]">
-			<Logo className="h-6 w-[104px] lg:h-[26px] lg:w-[116px]" />
+			<Logo className="vg-ink-logo h-6 w-[104px] lg:h-[26px] lg:w-[116px]" />
 			<span aria-hidden className="hidden h-[22px] w-px bg-black/[0.12] lg:block" />
 			<p className="text-[13px] leading-[1.9] text-vg-cap lg:text-[15px]">{tagline}</p>
 		</div>

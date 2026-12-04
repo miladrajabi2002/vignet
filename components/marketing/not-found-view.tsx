@@ -29,7 +29,7 @@ export function NotFoundView({ locale }: { locale: SiteLocale }) {
 		<div className="vg-motion flex min-h-dvh flex-col items-center overflow-x-clip bg-vg-bg px-4 text-vg-ink">
 			<header className="flex h-20 items-center lg:h-24">
 				<Link href="/" aria-label={c.homeAria} className="inline-flex min-h-11 items-center px-2">
-					<Logo priority className="h-7 w-28 lg:h-[26px] lg:w-[116px]" />
+					<Logo priority className="vg-ink-logo h-7 w-28 lg:h-[26px] lg:w-[116px]" />
 				</Link>
 			</header>
 

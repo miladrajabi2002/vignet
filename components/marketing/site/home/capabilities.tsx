@@ -94,7 +94,7 @@ const BENTO: { id: KeySceneId; icon: IconType; span: string; tone?: 'lead' | 'da
 	{ id: 'app', icon: BellRing, span: 'col-span-4 min-h-[440px]' },
 	{ id: 'lang', icon: Languages, span: 'col-span-4 min-h-[440px]' },
 	{ id: 'inbox', icon: Inbox, span: 'col-span-4 min-h-[440px]' },
-	{ id: 'voice', icon: Mic, span: 'col-span-4 min-h-[440px] border-vg-ink bg-vg-ink text-white', tone: 'dark' },
+	{ id: 'voice', icon: Mic, span: 'theme-light vg-island vg-card-dark col-span-4 min-h-[440px] border-vg-ink bg-vg-ink text-white', tone: 'dark' },
 	{ id: 'pre', icon: Bell, span: 'col-span-4 min-h-[440px]' },
 	{ id: 'crm', icon: ArrowLeftRight, span: 'col-span-4 min-h-[440px]' },
 	{ id: 'ctrl', icon: SlidersHorizontal, span: 'col-span-4 min-h-[440px]' },

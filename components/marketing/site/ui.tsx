@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 import Link from '@/components/marketing/marketing-link'
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_E164, UK_PHONE_DISPLAY, UK_PHONE_E164 } from '@/lib/marketing/contact'
 import { cn } from '@/lib/utils'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
@@ -88,15 +88,6 @@ export function SectionHead({
 			<h2 id={id} className={cn('mt-3 text-balance text-[28px] font-bold leading-[1.5] lg:mt-4 lg:text-[48px] lg:leading-[1.38]', titleClassName)}>{title}</h2>
 			{lead ? <p className={cn('mt-2 max-w-[660px] text-[15px] leading-[1.95] lg:mt-3.5 lg:text-[18px] lg:leading-[1.9]', dark ? 'text-[#a1a1aa]' : 'text-vg-sub')}>{lead}</p> : null}
 		</div>
-	)
-}
-
-export function CheckLine({ children, className, iconClassName }: { children: ReactNode; className?: string; iconClassName?: string }) {
-	return (
-		<span className={cn('inline-flex items-center gap-1.5', className)}>
-			<Check aria-hidden className={cn('size-3.5 shrink-0 text-vg-ok lg:size-4', iconClassName)} strokeWidth={2.4} />
-			{children}
-		</span>
 	)
 }
 
