@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { reportToSentry } from '@/lib/observability/sentry'
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 export type ErrorLevel = LogLevel
@@ -170,6 +171,16 @@ export async function persistLog(
   const skippedRepeats = admitToStore(level, source, details.message, opts?.workspaceId, Date.now())
   if (skippedRepeats === null) return
   const storedMetadata = skippedRepeats > 0 ? { ...(metadata ?? {}), skippedRepeats } : metadata
+  if (level === 'error') {
+    reportToSentry({
+      source,
+      value,
+      message: details.message,
+      stack: details.stack,
+      metadata: storedMetadata as Record<string, unknown> | undefined,
+      workspaceId: opts?.workspaceId,
+    })
+  }
 
   try {
     await prisma.errorLog.create({

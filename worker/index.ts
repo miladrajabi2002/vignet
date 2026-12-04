@@ -13,6 +13,7 @@ import { processWooWebhookBatch } from '@/lib/integrations/woocommerce'
 import { startScheduler } from '@/worker/scheduler'
 import { captureError } from '@/lib/errors/capture'
 import { installProcessErrorObservers } from '@/lib/observability/process-errors'
+import { flushSentry } from '@/lib/observability/sentry'
 
 /**
  * Standalone BullMQ worker. Run with: npm run worker
@@ -145,6 +146,7 @@ async function shutdown() {
     campaignWorker.close(),
     wooWebhookWorker.close(),
   ])
+  await flushSentry()
   process.exit(0)
 }
 process.on('SIGTERM', shutdown)
