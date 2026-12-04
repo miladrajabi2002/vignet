@@ -26,7 +26,7 @@ import {
   ShoppingBag,
   Sparkles,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import { SIGNUP_ONBOARDING_ENTRY_ID } from '@/lib/auth/signup-onboarding'
@@ -2270,7 +2270,7 @@ function BotPanel({ fa, agentId, kind, singleSlot, replaces, freeSlot, onBack, o
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-5">
       <div>
       <StepRows fa={fa} rows={fa ? bot.stepsFa : bot.stepsEn} />
-      <a href={bot.maker} target="_blank" rel="noopener noreferrer" className="spatial-press mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]">
+      <a href={bot.maker} target="_blank" rel="noopener noreferrer" className="spatial-press mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]">
         <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         {fa ? 'باز کردن ' : 'Open '}<bdi dir="ltr">{bot.makerLabel}</bdi>
       </a>
@@ -2539,7 +2539,7 @@ function CopyButton({ fa, value, label }: { fa: boolean; value: string; label?: 
     }
   }
   return (
-    <button type="button" onClick={() => void copy()} className="spatial-press inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]">
+    <button type="button" onClick={() => void copy()} className="spatial-press inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]">
       <IconSwap active={copied} idle={<Copy className="h-3.5 w-3.5" />} done={<Check className="h-3.5 w-3.5" />} />
       {copied ? (fa ? 'کپی شد' : 'Copied') : label ?? (fa ? 'کپی' : 'Copy')}
     </button>
@@ -2642,7 +2642,7 @@ function ConnectedView({ fa, connection, widgetBase, limitReached, finishing, su
             {connection.url ? (
               <CopyButton fa={fa} value={connection.url} />
             ) : profileUrl ? (
-              <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="spatial-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]">
+              <a href={profileUrl} target="_blank" rel="noopener noreferrer" className="spatial-press inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-[12px] font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]">
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                 {fa ? 'باز کردن' : 'Open'}
               </a>

@@ -3,7 +3,7 @@
 import { useLocale } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, RefreshCw } from 'lucide-react'
+import { Check, RefreshCw } from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { SETTLE } from '@/lib/motion'
 import { cn } from '@/lib/utils'

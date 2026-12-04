@@ -3,7 +3,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
-import { BellRing, Building2, ChevronLeft, CreditCard, EyeOff, LogOut, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-react'
+import { BellRing, Building2, ChevronLeft, CreditCard, EyeOff, LogOut, SlidersHorizontal, UserRound, type LucideIcon } from '@/components/ui/icons'
 import { setUserView } from '@/app/actions/user-view'
 import { logout } from '@/app/actions/auth'
 import { cn } from '@/lib/utils'

@@ -21,7 +21,7 @@ import {
   SlidersHorizontal,
   Smartphone,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { LoadingBlock } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'

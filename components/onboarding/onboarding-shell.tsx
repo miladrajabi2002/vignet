@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from '@/components/ui/icons'
 import { SetupHeader } from '@/components/onboarding/setup-frame'
 
 /**
@@ -27,7 +27,7 @@ export function OnboardingShell({ headerExtra, children }: { headerExtra?: React
           <>
             {headerExtra}
             {away && (
-              <Link href="/onboarding" className="spatial-press me-1 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-black px-3 text-[12px] font-semibold text-white shadow-[var(--shadow-control)]">
+              <Link href="/onboarding" className="spatial-press me-1 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-btn bg-black px-3 text-[12px] font-semibold text-white shadow-[var(--shadow-control)]">
                 {fa ? 'ادامه راه‌اندازی' : 'Continue setup'}
                 <ChevronLeft className="h-3.5 w-3.5 ltr:rotate-180" />
               </Link>

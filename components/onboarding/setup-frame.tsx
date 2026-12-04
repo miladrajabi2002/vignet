@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ChevronRight, LogOut } from 'lucide-react'
+import { ChevronRight, LogOut } from '@/components/ui/icons'
 import { logout } from '@/app/actions/auth'
 import { Logo } from '@/components/ui/logo'
 import { LoginSupport } from '@/components/auth/login-support'
@@ -136,5 +136,3 @@ export function SetupScroll({ children, className }: { children: ReactNode; clas
 export function SetupFooter({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn(styles.footer, className)}>{children}</div>
 }
-
-export const setupStyles = styles

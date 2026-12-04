@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
-import { ArrowLeft, Languages, LogOut, Store, WalletCards } from 'lucide-react'
+import { ArrowLeft, Languages, LogOut, Store, WalletCards } from '@/components/ui/icons'
 import { LanguageSwitcher } from '@/components/ui/language-switcher'
 import { logout } from '@/app/actions/auth'
 
@@ -54,7 +54,7 @@ export function AccountSettings({
             {fa ? 'English' : 'فارسی'}
           </LanguageSwitcher>
           <form action={async () => window.location.assign(await logout())}>
-            <button type="submit" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+            <button type="submit" className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
               <LogOut className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
               {fa ? 'خروج از حساب' : 'Sign out'}
             </button>

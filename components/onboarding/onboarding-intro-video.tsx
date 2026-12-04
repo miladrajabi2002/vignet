@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useIsPresent } from 'framer-motion'
-import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from '@/components/ui/icons'
 import { SetupFooter } from './setup-frame'
 import styles from './onboarding-intro-video.module.css'
 

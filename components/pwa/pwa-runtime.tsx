@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { BellOff, BellRing, CheckCircle2, Compass, Download, Smartphone, WifiOff, type LucideIcon } from 'lucide-react'
+import { BellOff, BellRing, CheckCircle2, Compass, Download, Smartphone, WifiOff, type LucideIcon } from '@/components/ui/icons'
 import { InstallGuideSheet } from '@/components/pwa/install-guide'
 import { notify } from '@/lib/notify'
 import {

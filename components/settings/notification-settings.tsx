@@ -17,7 +17,7 @@ import {
   Wallet,
   WifiOff,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { AutoSaveStatus } from '@/components/ui/auto-save-status'
 import { SwitchTrack } from '@/components/ui/switch'
 import { useAutoSave } from '@/lib/hooks/use-auto-save'

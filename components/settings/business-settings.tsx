@@ -23,7 +23,7 @@ import {
   Sparkles,
   X,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { getDashboardNavForProfile } from '@/components/dashboard/nav-items'
 import { type VerticalChangeDetail } from '@/components/dashboard/vertical-change-notice'
@@ -251,7 +251,7 @@ export function BusinessSettings({
                   key={item.key}
                   href={item.href}
                   className={cn(
-                    'inline-flex min-h-9 items-center gap-1.5 rounded-xl border bg-white px-2.5 text-[13px] font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]',
+                    'inline-flex min-h-9 items-center gap-1.5 rounded-btn border bg-white px-2.5 text-[13px] font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]',
                     fresh ? 'border-emerald-500/40 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]' : 'border-[var(--border-default)]',
                   )}
                 >
@@ -299,7 +299,7 @@ export function BusinessSettings({
                   onClick={() => setTypeOpen((value) => !value)}
                   aria-expanded={typeOpen}
                   aria-controls="business-type-options"
-                  className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                  className="inline-flex min-h-11 items-center rounded-btn border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                 >
                   {typeOpen ? (fa ? 'بستن' : 'Close') : (fa ? 'تغییر' : 'Change')}
                 </button>
@@ -359,7 +359,7 @@ export function BusinessSettings({
                     <button
                       type="button"
                       onClick={() => { const nextKeys = [...keys, ...missingDefaults.filter((key) => !keys.includes(key))]; setKeys(nextKeys); void persist({ ...saved, capabilities: nextKeys }, saved.capabilities) }}
-                      className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-3.5 text-xs font-bold text-white"
+                      className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-btn bg-[var(--text-primary)] px-3.5 text-xs font-bold text-white"
                     >
                       <Check className="h-3.5 w-3.5" />
                       {fa ? 'روشن کن' : 'Turn on'}
@@ -440,7 +440,7 @@ export function BusinessSettings({
                           ))}
                         </ul>
                         {status.next && (
-                          <Link href={status.next.href} className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-[var(--border-default)] bg-white px-3 text-[12px] font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]">
+                          <Link href={status.next.href} className="inline-flex min-h-9 items-center gap-1 rounded-btn border border-[var(--border-default)] bg-white px-3 text-[12px] font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]">
                             {fa ? 'ادامه راه‌اندازی' : 'Continue setup'}
                             <Arrow className="h-3.5 w-3.5" />
                           </Link>
@@ -487,7 +487,7 @@ export function BusinessSettings({
                 <p className="truncate text-[var(--text-muted)]">{fa ? 'نام یا نوع کسب‌وکار' : 'Business name or type'}</p>
               </div>
               <div className="flex gap-2">
-                <button type="button" onClick={reset} disabled={saving || saveState.saved} className="min-h-11 flex-1 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] sm:flex-none">
+                <button type="button" onClick={reset} disabled={saving || saveState.saved} className="min-h-11 flex-1 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] sm:flex-none">
                   {fa ? 'برگرداندن' : 'Discard'}
                 </button>
                 <SaveButton state={saveState.state} onClick={() => void save()} className="flex-1 sm:flex-none" />

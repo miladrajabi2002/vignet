@@ -11,7 +11,7 @@ vi.mock('next-auth', () => ({
   }),
 }))
 
-import middleware from '@/middleware'
+import middleware from '@/proxy'
 
 async function readSession(path: string, headers: HeadersInit, method = 'GET') {
   const req = new NextRequest('http://vigent.test' + path, { method, headers })
