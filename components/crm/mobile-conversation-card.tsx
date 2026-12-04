@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { ChannelType, ContentType, ConvStatus } from '@prisma/client'
-import { ArrowLeft, Check, CheckSquare, Headphones, Loader2, MessageSquareText, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, CheckSquare, Headphones, Loader2, MessageSquareText, Trash2 } from '@/components/ui/icons'
 import { SwipeRow, type SwipeAction } from '@/components/ui/swipe-row'
 import { useConversationPin } from '@/components/crm/conversation-pin'
 import { ChannelBadge } from '@/components/crm/channel-badge'
@@ -29,6 +29,7 @@ export function MobileConversationCard({
   who,
   avatarSrc,
   channelHandle,
+  followers = null,
   sourceTag,
   relativeTimeLabel,
   channel,
@@ -49,6 +50,8 @@ export function MobileConversationCard({
   who: string
   avatarSrc?: string | null
   channelHandle?: string | null
+  /** Instagram: the sender's follower count beside the name. */
+  followers?: number | null
   /** "Instagram Direct", "Instagram Comment"…; null shows the plain app name. */
   sourceTag?: string | null
   relativeTimeLabel: string
@@ -159,6 +162,7 @@ export function MobileConversationCard({
             who={who}
             avatarSrc={avatarSrc}
             channel={channel}
+            followers={followers}
             time={relativeTimeLabel}
             preview={preview ?? customerMessageText}
             attention={attention}
@@ -194,7 +198,7 @@ export function MobileConversationCard({
               type="button"
               disabled={feedback === 'busy' || feedback === 'saved'}
               onClick={() => void ownershipAction.onAction()}
-              className="col-span-full inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-65"
+              className="col-span-full inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-65"
             >
               <ReplyIcon className={feedback === 'busy' ? 'size-4 animate-spin motion-reduce:animate-none' : 'size-4'} aria-hidden="true" />
               {ownershipAction.label}
@@ -207,7 +211,7 @@ export function MobileConversationCard({
                   setOpen(false)
                   selection.toggle(conversationId, { value: true })
                 }}
-                className="col-span-full inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="col-span-full inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <CheckSquare className="size-4" aria-hidden="true" />
                 {isFa ? 'انتخاب چند گفتگو' : 'Select several'}
@@ -222,7 +226,7 @@ export function MobileConversationCard({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] min-[360px]:px-4"
+              className="inline-flex min-h-12 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white px-3 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] min-[360px]:px-4"
             >
               {isFa ? 'بستن' : 'Close'}
             </button>
@@ -262,7 +266,7 @@ export function MobileConversationCard({
           <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-4">
             <ContactAvatar src={avatarSrc} alt={who} size="lg" />
             <div className="min-w-0 flex-1">
-              <p dir="auto" className="truncate text-base font-bold text-[var(--text-primary)]">
+              <p dir="auto" className="ui-name truncate text-base font-bold text-[var(--text-primary)]">
                 {who}
               </p>
               {channelHandle && who !== channelHandle && (

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { Trash2 } from 'lucide-react'
+import { Trash2 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { queueUndo } from '@/lib/undo-queue'
 
@@ -80,7 +80,7 @@ export function ContactDeleteAction({
           }}
           aria-label={t('delete')}
           title={t('delete')}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 sm:w-auto sm:px-4"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] bg-white text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 sm:w-auto sm:px-4"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">{t('delete')}</span>
@@ -92,7 +92,7 @@ export function ContactDeleteAction({
             setError(null)
             setShowDialog(true)
           }}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] px-4 text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] px-4 text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           {t('delete')}

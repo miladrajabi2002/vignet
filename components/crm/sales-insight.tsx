@@ -8,7 +8,7 @@ import {
   Smile,
   Sparkles,
   Target,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { relativeTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { satisfactionBucket } from '@/lib/ai/turn-signal'

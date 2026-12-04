@@ -103,8 +103,9 @@ describe('omnichannel CRM user-visible contract', () => {
     expect(dot).toContain("attention ? 'bg-amber-500' : open ? 'bg-[var(--text-primary)]'")
     expect(list).not.toContain('InboxConversationPane')
     expect(list).toContain('prisma.conversation.count({ where: mainWhere })')
-    expect(filters).toContain('<MobileBottomSheet')
-    expect(filters).toContain('activeFacetCount')
+    // The inbox keeps search and status chips; the filter button and its sheet are gone.
+    expect(filters).not.toContain('<MobileBottomSheet')
+    expect(filters).not.toContain('SlidersHorizontal')
     expect(filters).toContain('text-base sm:text-sm')
     expect(detailLayout).toContain('role="tablist"')
     expect(detailLayout).toContain("type Tab = 'thread' | 'details'")
@@ -127,9 +128,9 @@ describe('CRM avatar and customer deletion contract', () => {
     expect(contacts).toContain('contactAvatarSrc({')
     // CV-B2: the app is a small mark on the avatar.
     expect(conversations).toContain('avatarSrc={item.channelAvatarSrc}')
-    expect(source('components/crm/conversation-row-body.tsx')).toContain('<ChannelGlyph type={channel} />')
+    expect(source('components/crm/conversation-row-body.tsx')).toContain('<ChannelAvatarMark type={channel} />')
     // Note 1: the conversation's bar marks the app on the picture's corner too.
-    expect(source('components/crm/conversation-bar.tsx')).toContain('<ChannelGlyph type={channel} />')
+    expect(source('components/crm/conversation-bar.tsx')).toContain('<ChannelAvatarMark type={channel} />')
     expect(avatar).toContain('setUsingFallback(true)')
     expect(avatar).toContain('setBroken(true)')
   })

@@ -6,15 +6,11 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import {
   Bot,
-  Check,
   CheckCircle2,
   Headset,
   Loader2,
-  Maximize2,
-  RotateCcw,
   Trash2,
-} from 'lucide-react'
-import Link from 'next/link'
+} from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { Switch } from '@/components/ui/switch'
 import { IconSwap } from '@/components/ui/icon-swap'
@@ -26,102 +22,6 @@ import { haptic } from '@/lib/haptics'
 import { cn } from '@/lib/utils'
 
 type Status = 'OPEN' | 'RESOLVED' | 'HANDED_OFF'
-
-async function patchConversation(conversationId: string, body: { status?: Status }) {
-  const response = await fetch(`/api/conversations/${conversationId}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  return response.ok
-}
-
-/**
- * Conversation header actions: the one thing an operator does when finished
- * («حل شد»), then the rare ones (full page, delete) as plain icon buttons —
- * two icons take no more room than a «⋯» menu and need one tap less.
- */
-export function ConversationHeaderActions({
-  conversationId,
-  status: initialStatus,
-  fullPageHref,
-}: {
-  conversationId: string
-  status: Status
-  /** Set inside the inbox pane, where the thread can also open on its own page. */
-  fullPageHref?: string
-}) {
-  const locale = useLocale()
-  const fa = locale !== 'en'
-  const router = useRouter()
-  const [status, setStatus] = useState<Status>(initialStatus)
-  const [busy, setBusy] = useState(false)
-
-  useEffect(() => setStatus(initialStatus), [initialStatus])
-
-  async function setResolved(next: boolean) {
-    if (busy) return
-    haptic('confirm')
-    setBusy(true)
-    try {
-      const target: Status = next ? 'RESOLVED' : 'OPEN'
-      if (await patchConversation(conversationId, { status: target })) {
-        setStatus(target)
-        router.refresh()
-      }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const resolved = status === 'RESOLVED'
-
-  return (
-    <div className="flex shrink-0 items-center gap-1.5">
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void setResolved(!resolved)}
-        aria-label={resolved ? (fa ? 'باز کردن دوباره' : 'Reopen') : undefined}
-        title={resolved ? (fa ? 'باز کردن دوباره' : 'Reopen') : undefined}
-        className={cn(
-          'spatial-press inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-[13px] font-bold sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:opacity-50',
-          // On a phone «reopen» is the icon alone, the same square as delete.
-          resolved && 'w-10 justify-center px-0 sm:w-auto sm:px-3',
-          resolved
-            ? 'border border-[var(--border-default)] bg-white font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)]'
-            : 'bg-[var(--text-primary)] text-white',
-        )}
-      >
-        {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-        ) : resolved ? (
-          <RotateCcw className="h-4 w-4" aria-hidden="true" />
-        ) : (
-          <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-        )}
-        {resolved ? (
-          <>
-            {/* A label pushed the customer's name into an ellipsis on phones. */}
-            <span className="hidden sm:inline">{fa ? 'باز کردن دوباره' : 'Reopen'}</span>
-          </>
-        ) : (fa ? 'حل شد' : 'Resolve')}
-      </button>
-
-      {fullPageHref && (
-        <Link
-          href={fullPageHref}
-          aria-label={fa ? 'باز کردن در صفحهٔ کامل' : 'Open full page'}
-          title={fa ? 'باز کردن در صفحهٔ کامل' : 'Open full page'}
-          className="grid h-10 w-10 place-items-center rounded-control border border-[var(--border-default)] bg-white text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-        >
-          <Maximize2 className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      )}
-      <ConversationDeleteAction conversationId={conversationId} />
-    </div>
-  )
-}
 
 /**
  * «حذف گفتگو» with its confirm dialog and the global «بازگردانی» offer.
@@ -201,7 +101,7 @@ export function ConversationDeleteAction({
           onClick={openDialog}
           aria-label={t('delete')}
           title={t('delete')}
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-btn border border-red-200 bg-white px-3.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           {fa ? 'حذف' : 'Delete'}

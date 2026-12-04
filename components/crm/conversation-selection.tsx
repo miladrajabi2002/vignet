@@ -15,7 +15,7 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import type { ConvStatus } from '@prisma/client'
-import { Bot, CheckCheck, Trash2 } from 'lucide-react'
+import { Bot, CheckCheck, Trash2 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SelectCheckbox, SelectableRow, SelectionBar, type SelectionAction } from '@/components/ui/selection-bar'
 import { runEach, sendJson } from '@/lib/bulk-each'

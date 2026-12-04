@@ -2,7 +2,7 @@
 
 import { useContext } from 'react'
 import { useLinkStatus } from 'next/link'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/ui/icons'
 import { ConversationPending } from '@/components/crm/conversation-link'
 
 /** Spinner inside an inbox row while its conversation is loading. */

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Pin, PinOff } from 'lucide-react'
+import { Pin, PinOff } from '@/components/ui/icons'
 import { notify } from '@/lib/notify'
 import type { SwipeAction } from '@/components/ui/swipe-row'
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { MessageSquareText, UserRound } from 'lucide-react'
+import { MessageSquareText, UserRound } from '@/components/ui/icons'
 import { CV_INFO_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
 import { cn } from '@/lib/utils'
 

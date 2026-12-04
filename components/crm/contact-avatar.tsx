@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { User } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { User } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 const SIZES = {
@@ -29,6 +29,7 @@ export function ContactAvatar({
   const [broken, setBroken] = useState(false)
   const [usingFallback, setUsingFallback] = useState(false)
   const dimensions = SIZES[size]
+  const imgRef = useRef<HTMLImageElement>(null)
 
   useEffect(() => {
     setBroken(false)
@@ -37,10 +38,21 @@ export function ContactAvatar({
 
   const activeSrc = usingFallback || !src ? fallbackSrc ?? src : src
 
+  // A picture that failed before hydration never reaches onError (React was
+  // not listening yet), which left the browser's broken-image box and its alt
+  // text in the circle. Check once mounted and take the same fallback path.
+  useEffect(() => {
+    const img = imgRef.current
+    if (!img || !img.complete || img.naturalWidth > 0) return
+    if (!usingFallback && fallbackSrc && fallbackSrc !== activeSrc) setUsingFallback(true)
+    else setBroken(true)
+  }, [activeSrc, fallbackSrc, usingFallback])
+
   if (activeSrc && !broken) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
+        ref={imgRef}
         src={activeSrc}
         alt={alt}
         width={dimensions.pixels}
@@ -57,7 +69,8 @@ export function ContactAvatar({
         }}
         className={cn(
           dimensions.frame,
-          'shrink-0 rounded-full border border-[var(--border-default)] object-cover',
+          // overflow + no text: a broken picture can never spill its alt text.
+          'shrink-0 overflow-hidden rounded-full border border-[var(--border-default)] bg-[var(--bg-muted)] object-cover text-[0px]',
           className,
         )}
       />

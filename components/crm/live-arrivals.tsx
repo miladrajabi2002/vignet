@@ -15,10 +15,10 @@ import { createPortal } from 'react-dom'
 import { ArrowUp } from 'lucide-react'
 import { scrollToPageTop } from '@/components/dashboard/scroll-fx'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Sparkles } from 'lucide-react'
+import { Sparkles } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
-type LiveResource = 'conversations' | 'contacts' | 'orders' | 'payments' | 'appointments' | 'overview'
+type LiveResource = 'conversations' | 'contacts' | 'contact' | 'orders' | 'payments' | 'appointments' | 'overview'
 
 const ARRIVAL_VISIBLE_MS = 2800
 const DEFAULT_POLL_MS = 5000
@@ -28,11 +28,33 @@ const DEFER_BELOW = 200
 const RELEASE_ABOVE = 120
 
 type LiveArrivalsContextValue = {
+  /** Rows that should play the arrival sheen: new rows and rows with fresh activity. */
   recentIds: ReadonlySet<string>
+  /** Only the rows that were not in the list before (the «N new» status counts these). */
+  newIds: ReadonlySet<string>
+}
+
+/** Probes polling right now, per resource (a page can mount the inbox pane beside a thread). */
+const activeProbes = new Map<LiveResource, number>()
+const POKE_EVENT = 'vigent:live-poke'
+
+/** True while a mounted, enabled probe watches this resource. */
+export function liveProbeActive(resource: LiveResource): boolean {
+  return (activeProbes.get(resource) ?? 0) > 0
+}
+
+/**
+ * Ask the probe for this resource to check now. Another poller that saw a
+ * change (the open thread) uses it instead of its own refresh, so the page
+ * refreshes once and the probe's version stays in step.
+ */
+export function pokeLiveProbe(resource: LiveResource): void {
+  window.dispatchEvent(new CustomEvent(POKE_EVENT, { detail: resource }))
 }
 
 const LiveArrivalsContext = createContext<LiveArrivalsContextValue>({
   recentIds: new Set<string>(),
+  newIds: new Set<string>(),
 })
 
 /**
@@ -47,6 +69,9 @@ export function LiveRefreshProbe({
   intervalMs = DEFAULT_POLL_MS,
   onChange,
   deferLabel,
+  deferWithin,
+  pane = false,
+  query,
 }: {
   resource: LiveResource
   initialVersion: string
@@ -60,6 +85,20 @@ export function LiveRefreshProbe({
    * scrolling back to the top) brings them in.
    */
   deferLabel?: string
+  /**
+   * A list that scrolls inside its own box (the desktop inbox) names that box
+   * here, so «down the list» is read from the box instead of the window and
+   * the pill sits at the bottom of the box.
+   */
+  deferWithin?: string
+  /**
+   * The list is a side pane of another page (the inbox beside an open
+   * conversation). While the pane is hidden (phones, tablets) the page is not
+   * the list, so changes refresh it at once and the pill never shows.
+   */
+  pane?: boolean
+  /** Extra query for the version endpoint, e.g. `id=…` for one contact. */
+  query?: string
 }) {
   const router = useRouter()
   const versionRef = useRef(initialVersion)
@@ -67,8 +106,14 @@ export function LiveRefreshProbe({
   onChangeRef.current = onChange
   const deferRef = useRef(deferLabel)
   deferRef.current = deferLabel
+  const deferWithinRef = useRef(deferWithin)
+  deferWithinRef.current = deferWithin
+  const paneRef = useRef(pane)
+  paneRef.current = pane
   const [, startTransition] = useTransition()
   const [pending, setPending] = useState(false)
+  /** Where the owner scrolls the list while new items wait: the window or the list's own box. */
+  const [scroller, setScroller] = useState<HTMLElement | null>(null)
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
@@ -81,18 +126,20 @@ export function LiveRefreshProbe({
   useEffect(() => {
     if (!pending) return
     const root = document.documentElement
-    root.setAttribute('data-live-pending', '')
+    // The phone «back to top» pill only competes with a window-level pill.
+    if (!scroller) root.setAttribute('data-live-pending', '')
+    const target: HTMLElement | Window = scroller ?? window
     const onScroll = () => {
-      if (window.scrollY > RELEASE_ABOVE) return
+      if (scrollTopOf(target) > RELEASE_ABOVE) return
       setPending(false)
       refreshRef.current()
     }
-    window.addEventListener('scroll', onScroll, { passive: true })
+    target.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       root.removeAttribute('data-live-pending')
-      window.removeEventListener('scroll', onScroll)
+      target.removeEventListener('scroll', onScroll)
     }
-  }, [pending])
+  }, [pending, scroller])
 
   useEffect(() => {
     versionRef.current = initialVersion
@@ -122,7 +169,7 @@ export function LiveRefreshProbe({
       controller = new AbortController()
 
       try {
-        const response = await fetch(`/api/crm/live?resource=${resource}`, {
+        const response = await fetch(`/api/crm/live?resource=${resource}${query ? `&${query}` : ''}`, {
           cache: 'no-store',
           headers: { Accept: 'application/json' },
           signal: controller.signal,
@@ -137,8 +184,11 @@ export function LiveRefreshProbe({
           return
 
         versionRef.current = data.version
-        if (deferRef.current && window.scrollY > DEFER_BELOW) setPending(true)
-        else refreshRef.current()
+        const target = deferRef.current ? deferTarget(deferWithinRef.current, paneRef.current) : null
+        if (target && scrollTopOf(target) > DEFER_BELOW) {
+          setScroller(target === window ? null : (target as HTMLElement))
+          setPending(true)
+        } else refreshRef.current()
       } catch (error) {
         if (!(error instanceof DOMException && error.name === 'AbortError')) {
           // A transient network failure should never interrupt the live page.
@@ -151,25 +201,39 @@ export function LiveRefreshProbe({
     const handleVisibility = () => {
       if (!document.hidden) schedule(250)
     }
+    const handlePoke = (event: Event) => {
+      if ((event as CustomEvent<LiveResource>).detail === resource) schedule(0)
+    }
 
+    activeProbes.set(resource, (activeProbes.get(resource) ?? 0) + 1)
     document.addEventListener('visibilitychange', handleVisibility)
+    window.addEventListener(POKE_EVENT, handlePoke)
     schedule()
 
     return () => {
       cancelled = true
       if (timer) clearTimeout(timer)
       controller?.abort()
+      activeProbes.set(resource, Math.max(0, (activeProbes.get(resource) ?? 1) - 1))
       document.removeEventListener('visibilitychange', handleVisibility)
+      window.removeEventListener(POKE_EVENT, handlePoke)
     }
-  }, [enabled, intervalMs, resource])
+  }, [enabled, intervalMs, resource, query])
 
   if (!deferLabel || !mounted) return null
+  const inBox = scroller?.parentElement ?? null
   // Portaled: an animating ancestor would otherwise pin a fixed pill to itself.
+  // A list with its own scroll box keeps the pill at the bottom of that box.
   return createPortal(
     <button
       type="button"
-      onClick={scrollToPageTop}
+      onClick={() => {
+        if (!scroller) return scrollToPageTop()
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        scroller.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+      }}
       data-show={pending || undefined}
+      data-in={inBox ? '' : undefined}
       aria-hidden={!pending}
       tabIndex={pending ? 0 : -1}
       className="sfx-pill sfx-live-pill"
@@ -177,8 +241,25 @@ export function LiveRefreshProbe({
       <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
       {deferLabel}
     </button>,
-    document.body,
+    inBox ?? document.body,
   )
+}
+
+function scrollTopOf(target: HTMLElement | Window): number {
+  return target === window ? window.scrollY : (target as HTMLElement).scrollTop
+}
+
+/**
+ * What the owner scrolls while reading the list: the list's own box when it
+ * scrolls itself, else the window. A hidden side pane is not being read, so
+ * it never defers (null).
+ */
+function deferTarget(selector: string | undefined, pane: boolean): HTMLElement | Window | null {
+  const box = selector ? document.querySelector<HTMLElement>(selector) : null
+  const visible = box !== null && box.getClientRects().length > 0
+  if (box && visible && /(auto|scroll)/.test(getComputedStyle(box).overflowY)) return box
+  if (pane) return null
+  return window
 }
 
 /**
@@ -188,59 +269,76 @@ export function LiveRefreshProbe({
  */
 export function LiveArrivalProvider({
   ids,
+  stamps,
   children,
 }: {
   ids: string[]
+  /**
+   * Optional activity stamp per id (same order as `ids`), e.g. the id of the
+   * customer's latest message. A known row whose stamp changes plays the same
+   * one-time sheen as a new row, without counting as new.
+   */
+  stamps?: string[]
   children: ReactNode
 }) {
-  const knownIdsRef = useRef(new Set(ids))
+  const stampOf = (index: number) => stamps?.[index] ?? ''
+  const knownRef = useRef(new Map(ids.map((id, index) => [id, stampOf(index)])))
   const mountedRef = useRef(false)
   const expiryTimersRef = useRef(
     new Map<string, ReturnType<typeof setTimeout>>(),
   )
   const [recentIds, setRecentIds] = useState<Set<string>>(() => new Set())
+  const [newIds, setNewIds] = useState<Set<string>>(() => new Set())
 
   // On a refresh, this is calculated before the effect records the new IDs, so
   // newly mounted rows receive their entrance state on the very first frame.
-  const incomingIds = mountedRef.current
-    ? ids.filter((id) => !knownIdsRef.current.has(id))
-    : []
-  const incomingKey = incomingIds.join('\u001f')
+  const incoming = mountedRef.current ? diffRows(knownRef.current, ids, stamps) : { added: [], bumped: [] }
+  const incomingKey = `${incoming.added.join('\u001f')}\u001e${incoming.bumped.join('\u001f')}`
 
-  const visibleRecentIds = useMemo(() => {
-    if (incomingIds.length === 0) return recentIds
-    return new Set([...recentIds, ...incomingIds])
+  const visible = useMemo(() => {
+    if (incoming.added.length === 0 && incoming.bumped.length === 0) return { recentIds, newIds }
+    return {
+      recentIds: new Set([...recentIds, ...incoming.added, ...incoming.bumped]),
+      newIds: new Set([...newIds, ...incoming.added]),
+    }
     // incomingKey deliberately represents the value-level identity of the list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [incomingKey, recentIds])
+  }, [incomingKey, recentIds, newIds])
 
+  // `stamps` is a fresh array each render; its joined value is what matters.
+  const stampsKey = stamps?.join('\u001f') ?? ''
   useEffect(() => {
     if (!mountedRef.current) {
       mountedRef.current = true
-      knownIdsRef.current = new Set(ids)
+      knownRef.current = new Map(ids.map((id, index) => [id, stampOf(index)]))
       return
     }
 
-    const added = ids.filter((id) => !knownIdsRef.current.has(id))
-    ids.forEach((id) => knownIdsRef.current.add(id))
-    if (added.length === 0) return
+    const { added, bumped } = diffRows(knownRef.current, ids, stamps)
+    ids.forEach((id, index) => knownRef.current.set(id, stampOf(index)))
+    const changed = [...added, ...bumped]
+    if (changed.length === 0) return
 
-    setRecentIds((current) => new Set([...current, ...added]))
-    for (const id of added) {
+    setRecentIds((current) => new Set([...current, ...changed]))
+    if (added.length) setNewIds((current) => new Set([...current, ...added]))
+    for (const id of changed) {
       const existingTimer = expiryTimersRef.current.get(id)
       if (existingTimer) clearTimeout(existingTimer)
       const timer = setTimeout(() => {
         expiryTimersRef.current.delete(id)
-        setRecentIds((current) => {
+        const drop = (current: Set<string>) => {
           if (!current.has(id)) return current
           const next = new Set(current)
           next.delete(id)
           return next
-        })
+        }
+        setRecentIds(drop)
+        setNewIds(drop)
       }, ARRIVAL_VISIBLE_MS)
       expiryTimersRef.current.set(id, timer)
     }
-  }, [ids])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids, stampsKey])
 
   useEffect(
     () => () => {
@@ -250,16 +348,23 @@ export function LiveArrivalProvider({
     [],
   )
 
-  const value = useMemo(
-    () => ({ recentIds: visibleRecentIds }),
-    [visibleRecentIds],
-  )
-
   return (
-    <LiveArrivalsContext.Provider value={value}>
+    <LiveArrivalsContext.Provider value={visible}>
       {children}
     </LiveArrivalsContext.Provider>
   )
+}
+
+/** Rows not seen before, and known rows whose activity stamp moved. */
+function diffRows(known: Map<string, string>, ids: string[], stamps: string[] | undefined) {
+  const added: string[] = []
+  const bumped: string[] = []
+  ids.forEach((id, index) => {
+    if (!known.has(id)) added.push(id)
+    // An empty stamp means «unknown» (e.g. it fell out of a preview): never a bump.
+    else if (stamps?.[index] && stamps[index] !== known.get(id)) bumped.push(id)
+  })
+  return { added, bumped }
 }
 
 export function LiveArrivalItem({
@@ -344,9 +449,9 @@ export function LiveArrivalStatus({
   resource: LiveResource
   locale: 'fa' | 'en'
 }) {
-  const { recentIds } = useContext(LiveArrivalsContext)
+  const { newIds } = useContext(LiveArrivalsContext)
   const reduceMotion = useReducedMotion()
-  const count = recentIds.size
+  const count = newIds.size
   const number = count.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US')
   const label =
     count > 0

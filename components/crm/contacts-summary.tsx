@@ -25,9 +25,11 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 	const pct = (value: number) => `${nf.format(value)}${fa ? '٪' : '%'}`
 	const delta = stats.activePrevMonth > 0 ? Math.round(((stats.activeMonth - stats.activePrevMonth) / stats.activePrevMonth) * 100) : null
 	const share = stats.total > 0 ? Math.round((stats.activeMonth / stats.total) * 100) : null
+	const quiet = stats.activeMonth === 0 && stats.faces.length === 0
 	const stageTotal = Math.max(1, stats.stages.lead + stats.stages.qualified + stats.stages.customer + stats.stages.lost)
 	const balls: Array<{ key: keyof ContactsStats['stages']; label: string; tone: string; ink: string }> = [
-		{ key: 'lead', label: fa ? 'احتمالی' : 'Lead', tone: 'var(--g-tint2)', ink: 'var(--text-primary)' },
+		// Pale gold stays pale in dark too, so its label keeps a fixed dark ink.
+		{ key: 'lead', label: fa ? 'احتمالی' : 'Lead', tone: 'var(--g-tint2)', ink: '#2a2418' },
 		{ key: 'qualified', label: fa ? 'جدی' : 'Qualified', tone: 'var(--g-tint)', ink: 'var(--text-primary)' },
 		{ key: 'customer', label: fa ? 'مشتری' : 'Customer', tone: 'var(--text-primary)', ink: 'var(--on-ink)' },
 		{ key: 'lost', label: fa ? 'از دست‌رفته' : 'Lost', tone: 'rgba(var(--ink-rgb), 0.07)', ink: 'var(--text-primary)' },
@@ -40,6 +42,12 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 				{stats.wroteThisWeek > 0 && (
 					<span className="ov-today-live"><i aria-hidden="true" />{fa ? `${nf.format(stats.wroteThisWeek)} نفر این هفته پیام دادند` : `${stats.wroteThisWeek} wrote this week`}</span>
 				)}
+				{quiet && (
+					<span className="ov-today-quiet">
+						<span className="ov-today-quiet-ring" aria-hidden="true"><i /><i /><i /></span>
+						{fa ? 'این ماه هنوز مشتری‌ای پیام نداده است.' : 'No customer has written this month yet.'}
+					</span>
+				)}
 				<span className="ov-today-faces" aria-hidden="true">
 					{stats.faces.slice(0, SPOTS.length).map((face, index) => {
 						const [size, left, top] = SPOTS[index]
@@ -50,6 +58,7 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 						)
 					})}
 				</span>
+				{!quiet && (
 				<span className="ov-today-num">
 					<b>{nf.format(stats.activeMonth)}</b>
 					<small>
@@ -58,6 +67,7 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 						{share !== null ? `${pct(share)} ${fa ? 'از کل' : 'of all'}` : ''}
 					</small>
 				</span>
+				)}
 			</Link>
 
 			<div className="ct-sum-card">

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { UserCheck } from 'lucide-react'
+import { UserCheck } from '@/components/ui/icons'
 
 /**
  * Audience ↔ customer (Contact.identifiedAt). An audience row only messaged or
@@ -71,7 +71,7 @@ export function ContactCustomerToggle({
           type="button"
           onClick={toggle}
           disabled={busy}
-          className="spatial-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-[13px] font-semibold text-white shadow-[var(--shadow-control)] disabled:opacity-60"
+          className="spatial-press inline-flex min-h-11 items-center gap-2 rounded-btn bg-[var(--text-primary)] px-4 text-[13px] font-semibold text-white shadow-[var(--shadow-control)] disabled:opacity-60"
         >
           <UserCheck className="size-4" aria-hidden />
           {t('detail.markCustomer')}

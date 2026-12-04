@@ -3,7 +3,7 @@
 import { AnimatePresence } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, ClipboardList, Plus, ShoppingBag, Trash2 } from 'lucide-react'
+import { ChevronDown, ClipboardList, Plus, ShoppingBag, Trash2 } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -242,7 +242,8 @@ function ManualOrderDetail({ contactId, order, locale }: { contactId: string; or
   )
 }
 
-function ManualOrderSheet({ contactId, locale, onClose }: { contactId: string; locale: 'fa' | 'en'; onClose: () => void }) {
+/** Also opened over the phone customer sheet, which steps back under it (two stacked sheets). */
+export function ManualOrderSheet({ contactId, locale, onClose, onSaved }: { contactId: string; locale: 'fa' | 'en'; onClose: () => void; onSaved?: () => void }) {
   const fa = locale !== 'en'
   const router = useRouter()
   const today = new Date().toISOString().slice(0, 10)
@@ -283,6 +284,7 @@ function ManualOrderSheet({ contactId, locale, onClose }: { contactId: string; l
       })
       if (!response.ok) throw new Error('SAVE_FAILED')
       router.refresh()
+      onSaved?.()
       onClose()
     } catch {
       setError(fa ? 'سفارش ثبت نشد؛ دوباره تلاش کنید.' : 'The order was not saved; try again.')
@@ -298,7 +300,7 @@ function ManualOrderSheet({ contactId, locale, onClose }: { contactId: string; l
       onClose={() => { if (!busy) onClose() }}
       closeLabel={fa ? 'بستن' : 'Close'}
       className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-      icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700"><ClipboardList className="size-5" /></span>}
+      icon={<span aria-hidden className="pageh-tile !m-0"><ClipboardList /></span>}
       footer={(
         <div className="flex flex-wrap gap-2">
           <Button type="submit" form="manual-order-form" loading={busy} disabled={!lines.length}>

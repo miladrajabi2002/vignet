@@ -15,12 +15,12 @@ import {
   ListOrdered,
   PackageCheck,
   Scale,
-  Send,
   StickyNote,
   TriangleAlert,
   UserRoundCheck,
   X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
+import { Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { deliveryReasonDetail, deliveryReasonLabel } from '@/lib/channels/delivery-errors'
 

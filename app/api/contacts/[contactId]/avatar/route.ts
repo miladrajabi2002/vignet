@@ -109,6 +109,9 @@ export async function GET(request: Request, props: Params) {
           ...(profile.username
             ? { instagramUsername: profile.username }
             : {}),
+          ...(typeof profile.followers === 'number'
+            ? { instagramFollowers: profile.followers }
+            : {}),
         },
       })
       .catch((error) => {

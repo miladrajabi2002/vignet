@@ -41,7 +41,7 @@ import { CheckoutCardView } from '@/components/commerce/checkout-card-view'
 import { CardPayCardView } from '@/components/commerce/card-pay-view'
 import { CardPayOwnerActions } from '@/components/payments/payment-actions'
 import { OperatorReply, type ComposerTools } from './operator-reply'
-import { Headphones, Sparkles } from 'lucide-react'
+import { Headphones, Sparkles } from '@/components/ui/icons'
 import {
         ConversationTimelineActivity,
         DeliveryTicks,
@@ -57,6 +57,7 @@ import { ConversationSessionDivider } from './conversation-session-divider'
 import { readOutboundReceipt } from '@/lib/conversations/outbound-receipt'
 import { ScenarioReceiptView } from './scenario-receipt'
 import { OPERATOR_TAKEOVER_EVENT } from '@/lib/conversations/takeover-event'
+import { liveProbeActive, pokeLiveProbe } from '@/components/crm/live-arrivals'
 
 /** How long the agent's typing dots may show after the customer's last message. */
 const AI_TYPING_WINDOW_MS = 60_000
@@ -328,8 +329,11 @@ export function ConversationThread({
                                 // talking: silently re-render the server component so the
                                 // header status (a resolved thread just reopened, handoff
                                 // flags, counters) stops showing stale «closed» state.
+                                // With the inbox pane's probe running, it refreshes instead:
+                                // one refresh, and its version stays in step (no second one).
                                 if (data.messages.some((m: ThreadMessage) => m.role === 'USER')) {
-                                        router.refresh()
+                                        if (liveProbeActive('conversations')) pokeLiveProbe('conversations')
+                                        else router.refresh()
                                 }
                         } catch (error) {
                                 if (!(error instanceof DOMException && error.name === 'AbortError')) {

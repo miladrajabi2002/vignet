@@ -12,7 +12,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { ExternalLink, MessageSquare, MousePointerClick, UserPlus, Zap } from 'lucide-react'
+import { ExternalLink, MessageSquare, MousePointerClick, UserPlus, Zap } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
 import type { OutboundPart, OutboundReceipt } from '@/lib/conversations/outbound-receipt'

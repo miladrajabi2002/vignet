@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import type { ConvStatus } from '@prisma/client'
-import { Bot, CheckCheck, Headset, Link2, Loader2, MoreHorizontal, RotateCcw, Trash2 } from 'lucide-react'
+import { Bot, CheckCheck, Headset, Link2, Loader2, MoreHorizontal, RotateCcw, Trash2 } from '@/components/ui/icons'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { notify } from '@/lib/notify'
 import { useConversationPin } from '@/components/crm/conversation-pin'
@@ -84,7 +84,7 @@ export function InboxConversationActions({ conversationId, status, who, pinned =
 
   // One permanent ⋯ per row; every row action lives in its menu.
   return (
-    <div data-select-ignore className="flex shrink-0 items-center gap-1 pe-3 text-[var(--text-secondary)]">
+    <div data-select-ignore className="cv-row-acts flex shrink-0 items-center gap-1 pe-3 text-[var(--text-secondary)] lg:pe-0">
       {feedback === 'error' && <p role="alert" className="max-w-32 text-[11px] leading-4 text-red-700">{t('aiControlError')}</p>}
       <button
         ref={moreRef}

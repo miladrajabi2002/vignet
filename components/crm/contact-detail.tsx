@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Plus, X } from '@/components/ui/icons'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { MaterialSelect } from '@/components/ui/material-select'
@@ -214,7 +214,7 @@ export function ContactDetailEditor({
             <button
               type="button"
               onClick={() => setFields((current) => [...current, { label: '', value: '' }])}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-dashed border-[var(--border-default)] px-3 text-[12.5px] text-[var(--text-secondary)] hover:bg-black/[0.035]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-btn border border-dashed border-[var(--border-default)] px-3 text-[12.5px] text-[var(--text-secondary)] hover:bg-black/[0.035]"
             >
               <Plus className="size-4" aria-hidden />
               {t('detail.addField')}

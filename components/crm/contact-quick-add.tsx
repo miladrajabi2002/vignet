@@ -5,10 +5,11 @@ import { type FormEvent, useId, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ArrowRight, Check, Loader2, UserPlus } from 'lucide-react'
+import { ArrowRight, Check, Loader2, UserPlus } from '@/components/ui/icons'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { IconSwap } from '@/components/ui/icon-swap'
+import { CreateFab } from '@/components/ui/create-fab'
 import {
   CONTACT_STAGES,
   type ContactStage,
@@ -133,11 +134,13 @@ export function ContactQuickAdd({
         aria-expanded={open}
         aria-label={saved ? t('quickAdd.saved') : t('quickAdd.button')}
         title={saved ? t('quickAdd.saved') : t('quickAdd.button')}
-        className="spatial-press inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-xl bg-black px-0 text-xs font-bold text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 sm:w-auto sm:px-4 sm:text-sm"
+        className="spatial-press hidden min-h-11 w-11 items-center justify-center gap-2 rounded-btn bg-black md:inline-flex px-0 text-xs font-bold text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 sm:w-auto sm:px-4 sm:text-sm"
       >
         <IconSwap active={saved} idle={<UserPlus className="h-4 w-4" aria-hidden="true" />} done={<Check className="h-4 w-4" aria-hidden="true" />} />
         <span className="hidden sm:inline">{saved ? t('quickAdd.saved') : t('quickAdd.button')}</span>
       </button>
+      {/* Phones: the same action floats over the bottom bar (SH-G2). */}
+      <CreateFab label={t('quickAdd.button')} icon={UserPlus} onClick={() => { setError(null); setOpen(true) }} />
 
       <AnimatePresence>
       {open && (
@@ -153,7 +156,7 @@ export function ContactQuickAdd({
               type="submit"
               form={formId}
               disabled={submitting}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-black px-5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-btn bg-black px-5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting && (
                 <Loader2
@@ -167,7 +170,7 @@ export function ContactQuickAdd({
               type="button"
               onClick={() => { setOpen(false); setDirty(false) }}
               disabled={submitting}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-5 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white px-5 text-sm font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
             >
               {t('quickAdd.cancel')}
             </button>
@@ -184,7 +187,7 @@ export function ContactQuickAdd({
               {(error === 'PLAN_BLOCKED' || error === 'CUSTOMER_LIMIT') && (
                 <Link
                   href="/billing#vigent-plans"
-                  className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-4 text-xs font-bold text-white"
+                  className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-black px-4 text-xs font-bold text-white"
                 >
                   {t('quickAdd.upgradePlan')}
                   <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />

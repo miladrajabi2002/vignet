@@ -1,8 +1,9 @@
 import Link from 'next/link'
-import { ArrowUpLeft, Headphones, Package, Phone, Sparkles, UserRound } from 'lucide-react'
+import { ArrowUpLeft, Headphones, Package, Phone, Sparkles, UserRound } from '@/components/ui/icons'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import type { ChannelType, ConvStatus } from '@prisma/client'
 import { ChannelBadge } from '@/components/crm/channel-badge'
+import { FollowerCount } from '@/components/crm/follower-count'
 import { ConversationActions, HandoffAlertResolve } from '@/components/crm/conversation-actions'
 import { ConversationSideTabs } from '@/components/crm/conversation-side-tabs'
 import { SalesInsightCard, type SalesInsightView } from '@/components/crm/sales-insight'
@@ -41,6 +42,7 @@ export function ConversationDetails({
         copiedLabel,
         who,
         avatar,
+        followers = null,
 }: {
         locale: 'fa' | 'en'
         conversationId: string
@@ -59,6 +61,8 @@ export function ConversationDetails({
         /** The customer's name and picture: the head of the details column. */
         who?: string
         avatar?: string | null
+        /** Instagram: the sender's follower count, under the name. */
+        followers?: number | null
 }) {
         const fa = locale === 'fa'
         const waiting = status !== 'RESOLVED' && (status === 'HANDED_OFF' || (handoffAlert != null && handoffAlert.state !== 'resolved'))
@@ -74,6 +78,7 @@ export function ConversationDetails({
                                 <ContactAvatar src={avatar ?? null} alt="" size="lg" />
                                 <b dir="auto">{who}</b>
                                 <span>{sourceTag ?? (fa ? 'مشتری' : 'Customer')}{agentName ? ` · ${agentName}` : ''}</span>
+                                {typeof followers === 'number' && <FollowerCount value={followers} locale={locale} label className="text-[12px] text-[var(--text-muted)]" />}
                                 <div className="qacts">
                                         {contact?.id && (
                                                 <Link href={`/contacts/${contact.id}`} className="qa"><UserRound aria-hidden="true" />{fa ? 'پروفایل' : 'Profile'}</Link>
@@ -155,7 +160,7 @@ export function ConversationDetails({
                                 <section className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
                                         <dl className="divide-y divide-[var(--border-subtle)] text-[13px]">
                                                 <Row label={fa ? 'نام' : 'Name'}>
-                                                        <span dir="auto" className="truncate font-medium text-[var(--text-primary)]">{contact?.name ?? '—'}</span>
+                                                        <span dir="auto" className="ui-name truncate font-medium text-[var(--text-primary)]">{contact?.name ?? '—'}</span>
                                                 </Row>
                                                 <Row label={fa ? 'شماره' : 'Phone'}>
                                                         {contact?.phone ? (
@@ -177,7 +182,7 @@ export function ConversationDetails({
                                                         </Row>
                                                 )}
                                                 <Row label={fa ? 'ایجنت' : 'Agent'}>
-                                                        <span dir="auto" className="truncate text-[var(--text-primary)]">{agentName}</span>
+                                                        <span dir="auto" className="ui-name truncate text-[var(--text-primary)]">{agentName}</span>
                                                 </Row>
                                         </dl>
                                         {contact?.id && (

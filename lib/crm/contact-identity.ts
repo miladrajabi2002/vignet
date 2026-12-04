@@ -65,6 +65,7 @@ const contactSelect = {
   whatsappAvatarUrl: true,
   instagramUsername: true,
   instagramAvatarUrl: true,
+  instagramFollowers: true,
   marketingOptIn: true,
   marketingOptInAt: true,
   marketingOptOutAt: true,
@@ -241,6 +242,7 @@ async function mergeContacts(
       whatsappAvatarUrl: firstValue(all, 'whatsappAvatarUrl'),
       instagramUsername: firstValue(all, 'instagramUsername'),
       instagramAvatarUrl: firstValue(all, 'instagramAvatarUrl'),
+      instagramFollowers: firstValue(all, 'instagramFollowers'),
       ...consent,
     },
   })

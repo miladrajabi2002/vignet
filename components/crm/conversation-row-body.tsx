@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { ChannelType } from '@prisma/client'
-import { ChannelGlyph } from '@/components/crm/channel-badge'
+import { ChannelAvatarMark } from '@/components/crm/channel-badge'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
+import { FollowerCount } from '@/components/crm/follower-count'
 import { ConversationStatusDot } from '@/components/crm/conversation-status-dot'
 import { PaidOrderTag } from '@/components/crm/sales-insight'
 import { cn } from '@/lib/utils'
@@ -32,6 +33,7 @@ export function ConversationRowBody({
 	paid = false,
 	reaction,
 	handle,
+	followers = null,
 	size = 'md',
 	locale,
 	trailing,
@@ -52,6 +54,8 @@ export function ConversationRowBody({
 	reaction?: string | null
 	/** Wide rows: the channel handle beside the name. */
 	handle?: string | null
+	/** Instagram: the sender's follower count, quiet beside the name. */
+	followers?: number | null
 	size?: 'sm' | 'md'
 	locale: 'fa' | 'en'
 	/** Wide rows: something after the time (a pending mark). */
@@ -62,19 +66,20 @@ export function ConversationRowBody({
 	const strong = attention || open
 	return (
 		<span className="relative flex min-w-0 flex-1 items-center gap-3">
-			<span className="relative shrink-0">
+			<span className="cv-row-av relative shrink-0">
 				<ContactAvatar src={avatarSrc} alt="" size={size === 'sm' ? 'sm' : 'md'} />
-				<span aria-hidden="true" className="absolute -bottom-0.5 -end-1 grid h-[1.125rem] w-[1.125rem] place-items-center rounded-full bg-[var(--bg-elevated)] shadow-[0_1px_2px_rgba(17,17,17,0.18)] [&_svg]:!h-[0.7rem] [&_svg]:!w-[0.7rem]">
-					<ChannelGlyph type={channel} />
-				</span>
+				<ChannelAvatarMark type={channel} />
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="flex min-w-0 items-center gap-2">
-					<span dir="auto" className={cn('min-w-0 truncate text-[var(--text-primary)]', size === 'sm' ? 'text-[13px]' : 'text-[14.5px]', strong ? 'font-bold' : 'font-medium')} title={who}>
+					<span dir="auto" className={cn('cv-row-name ui-name min-w-0 truncate text-[var(--text-primary)]', size === 'sm' ? 'text-[13px]' : 'text-[14.5px]', strong ? 'font-bold' : 'font-medium')} title={who}>
 						{who}
 					</span>
 					{handle && who !== handle && (
-						<span dir="ltr" className="hidden max-w-32 shrink truncate text-[12px] text-[var(--text-muted)] lg:inline" title={`@${handle}`}>{`@${handle}`}</span>
+						<span dir="ltr" className="hidden max-w-32 shrink truncate text-[12px] text-[var(--text-muted)] md:inline lg:hidden" title={`@${handle}`}>{`@${handle}`}</span>
+					)}
+					{typeof followers === 'number' && (
+						<FollowerCount value={followers} locale={locale} className={cn('text-[var(--text-muted)]', size === 'sm' ? 'text-[10.5px]' : 'text-[11.5px]')} />
 					)}
 					{trailing}
 					{paid && <PaidOrderTag locale={locale} className="ms-auto" />}
@@ -89,7 +94,7 @@ export function ConversationRowBody({
 						</svg>
 					)}
 					{reaction && <span dir="ltr" className="emoji-glyph shrink-0 text-[13px] leading-none" aria-label={locale === 'fa' ? 'واکنش مشتری' : 'Customer reaction'}>{reaction}</span>}
-					<span dir="auto" className={cn('min-w-0 flex-1 truncate text-start leading-5', size === 'sm' ? 'text-[12px]' : 'text-[13px]', attention ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
+					<span dir="auto" className={cn('cv-row-pv min-w-0 flex-1 truncate text-start leading-5', size === 'sm' ? 'text-[12px]' : 'text-[13px]', attention ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
 						{preview}
 					</span>
 					{attention ? (

@@ -5,10 +5,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ChannelType } from '@prisma/client'
-import { Columns3, Download, Filter, GripVertical, LayoutList, MoreVertical, Phone, SlidersHorizontal, Trash2, Users, X } from 'lucide-react'
+import { Columns3, Download, Filter, GripVertical, LayoutList, MoreVertical, Phone, SlidersHorizontal, Trash2, Users, X } from '@/components/ui/icons'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
-import { ChannelBadge, ChannelGlyph, SourceTagBadges } from '@/components/crm/channel-badge'
-import { smartTime, formatDateTime } from '@/lib/format'
+import { ChannelAvatarMark, ChannelBadge, ChannelDot, SourceTagBadges } from '@/components/crm/channel-badge'
+import { relativeTime, smartTime, formatDateTime } from '@/lib/format'
 import { contactDisplayName } from '@/lib/crm/display'
 import { displayPhone } from '@/lib/phone'
 import { cn } from '@/lib/utils'
@@ -87,6 +87,9 @@ const STAGE_KEY: Record<Stage, string> = {
 const CHANNEL_LABEL: Record<string, readonly [string, string]> = {
         INSTAGRAM: ['اینستاگرام', 'Instagram'], WHATSAPP: ['واتساپ', 'WhatsApp'], TELEGRAM: ['تلگرام', 'Telegram'], BALE: ['بله', 'Bale'], RUBIKA: ['روبیکا', 'Rubika'],
 }
+
+/** Phone rows and the stage row use the artifact's one-word stages. */
+const STAGE_SHORT_FA: Record<Stage, string> = { lead: 'احتمالی', qualified: 'جدی', customer: 'مشتری', lost: 'از دست‌رفته' }
 
 const FILTER_CHANNELS: ChannelType[] = ['INSTAGRAM', 'WHATSAPP', 'TELEGRAM', 'BALE', 'RUBIKA']
 
@@ -443,7 +446,7 @@ export function ContactsView({
                                                         onClick={() => setView(view === 'list' ? 'pipeline' : 'list')}
                                                         aria-label={view === 'list' ? t('pipeline') : t('list')}
                                                         title={view === 'list' ? t('pipeline') : t('list')}
-                                                        className="spatial-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] shadow-[var(--shadow-xs)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                                        className="spatial-press hidden h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white text-[var(--text-secondary)] shadow-[var(--shadow-xs)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:inline-flex"
                                                 >
                                                         {view === 'list' ? <Columns3 className="h-4 w-4" aria-hidden="true" /> : <LayoutList className="h-4 w-4" aria-hidden="true" />}
                                                 </button>
@@ -451,6 +454,9 @@ export function ContactsView({
                                                 {exportLink}
                                                 {/* Rule-based clean-ups only; the selection's own actions
                                                     (stage, export, delete) live in the SelectionBar. */}
+                                                {/* Phones (artifact «مشتریان» · موبایل): export only beside the title;
+                                                    the rule clean-ups stay a desktop tool, a held row selects. */}
+                                                <span className="hidden md:contents">
                                                 <BulkDeleteMenu
                                                         endpoint="/api/contacts/bulk"
                                                         undoKind="contact"
@@ -467,6 +473,7 @@ export function ContactsView({
                                                                 : 'Conversations are preserved; restoring also brings their links back'}
                                                         onDeleted={() => selection.clear()}
                                                 />
+                                                </span>
                                         </>
                                 }
                         />
@@ -506,7 +513,7 @@ export function ContactsView({
                                                         aria-haspopup="dialog"
                                                         aria-expanded={filterSheetOpen}
                                                         className={cn(
-                                                                'spatial-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                                                                'spatial-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
                                                                 activeFacetCount > 0
                                                                         ? 'border-black bg-black text-white'
                                                                         : 'border-[var(--border-default)] text-[var(--text-secondary)]',
@@ -556,7 +563,38 @@ export function ContactsView({
                                 </div>
                         </div>
 
-                                <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-[var(--text-muted)] md:min-h-9 md:border-b md:border-[var(--border-subtle)] md:px-5">
+                                {/* Phones: the stage as one segmented row, like the artifact; «از دست‌رفته» stays in the filter sheet. */}
+                                <div className="px-2.5 pt-2.5 md:hidden">
+                                        <div className="ui-seg grid-cols-4" role="tablist" aria-label={locale === 'fa' ? 'مرحله مشتری' : 'Customer stage'}>
+                                                {(['', 'lead', 'qualified', 'customer'] as const).map((key) => {
+                                                        const on = stageFilter === key
+                                                        return (
+                                                                <button
+                                                                        key={key || 'all'}
+                                                                        type="button"
+                                                                        role="tab"
+                                                                        aria-selected={on}
+                                                                        onClick={() => setStageFilter(key)}
+                                                                        className="ui-seg-tab text-[13px]"
+                                                                >
+                                                                        {locale === 'fa' ? { '': 'همه', lead: 'احتمالی', qualified: 'جدی', customer: 'مشتری' }[key] : { '': 'All', lead: 'Lead', qualified: 'Qualified', customer: 'Customer' }[key]}
+                                                                </button>
+                                                        )
+                                                })}
+                                        </div>
+                                </div>
+                                <div className="flex min-h-11 items-center justify-between gap-2 px-4 pt-2 text-[13px] md:hidden">
+                                        <span aria-live="polite">
+                                                <b className="tabular-nums text-[var(--text-primary)]">{visibleResultCount.toLocaleString(numberLocale)}</b>
+                                                <span className="text-[var(--text-muted)]">{hasFilters
+                                                        ? (locale === 'fa' ? ` از ${(audience?.active ? audience.audienceCount : audience?.customerCount ?? visibleResultCount).toLocaleString(numberLocale)} ${audience?.active ? 'مخاطب' : 'مشتری'}` : ` of ${audience?.active ? audience.audienceCount : audience?.customerCount ?? visibleResultCount}`)
+                                                        : (locale === 'fa' ? (audience?.active ? ' مخاطب' : ' مشتری') : ' people')}</span>
+                                        </span>
+                                        {hasFilters
+                                                ? <button type="button" onClick={clearFilters} className="font-semibold text-[var(--text-primary)] underline decoration-[var(--border-default)] underline-offset-4">{t('clearFilters')}</button>
+                                                : <LiveArrivalStatus resource="contacts" locale={locale} />}
+                                </div>
+                                <div className="hidden min-h-11 flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-[var(--text-muted)] md:flex md:min-h-9 md:border-b md:border-[var(--border-subtle)] md:px-5">
                                         <span className="inline-flex items-center gap-3">
                                                 {view === 'list' && filtered.length > 0 && (
                                                         <span className="hidden md:inline-flex">
@@ -643,14 +681,14 @@ export function ContactsView({
                                                         type="button"
                                                         onClick={clearFacetFilters}
                                                         disabled={activeFacetCount === 0}
-                                                        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-default)] px-4 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40"
+                                                        className="inline-flex min-h-12 items-center justify-center rounded-btn border border-[var(--border-default)] px-4 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40"
                                                 >
                                                         {t('clearFilters')}
                                                 </button>
                                                 <button
                                                         type="button"
                                                         onClick={() => setFilterSheetOpen(false)}
-                                                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-black px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+                                                        className="inline-flex min-h-11 items-center justify-center rounded-btn bg-black px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
                                                 >
                                                         {t('showResults')} ({filtered.length.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US')})
                                                 </button>
@@ -749,7 +787,7 @@ function ContactSearchField({
                                 <button
                                         type="button"
                                         onClick={() => onChange('')}
-                                        className="absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                                        className="absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-btn text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
                                         aria-label={clearLabel}
                                 >
                                         <X className="h-4 w-4" aria-hidden="true" />
@@ -764,7 +802,7 @@ function ActiveFilterChip({ label, onRemove }: { label: string; onRemove: () => 
                 <button
                         type="button"
                         onClick={onRemove}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-black/10 bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                         <span className="max-w-36 truncate">{label}</span>
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -845,27 +883,35 @@ function ListView({
                                                                         aria-label={`${t('openDetails')}: ${name}`}
                                                                         className="spatial-press spatial-press--surface flex w-full min-w-0 items-center gap-3 bg-white px-3.5 py-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
                                                                 >
-                                                                        <ContactAvatar
-                                                                                src={c.avatarUrl}
-                                                                                fallbackSrc={c.avatarFallbackUrl}
-                                                                                alt=""
-                                                                                size="md"
-                                                                        />
+                                                                        {/* Artifact «مشتریان» · موبایل: the channel rides on the picture,
+                                                                            «channel · when» underneath, the stage at the end. */}
+                                                                        <span className="relative shrink-0">
+                                                                                <ContactAvatar
+                                                                                        src={c.avatarUrl}
+                                                                                        fallbackSrc={c.avatarFallbackUrl}
+                                                                                        alt=""
+                                                                                        size="md"
+                                                                                />
+                                                                                {firstChannel && <ChannelAvatarMark type={firstChannel} />}
+                                                                        </span>
                                                                         <span className="min-w-0 flex-1">
-                                                                                <span className="flex min-w-0 items-baseline justify-between gap-3">
-                                                                                        <span dir="auto" className="min-w-0 truncate text-[15px] font-bold leading-6 text-[var(--text-primary)]">{name}</span>
-                                                                                        <span className="shrink-0 text-[12px] tabular-nums text-[var(--text-muted)]" title={formatDateTime(c.lastActivity, locale)}>{smartTime(c.lastActivity, locale)}</span>
-                                                                                </span>
-                                                                                <span className="mt-1 flex min-w-0 items-center gap-1.5">
-                                                                                        <ContactStageBadge stage={c.stage} label={t(STAGE_KEY[normalizedStage])} className="min-h-5 shrink-0 px-2 py-0 text-[11.5px]" />
-                                                                                        {firstChannel && <ChannelBadge type={firstChannel} />}
+                                                                                <span dir="auto" className="ui-name block min-w-0 truncate text-[15px] font-bold leading-6 text-[var(--text-primary)]">{name}</span>
+                                                                                <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[12.5px] text-[var(--text-muted)]">
+                                                                                        <span className="min-w-0 truncate">
+                                                                                                {firstChannel ? CHANNEL_LABEL[firstChannel]?.[locale === 'fa' ? 0 : 1] ?? '' : c.phone && name !== c.phone ? <bdi dir="ltr">{displayPhone(c.phone)}</bdi> : ''}
+                                                                                                {(firstChannel || (c.phone && name !== c.phone)) ? ' · ' : ''}
+                                                                                                <span title={formatDateTime(c.lastActivity, locale)}>{relativeTime(c.lastActivity, locale)}</span>
+                                                                                        </span>
                                                                                         {otherChannels.length > 0 && (
-                                                                                                <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[var(--text-muted)]">+{nf.format(otherChannels.length)}</span>
-                                                                                        )}
-                                                                                        {c.phone && (
-                                                                                                <span dir="ltr" className="min-w-0 truncate text-[12px] tabular-nums text-[var(--text-secondary)]">{displayPhone(c.phone)}</span>
+                                                                                                <span className="shrink-0 font-semibold tabular-nums">+{nf.format(otherChannels.length)}</span>
                                                                                         )}
                                                                                 </span>
+                                                                        </span>
+                                                                        <span className="flex shrink-0 flex-col items-end gap-1">
+                                                                                {c.conversationCount > 0 && (
+                                                                                        <span className="text-[12px] tabular-nums text-[var(--text-muted)]">{locale === 'fa' ? `${nf.format(c.conversationCount)} گفتگو` : `${c.conversationCount} chats`}</span>
+                                                                                )}
+                                                                                <ContactStageBadge stage={c.stage} label={locale === 'fa' ? STAGE_SHORT_FA[normalizedStage] : t(STAGE_KEY[normalizedStage])} className="min-h-5 px-2 py-0 text-[11.5px]" />
                                                                         </span>
                                                                 </button>
                                                         </SwipeRow>
@@ -1022,7 +1068,7 @@ function PipelineView({
                                                                                         >
                                                                                                 {rowDisplayName(c, t('anonymous'))}
                                                                                         </Link>
-                                                                                        {c.channels.map((ch) => <ChannelGlyph key={ch} type={ch} />)}
+                                                                                        {c.channels.map((ch) => <ChannelDot key={ch} type={ch} />)}
                                                                                         {/* Dragging needs a mouse; this is the same move for touch and keyboard.
                                                                                             With a mouse the ⋮ is not drawn (drag does it), but it opens out
                                                                                             when a keyboard user tabs onto it. */}

@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
-import { contactLiveVersion, conversationLiveVersion } from '@/lib/crm/live-version'
+import { contactLiveVersion, conversationLiveVersion, LATEST_INSIGHT_ORDER } from '@/lib/crm/live-version'
+import { contactPageLiveVersion } from '@/lib/crm/contact-live'
 import { PAGE_LIVE_RESOURCES, pageLiveVersion, type PageLiveResource } from '@/lib/live/page-version'
 
-type LiveResource = 'conversations' | 'contacts' | PageLiveResource
+type LiveResource = 'conversations' | 'contacts' | 'contact' | PageLiveResource
 
 /**
  * A deliberately tiny change detector for the CRM list pages. It returns only
@@ -25,13 +26,29 @@ export async function GET(request: Request) {
       { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
     )
   }
+  if (resource === 'contact') {
+    const id = new URL(request.url).searchParams.get('id')
+    const version = id ? await contactPageLiveVersion(user.workspaceId, id) : null
+    if (version === null) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+    return NextResponse.json(
+      { version },
+      { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
+    )
+  }
   if (resource !== 'conversations' && resource !== 'contacts') {
     return NextResponse.json({ error: 'INVALID_RESOURCE' }, { status: 400 })
   }
 
+  const latestInsight = () =>
+    prisma.conversationSalesInsight.findFirst({
+      where: { workspaceId: user.workspaceId },
+      orderBy: LATEST_INSIGHT_ORDER,
+      select: { id: true, updatedAt: true },
+    })
+
   let version: string
   if (resource === 'conversations') {
-    const [count, latestConversation, latestContact] = await Promise.all([
+    const [count, latestConversation, latestContact, insight] = await Promise.all([
       prisma.conversation.count({ where: { workspaceId: user.workspaceId } }),
       prisma.conversation.findFirst({
         where: { workspaceId: user.workspaceId },
@@ -43,18 +60,20 @@ export async function GET(request: Request) {
         orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
         select: { id: true, updatedAt: true },
       }),
+      latestInsight(),
     ])
-    version = conversationLiveVersion({ count, latestConversation, latestContact })
+    version = conversationLiveVersion({ count, latestConversation, latestContact, latestInsight: insight })
   } else {
-    const [count, latest] = await Promise.all([
+    const [count, latest, insight] = await Promise.all([
       prisma.contact.count({ where: { workspaceId: user.workspaceId } }),
       prisma.contact.findFirst({
         where: { workspaceId: user.workspaceId },
         orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
         select: { id: true, updatedAt: true },
       }),
+      latestInsight(),
     ])
-    version = contactLiveVersion({ count, latest })
+    version = contactLiveVersion({ count, latest, latestInsight: insight })
   }
 
   return NextResponse.json(

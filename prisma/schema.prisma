@@ -744,6 +744,9 @@ model Contact {
   whatsappAvatarUrl  String?
   instagramUsername  String?
   instagramAvatarUrl String?
+  // The Instagram sender's follower count, re-read from the User Profile API
+  // on each inbound DM (lib/instagram/sender-profile.ts). Null until known.
+  instagramFollowers Int?
   // Explicit consent gate for non-transactional campaign messages. New and
   // existing contacts are opted out until consent is recorded by the owner or
   // a channel-native flow.

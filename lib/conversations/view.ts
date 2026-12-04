@@ -49,6 +49,7 @@ export async function loadConversationView(params: {
                                         whatsappAvatarUrl: true,
                                         instagramUsername: true,
                                         instagramAvatarUrl: true,
+                                        instagramFollowers: true,
                                 },
                         },
                         handoffAlerts: {
@@ -159,6 +160,8 @@ export async function loadConversationView(params: {
                 handle,
                 avatar,
                 who,
+                // Instagram only: the sender's follower count, when the profile gave one.
+                followers: conversation.channel === 'INSTAGRAM' ? conversation.contact?.instagramFollowers ?? null : null,
                 handoffAlert,
                 sourceTag,
                 attention: conversation.handedOff && conversation.status !== 'RESOLVED',

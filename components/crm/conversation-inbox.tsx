@@ -1,7 +1,7 @@
 import { Prisma, type ChannelType, type ContentType, type ConvStatus } from '@prisma/client'
 import { Suspense } from 'react'
 import { getTranslations } from 'next-intl/server'
-import { MessagesSquare, Pin } from 'lucide-react'
+import { MessagesSquare, Pin } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { ConversationFilters } from '@/components/dashboard/conversation-filters'
 import { CrmFiltersSkeleton } from '@/components/dashboard/dashboard-skeletons'
@@ -11,7 +11,7 @@ import { contactDisplayName, channelHandleFor, channelAvatarFor } from '@/lib/cr
 import { Pagination } from '@/components/ui/pagination'
 import { inboundSourceTag, readInboundSource } from '@/lib/conversations/source'
 import { isStandaloneInstagramReaction, presentConversationMessages } from '@/lib/conversations/reactions'
-import { conversationLiveVersion } from '@/lib/crm/live-version'
+import { conversationLiveVersion, LATEST_INSIGHT_ORDER } from '@/lib/crm/live-version'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { conversationsAwaitingHandling } from '@/lib/payments/card/fulfilment'
 import { SalesInsightBackfill } from '@/components/crm/sales-insight-backfill'
@@ -98,7 +98,7 @@ export async function ConversationInbox({
 	locale: 'fa' | 'en'
 	mode: 'page' | 'pane'
 	currentId?: string
-	/** The «delete in bulk» menu, shown in the pane head. */
+	/** The «delete in bulk» menu, a quiet trash icon in the pane head. */
 	bulkMenu?: React.ReactNode
 }) {
 	const t = await getTranslations('conversations')
@@ -156,7 +156,7 @@ export async function ConversationInbox({
 		contact: {
 			select: {
 				id: true, name: true, phone: true, telegramUsername: true, baleUsername: true, rubikaUsername: true, whatsappName: true,
-				instagramUsername: true, instagramAvatarUrl: true, telegramAvatarUrl: true, baleAvatarUrl: true, rubikaAvatarUrl: true, whatsappAvatarUrl: true,
+				instagramUsername: true, instagramAvatarUrl: true, instagramFollowers: true, telegramAvatarUrl: true, baleAvatarUrl: true, rubikaAvatarUrl: true, whatsappAvatarUrl: true,
 			},
 		},
 		messages: {
@@ -183,6 +183,7 @@ export async function ConversationInbox({
 		agents,
 		latestConversation,
 		latestContactVersion,
+		latestInsightVersion,
 		salesGroups,
 		highIntentCount,
 		dissatisfiedCount,
@@ -209,6 +210,7 @@ export async function ConversationInbox({
 		}),
 		prisma.conversation.findFirst({ where: { workspaceId }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], select: { id: true, updatedAt: true } }),
 		prisma.contact.findFirst({ where: { workspaceId }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }], select: { id: true, updatedAt: true } }),
+		prisma.conversationSalesInsight.findFirst({ where: { workspaceId }, orderBy: LATEST_INSIGHT_ORDER, select: { id: true, updatedAt: true } }),
 		prisma.conversationSalesInsight.groupBy({ by: ['leadType'], where: { workspaceId }, _count: { _all: true } }),
 		prisma.conversationSalesInsight.count({ where: { workspaceId, leadType: 'BUYER', buyerProbability: { gte: 50 } } }),
 		// Zero until the satisfaction migration is applied.
@@ -251,7 +253,7 @@ export async function ConversationInbox({
 	`
 	const olderInboundById = new Map(olderInbound.map((message) => [message.conversationId, message]))
 
-	const liveVersion = conversationLiveVersion({ count: totalCount, latestConversation, latestContact: latestContactVersion })
+	const liveVersion = conversationLiveVersion({ count: totalCount, latestConversation, latestContact: latestContactVersion, latestInsight: latestInsightVersion })
 	const liveScope = [page, channelFilter ?? '', statusFilter ?? '', agentFilter ?? '', salesFilter ?? '', query ?? '', pinnedIds.join(',')].join(':')
 
 	const channelLabels = isFa ? CHANNEL_LABELS_FA : null
@@ -310,6 +312,7 @@ export async function ConversationInbox({
 			sourceTag,
 			channelHandle,
 			channelAvatarSrc,
+			followers: conversation.channel === 'INSTAGRAM' ? conversation.contact?.instagramFollowers ?? null : null,
 			who,
 			when: conversation.lastMessageAt ?? conversation.createdAt,
 			attention,
@@ -376,6 +379,7 @@ export async function ConversationInbox({
 						who={item.who}
 						avatarSrc={item.channelAvatarSrc}
 						channelHandle={item.channelHandle}
+						followers={item.followers}
 						sourceTag={item.sourceTag}
 						handoff={c.handoffAlerts[0]}
 						lastCustomerMessage={item.lastCustomerMessage}
@@ -406,8 +410,8 @@ export async function ConversationInbox({
 				{pinnedCount > 0 && index === 0 && groupLabel('pinned')}
 				{pinnedCount > 0 && index === pinnedCount && groupLabel('all')}
 				<LiveArrivalItem itemId={c.id} className={cn('cv-row group/inbox-row flex items-center transition-colors motion-reduce:transition-none', current && 'cv-row-on')}>
-					<ConversationSelectRow id={c.id} className="flex min-w-0 flex-1 items-center">
-						<ConversationSelectCheckbox id={c.id} label={isFa ? `انتخاب ${item.who}` : `Select ${item.who}`} className="cv-row-check ms-3" />
+					{/* No selection here: a row opens its conversation; bulk delete is the head's trash. */}
+					<div className="flex min-w-0 flex-1 items-center">
 						{/* CV-F1 / CV-x1: the same row as the phone. */}
 						<ConversationLink
 							href={`/conversations/${c.id}${filterQs}`}
@@ -421,6 +425,7 @@ export async function ConversationInbox({
 								avatarSrc={item.channelAvatarSrc}
 								channel={c.channel}
 								handle={mode === 'page' ? item.channelHandle : null}
+								followers={item.followers}
 								time={smartTime(item.when, locale)}
 								timeTitle={`${formatDateTime(item.when, locale)} · ${fmt(c.messageCount)} ${isFa ? 'پیام' : 'messages'}`}
 								preview={rowPreview(item.last, c.agent.name, isFa)}
@@ -435,7 +440,7 @@ export async function ConversationInbox({
 							/>
 						</ConversationLink>
 						<InboxConversationActions conversationId={c.id} status={item.displayStatus} who={item.who} pinned={item.pinned} />
-					</ConversationSelectRow>
+					</div>
 				</LiveArrivalItem>
 			</div>
 		)
@@ -443,26 +448,28 @@ export async function ConversationInbox({
 
 	return (
 		<section className={cn('cv-inbox', mode === 'pane' && 'cv-inbox-pane')} aria-label={t('title')}>
-			{/* Desktop pane head: the title and who waits for you sit on the inbox itself (no page header). */}
-			<div className="cv-inbox-head">
-				<h1>{t('title')}</h1>
-				{handedOffCount > 0 && (
-					<a href={hrefWith({ status: 'HANDED_OFF', page: undefined })} className="cv-wait">
-						<i aria-hidden="true" />
-						{isFa ? `${fmt(handedOffCount)} منتظر شما` : `${fmt(handedOffCount)} waiting for you`}
-					</a>
-				)}
-				<span className="flex-1" />
-				{bulkMenu}
-			</div>
-			<LiveArrivalProvider key={liveScope} ids={pageItems.map((item) => item.id)}>
-				<LiveRefreshProbe resource="conversations" initialVersion={liveVersion} enabled={page === 1} deferLabel={isFa ? 'گفتگوی تازه' : 'New conversations'} />
+			<LiveArrivalProvider
+				key={liveScope}
+				ids={pageItems.map((item) => item.id)}
+				// The customer's latest message: a row they just wrote in glows once as it moves up.
+				stamps={pageItems.map((item) => item.messages.find((message) => message.role === 'USER')?.id ?? '')}
+			>
+				<LiveRefreshProbe
+					resource="conversations"
+					initialVersion={liveVersion}
+					enabled={page === 1}
+					deferLabel={isFa ? 'گفتگوی تازه' : 'New conversations'}
+					// Desktop: the list scrolls in its own box. Beside an open conversation the
+					// inbox is a pane that phones hide; there changes refresh the thread at once.
+					deferWithin={mode === 'pane' ? '.cv-inbox-pane .cv-inbox-list' : '.cv-inbox:not(.cv-inbox-pane) .cv-inbox-list'}
+					pane={mode === 'pane'}
+				/>
 				<ConversationSelectionProvider
 					ids={inboxItems.map((item) => item.conversation.id)}
 					statuses={Object.fromEntries(inboxItems.map((item) => [item.conversation.id, item.conversation.status]))}
 					isFa={isFa}
 				>
-					<Suspense fallback={<CrmFiltersSkeleton />}>
+					<Suspense fallback={<><div className="cv-inbox-head"><h1>{t('title')}</h1></div><CrmFiltersSkeleton selects={0} filterButton={false} /></>}>
 						<div className="cv-inbox-filters sticky-under-header z-20">
 							<ConversationFilters
 								isFa={isFa}
@@ -471,7 +478,19 @@ export async function ConversationInbox({
 								activeAgent={agentFilter}
 								activeSales={salesFilter}
 								query={query}
-								resultCount={matchedCount + pinnedCount}
+								// Desktop pane head: the title and who waits for you sit on the inbox itself (no page header).
+								paneHead={(
+									<>
+										<h1>{t('title')}</h1>
+										{handedOffCount > 0 && (
+											<a href={hrefWith({ status: 'HANDED_OFF', page: undefined })} className="cv-wait">
+												<i aria-hidden="true" />
+												{isFa ? `${fmt(handedOffCount)} منتظر شما` : `${fmt(handedOffCount)} waiting for you`}
+											</a>
+										)}
+									</>
+								)}
+								paneActions={bulkMenu}
 								basePath="/conversations"
 								statusOptions={[
 									{ key: 'ALL', label: isFa ? 'همه' : 'All', count: totalCount },
@@ -534,13 +553,14 @@ function rowPreview(last: { content: string; role: string } | null | undefined, 
 }
 
 /** The bulk delete menu of the inbox (pane head on desktop, page header below). */
-export function InboxBulkMenu({ isFa, deleteAllLabel }: { isFa: boolean; deleteAllLabel: string }) {
+export function InboxBulkMenu({ isFa, deleteAllLabel, pane = false }: { isFa: boolean; deleteAllLabel: string; /** The desktop pane head: a quiet trash icon. */ pane?: boolean }) {
 	return (
 		<BulkDeleteMenu
 			endpoint="/api/conversations/bulk"
 			undoKind="conversation"
 			entityLabel={isFa ? 'گفتگو' : 'conversations'}
-			compactOnMobile
+			compactOnMobile={!pane}
+			iconOnly={pane}
 			options={[
 				{ scope: 'resolved', label: isFa ? 'حذف گفتگوهای حل‌شده' : 'Delete resolved conversations', hint: isFa ? 'گفتگوهایی که بسته شده‌اند' : 'Conversations marked resolved' },
 				{ scope: 'idle_30d', label: isFa ? 'حذف گفتگوهای بیش از یک ماه پیش' : 'Delete conversations older than a month', hint: isFa ? 'آخرین پیامشان بیش از ۳۰ روز پیش بوده' : 'Last message more than 30 days ago' },

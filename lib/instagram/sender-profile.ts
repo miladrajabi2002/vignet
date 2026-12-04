@@ -3,7 +3,7 @@ import type { Prisma } from '@prisma/client'
 import { readPageToken, readUserToken } from '@/lib/instagram/config'
 
 /**
- * Fetch the DM sender's profile (name, username, avatar).
+ * Fetch the DM sender's profile (name, username, avatar, follower count).
  *
  * Meta's Instagram User Profile API accepts the Instagram-scoped sender ID
  * from a messaging webhook after that user has consented by messaging the
@@ -24,7 +24,7 @@ import { readPageToken, readUserToken } from '@/lib/instagram/config'
 export async function fetchInstagramSenderProfile(
 	channelConfig: Prisma.JsonValue,
 	senderId: string,
-): Promise<{ name?: string; username?: string; avatarUrl?: string } | null> {
+): Promise<{ name?: string; username?: string; avatarUrl?: string; followers?: number } | null> {
 	if (!senderId || senderId.startsWith('comment:')) return null
 
 	const unified = !!readUnifiedInstagramAccountId(channelConfig)
@@ -34,7 +34,10 @@ export async function fetchInstagramSenderProfile(
 	// Try a few field combinations on graph.instagram.com (the ONLY host that
 	// accepts IG User Tokens). Different API versions expose different field
 	// names, so we try the most common ones.
+	// `follower_count` comes first: Meta's User Profile API returns it with the
+	// rest; a host that refuses the field falls through to the older sets.
 	const fieldSets = [
+		'name,username,profile_pic,follower_count',
 		'name,username,profile_pic',
 		'name,username,profile_picture_url',
 		'username,profile_picture_url',
@@ -63,8 +66,12 @@ export async function fetchInstagramSenderProfile(
 			const avatarUrl =
 				(typeof json.profile_pic === 'string' ? json.profile_pic : undefined) ??
 				(typeof json.profile_picture_url === 'string' ? json.profile_picture_url : undefined)
+			const followers =
+				typeof json.follower_count === 'number' && Number.isFinite(json.follower_count) && json.follower_count >= 0
+					? Math.round(json.follower_count)
+					: undefined
 			if (name || username || avatarUrl) {
-				return { name, username, avatarUrl }
+				return { name, username, avatarUrl, followers }
 			}
 		} catch {}
 	}

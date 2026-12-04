@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Loader2, RotateCcw } from 'lucide-react'
+import { Loader2, RotateCcw } from '@/components/ui/icons'
 import { useTranslations } from 'next-intl'
 import { LiveArrivalItem } from '@/components/crm/live-arrivals'
 import { SWIPE_RESTORED, SwipeUndoStrip, swipeRestoreMotion } from '@/components/ui/swipe-row'
@@ -68,7 +68,7 @@ export function MobileConversationList({ rows, empty }: { rows: InboxRow[]; empt
 
   return (
     <InlineUndoContext.Provider value={offerUndo}>
-      <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-b-card md:hidden md:[@media(hover:none)_and_(pointer:coarse)]:block">
+      <div className="cv-mlist divide-y divide-[var(--border-subtle)] overflow-hidden rounded-b-card md:hidden md:[@media(hover:none)_and_(pointer:coarse)]:block">
         {visible.length === 0 ? <div className="p-3">{empty}</div> : visible.map((row) => {
           const item = retained.get(row.id)
           return (

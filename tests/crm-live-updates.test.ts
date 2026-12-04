@@ -7,14 +7,21 @@ const mocks = vi.hoisted(() => ({
   contactFindFirst: vi.fn(),
   contactCount: vi.fn(),
   messageFindFirst: vi.fn(),
+  insightFindFirst: vi.fn(),
+  conversationFindMany: vi.fn(),
+  draftFindFirst: vi.fn(),
+  paymentFindFirst: vi.fn(),
 }))
 
 vi.mock('@/lib/session', () => ({ getCurrentUser: mocks.getCurrentUser }))
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    conversation: { findFirst: mocks.conversationFindFirst, count: mocks.conversationCount },
+    conversation: { findFirst: mocks.conversationFindFirst, findMany: mocks.conversationFindMany, count: mocks.conversationCount },
     contact: { findFirst: mocks.contactFindFirst, count: mocks.contactCount },
     message: { findFirst: mocks.messageFindFirst },
+    conversationSalesInsight: { findFirst: mocks.insightFindFirst },
+    orderDraft: { findFirst: mocks.draftFindFirst },
+    cardPayment: { findFirst: mocks.paymentFindFirst },
   },
 }))
 vi.mock('@/lib/widget/config', () => ({
@@ -59,7 +66,7 @@ describe('GET /api/crm/live', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({
       version:
-        '2|2026-07-18T10:00:00.000Z|conversation-2|2026-07-18T10:00:02.000Z|contact-2',
+        '2|2026-07-18T10:00:00.000Z|conversation-2|2026-07-18T10:00:02.000Z|contact-2|no-insight',
     })
     expect(response.headers.get('Cache-Control')).toContain('no-store')
     expect(mocks.conversationFindFirst).toHaveBeenCalledWith({
@@ -86,6 +93,56 @@ describe('GET /api/crm/live', () => {
     expect((await first.json()).version).not.toBe((await second.json()).version)
   })
 
+  it('changes both list versions when a buyer score is re-analysed', async () => {
+    const updatedAt = new Date('2026-07-18T10:00:00.000Z')
+    mocks.conversationFindFirst.mockResolvedValue({ id: 'conversation-2', updatedAt })
+    mocks.contactFindFirst.mockResolvedValue({ id: 'contact-2', updatedAt })
+    mocks.insightFindFirst
+      .mockResolvedValueOnce({ id: 'insight-1', updatedAt })
+      .mockResolvedValueOnce({ id: 'insight-1', updatedAt: new Date('2026-07-18T10:00:05.000Z') })
+      .mockResolvedValueOnce({ id: 'insight-1', updatedAt })
+      .mockResolvedValueOnce({ id: 'insight-1', updatedAt: new Date('2026-07-18T10:00:05.000Z') })
+
+    for (const resource of ['conversations', 'contacts']) {
+      const first = await getLiveVersion(new Request(`http://localhost/api/crm/live?resource=${resource}`))
+      const second = await getLiveVersion(new Request(`http://localhost/api/crm/live?resource=${resource}`))
+      expect((await first.json()).version).not.toBe((await second.json()).version)
+    }
+    expect(mocks.insightFindFirst).toHaveBeenCalledWith({
+      where: { workspaceId: 'workspace-1' },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      select: { id: true, updatedAt: true },
+    })
+  })
+
+  it('watches one customer page: 404 outside the workspace, a version inside it', async () => {
+    mocks.contactFindFirst.mockResolvedValueOnce(null)
+    const missing = await getLiveVersion(new Request('http://localhost/api/crm/live?resource=contact&id=contact-x'))
+    expect(missing.status).toBe(404)
+    expect(mocks.contactFindFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'contact-x', workspaceId: 'workspace-1' } }))
+
+    const noId = await getLiveVersion(new Request('http://localhost/api/crm/live?resource=contact'))
+    expect(noId.status).toBe(404)
+
+    const updatedAt = new Date('2026-07-18T10:00:00.000Z')
+    mocks.contactFindFirst.mockResolvedValue({ id: 'contact-2', updatedAt, phone: null })
+    mocks.conversationFindMany.mockResolvedValue([{ id: 'conversation-2', updatedAt }])
+    mocks.conversationCount.mockResolvedValue(1)
+    mocks.draftFindFirst.mockResolvedValue(null)
+    mocks.paymentFindFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'payment-1', updatedAt })
+
+    const before = await getLiveVersion(new Request('http://localhost/api/crm/live?resource=contact&id=contact-2'))
+    const after = await getLiveVersion(new Request('http://localhost/api/crm/live?resource=contact&id=contact-2'))
+    expect(before.status).toBe(200)
+    // A payment for this customer's chat moves the version.
+    expect((await before.json()).version).not.toBe((await after.json()).version)
+    expect(mocks.paymentFindFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: { workspaceId: 'workspace-1', OR: [{ conversationId: { in: ['conversation-2'] } }] },
+    }))
+  })
+
   it('uses the same workspace boundary for customer arrivals', async () => {
     mocks.contactFindFirst.mockResolvedValue(null)
 
@@ -93,7 +150,7 @@ describe('GET /api/crm/live', () => {
       new Request('http://localhost/api/crm/live?resource=contacts'),
     )
 
-    expect(await response.json()).toEqual({ version: '2|empty|empty' })
+    expect(await response.json()).toEqual({ version: '2|empty|empty|no-insight' })
     expect(mocks.contactFindFirst).toHaveBeenCalledWith({
       where: { workspaceId: 'workspace-1' },
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],

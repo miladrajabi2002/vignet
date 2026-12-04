@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import type { ChannelType } from '@prisma/client'
@@ -17,11 +18,11 @@ import {
   ShieldCheck,
   ShieldX,
   ShoppingBag,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { LoadingBlock } from '@/components/ui/spinner'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
-import { ChannelBadge, ChannelGlyph, SourceTagBadges, isSourceTag } from '@/components/crm/channel-badge'
+import { ChannelBadge, ChannelDot, SourceTagBadges, isSourceTag } from '@/components/crm/channel-badge'
 import {
   asContactStage,
   ContactStageBadge,
@@ -29,7 +30,7 @@ import {
 } from '@/components/crm/contact-stage-badge'
 import { ContactDetailEditor } from '@/components/crm/contact-detail'
 import { ContactCustomerToggle } from '@/components/crm/contact-customer-toggle'
-import type { ManualOrderView } from '@/components/crm/contact-purchases'
+import { ManualOrderSheet, type ManualOrderView } from '@/components/crm/contact-purchases'
 import type { CustomField } from '@/lib/crm/customer-brief'
 import { ContactDeleteAction } from '@/components/crm/contact-delete-action'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
@@ -172,6 +173,8 @@ export function ContactDetailSheet({
   const [retryKey, setRetryKey] = useState(0)
   const [tab, setTab] = useState<DetailTab>('overview')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  // «ثبت سفارش دستی» rises as a second sheet over this one; this one steps back under it.
+  const [addingOrder, setAddingOrder] = useState(false)
   const copiedTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -183,6 +186,7 @@ export function ContactDetailSheet({
   useEffect(() => {
     setTab('overview')
     setCopiedKey(null)
+    setAddingOrder(false)
     if (!contactId) {
       setDetail(null)
       setError(false)
@@ -341,6 +345,7 @@ export function ContactDetailSheet({
   const secondaryTile = cn(tileClass, 'border border-[var(--border-default)] bg-white text-[var(--text-secondary)]')
 
   return (
+    <>
     <MobileBottomSheet
       open={Boolean(contactId)}
       title={displayName}
@@ -445,7 +450,7 @@ export function ContactDetailSheet({
           <button
             type="button"
             onClick={() => setRetryKey((value) => value + 1)}
-            className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 text-sm font-semibold text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-btn border border-red-200 bg-white px-4 text-sm font-semibold text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             {t('detail.retry')}
@@ -457,7 +462,7 @@ export function ContactDetailSheet({
         <div className="mt-4" role="tabpanel">
           {tab === 'overview' && (
             <div className="space-y-3">
-              <PurchasesSummary contactId={detail.id} entries={purchaseEntries} locale={locale} />
+              <PurchasesSummary contactId={detail.id} entries={purchaseEntries} locale={locale} onAdd={() => setAddingOrder(true)} />
 
               {/* Everything about how to reach them and where they stand, as one list. */}
               <section className="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-default)] bg-white">
@@ -500,7 +505,7 @@ export function ContactDetailSheet({
                               size="xs"
                             />
                           ) : (
-                            <ChannelGlyph type={identity.channel} className="grid size-6 place-items-center rounded-full border border-[var(--border-default)]" />
+                            <ChannelDot type={identity.channel} size="md" className="!size-6" />
                           )}
                           <ChannelBadge type={identity.channel} />
                           {identity.handle ? (
@@ -619,7 +624,7 @@ export function ContactDetailSheet({
                       href={`/conversations/${conversation.id}`}
                       className="spatial-press flex min-h-16 items-center gap-3 px-3 py-3 transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
                     >
-                      <ChannelGlyph type={conversation.channel} className="grid h-10 w-10 place-items-center rounded-full border border-[var(--border-default)]" />
+                      <ChannelDot type={conversation.channel} size="xl" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13.5px] text-[var(--text-primary)]">
                           {conversation.preview || conversation.agent.name}
@@ -658,6 +663,17 @@ export function ContactDetailSheet({
         </div>
       )}
     </MobileBottomSheet>
+    <AnimatePresence>
+      {addingOrder && detail && contactId && (
+        <ManualOrderSheet
+          contactId={detail.id}
+          locale={locale}
+          onClose={() => setAddingOrder(false)}
+          onSaved={() => setRetryKey((key) => key + 1)}
+        />
+      )}
+    </AnimatePresence>
+    </>
   )
 }
 
@@ -666,16 +682,17 @@ export function ContactDetailSheet({
  * few orders (each opening to its receipt), a way on to the full list and
  * «+ ثبت سفارش دستی», which opens the profile with its order sheet up.
  */
-function PurchasesSummary({ contactId, entries, locale }: { contactId: string; entries: PurchaseEntry[]; locale: 'fa' | 'en' }) {
+function PurchasesSummary({ contactId, entries, locale, onAdd }: { contactId: string; entries: PurchaseEntry[]; locale: 'fa' | 'en'; onAdd: () => void }) {
   const fa = locale !== 'en'
   const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
   const dateFmt = new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })
 
   if (entries.length === 0) {
     return (
-      <Link
-        href={`/contacts/${contactId}?order=new`}
-        className="spatial-press flex min-h-14 items-center gap-3 rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-3 text-[13px] text-[var(--text-muted)]"
+      <button
+        type="button"
+        onClick={onAdd}
+        className="spatial-press flex min-h-14 w-full text-start items-center gap-3 rounded-2xl border border-dashed border-[var(--border-default)] bg-white px-4 py-3 text-[13px] text-[var(--text-muted)]"
       >
         <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="min-w-0 flex-1">{fa ? 'هنوز خریدی ثبت نشده است' : 'No purchases yet'}</span>
@@ -683,7 +700,7 @@ function PurchasesSummary({ contactId, entries, locale }: { contactId: string; e
           <span aria-hidden className="grid size-6 place-items-center rounded-full bg-[var(--text-primary)] text-[var(--bg-base)]"><Plus className="size-3.5" strokeWidth={2.6} /></span>
           {fa ? 'ثبت سفارش دستی' : 'Add an order'}
         </span>
-      </Link>
+      </button>
     )
   }
 
@@ -778,13 +795,14 @@ function PurchasesSummary({ contactId, entries, locale }: { contactId: string; e
             {fa ? `همهٔ ${nf.format(entries.length)} سفارش` : `All ${entries.length} orders`}
           </Link>
         )}
-        <Link
-          href={`/contacts/${contactId}?order=new`}
+        <button
+          type="button"
+          onClick={onAdd}
           className="flex min-h-12 flex-1 items-center justify-center gap-2 text-[13px] font-semibold text-[var(--text-primary)] hover:bg-black/[0.02]"
         >
           <span aria-hidden className="grid size-6 place-items-center rounded-full bg-[var(--text-primary)] text-[var(--bg-base)]"><Plus className="size-3.5" strokeWidth={2.6} /></span>
           {fa ? 'ثبت سفارش دستی' : 'Add an order'}
-        </Link>
+        </button>
       </div>
     </section>
   )
