@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Camera, ExternalLink } from 'lucide-react'
+import { Camera, ExternalLink } from '@/components/ui/icons'
 import type { InstagramAccessStatus } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { displayPhone } from '@/lib/phone'

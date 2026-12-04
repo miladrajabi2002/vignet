@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from '@/components/ui/icons'
 import type { GatewayBusinessRow, GatewayBusinessState } from '@/lib/admin/payment-gateway'
 import { Badge, Progress, TableShell, Td, Th, fa, fmtDate } from '../ui'
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { LoaderCircle } from 'lucide-react'
+import { LoaderCircle } from '@/components/ui/icons'
 import { enterAdminFromDashboard } from '@/app/actions/impersonation'
 
 const ATTEMPT_KEY = 'vigent:admin-auto-enter'

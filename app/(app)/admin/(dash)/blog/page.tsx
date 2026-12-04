@@ -1,4 +1,4 @@
-import { FileText, CheckCircle2, PencilLine, Eye } from 'lucide-react'
+import { FileText, CheckCircle2, PencilLine, Eye } from '@/components/ui/icons'
 import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import { prisma } from '@/lib/prisma'
 import { AdminBlogManager } from '@/components/blog/admin-blog-manager'

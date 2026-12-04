@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { MessageSquareText } from 'lucide-react'
+import { MessageSquareText } from '@/components/ui/icons'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { GatewaySmsResolve } from '@/components/admin/gateway-admin-controls'

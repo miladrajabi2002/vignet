@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { ADMIN_MAILBOX_ADDRESSES, mailboxOf } from '@/lib/email/admin-mailbox'
 import { AdminMailbox, type AdminMailAttachmentMeta, type AdminMailboxItem } from '@/components/admin/admin-mailbox'

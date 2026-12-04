@@ -7,7 +7,7 @@ import {
   Sparkles,
   Timer,
   Wallet,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { getAgentCoreReport, type AgentCapabilityRow, type CountRow } from '@/lib/admin/agent-core'
 import { UNDERSTANDING_DOMAINS } from '@/lib/agent/understand/domains'
 import {

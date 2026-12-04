@@ -6,7 +6,7 @@ import {
   DollarSign,
   Users,
   Percent,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import {
   PageHeader,
   StatCard,

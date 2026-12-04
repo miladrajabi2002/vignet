@@ -216,22 +216,6 @@ export async function paymentsDaily(days = 14): Promise<DailyPoint[]> {        c
 // NowPayments charges in USD. We report each series separately so the
 // admin always sees the true numbers without a flaky FX assumption.
 
-/** Daily revenue in IRR (PAID rial payments). */
-export async function revenueIRRDaily(days = 14): Promise<DailyPoint[]> {
-        const since = new Date(Date.now() - (days + 1) * 86400000)
-        const rows = await prisma.$queryRaw<{ d: string; c: bigint }[]>`
-    SELECT to_char(date_trunc('day', ("paidAt" AT TIME ZONE 'UTC') AT TIME ZONE ${DASHBOARD_TZ}), 'YYYY-MM-DD') AS d, COALESCE(sum("amount"), 0) AS c
-    FROM "Payment"
-    WHERE "status" = 'PAID' AND "currency" = 'IRR' AND "paidAt" >= ${since}
-      AND ${adminVisibleWorkspaceSql(Prisma.sql`"workspaceId"`)}
-    GROUP BY 1 ORDER BY 1
-  `
-        return fillSeries(
-                rows.map((r) => ({ d: r.d, v: Number(r.c ?? 0) })),
-                days,
-        )
-}
-
 /** Monthly revenue in IRR over the last N months. */
 export async function revenueIRRMonthly(months = 12): Promise<MonthPoint[]> {
         const since = new Date()
@@ -254,13 +238,6 @@ export async function revenueIRRMonthly(months = 12): Promise<MonthPoint[]> {
 
 // ─── DISTRIBUTIONS ────────────────────────────────────────────────
 
-export interface Slice {
-        key: string
-        label: string
-        value: number
-}
-
-/** One row per plan: who is on it and what they have paid. */
 export interface PlanMixRow {
         key: string
         label: string
@@ -616,75 +593,6 @@ export async function providerCostUSDDaily(days = 7): Promise<DailyPoint[]> {
                 out.push({ day: label(d), value: byKey.get(tzDayKey(d)) ?? 0 })
         }
         return out
-}
-
-// ─── TOP ACTIVE USERS ──────────────────────────────────────────────
-//
-// "Active" = the user (or their workspace) showed any activity in the
-// last N days: a workspace conversation OR a panel sign-in. We rank by
-// the most recent activity so whoever acted last surfaces on top of
-// the admin overview, with conversation volume as the tiebreaker.
-
-export interface ActiveUserRow {
-        userId: string
-        name: string | null
-        phone: string
-        workspaceId: string
-        workspaceName: string
-        plan: string
-        conversationCount: number
-        lastActivityAt: Date | null
-}
-
-/**
- * Top N users whose workspace had the most recent conversation, ordered
- * by the newest conversation first (then by conversation volume as
- * tiebreaker) — «یکی الان گفتگو داشته، یکی دیروز» یعنی اولِ لیست همان
- * کاربری است که آخرین گفتگوی او تازه‌تر است. Excludes admin-hidden
- * workspaces. Returns at most `limit` rows.
- */
-export async function topActiveUsers(limit = 5, days = 30): Promise<ActiveUserRow[]> {
-        const since = new Date(Date.now() - days * 86_400_000)
-        const rows = await prisma.$queryRaw<{
-                userId: string
-                name: string | null
-                phone: string
-                workspaceId: string
-                workspaceName: string
-                plan: string
-                conversationCount: bigint
-                lastActivityAt: Date | null
-        }[]>`
-    SELECT u."id"          AS "userId",
-           u."name"         AS "name",
-           u."phone"        AS "phone",
-           u."workspaceId"  AS "workspaceId",
-           w."name"         AS "workspaceName",
-           w."plan"::text   AS "plan",
-           COUNT(c."id")    AS "conversationCount",
-           MAX(c."createdAt") AS "lastActivityAt"
-    FROM "User" u
-    JOIN "Workspace" w
-      ON w."id" = u."workspaceId"
-     AND w."excludeFromAdminReports" = false
-    JOIN "Conversation" c
-      ON c."workspaceId" = u."workspaceId"
-     AND c."createdAt" >= ${since}
-     AND c."deletedAt" IS NULL
-    GROUP BY u."id", u."name", u."phone", u."workspaceId", w."name", w."plan"
-    ORDER BY "lastActivityAt" DESC, "conversationCount" DESC
-    LIMIT ${limit}
-  `
-        return rows.map((r) => ({
-                userId: r.userId,
-                name: r.name,
-                phone: r.phone,
-                workspaceId: r.workspaceId,
-                workspaceName: r.workspaceName,
-                plan: r.plan,
-                conversationCount: Number(r.conversationCount),
-                lastActivityAt: r.lastActivityAt,
-        }))
 }
 
 // ─── HOURLY MESSAGE FLOW ──────────────────────────────────────────

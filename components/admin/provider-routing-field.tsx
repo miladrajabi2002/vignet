@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, Plus, RotateCcw, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, RotateCcw, X } from '@/components/ui/icons'
 import { MaterialSelect } from '@/components/ui/material-select'
 import {
   DEFAULT_PROVIDER_ORDERS,
@@ -41,7 +41,7 @@ export function ProviderRoutingField({
             value={value.mode}
             onValueChange={(next) => onChange({ ...value, mode: next === 'sort' ? 'sort' : 'order' })}
             ariaLabel="روش انتخاب Provider"
-            buttonClassName="admin-input"
+            buttonClassName="input"
             options={[
               { value: 'order', label: 'فهرست نوبتی (پیشنهادی)' },
               { value: 'sort', label: 'انتخاب خودکار OpenRouter' },
@@ -59,7 +59,7 @@ export function ProviderRoutingField({
             value={value.sort}
             onValueChange={(next) => onChange({ ...value, sort: next as ProviderSort })}
             ariaLabel="معیار انتخاب خودکار"
-            buttonClassName="admin-input"
+            buttonClassName="input"
             options={[
               { value: 'price', label: 'کمترین قیمت' },
               { value: 'latency', label: 'کمترین تأخیر تا اولین کلمه' },
@@ -162,7 +162,7 @@ function ProviderOrderList({
           value=""
           onValueChange={(slug) => { if (slug && !full) onChange([...order, slug]) }}
           ariaLabel={`افزودن Provider به فهرست ${model.label}`}
-          buttonClassName="admin-input"
+          buttonClassName="input"
           placeholder={full ? 'فهرست پر است' : available.length ? 'افزودن از اندازه‌گیری‌شده‌ها' : 'همه اضافه شده‌اند'}
           options={full ? [] : available.map((row) => ({
             value: row.slug,
@@ -182,7 +182,7 @@ function ProviderOrderList({
             }}
             placeholder="provider/variant"
             aria-label={`نشانهٔ Provider دلخواه برای ${model.label}`}
-            className="admin-input min-w-0 flex-1 text-left text-[13px]"
+            className="input min-w-0 flex-1 text-left text-[13px]"
           />
           <button
             type="button"

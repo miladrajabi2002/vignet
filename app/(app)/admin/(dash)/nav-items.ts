@@ -18,7 +18,7 @@ import {
   Users,
   type LucideIcon,
   WalletCards,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 
 export type AdminNavItem = {
   href: string
@@ -39,11 +39,6 @@ export type AdminNavItem = {
 
 export type AdminNavGroup = { key: string; label: string; items: AdminNavItem[] }
 
-/**
- * Every admin destination, grouped by the job it serves. The desktop rail,
- * the phone bar and its "more" sheet all read this one list, so a page can
- * never be reachable on one and missing on another.
- */
 export type AdminSectionTab = { href: string; label: string; icon: LucideIcon }
 
 /**
@@ -84,24 +79,27 @@ const sectionMatches = (key: AdminSectionKey) => ADMIN_SECTIONS[key].tabs.map((t
  * Every admin destination, grouped by the job it serves. The desktop rail,
  * the phone bar and its "more" sheet all read this one list, so a page can
  * never be reachable on one and missing on another.
+ *
+ * Order of the groups is the order of the owner's day: who the customers
+ * are, what waits for an answer (pages to approve, mail), the money, what
+ * the platform runs on (AI, content, prices), and the machine room last.
  */
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
-  {
-    key: 'monitor',
-    label: 'پایش',
-    items: [
-      { href: '/admin', label: 'داشبورد', short: 'داشبورد', icon: LayoutDashboard, exact: true },
-      { href: '/admin/system', label: 'سلامت و خطاها', short: 'سلامت', icon: ServerCog },
-    ],
-  },
   {
     key: 'customers',
     label: 'مشتریان',
     items: [
-      { href: '/admin/users', label: 'کاربران', short: 'کاربران', icon: Users },
-      { href: '/admin/conversations', label: 'گفتگوها', short: 'گفتگوها', icon: MessagesSquare },
-      { href: '/admin/instagram', label: 'ثبت پیج اینستاگرام', short: 'اینستاگرام', icon: Camera },
+      { href: '/admin', label: 'داشبورد', short: 'داشبورد', icon: LayoutDashboard, exact: true },
+      { href: '/admin/users', label: 'کاربران و کسب‌وکارها', short: 'کاربران', icon: Users },
       { href: '/admin/agents', label: 'ایجنت‌ها', short: 'ایجنت‌ها', icon: Bot },
+      { href: '/admin/conversations', label: 'گفتگوها', short: 'گفتگوها', icon: MessagesSquare },
+    ],
+  },
+  {
+    key: 'inbox',
+    label: 'منتظر شما',
+    items: [
+      { href: '/admin/instagram', label: 'درخواست‌های اینستاگرام', short: 'اینستاگرام', icon: Camera },
       { href: '/admin/mail', label: 'صندوق ایمیل', short: 'ایمیل', icon: Mail },
     ],
   },
@@ -118,8 +116,15 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: 'پلتفرم',
     items: [
       { href: '/admin/ai', label: 'هوش مصنوعی', short: 'هوش مصنوعی', icon: BrainCircuit, matches: sectionMatches('ai') },
-      { href: '/admin/settings', label: 'تنظیمات پلتفرم', short: 'تنظیمات', icon: Settings2 },
       { href: '/admin/blog', label: 'بلاگ و صفحهٔ اصلی', short: 'محتوا', icon: FileText, matches: sectionMatches('content') },
+      { href: '/admin/settings', label: 'تعرفه‌ها و تنظیمات', short: 'تنظیمات', icon: Settings2 },
+    ],
+  },
+  {
+    key: 'system',
+    label: 'سیستم',
+    items: [
+      { href: '/admin/system', label: 'سلامت و خطاها', short: 'سلامت', icon: ServerCog },
       { href: '/admin/database/studio', label: 'دیتابیس', short: 'دیتابیس', icon: Database, match: '/admin/database', openInNewTab: true, mobileHref: '/admin/database' },
     ],
   },
@@ -132,6 +137,15 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = ADMIN_NAV_GROUPS.flatMap((group) 
 
 /** The four destinations pinned to the phone bar; the rest live in "more". */
 export const ADMIN_PRIMARY_HREFS = ['/admin', '/admin/users', '/admin/conversations', '/admin/revenue']
+
+/** The page the header names: a merged section's open tab, else the nav item. */
+export function adminPageLabel(pathname: string): string {
+  if (pathname.startsWith('/admin/vigento')) return 'Vigento AI'
+  const tab = Object.values(ADMIN_SECTIONS)
+    .flatMap((section) => section.tabs as readonly AdminSectionTab[])
+    .find((candidate) => pathname === candidate.href || pathname.startsWith(`${candidate.href}/`))
+  return tab?.label ?? ADMIN_NAV_ITEMS.find((item) => isAdminNavActive(pathname, item))?.label ?? 'پنل مدیریت'
+}
 
 export function isAdminNavActive(pathname: string, item: Pick<AdminNavItem, 'href' | 'exact' | 'match' | 'matches'>): boolean {
   if (item.exact) return pathname === item.href

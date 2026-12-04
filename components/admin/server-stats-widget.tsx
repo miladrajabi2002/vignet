@@ -9,7 +9,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts'
-import { Cpu, MemoryStick, Activity, type LucideIcon } from 'lucide-react'
+import { Cpu, MemoryStick, Activity, type LucideIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { CHART_ACCENT, CHART_INK } from './chart-palette'
 

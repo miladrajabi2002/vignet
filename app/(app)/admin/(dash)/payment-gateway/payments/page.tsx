@@ -1,4 +1,4 @@
-import { ListChecks } from 'lucide-react'
+import { ListChecks } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { AdminUsersSearchForm } from '@/components/admin/admin-users-search-form'
 import { adminPaymentWhere, type AdminPaymentFilter } from '@/lib/admin/payment-gateway'

@@ -1,9 +1,10 @@
 'use client'
 
 import { useFormState, useFormStatus } from 'react-dom'
-import { ShieldCheck, Loader2, Sparkles } from 'lucide-react'
+import { ShieldCheck, Loader2, Sparkles } from '@/components/ui/icons'
 import { Logo } from '@/components/ui/logo'
 import { adminLogin, type AdminLoginState } from './actions'
+import { buttonClass } from '@/components/ui/button-styles'
 
 const initial: AdminLoginState = {}
 
@@ -13,7 +14,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="admin-primary-button w-full text-sm"
+      className={buttonClass('primary', 'md', 'w-full text-sm')}
     >
       {pending && <Loader2 className="h-4 w-4 animate-spin" />}
       {pending ? 'در حال ورود…' : 'ورود به پنل مدیریت'}
@@ -32,7 +33,7 @@ export function AdminLoginForm({ totpEnabled }: { totpEnabled: boolean }) {
           <div className="admin-vigento-grid absolute inset-0 opacity-60" />
           <div className="relative flex items-center gap-2.5">
             <Logo variant="white" className="h-7 w-28" />
-            <span className="rounded-full border border-[color:color-mix(in_srgb,var(--admin-accent-on-ink)_40%,transparent)] px-2 text-[12px] font-bold leading-5 tracking-wide text-[var(--admin-accent-on-ink)]">ADMIN</span>
+            <span className="rounded-full border border-[color:color-mix(in_srgb,#f2c85b_40%,transparent)] px-2 text-[12px] font-bold leading-5 tracking-wide text-[#f2c85b]">ADMIN</span>
           </div>
           <div className="relative mt-24">
             <span className="grid h-12 w-12 place-items-center rounded-control border border-white/[0.15] bg-[var(--text-primary)]"><Sparkles className="h-5 w-5" /></span>

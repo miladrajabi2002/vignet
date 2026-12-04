@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from 'framer-motion'
 import { useRef, useState } from 'react'
-import { Loader2, Paperclip, Send, X } from 'lucide-react'
+import { Loader2, Paperclip, Send, X } from '@/components/ui/icons'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { cn } from '@/lib/utils'
 import type { AdminMailboxItem } from '@/components/admin/admin-mailbox'

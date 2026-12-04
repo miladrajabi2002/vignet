@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Globe, LayoutDashboard, Mic, Sparkles } from 'lucide-react'
+import { Globe, LayoutDashboard, Mic, Sparkles } from '@/components/ui/icons'
 import type { VigentoUsageReport } from '@/lib/admin/vigento-usage'
 import { vigentoToolLabels } from '@/lib/vigento/profiles'
 import { VigentoUsageChart } from './vigento-usage-chart'

@@ -134,17 +134,20 @@ describe('admin control-center regressions', () => {
     const nav = readFileSync(path.join(process.cwd(), 'app/(app)/admin/(dash)/admin-nav.tsx'), 'utf8')
     const ui = readFileSync(path.join(process.cwd(), 'app/(app)/admin/(dash)/ui.tsx'), 'utf8')
 
-    // The rail keeps the dashboard's geometry (it lives in admin-nav now).
-    expect(nav).toContain('sticky top-3 m-3 me-0')
+    // The user panel's rail, in ink (app/panel.css .rail / .rail-ink).
+    expect(nav).toContain('className="rail rail-ink hidden md:flex"')
+    expect(nav).toContain('className="rail-link"')
+    expect(nav).toContain('Vigento AI')
     expect(layout).toContain('<AdminRail')
-    // Same header frame and content inset as the user dashboard.
+    // The user panel's top bar and phone header, and its content inset.
     const header = readFileSync(path.join(process.cwd(), 'app/(app)/admin/(dash)/admin-header.tsx'), 'utf8')
     expect(layout).toContain('<AdminHeader')
-    expect(header).toContain('dashboard-shell-header sticky top-0 z-30 [padding-top:max(0.75rem,env(safe-area-inset-top))]')
+    expect(header).toContain('topbar dashboard-shell-content hidden md:flex')
+    expect(header).toContain('mhead md:hidden')
     expect(layout).toContain('dashboard-shell-content')
     expect(layout).toContain('<div className="dashboard-main">')
-    expect(readFileSync(path.join(process.cwd(), 'app/(app)/admin/(dash)/vigento-card.tsx'), 'utf8')).toContain('Vigento AI')
-    expect(nav).toContain('admin-rail-link')
+    // The panel's design system is on (light only) for the console.
+    expect(layout).toContain('<ThemeScope theme="light" force />')
     // Admin and dashboard share one page header (title bar + inline back).
     expect(ui).toContain('<DashboardPageHeader')
   })

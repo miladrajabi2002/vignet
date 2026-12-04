@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ChevronRight, ChevronLeft } from "lucide-react";
+import { ChevronRight, ChevronLeft } from "@/components/ui/icons";
 import { Sparkline } from "@/components/admin/sparkline";
 import { computePeriodTrend, computeTrend, isTrendGood } from "@/components/admin/series-trend";
 import { TableLabels } from "@/components/admin/table-labels";
 import { cn } from "@/lib/utils";
 import { PERSIAN_DATE_LOCALE } from "@/lib/localized-date";
 import { PageHeader as DashboardPageHeader } from "@/components/dashboard/page-header";
+import { buttonClass } from '@/components/ui/button-styles';
 
 // ─── FORMATTERS ───────────────────────────────────────────────────
 
@@ -483,11 +484,11 @@ export function Progress({
 }) {
   const pct = Math.min(100, Math.max(0, (value / max) * 100));
   const bar = {
-    default: "bg-[#111]",
+    default: "bg-[var(--text-primary)]",
     success: "bg-emerald-500",
     warning: "bg-amber-500",
     danger: "bg-red-500",
-    info: "bg-[var(--admin-info)]",
+    info: "bg-[var(--text-secondary)]",
   }[tone];
   return (
     <div
@@ -594,7 +595,7 @@ function PageBtn({
     return (
       <span
         aria-disabled="true"
-        className="admin-toolbar-button min-h-11 cursor-not-allowed px-4 text-[13px] opacity-40 shadow-none md:min-h-10"
+        className={buttonClass('secondary', 'sm', 'min-h-11 cursor-not-allowed px-4 text-[13px] opacity-40 shadow-none md:min-h-10')}
       >
         {!after && icon}
         {label}
@@ -605,7 +606,7 @@ function PageBtn({
   return (
     <Link
       href={href}
-      className="admin-toolbar-button min-h-11 px-4 text-[13px] text-[var(--text-primary)] md:min-h-10"
+      className={buttonClass('secondary', 'sm', 'min-h-11 px-4 text-[13px] text-[var(--text-primary)] md:min-h-10')}
     >
       {!after && icon}
       {label}

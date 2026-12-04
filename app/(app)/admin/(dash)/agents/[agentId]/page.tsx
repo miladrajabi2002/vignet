@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Bot, BrainCircuit, Cable, MessageSquare, WalletCards } from 'lucide-react'
+import { Bot, BrainCircuit, Cable, MessageSquare, WalletCards } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { ADMIN_VISIBLE_RELATED_WHERE } from '@/lib/admin/reporting-scope'
 import { TrendChart } from '@/components/admin/trend-chart'

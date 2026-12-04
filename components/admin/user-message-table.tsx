@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp } from '@/components/ui/icons'
 import type { UserMessageFlowRow, UserMessageHour } from '@/lib/admin/charts'
 import { CHART_ACCENT, CHART_GREY, CHART_INK, CHART_LIGHT_GREY, PLAN_COLOR } from './chart-palette'
 

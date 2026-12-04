@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import Link from 'next/link'
+import { useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { LayoutDashboard, ListChecks, MessageSquareText, Settings2, Store } from 'lucide-react'
+import { LayoutDashboard, ListChecks, MessageSquareText, Settings2, Store } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
+import { SectionTabs } from '@/components/ui/section-tabs'
 import { groupDigits, normalizeNumberInput } from '@/components/admin/number-field'
 import { cn } from '@/lib/utils'
 
@@ -19,30 +19,17 @@ const TABS = [
 	{ href: '/admin/payment-gateway/settings', label: 'تنظیمات', icon: Settings2 },
 ] as const
 
-/** The five sections of admin «درگاه پرداخت» (a scrolling row on phones). */
+/** The five sections of admin «درگاه پرداخت»: the user panel's tab row. */
 export function GatewayAdminTabs({ badges }: { badges?: Partial<Record<string, number>> }) {
 	const pathname = usePathname()
-	const active = (href: string) => {
-		if (href === '/admin/payment-gateway') return pathname === href
-		return pathname.startsWith(href)
-	}
-	// A business detail page lives under «کسب‌وکارها».
-	const onDetail = !TABS.some((tab) => tab.href !== '/admin/payment-gateway' && pathname.startsWith(tab.href)) && pathname !== '/admin/payment-gateway'
+	// A business's detail page (/admin/payment-gateway/<id>) lives under «کسب‌وکارها».
+	const onDetail = pathname !== '/admin/payment-gateway' && !TABS.some((tab) => tab.href !== '/admin/payment-gateway' && pathname.startsWith(tab.href))
 	return (
-		<nav aria-label="بخش‌های درگاه پرداخت" className="ui-ftabs border-b border-[var(--border-subtle)]">
-			{TABS.map((tab) => {
-				const Icon = tab.icon
-				const current = active(tab.href) || (onDetail && tab.href === '/admin/payment-gateway/businesses')
-				const badge = badges?.[tab.href]
-				return (
-					<Link key={tab.href} href={tab.href} aria-current={current ? 'page' : undefined} className="ui-ftab">
-						<Icon className="size-4" aria-hidden />
-						{tab.label}
-						{badge ? <span className="rounded-full bg-red-600 px-1.5 text-[12px] font-bold leading-5 text-white">{badge.toLocaleString('fa-IR')}</span> : null}
-					</Link>
-				)
-			})}
-		</nav>
+		<SectionTabs
+			label="بخش‌های درگاه پرداخت"
+			active={onDetail ? '/admin/payment-gateway/businesses' : undefined}
+			items={TABS.map((tab) => ({ key: tab.href, href: tab.href, label: tab.label, icon: tab.icon, exact: tab.href === '/admin/payment-gateway', badge: badges?.[tab.href] }))}
+		/>
 	)
 }
 
@@ -271,9 +258,4 @@ export function GatewaySmsResolve({ smsId, suggestions }: { smsId: string; sugge
 			<Notice notice={notice} />
 		</div>
 	)
-}
-
-/** A row of small figures, two per line on phones. */
-export function GatewayFigureRow({ children }: { children: ReactNode }) {
-	return <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">{children}</div>
 }

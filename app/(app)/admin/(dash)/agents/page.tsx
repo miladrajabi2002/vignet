@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowUpLeft, Bot, BrainCircuit, MessageSquare, Sparkles } from 'lucide-react'
+import { ArrowUpLeft, Bot, BrainCircuit, MessageSquare, Sparkles } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { conversationsDailyByAgent } from '@/lib/admin/charts'
 import { Sparkline } from '@/components/admin/sparkline'

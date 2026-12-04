@@ -8,7 +8,7 @@ import {
   Gauge,
   Save,
   ShieldCheck,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { NumberField } from '@/components/admin/number-field'

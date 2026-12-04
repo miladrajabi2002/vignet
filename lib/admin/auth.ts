@@ -1,5 +1,4 @@
 import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
 import crypto from 'crypto'
 import { normalizePhone } from '@/lib/phone'
 import { ADMIN_OWNER_PHONE } from '@/lib/admin/owner'
@@ -208,9 +207,4 @@ export async function isAdminAuthedRequest(req: Request): Promise<boolean> {
         // Secrets are deliberately never accepted in query parameters because URLs
         // are commonly retained in proxy, browser and analytics logs.
         return false
-}
-
-/** Guard for admin server components/layouts. Redirects to login when absent. */
-export async function requireAdmin(): Promise<void> {
-        if (!(await isAdminAuthed())) redirect('/admin/login')
 }

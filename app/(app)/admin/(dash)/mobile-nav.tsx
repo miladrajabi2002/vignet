@@ -4,10 +4,11 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ExternalLink, LogOut, Menu, X } from 'lucide-react'
+import { ExternalLink, LogOut, UserRound, X } from '@/components/ui/icons'
 import { adminLogout } from '../login/actions'
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS, ADMIN_PRIMARY_HREFS, isAdminNavActive, type AdminNavBadges } from './nav-items'
 import { cn } from '@/lib/utils'
+import { NavGlyph } from '@/components/dashboard/nav-glyph'
 
 // Matches the sheet's exit transition in globals.css (.dashboard-more-sheet).
 const SHEET_EXIT_MS = 220
@@ -20,14 +21,17 @@ const PRIMARY_ITEMS = ADMIN_PRIMARY_HREFS.flatMap((href) => {
   return item ? [item] : []
 })
 
-// The sheet lists only what the bar does not already show, in the rail's
-// group order, as one flat grid.
-const SHEET_ITEMS = ADMIN_NAV_GROUPS.flatMap((group) => group.items).filter((item) => !ADMIN_PRIMARY_HREFS.includes(item.href))
+// The sheet lists only what the bar does not already show, in the rail's order.
+const SHEET_ITEMS = ADMIN_NAV_GROUPS.flatMap((group) => group.items.filter((item) => !ADMIN_PRIMARY_HREFS.includes(item.href)))
+
+const BAR_ITEM = 'spatial-press group flex min-h-[3.4rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[12px] transition-colors'
+const FOOT_ITEM = 'spatial-press flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
+const nf = new Intl.NumberFormat('fa-IR')
 
 /**
- * Phone navigation for the owner console — the user dashboard's pattern (a
- * persistent bar whose last item opens a launcher sheet, no hamburger in the
- * header) in the console's ink, with the iris accent marking the current tab.
+ * Phone navigation for the owner console: the user panel's bar and «بیشتر»
+ * sheet (components/dashboard/mobile-nav.tsx), with the bar in ink and the
+ * open tab in gold (`.shell-bar-ink`, app/panel.css).
  */
 export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
   const pathname = usePathname()
@@ -44,6 +48,8 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
 
   // "More" reads as the current tab when the open page lives inside the sheet.
   const moreActive = SHEET_ITEMS.some((item) => isAdminNavActive(pathname, item))
+  // Something waits inside the sheet (unread mail, a page to approve).
+  const sheetWaiting = SHEET_ITEMS.some((item) => (badges[item.href] ?? 0) > 0)
 
   function showDrawer(trigger: HTMLElement) {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current)
@@ -171,25 +177,24 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
         <nav
           data-mobile-nav
           aria-label="ناوبری اصلی مدیریت"
-          className="admin-portal fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 rounded-card border border-white/[0.08] bg-[#111] p-1 shadow-[var(--elev-2)] [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+          className="shell-bar shell-bar-ink fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 p-1 [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
         >
           {PRIMARY_ITEMS.map((item) => {
             const Icon = item.icon
             const active = isAdminNavActive(pathname, item)
+            const count = badges[item.href] ?? 0
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'spatial-press flex min-h-[3.4rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--admin-accent-on-ink)]',
-                  active ? 'font-bold text-white' : 'font-medium text-white/55',
-                )}
+                className={cn(BAR_ITEM, active ? 'font-bold' : 'font-medium')}
               >
-                <span className={cn('grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', active && 'bg-white/[0.12] text-[var(--admin-accent-on-ink)]')}>
-                  <Icon className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" strokeWidth={active ? 2.2 : 1.9} />
+                <span className="shell-bar-icon grid h-8 w-12 place-items-center rounded-full transition-colors duration-200">
+                  <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
+                  {count > 0 && <span className="shell-bar-pip" aria-hidden="true" />}
                 </span>
-                <span className="max-w-full truncate">{item.short}</span>
+                <span className="shell-bar-label max-w-full truncate">{item.short}</span>
               </Link>
             )
           })}
@@ -200,32 +205,28 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
             aria-expanded={open}
             aria-controls="admin-mobile-navigation"
             aria-label="باز کردن منوی مدیریت"
-            className={cn(
-              'spatial-press flex min-h-[3.4rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[12px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--admin-accent-on-ink)]',
-              moreActive ? 'font-bold text-white' : 'font-medium text-white/55',
-            )}
+            data-active={moreActive ? 'true' : undefined}
+            className={cn(BAR_ITEM, moreActive ? 'font-bold' : 'font-medium')}
           >
-            <span className={cn('relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', moreActive && 'bg-white/[0.12] text-[var(--admin-accent-on-ink)]')}>
-              <Menu className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" strokeWidth={moreActive ? 2.2 : 1.9} />
-              {Object.values(badges).some((count) => (count ?? 0) > 0) && (
-                <span aria-hidden="true" className="absolute end-2.5 top-1 h-2 w-2 rounded-full bg-[var(--notif)] ring-2 ring-[#111]" />
-              )}
+            <span className="shell-bar-icon grid h-8 w-12 place-items-center rounded-full transition-colors duration-200">
+              <NavGlyph name="more" className="h-[1.15rem] w-[1.15rem]" />
+              {sheetWaiting && <span className="shell-bar-pip" aria-hidden="true" />}
             </span>
-            <span>بیشتر</span>
+            <span className="shell-bar-label">بیشتر</span>
           </button>
         </nav>,
         document.body,
       )}
 
       {open && createPortal(
-        <div dir="rtl" className="admin-portal fixed inset-0 z-[100] md:hidden">
+        <div dir="rtl" className="fixed inset-0 z-[100] md:hidden">
           <button
             type="button"
             tabIndex={-1}
             aria-label="بستن منوی مدیریت"
             onClick={requestClose}
             style={backdropStyle}
-            className="dashboard-more-backdrop absolute inset-0 cursor-default bg-black/40 backdrop-blur-[3px]"
+            className="dashboard-more-backdrop absolute inset-0 cursor-default bg-scrim/40 backdrop-blur-[3px]"
           />
 
           <aside
@@ -261,41 +262,39 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-2 [scrollbar-width:none]">
-              {/* Every remaining page as one compact launcher grid — the user
-                  panel's sheet — so it reads at a glance without scrolling. */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1 [scrollbar-width:none]">
+              {/* Everything the bar does not show, as one launcher grid in the
+                  rail's order (the user panel's sheet). Per-group rows left
+                  one-tile rows and gaps; the whole set now reads at a glance. */}
               <nav aria-label="بخش‌های مدیریت">
-                <ul className="grid grid-cols-4 gap-x-1 gap-y-3">
+                <ul className="grid grid-cols-3 gap-2">
                   {SHEET_ITEMS.map((item, index) => {
                     const Icon = item.icon
                     const active = isAdminNavActive(pathname, item)
+                    const count = badges[item.href] ?? 0
                     return (
-                      <li key={item.href} className="dashboard-more-row" style={{ '--row': index } as CSSProperties}>
+                      <li key={item.href} className="dashboard-more-row" style={{ '--row': Math.floor(index / 3) } as CSSProperties}>
                         <Link
                           href={item.mobileHref ?? item.href}
                           onClick={requestClose}
                           aria-current={active ? 'page' : undefined}
-                          className="spatial-press group flex flex-col items-center gap-1.5 rounded-control px-0.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                          className={cn(
+                            'spatial-press relative flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded-[18px] px-1.5 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                            active
+                              ? 'bg-[#121110] text-[#f2c85b] shadow-[var(--shadow-control)]'
+                              : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--elev-1)] active:bg-[var(--bg-surface)]',
+                          )}
                         >
-                          <span
-                            className={cn(
-                              'relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[16px] transition-colors',
-                              active
-                                ? 'bg-[#111] text-white shadow-[var(--shadow-control)]'
-                                : 'border border-black/[0.05] bg-white text-[var(--text-primary)] shadow-[var(--elev-1)] group-active:bg-[var(--bg-surface)]',
-                            )}
-                          >
-                            <Icon className="h-[1.2rem] w-[1.2rem]" aria-hidden="true" strokeWidth={active ? 2.1 : 1.8} />
-                            {(badges[item.href] ?? 0) > 0 && (
-                              <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--notif)] px-1 text-[12px] font-bold leading-none tabular-nums text-[var(--notif-ink)] ring-2 ring-[var(--bg-base)]">
-                                <span className="sr-only">{item.href === '/admin/mail' ? 'خوانده‌نشده: ' : 'در انتظار: '}</span>
-                                {Math.min(badges[item.href] ?? 0, 99).toLocaleString('fa-IR')}
-                              </span>
-                            )}
-                          </span>
-                          <span className={cn('max-w-full truncate text-[12px] leading-4', active ? 'font-bold text-[var(--text-primary)]' : 'font-medium text-[var(--text-secondary)]')}>
+                          <Icon className="h-[1.35rem] w-[1.35rem]" aria-hidden="true" />
+                          <span className={cn('line-clamp-1 max-w-full text-[12.5px] leading-4', active ? 'font-bold text-white' : 'font-medium text-[var(--text-secondary)]')}>
                             {item.short}
                           </span>
+                          {count > 0 && (
+                            <span className="absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--signal)] px-1 text-[11.5px] font-bold leading-none tabular-nums text-white">
+                              <span className="sr-only">{item.href === '/admin/mail' ? 'خوانده‌نشده: ' : 'در انتظار: '}</span>
+                              {count > 99 ? `${nf.format(99)}+` : nf.format(count)}
+                            </span>
+                          )}
                         </Link>
                       </li>
                     )
@@ -303,23 +302,19 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
                 </ul>
               </nav>
 
-              <div className="mt-3 grid grid-cols-2">
-                <Link
-                  href="/"
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={requestClose}
-                  className="flex min-h-11 items-center justify-center gap-2 rounded-control text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  مشاهده سایت
+              {/* Leaving the console: three quiet pills on one row. */}
+              <div className="dashboard-more-row mt-3 grid grid-cols-3 gap-2 border-t border-[var(--border-subtle)] pt-3" style={{ '--row': Math.ceil(SHEET_ITEMS.length / 3) } as CSSProperties}>
+                <Link href="/overview" onClick={requestClose} className={FOOT_ITEM}>
+                  <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  پنل کاربر
                 </Link>
-                <form action={adminLogout}>
-                  <button
-                    type="submit"
-                    className="flex min-h-11 w-full items-center justify-center gap-2 rounded-control text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:text-danger active:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                  >
-                    <LogOut className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+                <Link href="/" target="_blank" rel="noreferrer" onClick={requestClose} className={FOOT_ITEM}>
+                  <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  سایت
+                </Link>
+                <form action={adminLogout} className="contents">
+                  <button type="submit" className={cn(FOOT_ITEM, 'hover:text-danger active:text-danger')}>
+                    <LogOut className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
                     خروج
                   </button>
                 </form>

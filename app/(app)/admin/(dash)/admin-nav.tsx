@@ -2,49 +2,93 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ExternalLink, LogOut } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { Logo } from '@/components/ui/logo'
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { ExternalLink, LogOut, Sparkles } from '@/components/ui/icons'
+import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
+import { ADMIN_RAIL_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
 import { adminLogout } from '../login/actions'
 import { ADMIN_NAV_GROUPS, isAdminNavActive, type AdminNavBadges } from './nav-items'
 
-/** The "ADMIN" tag that follows the wordmark wherever the console shows it. */
-export function AdminTag({ className }: { className?: string }) {
-  return (
-    <span className={cn('rounded-full bg-[var(--signal)] px-2 py-0.5 text-[12px] font-bold leading-5 tracking-wide text-white', className)}>
-      ADMIN
-    </span>
-  )
-}
+const nf = new Intl.NumberFormat('fa-IR')
 
 /**
- * Desktop rail. Same geometry as the user dashboard's rail (68px icon rail on
- * tablets, 17rem with labels from lg) but in ink, so the owner can tell the
- * two panels apart at a glance. Phones use MobileNav instead.
+ * Desktop rail of the owner console: the user panel's rail (components/
+ * dashboard/sidebar.tsx, `.rail` in app/panel.css) in ink and gold
+ * (`.rail-ink`). The console's mark, Vigento AI, the destinations in their
+ * groups, and the owner with sign-out at the foot.
+ *
+ * The button beside the title (or ⌘\ / Ctrl+\) folds it to the slim rail of
+ * icons; the choice is remembered in its own cookie. Tablets always get the
+ * slim rail. Phones use AdminMobileNav.
  */
-export function AdminRail({ badges = {}, ownerName }: { badges?: AdminNavBadges; ownerName: string }) {
+export function AdminRail({
+  badges = {},
+  ownerName,
+  initialCollapsed = false,
+}: {
+  badges?: AdminNavBadges
+  ownerName: string
+  initialCollapsed?: boolean
+}) {
   const pathname = usePathname()
+  const [collapsed, setCollapsed] = useState(initialCollapsed)
+
+  const toggle = useCallback(() => {
+    setCollapsed((value) => {
+      writePref(ADMIN_RAIL_COOKIE, value ? '0' : '1')
+      return !value
+    })
+  }, [])
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key === '\\') {
+        event.preventDefault()
+        toggle()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggle])
+
+  const toggleLabel = collapsed ? 'باز کردن منو' : 'جمع کردن منو'
+  const vigentoActive = pathname.startsWith('/admin/vigento')
 
   return (
-    <aside className="admin-rail sticky top-3 m-3 me-0 hidden h-[calc(100dvh-1.5rem)] w-[4.25rem] shrink-0 flex-col rounded-sheet p-2 md:flex lg:w-[17rem] lg:p-3">
-      <Link href="/admin" aria-label="داشبورد مدیریت" className="mb-3 flex min-h-12 items-center justify-center gap-2 px-2">
-        <Logo priority variant="white" className="hidden h-7 w-28 lg:block" />
-        <span aria-hidden className="relative block h-7 w-[26px] overflow-hidden lg:hidden" dir="ltr">
-          <Logo variant="white" className="absolute left-0 top-0 h-7 w-28" />
-        </span>
-        <AdminTag className="hidden lg:inline" />
+    <aside className="rail rail-ink hidden md:flex" data-collapsed={collapsed ? 'true' : 'false'} aria-label="منوی پنل مدیریت">
+      <div className="rail-ws">
+        <Link href="/admin" className="rail-mark" aria-label="داشبورد مدیریت" title="پنل مدیریت ویجنت">
+          و
+        </Link>
+        <div className="rail-ws-text">
+          <b>پنل مدیریت ویجنت</b>
+          <small>
+            <span className="rail-tag">ADMIN</span>
+            مالک پلتفرم
+          </small>
+        </div>
+        <button type="button" className="rail-toggle hidden lg:grid" onClick={toggle} aria-label={toggleLabel} title={`${toggleLabel} · ⌘\\`} aria-pressed={collapsed}>
+          <PanelToggleGlyph open={!collapsed} side="start" className="h-[18px] w-[18px]" />
+        </button>
+      </div>
+
+      <Link
+        href="/admin/vigento"
+        className="rail-ask"
+        aria-current={vigentoActive ? 'page' : undefined}
+        title="Vigento AI · مدیریت هوشمند پلتفرم"
+        aria-label="Vigento AI، مدیریت هوشمند پلتفرم"
+      >
+        <span className="rail-ask-tile"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
+        <span dir="ltr">Vigento AI</span>
+        <small>دستیار</small>
       </Link>
 
-      {/* Every page stays reachable on short screens: the list scrolls without
-          a visible scrollbar and its bottom edge fades out. */}
-      <nav
-        aria-label="ناوبری مدیریت"
-        className="min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain pb-6 [mask-image:linear-gradient(#000_calc(100%-1.75rem),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
+      <nav className="rail-nav" aria-label="ناوبری مدیریت">
         {ADMIN_NAV_GROUPS.map((group, groupIndex) => (
-          <div key={group.key} className="space-y-0.5">
-            <p className="hidden px-3 pb-0.5 text-[12px] font-medium text-white/40 lg:block">{group.label}</p>
-            {groupIndex > 0 && <span aria-hidden className="mx-3 mb-2 block h-px bg-white/10 lg:hidden" />}
+          <Fragment key={group.key}>
+            <div className="rail-group">{group.label}</div>
+            {groupIndex > 0 && <span aria-hidden="true" className="rail-sep" />}
             {group.items.map((item) => {
               const { href, label, icon: Icon, openInNewTab } = item
               const active = isAdminNavActive(pathname, item)
@@ -57,46 +101,36 @@ export function AdminRail({ badges = {}, ownerName }: { badges?: AdminNavBadges;
                   target={openInNewTab ? '_blank' : undefined}
                   rel={openInNewTab ? 'noreferrer' : undefined}
                   aria-current={active ? 'page' : undefined}
-                  className="admin-rail-link"
+                  data-badge={count > 0 ? 'true' : undefined}
+                  className="rail-link"
                 >
-                  <Icon className="h-[1.05rem] w-[1.05rem] shrink-0" strokeWidth={active ? 2.2 : 1.9} />
-                  <span className="hidden min-w-0 flex-1 truncate lg:block">{label}</span>
+                  <Icon aria-hidden="true" />
+                  <span className="rail-label">{label}</span>
                   {count > 0 ? (
-                    <>
-                      <span className="hidden h-5 min-w-5 items-center justify-center rounded-full bg-[var(--notif)] px-1 text-[12px] font-bold leading-none tabular-nums text-[var(--notif-ink)] lg:inline-flex">
-                        <span className="sr-only">{href === '/admin/mail' ? 'ایمیل خوانده‌نشده: ' : 'در انتظار: '}</span>
-                        {Math.min(count, 99).toLocaleString('fa-IR')}
-                      </span>
-                      <span aria-hidden className="absolute end-2.5 top-2 h-2 w-2 rounded-full bg-[var(--notif)] ring-2 ring-[#111] lg:hidden" />
-                    </>
+                    <em className="rail-count" aria-label={href === '/admin/mail' ? `${nf.format(count)} ایمیل خوانده‌نشده` : `${nf.format(count)} در انتظار`}>
+                      {count > 99 ? `${nf.format(99)}+` : nf.format(count)}
+                    </em>
                   ) : openInNewTab ? (
-                    <ExternalLink className="hidden !h-3 !w-3 shrink-0 lg:block" aria-hidden />
+                    <ExternalLink className="rail-ext" aria-hidden="true" />
                   ) : null}
                 </Link>
               )
             })}
-          </div>
+          </Fragment>
         ))}
       </nav>
 
-      {/* Who holds the console, and the one place to leave it. */}
-      <div className="mt-1 flex items-center justify-center gap-2.5 border-t border-white/10 pt-2 lg:justify-start lg:ps-1">
-        <span aria-hidden className="relative hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 text-[13px] font-bold text-white lg:grid">
-          {ownerName.slice(0, 1)}
-          <span className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#111]" />
-        </span>
-        <div className="hidden min-w-0 flex-1 lg:block">
-          <p className="truncate text-[13px] font-medium leading-5 text-white">{ownerName}</p>
-          <p className="truncate text-[12px] leading-5 text-white/50">مالک پلتفرم</p>
+      <div className="rail-foot">
+        <div className="rail-me" title={`${ownerName} · مالک پلتفرم`}>
+          <span className="rail-avatar" aria-hidden="true">{ownerName.trim().slice(0, 1) || 'م'}</span>
+          <span className="rail-me-text">
+            <b>{ownerName}</b>
+            <small>مالک پلتفرم · آنلاین</small>
+          </span>
         </div>
         <form action={adminLogout}>
-          <button
-            type="submit"
-            aria-label="خروج از پنل مدیریت"
-            title="خروج از پنل مدیریت"
-            className="grid h-10 w-10 place-items-center rounded-control text-white/55 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--admin-accent-on-ink)] lg:h-9 lg:w-9"
-          >
-            <LogOut className="h-[1.05rem] w-[1.05rem] rtl:rotate-180" />
+          <button type="submit" className="rail-out" aria-label="خروج از پنل مدیریت" title="خروج از پنل مدیریت">
+            <LogOut className="h-[17px] w-[17px] rtl:rotate-180" aria-hidden="true" />
           </button>
         </form>
       </div>

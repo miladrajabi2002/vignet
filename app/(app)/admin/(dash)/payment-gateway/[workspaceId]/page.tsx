@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { BadgeCheck, Banknote, Clock, ExternalLink, Smartphone, Zap } from 'lucide-react'
+import { BadgeCheck, Banknote, Clock, ExternalLink, Smartphone, Zap } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { BankCardFace, BankMark } from '@/components/payments/bank-card'
 import { GatewayActiveToggle, GatewayBusinessControls, GatewaySmsResolve } from '@/components/admin/gateway-admin-controls'
@@ -13,6 +13,7 @@ import { receivedTodayByCard } from '@/lib/payments/card/service'
 import { Badge, EmptyState, KV, Panel, StatCard, fa, fmtDate } from '../../ui'
 import { AdminPaymentsTable } from '../payments-table'
 import { PLAN_FA, STATE_BADGE, ago, toman } from '../shared'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export const dynamic = 'force-dynamic'
 
@@ -75,8 +76,8 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
           <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">{PLAN_FA[workspace.plan] ?? workspace.plan} · مالک {workspace.owner?.name ?? '—'} <span dir="ltr">{workspace.owner?.phone ?? ''}</span></p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/admin/workspaces/${workspace.id}`} className="admin-toolbar-button min-h-10 px-3.5 text-[13px]">پروفایل کسب‌وکار<ExternalLink className="size-3.5" aria-hidden /></Link>
-          {workspace.owner ? <Link href={`/admin/users/${workspace.owner.id}`} className="admin-toolbar-button min-h-10 px-3.5 text-[13px]">کاربر</Link> : null}
+          <Link href={`/admin/workspaces/${workspace.id}`} className={buttonClass('secondary', 'sm', 'min-h-10 px-3.5 text-[13px]')}>پروفایل کسب‌وکار<ExternalLink className="size-3.5" aria-hidden /></Link>
+          {workspace.owner ? <Link href={`/admin/users/${workspace.owner.id}`} className={buttonClass('secondary', 'sm', 'min-h-10 px-3.5 text-[13px]')}>کاربر</Link> : null}
         </div>
       </div>
 

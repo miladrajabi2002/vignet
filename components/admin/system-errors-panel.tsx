@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Activity, AlertOctagon, AlertTriangle, ChevronDown, Radar } from 'lucide-react'
+import { Activity, AlertOctagon, AlertTriangle, ChevronDown, Radar } from '@/components/ui/icons'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import {

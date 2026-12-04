@@ -1,4 +1,4 @@
-import { Radar } from 'lucide-react'
+import { Radar } from '@/components/ui/icons'
 import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import { prisma } from '@/lib/prisma'
 import { PageHeader } from '../ui'

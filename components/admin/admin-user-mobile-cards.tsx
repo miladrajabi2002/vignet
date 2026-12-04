@@ -10,13 +10,14 @@ import {
   MessageSquareText,
   Package,
   Phone,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { CopyButton } from '@/components/ui/copy-button'
 import { LEGACY_TONE, StatusChip } from '@/components/ui/status-chip'
 import { PlanRing, planDaysLabel, URGENCY_TEXT } from '@/components/ui/plan-ring'
 import { planUrgency, type PlanStanding } from '@/lib/billing/plan-standing'
 import { cn } from '@/lib/utils'
+import { buttonClass } from '@/components/ui/button-styles'
 
 type Tone = 'default' | 'info' | 'muted' | 'success' | 'warning' | 'danger'
 
@@ -121,7 +122,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
         footer={selected ? (
           <Link
             href={`/admin/users/${selected.id}`}
-            className="admin-primary-button min-h-12 w-full"
+            className={buttonClass('primary', 'sm', 'min-h-12 w-full')}
           >
             مشاهده پرونده کامل
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />

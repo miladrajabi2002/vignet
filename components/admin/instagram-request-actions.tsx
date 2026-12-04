@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, Loader2, PencilLine } from 'lucide-react'
+import { Check, Loader2, PencilLine } from '@/components/ui/icons'
 import type { InstagramAccessReviewAction } from '@/lib/instagram/access-shared'
 
 export function InstagramRequestActions({ requestId, username, requestedAt }: {

@@ -9,7 +9,7 @@ import {
   LayoutDashboard,
   PlugZap,
   UserPlus,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import {
   PageHeader,
   StatCard,

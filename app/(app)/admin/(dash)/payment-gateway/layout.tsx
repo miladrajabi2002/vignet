@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { WalletCards } from 'lucide-react'
+import { WalletCards } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { NOT_TEST } from '@/lib/payments/card/dashboard'
 import { GatewayAdminTabs } from '@/components/admin/gateway-admin-controls'

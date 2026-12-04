@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { CheckCircle2, Send, X } from 'lucide-react'
+import { CheckCircle2, Send, X } from '@/components/ui/icons'
 import { displayPhone } from '@/lib/phone'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 

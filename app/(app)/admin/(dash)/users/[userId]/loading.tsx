@@ -12,7 +12,7 @@ export default function AdminUserDetailLoading() {
           <Skeleton key={index} delay={-index * 60} className="h-10 w-24 shrink-0 rounded-chip" />
         ))}
       </div>
-      <div className="admin-panel overflow-hidden rounded-card">
+      <div className="spatial-surface overflow-hidden rounded-card">
         <div className="grid lg:grid-cols-[.34fr_.66fr]">
           <div className="space-y-3 bg-[#111] p-4 sm:p-6">
             <div className="h-3 w-24 rounded-md bg-white/10" />

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
 import { notFound } from 'next/navigation'
-import { Bot, ChevronLeft, MessageSquare, UserRound } from 'lucide-react'
+import { Bot, ChevronLeft, MessageSquare, UserRound } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { ADMIN_VISIBLE_RELATED_WHERE } from '@/lib/admin/reporting-scope'
 import { PageHeader, Card, Panel, Badge, fa, fmtDate } from '../../ui'

@@ -39,16 +39,16 @@ describe('owner console shell', () => {
 
     expect(sections.length).toBeGreaterThan(10)
     for (const section of sections) {
-      // Vigento is the header's filled card on every screen, not a menu row.
+      // Vigento is the rail's gold pill and the phone header's button, not a menu row.
       if (section === 'vigento') continue
       expect(nav, `/admin/${section} is missing from nav-items.ts`).toContain(`'/admin/${section}`)
     }
-    expect(source(`${ADMIN_DIR}/vigento-card.tsx`)).toContain('href="/admin/vigento"')
     const header = source(`${ADMIN_DIR}/admin-header.tsx`)
-    expect(header).toContain('<VigentoCard compact />')
-    expect(header).toContain('<VigentoCard />')
+    const rail = source(`${ADMIN_DIR}/admin-nav.tsx`)
+    expect(header).toContain('href="/admin/vigento"')
     expect(header).not.toContain('سلامت سامانه')
-    expect(source(`${ADMIN_DIR}/admin-nav.tsx`)).not.toContain('/admin/vigento')
+    expect(rail).toContain('className="rail-ask"')
+    expect(rail).toContain('href="/admin/vigento"')
     expect(source(`${ADMIN_DIR}/mobile-nav.tsx`)).not.toContain('/admin/vigento')
   })
 
@@ -64,10 +64,15 @@ describe('owner console shell', () => {
     expect(source(`${ADMIN_DIR}/layout.tsx`)).not.toContain('<Menu')
   })
 
-  it('keeps ink and white primary with the iris signal as the only accent', () => {
+  it('keeps ink and white primary with the gold signal as the only accent', () => {
+    // The console is the user panel's shell in ink and gold (app/panel.css).
+    const panel = source('app/panel.css')
+    expect(panel).toContain('.rail-ink {')
+    expect(panel).toContain('--signal: #f2c85b;')
+    expect(panel).toContain('.shell-bar-ink')
+    // No parallel admin control family: buttons, fields and the rail are shared.
     const css = source('app/globals.css')
-    expect(css).toContain('--admin-accent: var(--signal, #8a6300)')
-    expect(css).not.toContain('--admin-accent: #0a84ff')
+    expect(css).not.toMatch(/\.admin-(?:primary-button|toolbar-button|input|rail-link)\b/)
 
     for (const file of ADMIN_UI_FILES) {
       const text = source(file)

@@ -1,9 +1,10 @@
 import Link from 'next/link'
-import { Database, ExternalLink, LockKeyhole, RefreshCw } from 'lucide-react'
+import { Database, ExternalLink, LockKeyhole, RefreshCw } from '@/components/ui/icons'
 import { DATABASE_MODELS, readDatabaseModel } from '@/lib/admin/database-explorer'
 import { cn } from '@/lib/utils'
 import { Badge, EmptyState, PageHeader, fa } from '../ui'
 import { DatabaseMobileRows, DatabaseModelPicker } from '@/components/admin/database-mobile-view'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,7 +40,7 @@ export default async function AdminDatabasePage({
               href="/admin/database/studio"
               target="_blank"
               rel="noreferrer"
-              className="admin-primary-button min-h-10 px-3.5 text-[12px]"
+              className={buttonClass('primary', 'sm', 'min-h-10 px-3.5 text-[12px]')}
             >
               <ExternalLink className="h-3.5 w-3.5" /> بازکردن Prisma Studio
             </Link>
@@ -91,7 +92,7 @@ export default async function AdminDatabasePage({
                   <div className="flex items-center gap-2"><h2 className="ui-h3">{result.model.label}</h2><Badge tone="muted">{fa(result.total)} رکورد</Badge></div>
                   <p dir="ltr" className="mt-1 text-left text-[12px] text-[var(--text-muted)]">{result.version}</p>
                 </div>
-                <Link href={`/admin/database?model=${result.model.key}&page=${result.page}`} className="admin-toolbar-button" aria-label="تازه‌سازی داده‌ها"><RefreshCw className="h-3.5 w-3.5" /> تازه‌سازی</Link>
+                <Link href={`/admin/database?model=${result.model.key}&page=${result.page}`} className={buttonClass('secondary', 'sm')} aria-label="تازه‌سازی داده‌ها"><RefreshCw className="h-3.5 w-3.5" /> تازه‌سازی</Link>
               </div>
 
               {result.rows.length === 0 ? (
@@ -117,9 +118,9 @@ export default async function AdminDatabasePage({
               )}
 
               <nav aria-label="صفحه‌بندی" className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-3 text-xs">
-                <Link aria-disabled={result.page <= 1} href={result.page > 1 ? `/admin/database?model=${result.model.key}&page=${result.page - 1}` : '#'} className={cn('admin-toolbar-button', result.page <= 1 && 'pointer-events-none opacity-35')}>قبلی</Link>
+                <Link aria-disabled={result.page <= 1} href={result.page > 1 ? `/admin/database?model=${result.model.key}&page=${result.page - 1}` : '#'} className={cn(buttonClass('secondary', 'sm'), result.page <= 1 && 'pointer-events-none opacity-35')}>قبلی</Link>
                 <span className="text-[var(--text-muted)]">صفحه {fa(result.page)} از {fa(totalPages)}</span>
-                <Link aria-disabled={result.page >= totalPages} href={result.page < totalPages ? `/admin/database?model=${result.model.key}&page=${result.page + 1}` : '#'} className={cn('admin-toolbar-button', result.page >= totalPages && 'pointer-events-none opacity-35')}>بعدی</Link>
+                <Link aria-disabled={result.page >= totalPages} href={result.page < totalPages ? `/admin/database?model=${result.model.key}&page=${result.page + 1}` : '#'} className={cn(buttonClass('secondary', 'sm'), result.page >= totalPages && 'pointer-events-none opacity-35')}>بعدی</Link>
               </nav>
             </>
           ) : null}

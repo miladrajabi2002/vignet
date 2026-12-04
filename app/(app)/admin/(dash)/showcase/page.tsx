@@ -1,4 +1,4 @@
-import { Star, Eye, EyeOff, Users, LayoutTemplate } from 'lucide-react'
+import { Star, Eye, EyeOff, Users, LayoutTemplate } from '@/components/ui/icons'
 import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import { prisma } from '@/lib/prisma'
 import { AdminShowcaseManager, type ShowcaseRow } from '@/components/showcase/admin-showcase-manager'

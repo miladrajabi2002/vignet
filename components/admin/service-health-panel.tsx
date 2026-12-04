@@ -12,10 +12,11 @@ import {
   RefreshCw,
   ServerCog,
   AlertTriangle,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { formatLocalizedDateTime } from '@/lib/localized-date'
+import { buttonClass } from '@/components/ui/button-styles'
 
 type HealthState = 'healthy' | 'warning' | 'down' | 'unconfigured'
 type Service = { state: HealthState; latencyMs: number | null; detail: string; creditsRemainingUSD?: number | null; usageMonthlyUSD?: number | null }
@@ -161,7 +162,7 @@ export function ServiceHealthPanel() {
           <h2 className="ui-h3">نقشه سلامت سرویس‌ها</h2>
           <p className="ui-caption">پروب زنده دیتابیس، Redis، صف‌ها، فضای ذخیره‌سازی، Provider و رله ایران</p>
         </div>
-        <button type="button" onClick={() => void refresh()} disabled={loading} className="admin-toolbar-button">
+        <button type="button" onClick={() => void refresh()} disabled={loading} className={buttonClass('secondary', 'sm')}>
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
           بروزرسانی
         </button>
@@ -266,8 +267,8 @@ export function ServiceHealthPanel() {
                 <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1"><p className="text-[13px] font-bold text-[var(--text-primary)]">لاگ ناموفق · {QUEUE_LABELS[queue.name] ?? queue.name}</p><p className="mt-0.5 text-[12px] text-[var(--text-muted)]">{queue.failedJobs.length.toLocaleString('fa-IR')} مورد اخیر برای بررسی</p></div>
                   <div className="flex flex-wrap justify-end gap-2">
-                    <button type="button" disabled={queueAction !== null} onClick={(event) => { event.preventDefault(); requestQueueAction(queue.name, 'retryFailed') }} className="admin-toolbar-button min-h-9 px-2.5 text-[12px]">{queueAction === `${queue.name}:retryFailed` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} تلاش مجدد</button>
-                    <button type="button" disabled={queueAction !== null} onClick={(event) => { event.preventDefault(); requestQueueAction(queue.name, 'clearFailed') }} className="admin-toolbar-button min-h-9 px-2.5 text-[12px]">پاک‌کردن لاگ</button>
+                    <button type="button" disabled={queueAction !== null} onClick={(event) => { event.preventDefault(); requestQueueAction(queue.name, 'retryFailed') }} className={buttonClass('secondary', 'sm', 'min-h-9 px-2.5 text-[12px]')}>{queueAction === `${queue.name}:retryFailed` ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} تلاش مجدد</button>
+                    <button type="button" disabled={queueAction !== null} onClick={(event) => { event.preventDefault(); requestQueueAction(queue.name, 'clearFailed') }} className={buttonClass('secondary', 'sm', 'min-h-9 px-2.5 text-[12px]')}>پاک‌کردن لاگ</button>
                   </div>
                 </summary>
                 <div className="space-y-2 border-t border-red-200 p-3">

@@ -4,7 +4,7 @@
  * client charts as ordinary strings.
  *
  * Use dark gold for the main series and neutral shades for comparisons.
- * The amber handoff and red error series keep their status colours.
+ * The amber handoff series keeps its status colour.
  */
 
 /** Ink: the second series. */
@@ -17,8 +17,6 @@ export const CHART_LIGHT_GREY = '#d6d3d1'
 export const CHART_GREY = '#8c8780'
 /** Status, never decoration: a conversation handed to a human. */
 export const CHART_HANDOFF = '#d97706'
-/** Status, never decoration: errors and failures. */
-export const CHART_ERROR = '#dc2626'
 
 /** Donut/pie series: the accent first, then ink, grey and their quieter steps. */
 export const CHART_COLORS = [

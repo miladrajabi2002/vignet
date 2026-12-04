@@ -1,4 +1,4 @@
-import { Store } from 'lucide-react'
+import { Store } from '@/components/ui/icons'
 import { AdminUsersSearchForm } from '@/components/admin/admin-users-search-form'
 import { filterGatewayBusinesses, loadGatewayBusinesses, type GatewayBusinessFilter } from '@/lib/admin/payment-gateway'
 import { EmptyState, FilterPills, Toolbar, fa } from '../../ui'

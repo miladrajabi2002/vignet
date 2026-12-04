@@ -11,7 +11,7 @@ import {
   Building2,
   CreditCard,
   TrendingUp,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import {
   PageHeader,
   Panel,
@@ -25,6 +25,7 @@ import {
   fmtDate,
   fa,
 } from '../../ui'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export const dynamic = 'force-dynamic'
 
@@ -245,7 +246,7 @@ export default async function AdminPaymentDetailPage(
             <div className="mt-4">
               <Link
                 href={`/admin/workspaces/${payment.workspace.id}`}
-                className="admin-toolbar-button"
+                className={buttonClass('secondary', 'sm')}
               >
                 <Building2 className="h-3.5 w-3.5" />
                 مشاهده کسب‌وکار

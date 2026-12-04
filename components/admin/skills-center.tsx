@@ -6,10 +6,11 @@ import Link from 'next/link'
 import {
   AlertTriangle, BookOpen, CheckCircle2, EyeOff, HeartHandshake, HelpCircle, Loader2,
   Mic, Play, Radar, RotateCcw, Scale, ShieldCheck, ShoppingCart, Sparkles, Wrench,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { Badge, Card, EmptyState, Panel, StatCard, fa, fmtDate } from '@/app/(app)/admin/(dash)/ui'
 import { SKILL_REGISTRY, skillNameFa, type SkillKey } from '@/lib/skills/registry'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export interface FindingView {
   id: string
@@ -322,7 +323,7 @@ export function SkillsCenter({ findings, runs, stats }: { findings: FindingView[
               type="button"
               onClick={() => startRun('FREE')}
               disabled={busyMode !== null}
-              className="admin-primary-button min-h-10 px-3.5 text-[12px]"
+              className={buttonClass('primary', 'sm', 'min-h-10 px-3.5 text-[12px]')}
             >
               {busyMode === 'FREE' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
               اجرای اسکیل‌های رایگان
@@ -331,7 +332,7 @@ export function SkillsCenter({ findings, runs, stats }: { findings: FindingView[
               type="button"
               onClick={() => startRun('DEEP')}
               disabled={busyMode !== null}
-              className="admin-toolbar-button disabled:opacity-50"
+              className={buttonClass('secondary', 'sm', 'disabled:opacity-50')}
               title="هزینه از بودجهٔ AI پلتفرم — نه کیف پول کاربران"
             >
               {busyMode === 'DEEP' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}

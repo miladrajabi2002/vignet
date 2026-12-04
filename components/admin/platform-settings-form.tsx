@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Route, Save, ShieldCheck, Volume2, WalletCards } from 'lucide-react'
+import { Route, Save, ShieldCheck, Volume2, WalletCards } from '@/components/ui/icons'
 import type { PlatformCommercialConfig } from '@/lib/platform/plan-limits'
 import { isUnlimitedPlanLimit, PLAN_LIMIT_UNLIMITED } from '@/lib/platform/plan-limits'
 import { cn } from '@/lib/utils'

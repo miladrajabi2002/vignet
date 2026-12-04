@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Eye, MessageCircle, MessagesSquare, Headset } from 'lucide-react'
+import { Eye, MessageCircle, MessagesSquare, Headset } from '@/components/ui/icons'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import {
@@ -18,6 +18,7 @@ import {
 import { ADMIN_VISIBLE_RELATED_WHERE } from '@/lib/admin/reporting-scope'
 import { displayPhone } from '@/lib/phone'
 import { AdminConversationFilters } from '@/components/admin/admin-conversation-filters'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export const dynamic = 'force-dynamic'
 
@@ -220,7 +221,7 @@ export default async function AdminConversationsPage(
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <span className="text-[12px] text-[var(--text-muted)]">{fmtDate(conversation.lastMessageAt ?? conversation.createdAt)}</span>
-                  <Link href={`/admin/conversations/${conversation.id}`} className="admin-toolbar-button min-h-11 text-[var(--text-primary)]"><Eye className="h-4 w-4" /> مشاهده گفتگو</Link>
+                  <Link href={`/admin/conversations/${conversation.id}`} className={buttonClass('secondary', 'sm', 'min-h-11 text-[var(--text-primary)]')}><Eye className="h-4 w-4" /> مشاهده گفتگو</Link>
                 </div>
               </article>
             )
@@ -277,7 +278,7 @@ export default async function AdminConversationsPage(
                     {fmtDate(c.lastMessageAt ?? c.createdAt)}
                   </Td>
                   <Td>
-                    <Link href={`/admin/conversations/${c.id}`} aria-label="مشاهده گفتگو" className="admin-toolbar-button min-h-9 shadow-none"><Eye className="h-4 w-4" /> گفتگو</Link>
+                    <Link href={`/admin/conversations/${c.id}`} aria-label="مشاهده گفتگو" className={buttonClass('secondary', 'sm', 'min-h-9 shadow-none')}><Eye className="h-4 w-4" /> گفتگو</Link>
                   </Td>
                 </tr>
               )

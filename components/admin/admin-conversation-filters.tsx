@@ -6,7 +6,7 @@ import {
   MessageCircleWarning,
   SlidersHorizontal,
   X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
@@ -359,7 +359,7 @@ function AdminSearchField({
         maxLength={120}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="admin-input min-h-11 w-full bg-black/[0.025] ps-9 pe-11 text-sm shadow-none"
+        className="input min-h-11 w-full bg-black/[0.025] ps-9 pe-11 text-sm shadow-none"
       />
       {value && (
         <button

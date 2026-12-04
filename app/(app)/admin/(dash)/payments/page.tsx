@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { Wallet, DollarSign, CheckCircle, XCircle, CreditCard, ChevronLeft } from 'lucide-react'
+import { Wallet, DollarSign, CheckCircle, XCircle, CreditCard, ChevronLeft } from '@/components/ui/icons'
 import {
   PageHeader,
   StatCard,
@@ -23,6 +23,7 @@ import { ADMIN_VISIBLE_RELATED_WHERE } from '@/lib/admin/reporting-scope'
 import { displayPhone } from '@/lib/phone'
 import { AdminFilterSheet } from '@/components/admin/admin-filter-sheet'
 import { AdminUsersSearchForm } from '@/components/admin/admin-users-search-form'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export const dynamic = 'force-dynamic'
 
@@ -274,7 +275,7 @@ export default async function AdminPaymentsPage(
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-3">
                   {user ? <Link href={`/admin/users/${user.id}`} className="ui-link">پروفایل کاربر</Link> : <span />}
-                  <Link href={`/admin/payments/${payment.id}`} className="admin-toolbar-button min-h-11 text-[var(--text-primary)]">جزئیات پرداخت</Link>
+                  <Link href={`/admin/payments/${payment.id}`} className={buttonClass('secondary', 'sm', 'min-h-11 text-[var(--text-primary)]')}>جزئیات پرداخت</Link>
                 </div>
               </article>
             )

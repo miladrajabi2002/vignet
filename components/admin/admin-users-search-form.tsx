@@ -73,7 +73,7 @@ export function AdminUsersSearchForm({
         onChange={(e) => setSearchInput(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="admin-input border-0 bg-black/[0.025] pr-10 shadow-none"
+        className="input border-0 bg-black/[0.025] pr-10 shadow-none"
       />
     </form>
   )

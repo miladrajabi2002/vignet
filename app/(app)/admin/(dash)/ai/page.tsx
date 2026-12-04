@@ -15,7 +15,7 @@ import {
   ServerCog,
   Users,
   BrainCircuit,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { AiModelPolicyForm } from '@/components/admin/ai-model-policy-form'
 import { TrendChart } from '@/components/admin/trend-chart'
 import { CHART_ACCENT } from '@/components/admin/chart-palette'

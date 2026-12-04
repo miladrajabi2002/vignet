@@ -22,7 +22,7 @@ import {
   PlugZap,
   Webhook,
   UserRound,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { CUSTOMER_WHERE } from '@/lib/crm/customer'
 import { ADMIN_VISIBLE_USER_WHERE } from '@/lib/admin/reporting-scope'
@@ -64,6 +64,7 @@ import {
   fmtIRR,
   fmtUSD,
 } from '../../ui'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export const dynamic = 'force-dynamic'
 
@@ -751,7 +752,7 @@ export default async function AdminUserDetailPage(
       {/* ═══ TAB: OVERVIEW ═══ */}
       {tab === 'overview' && (
         <>
-          <section className="admin-panel overflow-hidden rounded-card" aria-labelledby="user-journey-title">
+          <section className="spatial-surface overflow-hidden rounded-card" aria-labelledby="user-journey-title">
             <div className="grid lg:grid-cols-[.34fr_.66fr]">
               <div className="bg-[#111] p-4 text-white sm:p-6">
                 <p className="text-[12px] text-white/60">مسیر فعالیت کاربر</p>
@@ -759,7 +760,7 @@ export default async function AdminUserDetailPage(
                 <p className="mt-2 text-xs leading-6 text-white/60">مرحله فعلی، نقاط توقف و رویدادهای مهم از داده واقعی همین کسب‌وکار استخراج شده‌اند.</p>
                 <div className="mt-5 rounded-control bg-white/[0.07] p-4">
                   <div className="flex items-end justify-between gap-3"><div><p className="text-[12px] text-white/60">اقدام بعدی پیشنهادی</p><p className="mt-1 text-sm font-bold">{currentStage}</p></div><span className="text-2xl font-bold tabular-nums">{fa(journeyProgress)}٪</span></div>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[var(--admin-accent-on-ink)]" style={{ width: `${journeyProgress}%` }} /></div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#f2c85b]" style={{ width: `${journeyProgress}%` }} /></div>
                   <div className="mt-4 flex items-center justify-between text-[12px] text-white/60"><span>{fa(completedSteps)} از {fa(journeySteps.length)} مرحله</span><span>{latestActivityAt ? `آخرین فعالیت ${fmtDate(latestActivityAt)}` : 'بدون فعالیت'}</span></div>
                 </div>
                 {currentStepIndex !== -1 && (
@@ -1005,10 +1006,10 @@ export default async function AdminUserDetailPage(
                   />
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2 text-[12px] sm:grid-cols-4">
-                  <Link href={conversationsListHref} className="admin-toolbar-button min-h-11 px-2">گفتگوهای این کاربر</Link>
-                  <Link href={tabHref('channels')} className="admin-toolbar-button min-h-11 px-2">کانال‌های فعال</Link>
-                  <Link href={tabHref('knowledge')} className="admin-toolbar-button min-h-11 px-2">دانش‌نامه‌ها</Link>
-                  <Link href={tabHref('orders')} className="admin-toolbar-button min-h-11 px-2">سفارش‌های فروشگاه</Link>
+                  <Link href={conversationsListHref} className={buttonClass('secondary', 'sm', 'min-h-11 px-2')}>گفتگوهای این کاربر</Link>
+                  <Link href={tabHref('channels')} className={buttonClass('secondary', 'sm', 'min-h-11 px-2')}>کانال‌های فعال</Link>
+                  <Link href={tabHref('knowledge')} className={buttonClass('secondary', 'sm', 'min-h-11 px-2')}>دانش‌نامه‌ها</Link>
+                  <Link href={tabHref('orders')} className={buttonClass('secondary', 'sm', 'min-h-11 px-2')}>سفارش‌های فروشگاه</Link>
                 </div>
               </Panel>
 
@@ -1076,8 +1077,8 @@ export default async function AdminUserDetailPage(
                   </div>
                 )}
                 <div className="mt-4 grid grid-cols-2 gap-2 text-[12px] sm:grid-cols-3">
-                  <Link href={tabHref('products')} className="admin-toolbar-button min-h-11 px-2"><Package className="h-3.5 w-3.5" /> محصولات فروشگاه</Link>
-                  <Link href={tabHref('orders')} className="admin-toolbar-button min-h-11 px-2"><ShoppingCart className="h-3.5 w-3.5" /> سفارش‌های همگام‌شده</Link>
+                  <Link href={tabHref('products')} className={buttonClass('secondary', 'sm', 'min-h-11 px-2')}><Package className="h-3.5 w-3.5" /> محصولات فروشگاه</Link>
+                  <Link href={tabHref('orders')} className={buttonClass('secondary', 'sm', 'min-h-11 px-2')}><ShoppingCart className="h-3.5 w-3.5" /> سفارش‌های همگام‌شده</Link>
                   <span className="flex min-h-11 items-center justify-center gap-1.5 rounded-control bg-[var(--bg-surface)] px-2 text-[var(--text-muted)]"><Webhook className="h-3.5 w-3.5" /> آخرین push: {storeIntegration.lastWebhookAt ? relativeTime(storeIntegration.lastWebhookAt) : '—'}</span>
                 </div>
               </Panel>
@@ -1135,7 +1136,7 @@ export default async function AdminUserDetailPage(
                             <ContactAvatar src={item.avatarSrc} alt={item.who} size="sm" />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-2">
-                                <span dir="auto" className="truncate text-sm font-bold text-[var(--text-primary)]">{item.who}</span>
+                                <span dir="auto" className="ui-name truncate text-sm font-bold text-[var(--text-primary)]">{item.who}</span>
                                 <span className="shrink-0 text-[12px] text-[var(--text-muted)]">{relativeTime(item.when, 'fa')}</span>
                               </div>
                               <p dir="rtl" className="mt-1 truncate text-xs leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">{item.preview}</p>
@@ -1160,7 +1161,7 @@ export default async function AdminUserDetailPage(
                           <ContactAvatar src={item.avatarSrc} alt={item.who} size="sm" />
                           <div className="min-w-0">
                             <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-                              <span dir="auto" className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{item.who}</span>
+                              <span dir="auto" className="ui-name min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">{item.who}</span>
                               {item.handle && item.who !== item.handle && <span dir="ltr" className="max-w-28 shrink truncate rounded-full bg-[var(--bg-muted)] px-1.5 py-0.5 text-[12px] text-[var(--text-muted)]">@{item.handle}</span>}
                               <span className="hidden shrink-0 text-[12px] text-[var(--text-muted)] lg:inline">ایجنت: {item.agentName}</span>
                             </div>

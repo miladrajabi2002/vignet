@@ -1,4 +1,4 @@
-import { Settings2 } from 'lucide-react'
+import { Settings2 } from '@/components/ui/icons'
 import { PlatformSettingsForm } from '@/components/admin/platform-settings-form'
 import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
 import { PageHeader } from '../ui'

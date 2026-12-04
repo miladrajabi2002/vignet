@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Users, CreditCard, Clock, UserRoundSearch } from 'lucide-react'
+import { Users, CreditCard, Clock, UserRoundSearch } from '@/components/ui/icons'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { CUSTOMER_WHERE } from '@/lib/crm/customer'

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AlertTriangle, BadgeCheck, Banknote, Percent, Store, Zap } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, Banknote, Percent, Store, Zap } from '@/components/ui/icons'
 import { TrendChart, BarList } from '@/components/admin/trend-chart'
 import { filterGatewayBusinesses, loadGatewayBusinesses, loadGatewaySummary } from '@/lib/admin/payment-gateway'
 import { getPlatformGatewaySettings } from '@/lib/payments/card/platform'

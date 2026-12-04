@@ -1,4 +1,4 @@
-import { ServerCog } from 'lucide-react'
+import { ServerCog } from '@/components/ui/icons'
 import { PageHeader } from '../ui'
 import { ServiceHealthPanel } from '@/components/admin/service-health-panel'
 import { ServerStatsWidget } from '@/components/admin/server-stats-widget'

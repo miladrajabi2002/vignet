@@ -1,4 +1,4 @@
-import { BarChart3, Gauge, Wallet, DollarSign } from 'lucide-react'
+import { BarChart3, Gauge, Wallet, DollarSign } from '@/components/ui/icons'
 import { AdminSectionTabs } from '@/components/admin/admin-section-tabs'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'

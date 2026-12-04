@@ -15,7 +15,7 @@ import {
   Search,
   Send,
   X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import { AdminMailCompose } from '@/components/admin/admin-mail-compose'
