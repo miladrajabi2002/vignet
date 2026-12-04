@@ -1,0 +1,515 @@
+<title>دکمه زبان ویجنت</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one narrow column; a reference bar, the spacing diagnosis, then five option cards with live navbar mocks and a sticky choice bar. Colors are the site's own nav tokens. */
+:root {
+	--bg: #f5f5f3;
+	--card: #ffffff;
+	--ink: #111111;
+	--sub: #55524c;
+	--faint: #8a857c;
+	--line: rgba(17, 17, 17, .09);
+	--pick: #a5761c;
+	--pick-soft: rgba(165, 118, 28, .12);
+	--measure: #d2453a;
+	--measure-soft: rgba(210, 69, 58, .14);
+	--ok: #1f9d55;
+	--font: 'Vazirmatn', 'Vazir', Tahoma, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #171614; --card: #211f1c; --ink: #f3f1ec; --sub: #b3ada3; --faint: #847e74;
+		--line: rgba(255, 255, 255, .09); --pick: #e0b25a; --pick-soft: rgba(224, 178, 90, .14);
+		--measure: #ff7a6e; --measure-soft: rgba(255, 122, 110, .16); --ok: #3ccf7f;
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #171614; --card: #211f1c; --ink: #f3f1ec; --sub: #b3ada3; --faint: #847e74;
+	--line: rgba(255, 255, 255, .09); --pick: #e0b25a; --pick-soft: rgba(224, 178, 90, .14);
+	--measure: #ff7a6e; --measure-soft: rgba(255, 122, 110, .16); --ok: #3ccf7f;
+	color-scheme: dark;
+}
+
+/* Mock navbar tokens: follow the in-page light/dark switch, not the viewer theme */
+.mock {
+	--m-bg: rgba(255, 255, 255, .94); --m-ink: #111111; --m-sub: #55524c; --m-hover: rgba(17, 17, 17, .05);
+	--m-line: rgba(17, 17, 17, .10); --m-raise: #ffffff; --m-well: rgba(17, 17, 17, .05);
+	--m-btn: #111111; --m-btn-fg: #ffffff; --m-shadow: 0 1px 2px rgba(17, 17, 17, .08), 0 0 0 1px rgba(17, 17, 17, .06);
+	--m-ground: #f5f5f3;
+}
+body.mock-dark .mock {
+	--m-bg: rgba(23, 22, 20, .94); --m-ink: #f3f1ec; --m-sub: #b3ada3; --m-hover: rgba(255, 255, 255, .07);
+	--m-line: rgba(255, 255, 255, .12); --m-raise: #2b2925; --m-well: rgba(255, 255, 255, .06);
+	--m-btn: #f3f1ec; --m-btn-fg: #111111; --m-shadow: 0 0 0 1px rgba(255, 255, 255, .08);
+	--m-ground: #0f0e0d;
+}
+
+* { box-sizing: border-box; }
+body {
+	background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.75;
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+	padding-block: 40px 140px;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 48px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.35; }
+h1 { font-size: clamp(26px, 4vw, 34px); font-weight: 800; letter-spacing: -.01em; }
+h2 { font-size: 21px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 700; }
+p { margin: 0; }
+.lede { color: var(--sub); max-width: 62ch; margin-top: 10px; }
+.eyebrow { font-size: 12px; font-weight: 600; color: var(--faint); letter-spacing: .04em; }
+.num { font-variant-numeric: tabular-nums; }
+section { display: grid; gap: 16px; }
+
+/* Top tools */
+.head { display: grid; gap: 18px; }
+.switch { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); width: max-content; }
+.switch button {
+	font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--sub);
+	padding: 6px 14px; border-radius: 999px; cursor: pointer;
+}
+.switch button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.switch button:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+
+/* Mock navbar strip */
+.mock {
+	background: var(--m-ground); border-radius: 18px; padding: 18px; overflow-x: auto;
+	border: 1px solid var(--line);
+}
+.bar {
+	direction: rtl; display: flex; align-items: center; gap: 8px; width: max-content; margin-inline-start: auto;
+	background: var(--m-bg); border-radius: 16px; padding: 8px 10px; box-shadow: var(--m-shadow);
+	color: var(--m-ink); font-family: var(--font);
+}
+.grp { display: flex; align-items: center; }
+.ibtn {
+	font: inherit; border: 0; background: transparent; color: var(--m-sub); cursor: pointer;
+	display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+	height: 44px; min-width: 44px; border-radius: 14px; transition: background-color .15s, color .15s;
+	-webkit-tap-highlight-color: transparent;
+}
+.ibtn:hover { background: var(--m-hover); color: var(--m-ink); }
+.ibtn svg { width: 18px; height: 18px; flex: none; }
+.dash {
+	display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 14px;
+	background: var(--m-btn); color: var(--m-btn-fg); font-size: 15px; font-weight: 600; white-space: nowrap;
+}
+.dash .tick { width: 16px; height: 16px; border-radius: 50%; background: #10b981; display: grid; place-items: center; }
+.dash .tick svg { width: 10px; height: 10px; color: #fff; }
+.en { font-size: 13px; font-weight: 600; letter-spacing: .02em; direction: ltr; }
+.moon-sun .sun { display: none; }
+body.mock-dark .moon-sun .sun { display: block; }
+body.mock-dark .moon-sun .moon { display: none; }
+
+/* Option 1: segmented */
+.seg { display: inline-flex; padding: 3px; border-radius: 14px; background: var(--m-well); height: 44px; align-items: stretch; }
+.seg button {
+	font: inherit; font-size: 13px; font-weight: 600; border: 0; background: transparent; color: var(--m-sub); cursor: pointer;
+	min-width: 40px; padding: 0 10px; border-radius: 11px; transition: background-color .18s, color .18s, box-shadow .18s;
+}
+.seg button[aria-pressed="true"] { background: var(--m-raise); color: var(--m-ink); box-shadow: var(--m-shadow); }
+
+/* Option 3: dropdown */
+.dd { position: relative; }
+.dd .chev { width: 14px; height: 14px; transition: transform .18s; }
+.dd[data-open="true"] .chev { transform: rotate(180deg); }
+.dd .ibtn { padding: 0 10px; font-size: 14px; }
+.menu {
+	position: absolute; top: calc(100% + 6px); inset-inline-start: 0; min-width: 150px; z-index: 5;
+	background: var(--m-raise); border-radius: 14px; padding: 5px; box-shadow: 0 10px 30px rgba(0, 0, 0, .14), var(--m-shadow);
+	display: grid; gap: 2px;
+}
+.menu button {
+	font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--m-ink); cursor: pointer;
+	display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 10px; text-align: start;
+}
+.menu button:hover { background: var(--m-hover); }
+.menu .ck { width: 14px; height: 14px; color: var(--m-ink); visibility: hidden; }
+.menu button[aria-checked="true"] .ck { visibility: visible; }
+.menu small { color: var(--m-sub); font-size: 11px; }
+.mock.has-menu { padding-bottom: 104px; }
+
+/* Option 4: capsule */
+.cap { display: inline-flex; align-items: center; height: 44px; border-radius: 14px; border: 1px solid var(--m-line); overflow: hidden; }
+.cap .ibtn { height: 42px; border-radius: 0; min-width: 42px; }
+.cap .div { width: 1px; height: 20px; background: var(--m-line); }
+
+/* Option 5: ghost */
+.ghost {
+	font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+	height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--m-line); background: var(--m-raise); color: var(--m-ink);
+}
+.ghost svg { width: 16px; height: 16px; color: var(--m-sub); }
+
+/* Diagnosis */
+.diag { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 18px; }
+.ruler-wrap { overflow-x: auto; }
+.ruler { direction: rtl; display: flex; align-items: flex-end; width: max-content; gap: 0; font-size: 12px; }
+.ruler .cell { display: grid; gap: 6px; justify-items: center; }
+.ruler .blk { height: 44px; display: grid; place-items: center; border-radius: 6px; }
+.blk.icon { background: var(--ink); color: var(--bg); }
+.blk.icon svg { width: 18px; height: 18px; }
+.blk.pad { background: var(--measure-soft); border: 1px dashed var(--measure); }
+.blk.gap { background: repeating-linear-gradient(45deg, var(--measure-soft) 0 4px, transparent 4px 8px); border: 1px dashed var(--measure); }
+.blk.text { background: var(--ink); color: var(--bg); font-weight: 700; padding: 0 6px; }
+.blk.btn { background: var(--ink); color: var(--bg); padding: 0 14px; font-weight: 600; white-space: nowrap; }
+.ruler .lab { color: var(--measure); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ruler .lab.mute { color: var(--faint); font-weight: 500; }
+.sum { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; }
+.chip b { font-variant-numeric: tabular-nums; }
+.chip.bad b { color: var(--measure); }
+.chip.good b { color: var(--ok); }
+.why { color: var(--sub); max-width: 66ch; }
+.why code, .fix code { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: 13px; direction: ltr; unicode-bidi: isolate; background: var(--bg); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line); }
+.fix { display: grid; gap: 10px; }
+.compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.compare > div { display: grid; gap: 8px; min-width: 0; }
+.tag { font-size: 12px; font-weight: 700; }
+.tag.bad { color: var(--measure); }
+.tag.good { color: var(--ok); }
+
+/* Option cards */
+.opts { display: grid; gap: 18px; }
+.opt {
+	background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: grid; gap: 14px;
+	transition: border-color .2s, box-shadow .2s;
+}
+.opt[data-picked="true"] { border-color: var(--pick); box-shadow: 0 0 0 3px var(--pick-soft); }
+.opt-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.opt-top > div { display: grid; gap: 4px; min-width: 0; flex: 1 1 320px; }
+.opt-top .n { font-size: 12px; font-weight: 700; color: var(--pick); font-variant-numeric: tabular-nums; }
+.opt-top p { color: var(--sub); }
+.pickbtn {
+	font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; flex: none;
+	display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px;
+	border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+}
+.pickbtn .dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--faint); display: grid; place-items: center; }
+.opt[data-picked="true"] .pickbtn { background: var(--pick); border-color: var(--pick); color: #fff; }
+.opt[data-picked="true"] .pickbtn .dot { border-color: #fff; }
+.opt[data-picked="true"] .pickbtn .dot::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+.pros { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--sub); }
+.pros li { display: inline-flex; gap: 6px; align-items: baseline; }
+.pros li::before { content: "+"; color: var(--ok); font-weight: 800; }
+.pros li.con::before { content: "−"; color: var(--measure); }
+.hint { font-size: 12.5px; color: var(--faint); }
+
+/* Choice bar */
+body::after { content: ""; display: block; }
+.choice {
+	position: fixed; inset: auto 0 0; z-index: 20;
+	padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+	background: color-mix(in srgb, var(--card) 92%, transparent); border-top: 1px solid var(--line);
+	backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.choice-in { max-width: 860px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.choice-in p { font-size: 14px; color: var(--sub); min-width: 0; }
+.choice-in p b { color: var(--ink); }
+.copy {
+	font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; height: 40px; padding: 0 18px; border-radius: 999px;
+	border: 0; background: var(--ink); color: var(--bg);
+}
+.copy:disabled { opacity: .35; cursor: default; }
+.copied { font-size: 12.5px; color: var(--ok); }
+.sel-text { font-size: 12.5px; color: var(--sub); direction: rtl; user-select: all; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+	<symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+	<symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+	<symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+	<symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+	<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<div class="wrap" dir="rtl">
+
+	<header class="head">
+		<div>
+			<p class="eyebrow">ناوبار سایت · سمت چپ نوار</p>
+			<h1>دکمه زبان و فاصله دکمه تم</h1>
+			<p class="lede">اول دلیل فاصله زیاد دکمه تم، بعد پنج طرح برای دکمه زبان. هر نمونه زنده است: روی زبان و ماه بزنید. یکی را انتخاب کنید و متن پایین صفحه را برای من بفرستید.</p>
+		</div>
+		<div class="switch" role="group" aria-label="پیش‌نمایش ناوبار">
+			<button type="button" id="mk-light" aria-pressed="true">ناوبار روشن</button>
+			<button type="button" id="mk-dark" aria-pressed="false">ناوبار تیره</button>
+		</div>
+	</header>
+
+	<!-- Diagnosis -->
+	<section aria-labelledby="h-gap">
+		<h2 id="h-gap">چرا دکمه تم این‌قدر دور است</h2>
+		<div class="diag">
+			<div class="ruler-wrap">
+				<div class="ruler" aria-hidden="true">
+					<div class="cell"><div class="blk pad" style="width:13px"></div><span class="lab">13</span></div>
+					<div class="cell"><div class="blk icon" style="width:18px"><svg><use href="#i-moon"/></svg></div><span class="lab mute">ماه</span></div>
+					<div class="cell"><div class="blk pad" style="width:13px"></div><span class="lab">13</span></div>
+					<div class="cell"><div class="blk gap" style="width:8px"></div><span class="lab">8</span></div>
+					<div class="cell"><div class="blk pad" style="width:12px"></div><span class="lab">12</span></div>
+					<div class="cell"><div class="blk text" style="width:44px"><svg style="width:16px;height:16px"><use href="#i-globe"/></svg></div><span class="lab mute">کره + EN</span></div>
+					<div class="cell"><div class="blk pad" style="width:12px"></div><span class="lab">12</span></div>
+					<div class="cell"><div class="blk gap" style="width:8px"></div><span class="lab">8</span></div>
+					<div class="cell"><div class="blk btn">داشبورد من</div><span class="lab mute">دکمه</span></div>
+				</div>
+			</div>
+			<div class="sum">
+				<span class="chip bad">ماه تا کره <b class="num">33px</b></span>
+				<span class="chip">EN تا دکمه داشبورد <b class="num">20px</b></span>
+			</div>
+			<p class="why">دکمه تم یک مربع <code>44×44</code> است و آیکون <code>18px</code> وسطش نشسته، پس دو طرف آیکون ۱۳ پیکسل خالی می‌ماند. لینک زبان هم <code>px-3</code> دارد و بین این دو <code>gap-2</code> هست. این سه فضای خالی روی هم جمع می‌شوند و فاصله ماه تا کره ۳۳ پیکسل می‌شود، در حالی که فاصله بقیه آیتم‌ها حدود ۲۰ پیکسل است. ناحیه لمس ۴۴ پیکسلی درست است و نباید کوچک شود؛ مشکل این است که فاصله بین آیتم‌ها اضافه بر آن است. <code>‎-me-1‎</code> روی دکمه تم هم در عرض بزرگ (<code>lg:me-0</code>) خنثی می‌شود.</p>
+			<div class="fix">
+				<h3>رفع فاصله</h3>
+				<p class="why">دکمه تم و دکمه زبان را در یک گروه بدون <code>gap</code> بگذارید و پدینگ لینک زبان را به <code>px-2.5</code> کم کنید. ناحیه لمس همان ۴۴ پیکسل می‌ماند و فاصله دیداری به حدود ۲۳ پیکسل می‌رسد. همه طرح‌های پایین همین اصلاح را دارند.</p>
+				<div class="compare">
+					<div>
+						<span class="tag bad">الان</span>
+						<div class="mock"><div class="bar" style="gap:8px">
+							<button type="button" class="ibtn moon-sun js-theme" aria-label="تغییر تم"><svg class="moon"><use href="#i-moon"/></svg><svg class="sun"><use href="#i-sun"/></svg></button>
+							<button type="button" class="ibtn" style="padding:0 12px"><svg style="width:16px;height:16px"><use href="#i-globe"/></svg><span class="en">EN</span></button>
+							<span class="dash"><span class="tick"><svg><use href="#i-check"/></svg></span>داشبورد من</span>
+						</div></div>
+					</div>
+					<div>
+						<span class="tag good">بعد از اصلاح</span>
+						<div class="mock"><div class="bar">
+							<div class="grp">
+								<button type="button" class="ibtn moon-sun js-theme" aria-label="تغییر تم"><svg class="moon"><use href="#i-moon"/></svg><svg class="sun"><use href="#i-sun"/></svg></button>
+								<button type="button" class="ibtn" style="padding:0 10px"><svg style="width:16px;height:16px"><use href="#i-globe"/></svg><span class="en">EN</span></button>
+							</div>
+							<span class="dash"><span class="tick"><svg><use href="#i-check"/></svg></span>داشبورد من</span>
+						</div></div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- Options -->
+	<section aria-labelledby="h-opts">
+		<div>
+			<h2 id="h-opts">پنج طرح برای دکمه زبان</h2>
+			<p class="lede">طرح فعلی (کره + EN خاکستری) شبیه یک لینک کم‌رنگ است و معلوم نیست زبان فعلی چیست. هر طرح پایین یکی از این دو را حل می‌کند.</p>
+		</div>
+
+		<div class="opts" id="opts">
+
+			<article class="opt" data-id="1" data-name="سوییچ دوحالته فا / EN">
+				<div class="opt-top">
+					<div>
+						<span class="n">طرح ۱</span>
+						<h3>سوییچ دوحالته «فا / EN»</h3>
+						<p>هر دو زبان دیده می‌شوند و زبان فعلی برجسته است. شبیه سوییچ‌های آیفون و Linear.</p>
+					</div>
+					<button type="button" class="pickbtn" aria-pressed="false"><span class="dot"></span>این را می‌خواهم</button>
+				</div>
+				<div class="mock"><div class="bar">
+					<div class="grp">
+						<button type="button" class="ibtn moon-sun js-theme" aria-label="تغییر تم"><svg class="moon"><use href="#i-moon"/></svg><svg class="sun"><use href="#i-sun"/></svg></button>
+						<div class="seg js-seg" role="group" aria-label="زبان">
+							<button type="button" data-l="fa" aria-pressed="true">فا</button>
+							<button type="button" data-l="en" aria-pressed="false" class="en">EN</button>
+						</div>
+					</div>
+					<span class="dash"><span class="tick"><svg><use href="#i-check"/></svg></span>داشبورد من</span>
+				</div></div>
+				<ul class="pros"><li>زبان فعلی همیشه پیداست</li><li>یک کلیک</li><li class="con">کمی جای بیشتر می‌گیرد</li></ul>
+			</article>
+
+			<article class="opt" data-id="2" data-name="دکمه مربعی هم‌اندازه تم">
+				<div class="opt-top">
+					<div>
+						<span class="n">طرح ۲</span>
+						<h3>دکمه مربعی هم‌اندازه تم</h3>
+						<p>فقط «EN» در یک مربع ۴۴ پیکسلی، دقیقاً هم‌وزن دکمه ماه. دو دکمه کنار هم یک جفت آیکون می‌شوند.</p>
+					</div>
+					<button type="button" class="pickbtn" aria-pressed="false"><span class="dot"></span>این را می‌خواهم</button>
+				</div>
+				<div class="mock"><div class="bar">
+					<div class="grp">
+						<button type="button" class="ibtn moon-sun js-theme" aria-label="تغییر تم"><svg class="moon"><use href="#i-moon"/></svg><svg class="sun"><use href="#i-sun"/></svg></button>
+						<button type="button" class="ibtn js-flip" aria-label="تغییر زبان"><span class="en" data-fa="EN" data-en="فا">EN</span></button>
+					</div>
+					<span class="dash"><span class="tick"><svg><use href="#i-check"/></svg></span>داشبورد من</span>
+				</div></div>
+				<ul class="pros"><li>کمترین جا</li><li>ردیف آیکون‌ها یکدست</li><li class="con">زبان فعلی نشان داده نمی‌شود</li></ul>
+			</article>
+
+			<article class="opt" data-id="3" data-name="منوی کشویی زبان">
+				<div class="opt-top">
+					<div>
+						<span class="n">طرح ۳</span>
+						<h3>منوی کشویی</h3>
+						<p>کره + نام زبان فعلی + فلش. با کلیک، فهرست زبان‌ها با تیک باز می‌شود. اگر زبان سوم (عربی، ترکی) بیاید، همین کار می‌کند.</p>
+					</div>
+					<button type="button" class="pickbtn" aria-pressed="false"><span class="dot"></span>این را می‌خواهم</button>
+				</div>
+				<div class="mock has-menu"><div class="bar">
+					<div class="grp">
+						<button type="button" class="ibtn moon-sun js-theme" aria-label="تغییر تم"><svg class="moon"><use href="#i-moon"/></svg><svg class="sun"><use href="#i-sun"/></svg></button>
+						<div class="dd js-dd" data-open="false">
+							<button type="button" class="ibtn" aria-haspopup="menu" aria-expanded="false"><svg style="width:16px;height:16px"><use href="#i-globe"/></svg><span class="js-dd-label">فارسی</span><svg class="chev"><use href="#i-chev"/></svg></button>
+							<div class="menu" role="menu" hidden>
+								<button type="button" role="menuitemradio" aria-checked="true" data-l="fa" data-label="فارسی"><span>فارسی</span><svg class="ck"><use href="#i-check"/></svg></button>
+								<button type="button" role="menuitemradio" aria-checked="false" data-l="en" data-label="English"><span lang="en">English</span><svg class="ck"><use href="#i-check"/></svg></button>
+							</div>
+						</div>
+					</div>
+					<span class="dash"><span class="tick"><svg><use href="#i-check"/></svg></span>داشبورد من</span>
+				</div></div>
+				<ul class="pros"><li>برای زبان‌های بیشتر آماده</li><li>زبان فعلی مشخص</li><li class="con">دو کلیک به‌جای یکی</li></ul>
+			</article>
+
+			<article class="opt" data-id="4" data-name="کپسول تم + زبان">
+				<div class="opt-top">
+					<div>
+						<span class="n">طرح ۴</span>
+						<h3>کپسول ابزار: تم + زبان</h3>
+						<p>ماه و EN داخل یک قاب با خط جداکننده. مشکل فاصله از ریشه حل می‌شود چون دو دکمه یک شیء هستند.</p>
+					</div>
+					<button type="button" class="pickbtn" aria-pressed="false"><span class="dot"></span>این را می‌خواهم</button>
+				</div>
+				<div class="mock"><div class="bar">
+					<div class="cap">
+						<button type="button" class="ibtn moon-sun js-theme" aria-label="تغییر تم"><svg class="moon"><use href="#i-moon"/></svg><svg class="sun"><use href="#i-sun"/></svg></button>
+						<span class="div" aria-hidden="true"></span>
+						<button type="button" class="ibtn js-flip" aria-label="تغییر زبان" style="padding:0 12px"><span class="en" data-fa="EN" data-en="فا">EN</span></button>
+					</div>
+					<span class="dash"><span class="tick"><svg><use href="#i-check"/></svg></span>داشبورد من</span>
+				</div></div>
+				<ul class="pros"><li>مرتب‌ترین ظاهر</li><li>هم‌خانواده دکمه «ورود»</li><li class="con">قاب اضافه در نوار</li></ul>
+			</article>
+
+			<article class="opt" data-id="5" data-name="دکمه English با حاشیه">
+				<div class="opt-top">
+					<div>
+						<span class="n">طرح ۵</span>
+						<h3>دکمه «English» با حاشیه</h3>
+						<p>نام زبان مقصد به خط خودش، در یک دکمه حاشیه‌دار مثل «ورود». کاربر انگلیسی‌زبان که فارسی نمی‌خواند فوراً پیدایش می‌کند.</p>
+					</div>
+					<button type="button" class="pickbtn" aria-pressed="false"><span class="dot"></span>این را می‌خواهم</button>
+				</div>
+				<div class="mock"><div class="bar">
+					<div class="grp" style="gap:2px">
+						<button type="button" class="ibtn moon-sun js-theme" aria-label="تغییر تم"><svg class="moon"><use href="#i-moon"/></svg><svg class="sun"><use href="#i-sun"/></svg></button>
+						<button type="button" class="ghost js-flip" aria-label="تغییر زبان"><svg><use href="#i-globe"/></svg><span data-fa="English" data-en="فارسی" lang="en">English</span></button>
+					</div>
+					<span class="dash"><span class="tick"><svg><use href="#i-check"/></svg></span>داشبورد من</span>
+				</div></div>
+				<ul class="pros"><li>واضح‌ترین برای مهمان خارجی</li><li>روش استاندارد سایت‌های دوزبانه</li><li class="con">پهن‌ترین گزینه</li></ul>
+			</article>
+
+		</div>
+		<p class="hint">در همه طرح‌ها ناحیه لمس هر دکمه حداقل ۴۴ پیکسل است. نسخه موبایل جدا بررسی می‌شود؛ آنجا دکمه زبان داخل منوی همبرگری است.</p>
+	</section>
+</div>
+
+<div class="choice" dir="rtl">
+	<div class="choice-in">
+		<p id="choice-text">هنوز طرحی انتخاب نشده.</p>
+		<div style="display:flex;align-items:center;gap:10px">
+			<span class="copied" id="copied" hidden>کپی شد</span>
+			<button type="button" class="copy" id="copy" disabled>کپی برای فرستادن</button>
+		</div>
+	</div>
+</div>
+
+<script>
+(() => {
+	const body = document.body;
+	const KEY = 'vg-lang-pick';
+	const faNum = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+	// Mock light/dark
+	const light = document.getElementById('mk-light');
+	const dark = document.getElementById('mk-dark');
+	function setMock(isDark) {
+		body.classList.toggle('mock-dark', isDark);
+		light.setAttribute('aria-pressed', String(!isDark));
+		dark.setAttribute('aria-pressed', String(isDark));
+	}
+	light.addEventListener('click', () => setMock(false));
+	dark.addEventListener('click', () => setMock(true));
+	document.querySelectorAll('.js-theme').forEach(b => b.addEventListener('click', () => setMock(!body.classList.contains('mock-dark'))));
+
+	// Option 1: segmented
+	document.querySelectorAll('.js-seg').forEach(seg => {
+		seg.addEventListener('click', e => {
+			const b = e.target.closest('button'); if (!b) return;
+			seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+		});
+	});
+
+	// Options 2, 4, 5: flip label between languages
+	document.querySelectorAll('.js-flip').forEach(btn => {
+		const label = btn.querySelector('[data-fa]');
+		let lang = 'fa';
+		btn.addEventListener('click', () => {
+			lang = lang === 'fa' ? 'en' : 'fa';
+			label.textContent = label.dataset[lang];
+			label.lang = lang === 'fa' ? 'en' : 'fa';
+		});
+	});
+
+	// Option 3: dropdown
+	document.querySelectorAll('.js-dd').forEach(dd => {
+		const trigger = dd.querySelector('.ibtn');
+		const menu = dd.querySelector('.menu');
+		const label = dd.querySelector('.js-dd-label');
+		const set = open => { dd.dataset.open = String(open); menu.hidden = !open; trigger.setAttribute('aria-expanded', String(open)); };
+		trigger.addEventListener('click', () => set(menu.hidden));
+		menu.addEventListener('click', e => {
+			const item = e.target.closest('button'); if (!item) return;
+			menu.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', String(x === item)));
+			label.textContent = item.dataset.label;
+			set(false); trigger.focus();
+		});
+		document.addEventListener('click', e => { if (!dd.contains(e.target)) set(false); });
+		dd.addEventListener('keydown', e => { if (e.key === 'Escape') { set(false); trigger.focus(); } });
+	});
+
+	// Picking
+	const opts = [...document.querySelectorAll('.opt')];
+	const text = document.getElementById('choice-text');
+	const copy = document.getElementById('copy');
+	const copied = document.getElementById('copied');
+	let message = '';
+	function pick(id) {
+		opts.forEach(o => {
+			const on = o.dataset.id === id;
+			o.dataset.picked = String(on);
+			o.querySelector('.pickbtn').setAttribute('aria-pressed', String(on));
+		});
+		const o = opts.find(x => x.dataset.id === id);
+		if (!o) return;
+		message = 'طرح ' + faNum(id) + ' (' + o.dataset.name + ') برای دکمه زبان، به‌علاوه اصلاح فاصله دکمه تم';
+		text.innerHTML = '';
+		const b = document.createElement('b'); b.textContent = 'طرح ' + faNum(id) + ': ' + o.dataset.name;
+		text.append('انتخاب شما: ', b);
+		copy.disabled = false;
+		copied.hidden = true;
+		try { localStorage.setItem(KEY, id); } catch (e) {}
+	}
+	opts.forEach(o => o.querySelector('.pickbtn').addEventListener('click', () => pick(o.dataset.id)));
+	try { const saved = localStorage.getItem(KEY); if (saved) pick(saved); } catch (e) {}
+
+	copy.addEventListener('click', () => {
+		if (!message) return;
+		const done = () => { copied.className = 'copied'; copied.textContent = 'کپی شد'; copied.hidden = false; };
+		const fallback = () => {
+			copied.textContent = message; copied.hidden = false; copied.className = 'sel-text';
+			const r = document.createRange(); r.selectNodeContents(copied);
+			const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+		};
+		try { navigator.clipboard.writeText(message).then(done, fallback); } catch (e) { fallback(); }
+	});
+})();
+</script>
