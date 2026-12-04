@@ -235,27 +235,24 @@ const nextConfig = {
   },
   // scripts/safe-next-build.mjs runs `tsc --noEmit` as a separate step first
   // (type errors still fail the build); skipping the duplicate in-build check
-  // keeps the checker off webpack's heap, which is what got the build OOM-killed.
+  // keeps the checker off the bundler's heap (webpack OOM-killed builds on this host).
   typescript: {
     ignoreBuildErrors: process.env.VIGENT_TYPES_CHECKED === '1',
   },
   // ffmpeg-static resolves its binary path at runtime; bundling it would break that.
-  serverExternalPackages: ['ffmpeg-static'],
+  // (Turbopack has no webpack hook; this key is the only externalisation needed.)
+  // @sentry/node loads OpenTelemetry hooks at runtime; keep it out of the bundle.
+  serverExternalPackages: ['ffmpeg-static', '@sentry/node'],
   images: {
     // AVIF first (≈30-50% smaller than WebP for blog covers), WebP fallback.
     formats: ['image/avif', 'image/webp'],
+    // Next 16 raised the default to 4 hours; keep the 15.x behaviour so a
+    // re-uploaded product image at the same URL is not served stale for hours.
+    minimumCacheTTL: 60,
     remotePatterns: [
       // Supabase Storage signed URLs (product images, avatars)
       { protocol: 'https', hostname: '*.supabase.co' },
     ],
-  },
-  webpack: (config, { isServer }) => {
-    if (isServer) {
-      // Belt-and-suspenders: never bundle ffmpeg-static server-side.
-      if (!config.externals) config.externals = []
-      config.externals.push('ffmpeg-static')
-    }
-    return config
   },
 }
 

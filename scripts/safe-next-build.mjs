@@ -68,6 +68,17 @@ function run(command, args) {
 
 run(process.execPath, [path.join(projectRoot, 'scripts/minify-widget.mjs')])
 
+// Oxlint (Rust, ~2 s) gates the build on correctness errors such as a hook
+// called conditionally. Style findings stay warnings; full ESLint (custom
+// architecture rules, React Compiler hints) remains `npm run lint`.
+console.log('==> Linting (oxlint)')
+run(process.execPath, [
+	// Neither package exports its bin path, so resolve the file directly.
+	path.join(projectRoot, 'node_modules/oxlint/bin/oxlint'),
+	'-c', path.join(projectRoot, '.oxlintrc.json'),
+	'app', 'components', 'lib', 'worker', 'proxy.ts',
+])
+
 // Next.js appends the exact distDir types path to tsconfig.json. Production
 // distDirs are commit-specific, so allowing that rewrite would dirty the
 // worktree after every deployment. The generated declarations are build-only;
@@ -89,12 +100,18 @@ writeFileSync(
 )
 let typecheckStatus = 1
 try {
-	console.log('==> Type-checking (tsc --noEmit)')
+	// TypeScript 7 (the native Go compiler, installed as `typescript-7`) checks
+	// the same rules ~6x faster (13 s vs 81 s here). `typescript` stays on 5.x
+	// for Next.js and typescript-eslint, which need its JavaScript API.
+	// Two checker threads keep peak memory (~2.4 GB) below the old 5.x run.
+	console.log('==> Type-checking (TypeScript 7, tsc --noEmit)')
 	typecheckStatus = spawn(process.execPath, [
-		require.resolve('typescript/bin/tsc'),
+		path.join(projectRoot, 'node_modules/typescript-7/bin/tsc'),
 		'-p',
 		checkConfigPath,
 		'--noEmit',
+		'--checkers',
+		'2',
 	])
 } finally {
 	rmSync(checkConfigPath, { force: true })

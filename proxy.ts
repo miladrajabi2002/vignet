@@ -75,7 +75,7 @@ function redirectLegacyPanel(req: NextRequest) {
   return response
 }
 
-export default async function middleware(req: NextRequest, event: NextFetchEvent) {
+export default async function proxy(req: NextRequest, event: NextFetchEvent) {
   const redirect = routePublicSite(req) ?? redirectLegacyPanel(req) ?? redirectToPanel(req, isDashboardPath) ?? redirectLoginQuery(req)
   if (redirect) return redirect
 
@@ -97,10 +97,8 @@ export default async function middleware(req: NextRequest, event: NextFetchEvent
 }
 
 export const config = {
-  // Node.js runtime (stable since Next 15.5). The app only ever runs on
-  // `next start` under Node, so the Edge sandbox bought nothing, and bundling
-  // next-auth for Edge produced a jose CompressionStream warning on every build.
-  runtime: 'nodejs',
+  // Next 16 proxy always runs on the Node.js runtime (the old middleware.ts
+  // already opted into it), so no `runtime` key is needed or allowed here.
   matcher: [
         '/login',
         '/en/login',
