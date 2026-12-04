@@ -1,6 +1,6 @@
 import { getLocale } from 'next-intl/server'
 import type { ChannelType, Prisma } from '@prisma/client'
-import { Users, UserPlus, GitMerge, Tag } from 'lucide-react'
+import { Users, UserPlus, GitMerge, Tag } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { ContactsSummary, type ContactsStats } from '@/components/crm/contacts-summary'
@@ -9,7 +9,7 @@ import { conversationPreviewText } from '@/lib/conversations/preview'
 import { ContactsView, type ContactRow } from '@/components/crm/contacts-view'
 import { MetricsExplainer } from '@/components/dashboard/metrics-explainer'
 import { Pagination } from '@/components/ui/pagination'
-import { contactLiveVersion } from '@/lib/crm/live-version'
+import { contactLiveVersion, LATEST_INSIGHT_ORDER } from '@/lib/crm/live-version'
 import { contactPhoneLookupVariants } from '@/lib/phone'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { cleanContactName } from '@/lib/crm/display'
@@ -89,7 +89,7 @@ export default async function ContactsPage(
       : {}),
   }
 
-  const [contacts, totalCount, matchedCount, latestContact, customerCapacity, planDefs, otherListCount] = await Promise.all([
+  const [contacts, totalCount, matchedCount, latestContact, customerCapacity, planDefs, otherListCount, latestInsight] = await Promise.all([
     prisma.contact.findMany({
       where,
       // Order by denormalized "last activity" first (bumped on every inbound/
@@ -148,6 +148,7 @@ export default async function ContactsPage(
     checkWorkspaceResourceCreateAllowed(user.workspaceId, 'customers'),
     getEffectivePlanDefs(),
     prisma.contact.count({ where: { workspaceId: user.workspaceId, ...(audienceView ? CUSTOMER_WHERE : AUDIENCE_WHERE) } }),
+    prisma.conversationSalesInsight.findFirst({ where: { workspaceId: user.workspaceId }, orderBy: LATEST_INSIGHT_ORDER, select: { id: true, updatedAt: true } }),
   ])
 
   const recommendedPlan = recommendedUpgradePlan(
@@ -202,7 +203,7 @@ export default async function ContactsPage(
     outcomes.set(row.contactId, entry)
   }
   // /api/crm/live counts every contact, customers and audience alike.
-  const liveVersion = contactLiveVersion({ count: totalCount + otherListCount, latest: latestContact })
+  const liveVersion = contactLiveVersion({ count: totalCount + otherListCount, latest: latestContact, latestInsight })
   const listParams = new URLSearchParams()
   if (audienceView) listParams.set('view', 'audience')
   if (page > 1) listParams.set('page', String(page))

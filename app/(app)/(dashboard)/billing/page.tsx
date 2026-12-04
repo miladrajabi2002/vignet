@@ -1,7 +1,7 @@
 import { instagramAccountCharge, instagramChargeInUsd, PRIVATE_INSTAGRAM_EXTRA_SLOTS } from '@/lib/instagram/accounts'
 import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
 import { getTranslations, getLocale } from 'next-intl/server'
-import { Cpu, Wallet, Check, Sparkles, CircleAlert, RefreshCw } from 'lucide-react'
+import { Cpu, Wallet, Check, Sparkles, CircleAlert, RefreshCw } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { expireCancelledPayment } from '@/lib/billing/payment-expiry'
 import { prisma } from '@/lib/prisma'
@@ -122,6 +122,8 @@ export default async function BillingPage(
   const subscriptionLive = !!subscription && subscription.status === 'ACTIVE' && subscription.currentPeriodEnd > now
   const periodEnd = subscription?.currentPeriodEnd ?? workspace?.trialEndsAt ?? null
   const daysLeft = periodEnd ? Math.max(0, Math.ceil((periodEnd.getTime() - now.getTime()) / 86_400_000)) : 0
+  // A period ten years out is open-ended (an organisation plan): say so, like the top bar does.
+  const openEnded = daysLeft > 3650
   const planStatus: { label: string; tone: Tone } = subscription
     ? subscriptionLive
       ? { label: locale === 'fa' ? 'فعال' : 'Active', tone: 'ok' }
@@ -230,14 +232,16 @@ export default async function BillingPage(
           things to do. The details follow in their own cards. */}
       <section className="spatial-surface rounded-card p-4 sm:p-5">
         <div className="flex items-center gap-4">
-          <PlanRing standing={{ plan, active: daysLeft > 0, daysLeft: periodEnd ? daysLeft : null }} fa={locale === 'fa'} showDays className="h-16 w-16 shrink-0 sm:h-[4.5rem] sm:w-[4.5rem]" />
+          <PlanRing standing={{ plan, active: daysLeft > 0, daysLeft: periodEnd ? daysLeft : null }} fa={locale === 'fa'} showDays={!openEnded} className="h-16 w-16 shrink-0 sm:h-[4.5rem] sm:w-[4.5rem]" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">{t(PLAN_KEY[plan] ?? 'planTrial')}</p>
               <StatusPill tone={planStatus.tone}>{planStatus.label}</StatusPill>
             </div>
             <p className="mt-0.5 text-[12.5px] text-[var(--text-secondary)]">
-              {periodEnd
+              {periodEnd && openEnded
+                ? (locale === 'fa' ? 'بدون تاریخ پایان' : 'No end date')
+                : periodEnd
                 ? <>{subscription ? t('renewsOn') : t('trialEnds')} {formatLocalizedDate(periodEnd, locale)} · <span className="tabular-nums">{locale === 'fa' ? `${nf.format(daysLeft)} روز مانده` : `${nf.format(daysLeft)} days left`}</span></>
                 : t('noSubscription')}
             </p>
@@ -249,10 +253,10 @@ export default async function BillingPage(
             <span className="text-xl font-bold tabular-nums text-[var(--text-primary)]">{nf.format(balanceIRR / 10)} <span className="text-xs font-normal text-[var(--text-muted)]">{toman}</span></span>
           </p>
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-            <a href="#credit-topup" className="spatial-press inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-primary)]">
+            <a href="#credit-topup" className="spatial-press inline-flex min-h-11 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-primary)]">
               {locale === 'fa' ? 'افزایش اعتبار' : 'Add credit'}
             </a>
-            <a href="#vigent-plans" className="spatial-press inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-elevated)]">
+            <a href="#vigent-plans" className="spatial-press inline-flex min-h-11 items-center justify-center rounded-btn bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-elevated)]">
               {locale === 'fa' ? (subscription ? 'تمدید' : 'انتخاب پلن') : (subscription ? 'Renew' : 'Choose a plan')}
             </a>
           </div>
@@ -357,10 +361,10 @@ export default async function BillingPage(
                 : `Pages above ${formatFollowers(SUPPORT_QUOTE_IG_FOLLOWERS, 'en')} followers bring far more messages and comments and cost more to serve, so their subscription is set up separately. Contact support and we will activate the right plan for your page.${subscriptionLive ? ' Your current service keeps running.' : ''}`}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <a href={SUPPORT_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-xl bg-black px-4 text-[13px] font-semibold text-white">
+              <a href={SUPPORT_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center rounded-btn bg-black px-4 text-[13px] font-semibold text-white">
                 {locale === 'fa' ? 'هماهنگی در تلگرام' : 'Message support on Telegram'}
               </a>
-              <a href={`tel:${SUPPORT_PHONE_E164}`} dir="ltr" className="inline-flex min-h-10 items-center rounded-xl border border-amber-300 bg-white px-4 text-[13px] font-semibold tabular-nums">
+              <a href={`tel:${SUPPORT_PHONE_E164}`} dir="ltr" className="inline-flex min-h-10 items-center rounded-btn border border-amber-300 bg-white px-4 text-[13px] font-semibold tabular-nums">
                 {SUPPORT_PHONE_DISPLAY}
               </a>
             </div>
@@ -380,7 +384,7 @@ export default async function BillingPage(
             </p>
             <a
               href="#plan-BUSINESS"
-              className="mt-3 inline-flex min-h-10 items-center rounded-xl bg-black px-4 text-[13px] font-semibold text-white"
+              className="mt-3 inline-flex min-h-10 items-center rounded-btn bg-black px-4 text-[13px] font-semibold text-white"
             >
               {locale === 'fa' ? 'دیدن پلن سازمانی' : 'See the Business plan'}
             </a>
@@ -487,7 +491,7 @@ export default async function BillingPage(
                         : change === 'upgrade'
                           ? (locale === 'fa' ? `ارتقا به ${t(PLAN_KEY[p])}` : `Upgrade to ${t(PLAN_KEY[p])}`)
                           : checkoutLabels.rial,
-                      crypto: surchargeUsd === null ? null : `${checkoutLabels.crypto} · ≈ $${priceUsd}`,
+                      crypto: surchargeUsd === null ? null : `${checkoutLabels.crypto} · ≈ ${locale === 'fa' ? `${nf.format(priceUsd)} دلار` : `$${priceUsd}`}`,
                     }}
                   />
                 </div>

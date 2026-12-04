@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
-import { LogOut, PanelRight, Sparkles } from 'lucide-react'
+import { LogOut, Sparkles } from '@/components/ui/icons'
+import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
 import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav, type DashboardNavGroup } from '@/components/dashboard/nav-items'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
+import { NavGlyph } from '@/components/dashboard/nav-glyph'
 import { DaysRing, planLine, planUrgent, type ShellAccount } from '@/components/dashboard/shell-plan'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
 import { RAIL_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
@@ -18,22 +20,6 @@ import { getDashboardModuleLabel } from '@/lib/verticals/registry'
 // "changed" dependency every render and setState forever.
 const NO_CAPABILITIES: readonly CapabilityKey[] = []
 
-// One short word per item for the slim rail (80px), where the label cannot fit.
-const RAIL_LABEL: Record<'fa' | 'en', Partial<Record<DashboardModuleKey, string>>> = {
-	fa: {
-		overview: 'خانه', conversations: 'گفتگو', contacts: 'مشتری', analytics: 'تحلیل',
-		appointments: 'رزرو', courses: 'دوره', products: 'فروش', services: 'خدمات',
-		instagram: 'اینستا', payments: 'درگاه', store: 'فروشگاه', agents: 'ایجنت',
-		integrations: 'اتصال', billing: 'اشتراک', settings: 'تنظیم',
-	},
-	en: {
-		overview: 'Home', conversations: 'Chats', contacts: 'People', analytics: 'Stats',
-		appointments: 'Bookings', courses: 'Courses', products: 'Sales', services: 'Services',
-		instagram: 'Insta', payments: 'Gateway', store: 'Store', agents: 'Agent',
-		integrations: 'Apps', billing: 'Plan', settings: 'Settings',
-	},
-}
-
 const GROUP_LABEL_KEY: Record<DashboardNavGroup, 'navGroupDaily' | 'navGroupBusiness' | 'navGroupAccount'> = {
 	daily: 'navGroupDaily',
 	business: 'navGroupBusiness',
@@ -44,11 +30,12 @@ const GROUP_LABEL_KEY: Record<DashboardNavGroup, 'navGroupDaily' | 'navGroupBusi
  * The desktop rail (artifact «پنل طلایی» · سایدبار: کامل). A flush column one
  * step darker than the canvas: the business with its plan and the collapse
  * button, the Vigento shortcut, the modules in three groups, and at the foot
- * the plan and credit in one quiet row with sign-out beside it.
+ * the plan and credit in one quiet row with sign-out beside it. The current
+ * page is a white card with a solid icon; gold stays for counts and live marks.
  *
  * The button beside the business name (or ⌘\ / Ctrl+\) folds it to the slim
- * 80px rail of icons over a short name; the choice is remembered. Tablets
- * (md–lg) always get the slim rail. Phones use MobileNav.
+ * 72px rail of icons alone (the name is the tooltip); the choice is
+ * remembered. Tablets (md–lg) always get the slim rail. Phones use MobileNav.
  */
 export function Sidebar({
 	businessType,
@@ -123,7 +110,6 @@ export function Sidebar({
 		return () => window.removeEventListener('keydown', onKey)
 	}, [toggle])
 
-	const short = RAIL_LABEL[fa ? 'fa' : 'en']
 	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
 	const urgency = planUrgent(account)
 	const toggleLabel = collapsed ? (fa ? 'باز کردن سایدبار' : 'Expand sidebar') : (fa ? 'جمع کردن سایدبار' : 'Collapse sidebar')
@@ -140,7 +126,7 @@ export function Sidebar({
 					<small>{account.planTitle}</small>
 				</div>
 				<button type="button" className="rail-toggle hidden lg:grid" onClick={toggle} aria-label={toggleLabel} title={`${toggleLabel} · ⌘\\`} aria-pressed={collapsed}>
-					<PanelRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
+					<PanelToggleGlyph open={!collapsed} side="start" className="h-[18px] w-[18px]" />
 				</button>
 			</div>
 
@@ -155,7 +141,7 @@ export function Sidebar({
 					<Fragment key={section.group}>
 						<div className="rail-group">{t(GROUP_LABEL_KEY[section.group])}</div>
 						{sectionIndex > 0 && <span aria-hidden="true" className="rail-sep" />}
-						{section.items.map(({ key, href, icon: Icon }) => {
+						{section.items.map(({ key, href }) => {
 							const active = isDashboardNavActive(pathname, { key, href }, nav)
 							const label = key === 'products' ? t('sales') : key === 'integrations' ? t('channelsHub') : getDashboardModuleLabel(key, businessType, locale, t(key))
 							const status = navStatus?.[key]
@@ -170,9 +156,8 @@ export function Sidebar({
 									data-badge={badge ? 'true' : undefined}
 									className="rail-link"
 								>
-									<Icon aria-hidden="true" strokeWidth={active ? 2.2 : 1.9} />
+									<NavGlyph name={key} />
 									<span className="rail-label">{label}</span>
-									<span aria-hidden="true" className="rail-short">{short[key] ?? label}</span>
 									{key === 'conversations' && handedOffCount > 0 && (
 										<em className="rail-count" aria-label={fa ? `${nf.format(handedOffCount)} گفتگو سپرده به شما` : `${handedOffCount} handed to you`}>{handedOffCount > 99 ? `${nf.format(99)}+` : nf.format(handedOffCount)}</em>
 									)}

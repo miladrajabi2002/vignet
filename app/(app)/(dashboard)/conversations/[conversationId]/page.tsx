@@ -42,7 +42,7 @@ export default async function ConversationThreadPage(props: {
                 anonymousLabel: t('anonymous'),
         })
         if (!view) notFound()
-        const { conversation, insight, handle, avatar, who, handoffAlert, sourceTag, liveSummary } = view
+        const { conversation, insight, handle, avatar, who, followers, handoffAlert, sourceTag, liveSummary } = view
         // What the composer's helpers need: a live card-to-card gateway, and products.
         const [gateway, platform, activeCards, products] = await Promise.all([
                 prisma.workspace.findUnique({ where: { id: user.workspaceId }, select: { plan: true, payGatewayEnabled: true, payGatewaySuspendedAt: true, payGatewayCapOverride: true } }),
@@ -79,6 +79,7 @@ export default async function ConversationThreadPage(props: {
                                                 avatar={<ContactAvatar src={avatar} alt="" size="md" loading="eager" />}
                                                 channel={conversation.channel}
                                                 handle={handle}
+                                                followers={followers}
                                                 contactHref={conversation.contact?.id ? `/contacts/${conversation.contact.id}` : null}
                                                 backHref={backHref}
                                                 backLabel={t('title')}
@@ -118,6 +119,7 @@ export default async function ConversationThreadPage(props: {
                                                 copiedLabel={t('copied')}
                                                 who={who}
                                                 avatar={avatar}
+                                                followers={followers}
                                         />
                                 }
                         />

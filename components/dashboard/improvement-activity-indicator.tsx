@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check, Loader2, Sparkles } from 'lucide-react'
+import { Check, Loader2, Sparkles } from '@/components/ui/icons'
 import { EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 

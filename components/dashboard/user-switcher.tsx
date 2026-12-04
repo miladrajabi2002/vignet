@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
-import { Check, ChevronsUpDown, Eye, LoaderCircle, Search, ShieldCheck, Undo2 } from 'lucide-react'
+import { Check, ChevronsUpDown, Eye, LoaderCircle, Search, ShieldCheck, Undo2 } from '@/components/ui/icons'
 import { setUserView } from '@/app/actions/user-view'
 import { Spinner } from '@/components/ui/spinner'
 import {
@@ -182,7 +182,7 @@ export function UserSwitcher({
           onChange={(event) => setQuery(event.target.value)}
           placeholder={fa ? 'نام، کسب‌وکار یا شماره…' : 'Name, business or phone…'}
           autoFocus={!isMobile}
-          className="h-11 w-full rounded-control border border-black/[0.08] bg-white ps-9 pe-3 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:text-[13px]"
+          className="h-11 w-full rounded-full border border-transparent bg-[rgba(var(--ink-rgb),0.055)] ps-9 pe-3 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:text-[13px]"
         />
       </label>
 
@@ -196,7 +196,7 @@ export function UserSwitcher({
         <button
           type="submit"
           disabled={pendingId !== null}
-          className="spatial-press flex min-h-11 w-full items-center gap-2.5 rounded-control border border-black/[0.08] bg-white px-3 text-start text-[13px] font-semibold text-[var(--text-primary)] outline-none transition-colors hover:bg-black/[0.03] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60"
+          className="spatial-press flex min-h-11 w-full items-center gap-2.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 text-start text-[13px] font-semibold text-[var(--text-primary)] outline-none transition-colors hover:bg-[var(--bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60"
         >
           {pendingId === USER_VIEW
             ? <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
@@ -211,7 +211,7 @@ export function UserSwitcher({
         <button
           type="submit"
           disabled={pendingId !== null}
-          className="spatial-press flex min-h-12 w-full items-center gap-2.5 rounded-control border border-amber-300/70 bg-amber-50 px-3 text-start text-[13px] font-bold text-amber-950 outline-none focus-visible:ring-2 focus-visible:ring-amber-950 disabled:cursor-wait disabled:opacity-60"
+          className="spatial-press flex min-h-11 w-full items-center gap-2.5 rounded-full border border-amber-300/70 bg-amber-50 px-3.5 text-start text-[13px] font-bold text-amber-950 outline-none focus-visible:ring-2 focus-visible:ring-amber-950 disabled:cursor-wait disabled:opacity-60"
         >
           {pendingId === OWN_ACCOUNT
             ? <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
@@ -268,7 +268,7 @@ export function UserSwitcher({
                     aria-current={isCurrent ? 'true' : undefined}
                     className={cn(
                       'flex min-h-14 w-full items-center gap-2.5 rounded-control px-2 py-1.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-default',
-                      isCurrent ? 'bg-amber-50' : 'hover:bg-black/[0.04]',
+                      isCurrent ? 'bg-[var(--nav-on)]' : 'hover:bg-[var(--bg-hover)]',
                       pendingId !== null && pendingId !== user.id && 'opacity-50',
                     )}
                   >
@@ -277,7 +277,6 @@ export function UserSwitcher({
                       fa={fa}
                       showDays
                       className="h-10 w-10"
-                      badgeClassName={isCurrent ? 'border-amber-50' : undefined}
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-bold leading-5 text-[var(--text-primary)]">
@@ -297,7 +296,7 @@ export function UserSwitcher({
                       {pendingId === user.id
                         ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
                         : isCurrent
-                          ? <Check aria-hidden="true" className="h-4 w-4 text-amber-700" />
+                          ? <Check aria-hidden="true" className="h-4 w-4 text-[var(--text-primary)]" />
                           : relativeTime(user.lastActivityAt, fa ? 'fa' : 'en')}
                     </span>
                   </button>
@@ -322,41 +321,27 @@ export function UserSwitcher({
         aria-label={`${title}؛ ${currentName}؛ ${subtitle}`}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          'spatial-press relative flex min-w-0 items-center border bg-white/90 text-start text-[var(--text-primary)] shadow-[var(--elev-1)] outline-none transition-[border-color,box-shadow,transform] duration-200 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 motion-reduce:transition-none',
-          impersonating
-            ? 'border-amber-300/80 hover:border-amber-400'
-            : 'shell-plan-card border-black/[0.08] hover:border-black/[0.15]',
-          compact
-            ? 'h-12 w-full max-w-[16rem] gap-2 rounded-control px-1.5 pe-2.5'
-            : 'shell-plan h-14 w-[14rem] gap-2.5 rounded-card px-3 lg:w-[14.5rem] xl:h-[4.25rem] xl:w-[16rem] xl:px-3.5',
+          // The plan chip of the top bar (artifact «پنل طلایی» · planchip): one
+          // pill the height of the bar's round buttons on desktop.
+          'planchip spatial-press relative text-[var(--text-primary)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2',
+          compact ? 'w-fit max-w-full' : 'h-[2.375rem] max-w-[15rem] gap-2 py-0 ps-[0.3125rem] pe-2.5',
+          impersonating && '!border-amber-300/80 !bg-amber-50/70',
         )}
       >
         {badge ?? (
           <Avatar
             label={currentName}
             active={impersonating}
-            className={compact ? 'h-9 w-9' : 'h-10 w-10 xl:h-12 xl:w-12 xl:text-[15px]'}
+            className={compact ? 'h-8 w-8' : 'h-7 w-7 text-[12px]'}
           />
         )}
-        <span className="min-w-0 flex-1">
-          <span className={cn(
-            'block truncate font-bold',
-            'shell-plan-title',
-            compact ? 'text-[12px] leading-4' : 'text-[13px] leading-4 xl:text-[15px] xl:leading-5',
-          )}>
-            {currentName}
-          </span>
+        <span className="planchip-text flex-1">
+          <b className={cn('truncate', !compact && '!text-[12.5px] !leading-4')}>{currentName}</b>
           {detail ?? (
-            <span className={cn(
-              'block truncate text-[12px] leading-4',
-              compact ? 'mt-0.5' : 'mt-1',
-              impersonating ? 'text-amber-700' : 'text-[var(--text-muted)]',
-            )}>
-              {subtitle}
-            </span>
+            <small className={impersonating ? '!text-amber-700' : undefined}>{subtitle}</small>
           )}
         </span>
-        <ChevronsUpDown aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+        <ChevronsUpDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
       </button>
 
       {isMobile ? (
@@ -377,7 +362,7 @@ export function UserSwitcher({
           role="dialog"
           aria-label={title}
           dir={fa ? 'rtl' : 'ltr'}
-          className="absolute end-0 top-full z-50 mt-2 flex max-h-[min(32rem,calc(100dvh-7rem))] w-[22rem] flex-col rounded-card border border-black/[0.08] bg-white p-2.5 shadow-[var(--elev-2)]"
+          className="absolute end-0 top-full z-50 mt-2 flex max-h-[min(32rem,calc(100dvh-7rem))] w-[22rem] flex-col rounded-card border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 shadow-[var(--elev-2)]"
         >
           {list}
         </div>
@@ -386,7 +371,7 @@ export function UserSwitcher({
   )
 }
 
-function AdminPanelSubmit({ fa }: { fa: boolean }) {
+function AdminPanelSubmit({ fa, variant }: { fa: boolean; variant: 'bar' | 'phone' }) {
   const { pending } = useFormStatus()
   return (
     <button
@@ -394,20 +379,24 @@ function AdminPanelSubmit({ fa }: { fa: boolean }) {
       disabled={pending}
       aria-label={fa ? 'ورود به پنل ادمین' : 'Open admin panel'}
       title={fa ? 'پنل ادمین' : 'Admin panel'}
-      className="spatial-press inline-flex h-12 w-12 items-center justify-center rounded-card border border-black/[0.07] bg-white/80 text-[var(--text-muted)] shadow-[var(--elev-1)] transition-colors hover:border-black/[0.12] hover:bg-white hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 xl:h-14 xl:w-14 xl:rounded-card"
+      className={cn(variant === 'phone' ? 'shell-qbtn' : 'shell-ibtn', 'disabled:cursor-wait disabled:opacity-60')}
     >
       {pending
-        ? <LoaderCircle aria-hidden="true" className="h-[1.05rem] w-[1.05rem] animate-spin motion-reduce:animate-none xl:h-[1.15rem] xl:w-[1.15rem]" />
-        : <ShieldCheck aria-hidden="true" className="h-[1.05rem] w-[1.05rem] xl:h-[1.15rem] xl:w-[1.15rem]" />}
+        ? <LoaderCircle aria-hidden="true" className="h-[17px] w-[17px] animate-spin motion-reduce:animate-none" />
+        : <ShieldCheck aria-hidden="true" className="h-[17px] w-[17px]" />}
     </button>
   )
 }
 
-/** Owner-only header shortcut into /admin, reusing the dashboard sign-in. */
-export function AdminPanelButton({ fa }: { fa: boolean }) {
+/**
+ * Owner-only header shortcut into /admin, reusing the dashboard sign-in.
+ * `phone`: the quiet round button of the phone header, where it takes
+ * support's place (support stays in «بیشتر»).
+ */
+export function AdminPanelButton({ fa, variant = 'bar' }: { fa: boolean; variant?: 'bar' | 'phone' }) {
   return (
     <form action={openAdminPanel}>
-      <AdminPanelSubmit fa={fa} />
+      <AdminPanelSubmit fa={fa} variant={variant} />
     </form>
   )
 }

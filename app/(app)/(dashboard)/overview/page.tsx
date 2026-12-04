@@ -1,8 +1,9 @@
 import { Suspense, type ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { getLocale } from 'next-intl/server'
-import { AlertTriangle, BookOpen, CalendarX2, CreditCard, MessageCircle, Package, ShoppingBag, Sparkles, CalendarCheck2 } from 'lucide-react'
+import { AlertTriangle, BookOpen, CalendarX2, CreditCard, MessageCircle, Package, ShoppingBag, Sparkles, CalendarCheck2 } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
+import { AskVigentoFab } from '@/components/dashboard/overview/ask-vigento-fab'
 import { prisma } from '@/lib/prisma'
 import { computeOnboarding } from '@/lib/onboarding'
 import { loadGatewayWeek, type GatewayWeek } from '@/lib/payments/card/dashboard'
@@ -40,7 +41,7 @@ import {
   type SetupGap,
 } from '@/components/dashboard/completion-checklist'
 import { OverviewLowerSkeleton } from '@/components/dashboard/dashboard-skeletons'
-import { OverviewHeader, type OverviewRange, type SentencePart } from '@/components/dashboard/overview/header'
+import { OverviewHeader, type SentencePart } from '@/components/dashboard/overview/header'
 import { TodayChats } from '@/components/dashboard/overview/today-chats'
 import { loadTodayFaces } from '@/lib/dashboard/today-faces'
 import { OverviewHero } from '@/components/dashboard/overview/hero'
@@ -65,9 +66,7 @@ const DAY_MS = 86_400_000
  * the rows below are `display: contents` under lg and every block carries
  * its place in the phone column (`max-lg:order-*`).
  */
-export default async function OverviewPage(props: { searchParams: Promise<{ range?: string }> }) {
-  const rangeParam = (await props.searchParams).range
-  const range: OverviewRange = rangeParam === 'w' ? 'w' : rangeParam === 'm' ? 'm' : 'd'
+export default async function OverviewPage() {
   const user = await requireUser()
   const locale = await getLocale()
   const lang: OverviewLang = locale === 'en' ? 'en' : 'fa'
@@ -204,18 +203,14 @@ export default async function OverviewPage(props: { searchParams: Promise<{ rang
   // ── Share of this week's chats the agent closed alone.
   const autoRate = conversations7d > 0 ? Math.round((resolved7d / conversations7d) * 100) : null
 
-  // ── The header's period (امروز / هفته / ماه) for the numbers in the strip.
-  const rangeStart = range === 'd' ? tehranDayStart(now) : new Date(now.getTime() - (range === 'w' ? 7 : 30) * DAY_MS)
-  const rangeSpan = now.getTime() - rangeStart.getTime()
-  const prevStart = new Date(rangeStart.getTime() - (range === 'd' ? DAY_MS : rangeSpan))
-  const prevEnd = range === 'd' ? new Date(now.getTime() - DAY_MS) : rangeStart
-  const [rangeCount, prevCount, rangeResolved, todayFaces] = await Promise.all([
-    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: rangeStart } } }),
-    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: prevStart, lt: prevEnd } } }),
-    prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }], createdAt: { gte: rangeStart } } }),
+  // ── Today's chats and the share of them the agent closed alone.
+  const dayStart = tehranDayStart(now)
+  const [dayCount, dayResolved, todayFaces] = await Promise.all([
+    prisma.conversation.count({ where: { workspaceId, createdAt: { gte: dayStart } } }),
+    prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }], createdAt: { gte: dayStart } } }),
     loadTodayFaces(workspaceId, now),
   ])
-  const rangeRate = rangeCount > 0 ? Math.round((rangeResolved / rangeCount) * 100) : null
+  const dayRate = dayCount > 0 ? Math.round((dayResolved / dayCount) * 100) : null
   const tehranHour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Tehran' }).format(now))
   const greeting = fa
     ? tehranHour < 5 ? 'شب بخیر' : tehranHour < 12 ? 'صبح بخیر' : tehranHour < 17 ? 'ظهر بخیر' : tehranHour < 21 ? 'عصر بخیر' : 'شب بخیر'
@@ -380,7 +375,7 @@ export default async function OverviewPage(props: { searchParams: Promise<{ rang
   }
 
   // ── KPI strip.
-  const todayDelta = range === 'd' ? percentDelta(pulse.today, pulse.yesterdaySoFar) : percentDelta(rangeCount, prevCount)
+  const todayDelta = percentDelta(pulse.today, pulse.yesterdaySoFar)
   const sales7 = stageModules.store?.orders7.toman ?? gatewayWeek?.amount ?? 0
   const thirdKpi: Kpi = focus === 'bookings'
     ? { href: '/appointments', label: fa ? 'نوبت‌های این هفته' : 'Bookings this week', value: nf.format(pulse.week?.total ?? 0), count: pulse.week?.total ?? 0, note: pulse.week?.byAgent ? (fa ? `${nf.format(pulse.week.byAgent)} را ایجنت گرفت` : `${pulse.week.byAgent} by the agent`) : undefined }
@@ -392,16 +387,16 @@ export default async function OverviewPage(props: { searchParams: Promise<{ rang
   const kpis: Kpi[] = [
     {
       href: '/conversations',
-      label: range === 'd' ? (fa ? 'گفتگوهای امروز' : 'Chats today') : range === 'w' ? (fa ? 'گفتگوهای ۷ روز' : 'Chats, 7 days') : (fa ? 'گفتگوهای ۳۰ روز' : 'Chats, 30 days'),
-      value: nf.format(range === 'd' ? pulse.today : rangeCount),
-      count: range === 'd' ? pulse.today : rangeCount,
-      delta: todayDelta === null ? undefined : { value: todayDelta, text: `${nf.format(Math.abs(todayDelta))}${fa ? '٪' : '%'}`, hint: range === 'd' ? (fa ? 'نسبت به دیروز تا همین ساعت' : 'vs yesterday at this hour') : (fa ? 'نسبت به بازهٔ قبل' : 'vs the period before') },
+      label: fa ? 'گفتگوهای امروز' : 'Chats today',
+      value: nf.format(pulse.today),
+      count: pulse.today,
+      delta: todayDelta === null ? undefined : { value: todayDelta, text: `${nf.format(Math.abs(todayDelta))}${fa ? '٪' : '%'}`, hint: fa ? 'نسبت به دیروز تا همین ساعت' : 'vs yesterday at this hour' },
     },
     {
       href: '/conversations?status=RESOLVED',
       label: fa ? 'بسته‌شده بدون شما' : 'Closed without you',
-      value: (range === 'w' ? autoRate : rangeRate) === null ? '—' : `${nf.format((range === 'w' ? autoRate : rangeRate)!)}${fa ? '٪' : '%'}`,
-      note: (range === 'w' ? resolved7d : rangeResolved) ? (fa ? `${nf.format(range === 'w' ? resolved7d : rangeResolved)} گفتگو` : `${range === 'w' ? resolved7d : rangeResolved} chats`) : undefined,
+      value: dayRate === null ? '—' : `${nf.format(dayRate)}${fa ? '٪' : '%'}`,
+      note: dayResolved ? (fa ? `${nf.format(dayResolved)} گفتگو` : `${dayResolved} chats`) : undefined,
     },
     thirdKpi,
   ]
@@ -411,12 +406,12 @@ export default async function OverviewPage(props: { searchParams: Promise<{ rang
   return (
     <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-3.5 lg:gap-4">
       <LiveRefreshProbe resource="overview" initialVersion={await pageLiveVersion('overview', workspaceId)} intervalMs={10_000} />
+      <AskVigentoFab fa={lang === 'fa'} />
       <OverviewHeader
         lang={lang}
         date={weekdayDate(now, lang)}
         sentence={sentence}
         greeting={greeting}
-        range={range}
         agentHref={primaryAgent ? `/agents/${primaryAgent.id}` : undefined}
       />
       {/* OV-A2: the title and today's sentence first; setup is one slim row under them. */}

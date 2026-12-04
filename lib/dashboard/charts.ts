@@ -84,22 +84,6 @@ export async function conversationsDailyByWorkspace(
 	return buildSeries(rows, days)
 }
 
-/** Daily successful AI charges in Iranian rials for a workspace. */
-export async function chargesDailyByWorkspace(
-	workspaceId: string,
-	days = 7,
-): Promise<DailySeries> {
-	const since = new Date(Date.now() - days * 86_400_000)
-	const rows = await prisma.$queryRaw<{ d: string; c: bigint }[]>`
-    SELECT to_char(date_trunc('day', ("date" AT TIME ZONE 'UTC') AT TIME ZONE ${DASHBOARD_TZ}), 'YYYY-MM-DD') AS d,
-           COALESCE(sum("chargedIRR"), 0) AS c
-    FROM "UsageLog"
-    WHERE "workspaceId" = ${workspaceId} AND "date" >= ${since} AND "status" = 'CAPTURED'
-    GROUP BY 1 ORDER BY 1
-  `
-	return buildSeries(rows, days)
-}
-
 /** Daily new products for a workspace. */
 export async function productsDailyByWorkspace(
 	workspaceId: string,
@@ -110,21 +94,6 @@ export async function productsDailyByWorkspace(
     SELECT to_char(date_trunc('day', ("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${DASHBOARD_TZ}), 'YYYY-MM-DD') AS d, count(*) AS c
     FROM "Product"
     WHERE "workspaceId" = ${workspaceId} AND "createdAt" >= ${since} AND "deletedAt" IS NULL
-    GROUP BY 1 ORDER BY 1
-  `
-	return buildSeries(rows, days)
-}
-
-/** Daily resolved conversations. */
-export async function resolvedDailyByWorkspace(
-	workspaceId: string,
-	days = 7,
-): Promise<DailySeries> {
-	const since = new Date(Date.now() - days * 86_400_000)
-	const rows = await prisma.$queryRaw<{ d: string; c: bigint }[]>`
-    SELECT to_char(date_trunc('day', ("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${DASHBOARD_TZ}), 'YYYY-MM-DD') AS d, count(*) AS c
-    FROM "Conversation"
-    WHERE "isPlayground" = false AND "workspaceId" = ${workspaceId} AND "status" = 'RESOLVED' AND "createdAt" >= ${since} AND "deletedAt" IS NULL
     GROUP BY 1 ORDER BY 1
   `
 	return buildSeries(rows, days)

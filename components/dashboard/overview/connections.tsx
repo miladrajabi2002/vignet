@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { ShoppingBag, Smartphone } from 'lucide-react'
+import { ShoppingBag, Smartphone } from '@/components/ui/icons'
 import { CHANNEL_TONES, type ChannelKey } from '@/components/ui/channel-mark'
 import { channelLabel } from '@/components/crm/channel-badge'
 import { ago, numberFormat, type OverviewChannel } from '@/lib/dashboard/overview'
@@ -27,6 +27,13 @@ interface Tile {
  * connects from the panel, so neither gets a tile.
  */
 const CHANNEL_ORDER: ChannelKey[] = ['INSTAGRAM', 'TELEGRAM', 'BALE', 'RUBIKA', 'WEB_WIDGET', 'CHAT_LINK']
+
+/**
+ * Instagram's and Rubika's logos keep their own colours and ignore
+ * currentColor, so the grey of a tile that is not connected does not reach
+ * them; they are desaturated instead, to match the other grey marks.
+ */
+const FULL_COLOUR_MARKS = new Set<ChannelKey>(['INSTAGRAM', 'RUBIKA'])
 
 const TILE: Record<State, string> = {
   on: 'border-[var(--border-subtle)] bg-white',
@@ -120,7 +127,7 @@ export function Connections({
           className="grid h-7 w-7 shrink-0 place-items-center rounded-[9px]"
           style={state === 'off' ? { background: '#f0f0ee', color: '#8f8a84' } : { background: tone.tint, color: tone.color }}
         >
-          <Icon className="h-3.5 w-3.5" />
+          <Icon className={cn('h-3.5 w-3.5', state === 'off' && FULL_COLOUR_MARKS.has(type) && 'opacity-[.55] grayscale')} />
         </span>
       ),
     })

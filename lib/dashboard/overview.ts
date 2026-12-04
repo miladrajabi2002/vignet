@@ -12,7 +12,8 @@ import { stockFilterWhere } from '@/lib/products/stock-filter'
 import type { CapabilityKey } from '@/lib/verticals/registry'
 import { awaitingHandlingWhere } from '@/lib/payments/card/fulfilment'
 import { NOT_TEST } from '@/lib/payments/card/dashboard'
-import { channelHandleFor, contactDisplayName } from '@/lib/crm/display'
+import { channelAvatarFor, channelHandleFor, contactDisplayName } from '@/lib/crm/display'
+import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { summaryHeadline } from '@/lib/conversations/summary-view'
 import { bankByKey } from '@/lib/payments/card/bins'
 import type { ChannelKey } from '@/components/ui/channel-mark'
@@ -318,6 +319,11 @@ const CONTACT_SELECT = {
   rubikaUsername: true,
   whatsappName: true,
   instagramUsername: true,
+  telegramAvatarUrl: true,
+  baleAvatarUrl: true,
+  rubikaAvatarUrl: true,
+  whatsappAvatarUrl: true,
+  instagramAvatarUrl: true,
 } as const
 
 export interface OverviewChat {
@@ -325,6 +331,8 @@ export interface OverviewChat {
   channel: ChannelKey
   status: 'OPEN' | 'HANDED_OFF' | 'RESOLVED' | string
   who: string
+  /** The customer's photo on this app, as the inbox shows it. */
+  avatar: string | null
   topic: string | null
   at: string
 }
@@ -358,6 +366,7 @@ export async function loadRecentChats(workspaceId: string, lang: OverviewLang, t
         channelId: contact ? row.channel : null,
         anonymousLabel: lang === 'fa' ? 'مشتری بدون نام' : 'Unnamed customer',
       }),
+      avatar: contact ? contactAvatarSrc({ contactId: contact.id, channel: row.channel, rawUrl: channelAvatarFor({ channel: row.channel, ...contact }) }) : null,
       topic: summaryHeadline(row.summary) || null,
       at: (row.lastMessageAt ?? row.createdAt).toISOString(),
     }

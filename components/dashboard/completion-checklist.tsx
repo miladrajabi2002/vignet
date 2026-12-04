@@ -16,7 +16,7 @@ import {
   Share2,
   X,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { progressStyle } from '@/lib/motion'
 
 export interface SetupGap {
@@ -208,7 +208,7 @@ export function DashboardCompletionChecklist({
           type="button"
           onClick={dismiss}
           disabled={dismissing}
-          className="spatial-press grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:cursor-wait disabled:opacity-60"
+          className="spatial-press grid h-9 w-9 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:cursor-wait disabled:opacity-60"
           aria-label={fa ? 'حذف این کارت و دیگر نشان ندادن آن' : 'Remove this card and do not show it again'}
           title={fa ? 'دیگر نشان نده' : 'Do not show again'}
         >

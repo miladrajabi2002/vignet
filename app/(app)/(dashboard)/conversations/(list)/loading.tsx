@@ -20,8 +20,12 @@ export default function ConversationsLoading() {
 			<div className="cv-screen" data-route="list">
 				<section className="cv-inbox" aria-busy="true">
 					<div className="cv-inbox-head"><Skeleton delay={-40} className="h-6 w-24 rounded-lg" /></div>
-					<div className="p-3"><Skeleton delay={-60} className="h-10 w-full rounded-full" /></div>
-					<div className="pb-2">{rows}</div>
+					<div className="p-3 lg:px-3 lg:py-0"><Skeleton delay={-60} className="h-10 w-full rounded-full lg:h-[2.375rem]" /></div>
+					{/* Desktop pane: the status tabs under the search. */}
+					<div className="hidden items-center gap-4 border-b border-[var(--border-subtle)] px-4 pb-3.5 pt-4 lg:flex">
+						{[10, 16, 9, 13].map((w, index) => <Skeleton key={index} delay={-70 - index * 10} className="h-3 rounded" style={{ width: `${w * 4}px` }} />)}
+					</div>
+					<div className="pb-2 lg:pt-1">{rows}</div>
 				</section>
 				<section className="cv-thread cv-thread-empty" aria-hidden="true">
 					<Skeleton delay={-120} className="h-12 w-12 rounded-full" />

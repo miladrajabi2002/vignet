@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { AlertCircle, ArrowLeft, ArrowRight, Bot, CalendarCheck2, CheckCircle2, MessagesSquare, MoreHorizontal, Package, Plug, UserPlus, type LucideIcon } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, Bot, CalendarCheck2, CheckCircle2, MessagesSquare, MoreHorizontal, Package, Plug, UserPlus, type LucideIcon } from '@/components/ui/icons'
 import { CHANNEL_TONES, ChannelMark, type ChannelKey } from '@/components/ui/channel-mark'
 import { BookingsPanel, CoursesPanel, MOD, modVars, moduleNodes, PayPanel, StorePanel, type ModKey, type ModNode, type PanelHandle } from '@/components/dashboard/stage-panels'
 import type { GatewayWeek } from '@/lib/payments/card/dashboard'
@@ -557,7 +557,7 @@ export function LiveStage({
 						</div>
 						{empty ? (
 							<div className="absolute z-[3] -translate-x-1/2" style={{ left: geo.C.x, top: geo.narrow ? geo.C.y - geo.R - 46 : geo.C.y + geo.R + 14 }}>
-								<Link href="/integrations" className="spatial-press inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-xl bg-[var(--text-primary)] px-3.5 text-[12.5px] font-semibold text-white shadow-[var(--shadow-control)]">
+								<Link href="/integrations" className="spatial-press inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-btn bg-[var(--text-primary)] px-3.5 text-[12.5px] font-semibold text-white shadow-[var(--shadow-control)]">
 									<Plug className="h-4 w-4" />
 									{fa ? 'افزودن اولین اتصال' : 'Connect your first app'}
 								</Link>

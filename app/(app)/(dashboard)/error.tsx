@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw } from '@/components/ui/icons'
 import { useTranslations } from 'next-intl'
 import { reportClientError } from '@/lib/observability/client-error'
 import { recoverFromChunkLoadError } from '@/lib/observability/chunk-load-recovery'

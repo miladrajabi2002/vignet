@@ -8,7 +8,7 @@ import {
         ArrowRight,
         Plug,
         Store,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { ChannelMark } from '@/components/ui/channel-mark'
 import { WOO_LINK_CARD, WOO_TINT } from '@/components/integrations/woo-styles'

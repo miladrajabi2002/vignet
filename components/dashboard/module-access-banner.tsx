@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, PanelRightOpen, Power } from 'lucide-react'
+import { Loader2, Power } from '@/components/ui/icons'
+import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
 import { enableCapability } from '@/components/services/enable-booking'
 import {
   BUSINESS_SERVICE_OPTIONS,
@@ -72,7 +73,7 @@ export function ModuleAccessBanner({
 
   return (
     <div className="mx-auto mb-4 flex max-w-none flex-col gap-3 rounded-2xl border border-[var(--border-default)] bg-white px-4 py-3 sm:flex-row sm:items-center" role="status">
-      <PanelRightOpen className="hidden h-5 w-5 shrink-0 text-[var(--text-primary)] sm:block" />
+      <PanelToggleGlyph open={false} side="end" className="hidden h-5 w-5 shrink-0 text-[var(--text-primary)] sm:block" />
       <div className="min-w-0 flex-1 text-[var(--text-primary)]">
         <p className="text-[13px] font-bold">{t('moduleOffTitle', { capability: optionLabel })}</p>
         <p className="text-[12px] leading-6 text-[var(--text-secondary)]">
@@ -80,10 +81,10 @@ export function ModuleAccessBanner({
         </p>
       </div>
       <div className="flex gap-2">
-        <Link href="/settings#settings-business-profile" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-3 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] sm:flex-none">
+        <Link href="/settings#settings-business-profile" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-btn px-3 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-muted)] sm:flex-none">
           {t('moduleOffSettings')}
         </Link>
-        <button type="button" onClick={() => void add()} disabled={busy} className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-3.5 text-xs font-bold text-white disabled:opacity-60 sm:flex-none">
+        <button type="button" onClick={() => void add()} disabled={busy} className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-btn bg-[var(--text-primary)] px-3.5 text-xs font-bold text-white disabled:opacity-60 sm:flex-none">
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Power className="h-3.5 w-3.5" />}
           {t('moduleOffEnable')}
         </button>

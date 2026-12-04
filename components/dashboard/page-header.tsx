@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from '@/components/ui/icons'
 import { BackButton } from '@/components/dashboard/back-button'
 import { PageTitleBridge } from '@/components/dashboard/scroll-fx'
 import { cn } from '@/lib/utils'
@@ -114,7 +114,7 @@ export function PageHeader({
         {actions && (
           <div
             className={cn(
-              'flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto py-0.5 [&>:first-child]:ms-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 sm:shrink-0 sm:flex-wrap sm:justify-end sm:overflow-visible sm:py-0',
+              'page-header-actions flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto py-0.5 [&>:first-child]:ms-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 sm:shrink-0 sm:flex-wrap sm:justify-end sm:overflow-visible sm:py-0',
               stackActions && 'max-sm:order-last max-sm:col-span-2 max-sm:overflow-visible max-sm:[&>:first-child]:ms-0 max-sm:[&>:last-child]:flex-1 max-sm:[&>:last-child]:justify-center',
             )}
           >

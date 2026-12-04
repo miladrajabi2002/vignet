@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ArrowLeft, CheckCircle2, CircleDashed, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, CircleDashed, TriangleAlert } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { AgentTestPanel } from '@/components/agents/agent-test-panel'

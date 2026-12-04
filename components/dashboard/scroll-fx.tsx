@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { ArrowUp } from 'lucide-react'
+import { ArrowUp } from '@/components/ui/icons'
 import { useEdgeFade } from '@/lib/hooks/use-edge-fade'
 import { cn } from '@/lib/utils'
 
@@ -34,6 +34,15 @@ import { cn } from '@/lib/utils'
  *   html[data-shell-hidden]    phones: on the way down. The bottom bar
  *                              gets smaller (labels fade, icons stay), the
  *                              «new …» button folds into its +.
+ *   html[data-shell-head-hidden]  phones: on the way down the header steps
+ *                              up out of view and comes back on the way up
+ *                              (artifact «هدر چسبان و جستجو», option A).
+ *                              Unlike the bottom bar it stays away while
+ *                              the owner types in a search bar.
+ *   [data-stuck] on a list's search bar (.sticky-under-header,
+ *                              .admin-toolbar): phones, while it is stuck.
+ *                              It then joins the section tabs as one
+ *                              edge-to-edge strip.
  *   html[data-shell-compact]   user panel: the page has left the top, so
  *                              the header frame is compact (SH-A2 / SH-F2).
  *                              The header keeps its place in the page.
@@ -60,6 +69,12 @@ const PHONE = '(max-width: 767px)'
 const REDUCE = '(prefers-reduced-motion: reduce)'
 /** Pages where the owner types (a conversation thread): the bottom bar is not there. */
 const STILL_ROUTES = [/^\/conversations\/[^/]+/, /^\/admin\/conversations\/[^/]+/]
+/** A list's search bar that sticks under the header (or under the section tabs). */
+const STICKY_BARS = '.sticky-under-header, .admin-toolbar'
+/** Everything that sticks under the phone header and follows it when it goes. */
+const FOLLOWERS = `.section-tabs, .section-chips, ${STICKY_BARS}`
+/** The header's own slide (app/panel.css, .mhead). */
+const HEAD_MS = 320
 
 const clamp01 = (value: number) => (value < 0 ? 0 : value > 1 ? 1 : value)
 const round = (value: number) => Math.round(value * 1000) / 1000
@@ -127,6 +142,43 @@ export function ScrollFx() {
 			hidden = next
 			root.toggleAttribute('data-shell-hidden', next)
 		}
+		// The header slides with a transform; what sticks under it must move
+		// the same way, not by animating `top` (that relayouts the page every
+		// frame and stutters on phones). So the sticky lines change at once and
+		// each piece that moved plays the distance back as a transform, on the
+		// header's clock (FLIP). A reversal mid-way starts from where it is.
+		const followers = new WeakMap<HTMLElement, Animation>()
+		const setHeadHidden = (next: boolean) => {
+			if (next === root.hasAttribute('data-shell-head-hidden')) return
+			const pieces = reduce.matches ? [] : Array.from(document.querySelectorAll<HTMLElement>(FOLLOWERS))
+			const before = pieces.map((el) => el.getBoundingClientRect().top)
+			for (const el of pieces) followers.get(el)?.cancel()
+			root.toggleAttribute('data-shell-head-hidden', next)
+			if (pieces.length === 0) return
+			const easing = getComputedStyle(root).getPropertyValue('--sfx-ease').trim() || 'cubic-bezier(0.23, 1, 0.32, 1)'
+			pieces.forEach((el, i) => {
+				const shift = before[i] - el.getBoundingClientRect().top
+				if (Math.abs(shift) < 0.5) return
+				followers.set(el, el.animate(
+					[{ transform: `translateY(${shift}px)` }, { transform: 'translateY(0)' }],
+					{ duration: HEAD_MS, easing, composite: 'add' },
+				))
+			})
+		}
+		// A list's search bar is stuck when it rests exactly on its sticky line.
+		const markStuck = (y: number) => {
+			for (const bar of document.querySelectorAll<HTMLElement>(STICKY_BARS)) {
+				let stuck = false
+				if (phone.matches && y > 0) {
+					const style = getComputedStyle(bar)
+					const line = parseFloat(style.top)
+					// Mid-slide the bar is still stuck: read its place without the slide.
+					const slide = style.transform && style.transform !== 'none' ? new DOMMatrixReadOnly(style.transform).m42 : 0
+					stuck = style.position === 'sticky' && Number.isFinite(line) && Math.abs(bar.getBoundingClientRect().top - slide - line) < 1.5
+				}
+				if (stuck !== bar.hasAttribute('data-stuck')) bar.toggleAttribute('data-stuck', stuck)
+			}
+		}
 		// Read back from <html>, not cached: a page's title bridge clears the
 		// attribute when it unmounts, and the next page must be able to set it.
 		const setMini = (next: boolean) => {
@@ -163,19 +215,34 @@ export function ScrollFx() {
 			// ── the bottom bar (phones) ────────────────────────────────────
 			const dy = y - lastY
 			lastY = y
+			// The header goes and comes back with it, but stays away while the
+			// owner types (the keyboard is up and the search bar is in use).
 			const still = STILL_ROUTES.some((route) => route.test(pathRef.current))
-			if (!phone.matches || reduce.matches || still || y < HIDE_FLOOR || typingFocus() || scrollLocked()) {
+			const typing = typingFocus()
+			if (!phone.matches || reduce.matches || still || y < HIDE_FLOOR) {
+				travel = 0
+				setHidden(false)
+				setHeadHidden(false)
+			} else if (scrollLocked()) {
+				// A sheet is open: the bar comes back, the header holds still.
 				travel = 0
 				setHidden(false)
 			} else if (Math.abs(dy) > window.innerHeight / 2) {
 				// A jump, not a swipe (scroll restoration on Back, an anchor):
-				// the bar stays as it was.
+				// the bars stay as they were.
 				travel = 0
 			} else if (dy !== 0) {
 				travel = dy > 0 === travel > 0 ? travel + dy : dy
-				if (!hidden && travel > HIDE_AFTER) setHidden(true)
-				else if (hidden && travel < -SHOW_AFTER) setHidden(false)
+				if (travel > HIDE_AFTER) {
+					setHeadHidden(true)
+					if (!typing) setHidden(true)
+				} else if (travel < -SHOW_AFTER) {
+					setHidden(false)
+					setHeadHidden(false)
+				}
 			}
+			if (typing) setHidden(false)
+			markStuck(y)
 
 			// Phones: "back to top" after two screens, once the owner starts
 			// back up (the bar returning is that signal).
@@ -206,10 +273,16 @@ export function ScrollFx() {
 			scrollToPageTop()
 		}
 
+		// Look again once the header has settled.
+		const onTransitionEnd = (event: TransitionEvent) => {
+			if (event.target instanceof Element && event.target.matches('.mhead')) schedule()
+		}
+
 		resetRef.current = () => {
 			travel = 0
 			lastY = window.scrollY
 			setHidden(false)
+			setHeadHidden(false)
 			remeasure()
 		}
 
@@ -220,6 +293,7 @@ export function ScrollFx() {
 		window.addEventListener('sfx:measure', remeasure)
 		document.addEventListener('focusin', onFocusIn)
 		document.addEventListener('click', onClick)
+		document.addEventListener('transitionend', onTransitionEnd)
 		return () => {
 			cancelAnimationFrame(frame)
 			window.removeEventListener('scroll', schedule)
@@ -227,6 +301,9 @@ export function ScrollFx() {
 			window.removeEventListener('sfx:measure', remeasure)
 			document.removeEventListener('focusin', onFocusIn)
 			document.removeEventListener('click', onClick)
+			document.removeEventListener('transitionend', onTransitionEnd)
+			for (const bar of document.querySelectorAll(STICKY_BARS)) bar.removeAttribute('data-stuck')
+			root.removeAttribute('data-shell-head-hidden')
 			root.removeAttribute('data-shell-hidden')
 			root.removeAttribute('data-shell-compact')
 			root.removeAttribute('data-sfx-mini')

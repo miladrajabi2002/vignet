@@ -219,7 +219,7 @@ export default async function DashboardLayout({
                 <p className="text-sm font-bold">{t('readOnlyTitle')}</p>
                 <p className="mt-0.5 text-xs leading-6 text-amber-900/75">{t('readOnlyBody')}</p>
               </div>
-              <Link href="/billing" className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-black px-4 text-xs font-bold text-white">
+              <Link href="/billing" className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-btn bg-black px-4 text-xs font-bold text-white">
                 {t('readOnlyAction')}
               </Link>
             </div>

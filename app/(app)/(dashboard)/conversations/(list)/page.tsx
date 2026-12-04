@@ -1,10 +1,11 @@
 import { getTranslations, getLocale } from 'next-intl/server'
-import { MessagesSquare } from 'lucide-react'
+import { MessagesSquare } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { PaymentReviewStrip } from '@/components/payments/payment-review'
 import { ConversationInbox, InboxBulkMenu, type InboxSearchParams } from '@/components/crm/conversation-inbox'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { prisma } from '@/lib/prisma'
 
 export const generateMetadata = dashboardTitle('گفتگوها', 'Conversations')
 
@@ -20,11 +21,20 @@ export default async function ConversationsPage(props: { searchParams: Promise<I
 	const t = await getTranslations('conversations')
 	const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
 	const isFa = locale === 'fa'
+	// Phones: who waits for you and how many apps feed the inbox, as in the artifact («۴ منتظر شما · ۶ اتصال»).
+	const [waiting, connections] = await Promise.all([
+		prisma.conversation.count({ where: { workspaceId: user.workspaceId, status: 'HANDED_OFF', handedOff: true } }),
+		prisma.agentChannel.count({ where: { active: true, agent: { workspaceId: user.workspaceId } } }),
+	])
+	const nf = new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US')
+	const subtitle = isFa
+		? `${nf.format(waiting)} منتظر شما · ${nf.format(connections)} اتصال`
+		: `${nf.format(waiting)} waiting for you · ${nf.format(connections)} ${connections === 1 ? 'connection' : 'connections'}`
 
 	return (
 		<div className="flex min-w-0 flex-col gap-3 lg:-mb-6">
 			<div className="lg:hidden">
-				<PageHeader icon={MessagesSquare} title={t('title')} subtitle={t('subtitle')} actions={<InboxBulkMenu isFa={isFa} deleteAllLabel={t('deleteAll')} />} />
+				<PageHeader icon={MessagesSquare} title={t('title')} subtitle={subtitle} actions={<InboxBulkMenu isFa={isFa} deleteAllLabel={t('deleteAll')} />} />
 			</div>
 			<PaymentReviewStrip workspaceId={user.workspaceId} locale={locale} />
 			<div className="cv-screen" data-route="list">
@@ -33,7 +43,7 @@ export default async function ConversationsPage(props: { searchParams: Promise<I
 					searchParams={searchParams}
 					locale={locale}
 					mode="page"
-					bulkMenu={<InboxBulkMenu isFa={isFa} deleteAllLabel={t('deleteAll')} />}
+					bulkMenu={<InboxBulkMenu isFa={isFa} deleteAllLabel={t('deleteAll')} pane />}
 				/>
 				<section className="cv-thread cv-thread-empty" aria-hidden="true">
 					<span className="cv-empty-orb"><MessagesSquare className="h-5 w-5" /></span>

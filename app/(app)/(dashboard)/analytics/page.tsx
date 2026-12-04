@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
-import { BarChart3, Star } from 'lucide-react'
+import { BarChart3, Star } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { PageHeader } from '@/components/dashboard/page-header'

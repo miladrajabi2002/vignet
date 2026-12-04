@@ -1,4 +1,4 @@
-import { CheckCircle2, CreditCard, Inbox, Package, PackageCheck, PackageMinus, Plus, ShoppingBag, type LucideIcon } from 'lucide-react'
+import { CheckCircle2, CreditCard, Inbox, Package, PackageCheck, PackageMinus, Plus, ShoppingBag, type LucideIcon } from '@/components/ui/icons'
 import type { StageBookingRow, StageBookings, StageCourses, StageStore } from '@/lib/dashboard/stage-modules'
 import {
   TEHRAN_TZ,
@@ -17,8 +17,9 @@ import {
   type OverviewFocus,
   type OverviewLang,
 } from '@/lib/dashboard/overview'
-import { channelLabel } from '@/components/crm/channel-badge'
-import { CHANNEL_TONES, type ChannelKey } from '@/components/ui/channel-mark'
+import { ChannelAvatarMark, channelLabel } from '@/components/crm/channel-badge'
+import { ContactAvatar } from '@/components/crm/contact-avatar'
+import type { ChannelKey } from '@/components/ui/channel-mark'
 import { cn } from '@/lib/utils'
 import { ArrowLink, Chip, OvButton, OvCard, type Tone } from './parts'
 import styles from './overview.module.css'
@@ -54,7 +55,7 @@ type TimeRow = {
 
 type Lead =
   | { kind: 'icon'; icon: LucideIcon; tone: 'neutral' | 'warn' | 'ok' }
-  | { kind: 'channel'; channel: ChannelKey }
+  | { kind: 'person'; channel: ChannelKey; src: string | null }
   | { kind: 'initial'; text: string }
   | { kind: 'date'; day: string; month: string }
   | { kind: 'none'; text: string }
@@ -208,10 +209,14 @@ function LeadMark({ lead }: { lead: Lead }) {
     const Icon = lead.icon
     return <span aria-hidden className={cn(box, LEAD_TONE[lead.tone])}><Icon className="h-4 w-4" strokeWidth={2} /></span>
   }
-  if (lead.kind === 'channel') {
-    const tone = CHANNEL_TONES[lead.channel] ?? CHANNEL_TONES.WEB_WIDGET
-    const Icon = tone.icon
-    return <span aria-hidden className={cn(box, 'rounded-full')} style={{ background: tone.tint, color: tone.color }}><Icon className="h-4 w-4" /></span>
+  if (lead.kind === 'person') {
+    // The customer as the inbox draws them: their photo, the app on its corner.
+    return (
+      <span aria-hidden className="relative shrink-0">
+        <ContactAvatar src={lead.src} alt="" size="sm" />
+        <ChannelAvatarMark type={lead.channel} />
+      </span>
+    )
   }
   if (lead.kind === 'initial') {
     return <span aria-hidden className={cn(box, 'rounded-full bg-[var(--bg-hover)] text-[13px] font-bold text-[var(--text-secondary)]')}>{lead.text}</span>
@@ -685,7 +690,7 @@ function chatsView(props: HeroProps): View {
     return {
       type: 'item',
       key: chat.id,
-      lead: { kind: 'channel', channel: chat.channel },
+      lead: { kind: 'person', channel: chat.channel, src: chat.avatar },
       title: chat.who,
       sub: [channelLabel(chat.channel, lang), chat.topic].filter(Boolean).join(' · '),
       value: { main: at >= tehranDayStart(now) ? clock(at, lang) : at >= tehranDayStart(now, -1) ? (fa ? 'دیروز' : 'Yesterday') : dayMonth(at, lang), soft: true },

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Moon, Sun } from 'lucide-react'
+import { Moon, Sun } from '@/components/ui/icons'
 import { THEME_COOKIE, writePref, type PanelTheme } from '@/lib/dashboard/ui-prefs'
 import { cn } from '@/lib/utils'
 
@@ -17,15 +17,20 @@ export function ThemeScript({ theme }: { theme: PanelTheme }) {
 	return <script dangerouslySetInnerHTML={{ __html: code }} />
 }
 
-/** Keeps <html data-theme> while the panel is mounted; removes it on the way out. */
-export function ThemeScope({ theme }: { theme: PanelTheme }) {
+/**
+ * Keeps <html data-theme> while the panel is mounted; removes it on the way out.
+ * `force` pins the theme (the owner console is always light), so arriving
+ * from the dark user panel by client navigation does not keep it dark.
+ */
+export function ThemeScope({ theme, force = false }: { theme: PanelTheme; force?: boolean }) {
 	useEffect(() => {
 		const root = document.documentElement
-		if (!root.dataset.theme) root.dataset.theme = theme
+		if (force || !root.dataset.theme) root.dataset.theme = theme
+		if (force) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171614' : '#f5f5f3')
 		return () => {
 			delete root.dataset.theme
 		}
-	}, [theme])
+	}, [theme, force])
 	return null
 }
 
@@ -105,7 +110,7 @@ export function ThemeSegment({ fa }: { fa: boolean }) {
 		{ value: 'dark', label: fa ? 'تیره' : 'Dark', Icon: Moon },
 	]
 	return (
-		<div role="radiogroup" aria-label={fa ? 'ظاهر پنل' : 'Panel appearance'} className="ui-seg">
+		<div role="radiogroup" aria-label={fa ? 'ظاهر پنل' : 'Panel appearance'} className="ui-seg grid w-[10.5rem] shrink-0 grid-cols-2">
 			{options.map(({ value, label, Icon }) => (
 				<button
 					key={value}
@@ -114,9 +119,9 @@ export function ThemeSegment({ fa }: { fa: boolean }) {
 					aria-checked={theme === value}
 					data-active={theme === value}
 					onClick={(event) => { if (theme !== value) switchTheme(value, event.currentTarget) }}
-					className="ui-seg-tab min-h-8 px-3 text-[12.5px]"
+					className="ui-seg-tab min-h-9 gap-1.5 px-2.5 text-[12.5px]"
 				>
-					<Icon className="ui-seg-icon h-[15px] w-[15px]" />
+					<span className="ui-seg-icon" aria-hidden="true"><Icon className="h-[15px] w-[15px]" /></span>
 					{label}
 				</button>
 			))}

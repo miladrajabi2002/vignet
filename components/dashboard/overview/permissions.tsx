@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/ui/icons'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { ArrowLink, Chip, OvCard } from './parts'

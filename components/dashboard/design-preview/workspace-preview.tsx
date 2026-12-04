@@ -7,12 +7,12 @@ import { AnimatePresence } from 'framer-motion'
 import {
   Bell, Bot, CalendarDays, ChartNoAxesCombined, ChevronLeft, LayoutDashboard, MessagesSquare,
   Search, SlidersHorizontal, Store, Users,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { ChannelGlyph } from '@/components/crm/channel-badge'
 import { normalizePersian } from '@/lib/search/persian'
 import {
-  activityLabel, channelName, dateLabel, dayLabel, makeReport, nf, pct, periods, sections, stages, statuses,
+  activityLabel, channelName, dateLabel, dayLabel, makeReport, nf, periods, sections, stages, statuses,
   type AgentPreview, type ChannelFilter, type ContactPreview, type ConversationFilter, type ConversationPreview,
   type Period, type PreviewData, type PreviewSection,
 } from './model'

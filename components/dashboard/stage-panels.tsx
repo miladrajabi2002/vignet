@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { CalendarDays, Clock, CreditCard, GraduationCap, Package, Plus, RefreshCw, ShoppingBag, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Clock, CreditCard, GraduationCap, Package, Plus, RefreshCw, ShoppingBag, type LucideIcon } from '@/components/ui/icons'
 import { BankCardFace } from '@/components/payments/bank-card'
 import type { GatewayWeek } from '@/lib/payments/card/dashboard'
 import type { StageBookings, StageCourses, StageModules, StageStore } from '@/lib/dashboard/stage-modules'

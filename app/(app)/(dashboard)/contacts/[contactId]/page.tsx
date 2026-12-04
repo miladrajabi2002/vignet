@@ -2,10 +2,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTranslations, getLocale } from 'next-intl/server'
 import type { ChannelType } from '@prisma/client'
-import { Pencil, Phone, MessageSquare } from 'lucide-react'
+import { Pencil, Phone, MessageSquare } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
-import { ChannelBadge, ChannelGlyph, SourceTagBadges } from '@/components/crm/channel-badge'
+import { ChannelBadge, ChannelDot, SourceTagBadges } from '@/components/crm/channel-badge'
 import { conversationPreviewText } from '@/lib/conversations/preview'
 import { ContactDetailEditor } from '@/components/crm/contact-detail'
 import { contactDisplayName } from '@/lib/crm/display'
@@ -21,6 +21,8 @@ import { loadContactPurchases } from '@/lib/payments/card/fulfilment'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import { ContactCustomerToggle } from '@/components/crm/contact-customer-toggle'
 import { ContactPurchases } from '@/components/crm/contact-purchases'
+import { LiveRefreshProbe } from '@/components/crm/live-arrivals'
+import { contactPageLiveVersion } from '@/lib/crm/contact-live'
 import { readCustomFields } from '@/lib/crm/customer-brief'
 import { readPayItems } from '@/lib/payments/card/items'
 
@@ -71,7 +73,10 @@ export default async function ContactDetailPage(
     },
   })
   if (!contact) notFound()
-  const purchases = await loadContactPurchases(user.workspaceId, { id: contact.id, phone: contact.phone }, contact.conversations.map((c) => c.id)).catch(() => [])
+  const [purchases, liveVersion] = await Promise.all([
+    loadContactPurchases(user.workspaceId, { id: contact.id, phone: contact.phone }, contact.conversations.map((c) => c.id)).catch(() => []),
+    contactPageLiveVersion(user.workspaceId, contact.id).catch(() => null),
+  ])
 
   const channels: ChannelType[] = []
   if (contact.telegramId) channels.push('TELEGRAM')
@@ -179,7 +184,7 @@ export default async function ContactDetailPage(
       href={`/conversations/${c.id}`}
       className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-black/[0.035]"
     >
-      <ChannelGlyph type={c.channel} className="grid h-8 w-8 place-items-center rounded-full border border-[var(--border-default)]" />
+      <ChannelDot type={c.channel} size="lg" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] text-[var(--text-primary)]">
           {c.messages[0] ? conversationPreviewText(c.messages[0].content) : c.agent.name}
@@ -199,6 +204,10 @@ export default async function ContactDetailPage(
 
   return (
     <div className="mx-auto max-w-none">
+      {/* A new chat, message, cart or payment of this customer shows without a manual refresh. */}
+      {liveVersion !== null && (
+        <LiveRefreshProbe resource="contact" query={`id=${encodeURIComponent(contact.id)}`} initialVersion={liveVersion} intervalMs={10_000} />
+      )}
       {/* CV-E2: the customer's card, with a round way back, «گفتگو» and «ویرایش». */}
       <div className="spatial-surface mb-1 rounded-card p-3.5 sm:p-5">
         <div className="flex items-center justify-between gap-2">
@@ -301,7 +310,7 @@ export default async function ContactDetailPage(
                 <dd className="flex flex-wrap gap-x-3 gap-y-1">
                   {identities.filter((id) => id.handle).map((id) => (
                     <span key={id.channel} className="inline-flex items-center gap-1">
-                      <ChannelGlyph type={id.channel} />
+                      <ChannelDot type={id.channel} size="xs" />
                       <span dir="ltr" className="text-[var(--text-primary)]">@{id.handle}</span>
                     </span>
                   ))}

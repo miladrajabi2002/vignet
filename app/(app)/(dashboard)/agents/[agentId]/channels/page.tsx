@@ -6,7 +6,7 @@ import {
   ArrowRight,
   CheckCircle2,
   AlertCircle,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { WebWidgetChannel } from '@/components/channels/web-widget-channel'

@@ -3,8 +3,27 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/session'
 import { searchVariants } from '@/lib/search/persian'
+import { contactAvatarSrc } from '@/lib/crm/avatar'
+import { channelAvatarFor } from '@/lib/crm/display'
 
 export const dynamic = 'force-dynamic'
+
+const SEARCH_CONTACT = {
+	id: true,
+	name: true,
+	phone: true,
+	telegramAvatarUrl: true,
+	baleAvatarUrl: true,
+	rubikaAvatarUrl: true,
+	whatsappAvatarUrl: true,
+	instagramAvatarUrl: true,
+} as const
+
+/** The customer's photo on the conversation's app, as the inbox shows it. */
+function avatarOf(channel: Parameters<typeof channelAvatarFor>[0]['channel'], contact: Prisma.ContactGetPayload<{ select: typeof SEARCH_CONTACT }> | null): string | null {
+	if (!contact) return null
+	return contactAvatarSrc({ contactId: contact.id, channel, rawUrl: channelAvatarFor({ channel, ...contact }) })
+}
 
 /*
  * The panel's global search (⌘K in the top bar): customers, conversations and
@@ -41,14 +60,14 @@ export async function GET(request: Request) {
 			where: { workspaceId, deletedAt: null, isPlayground: false, contact: { OR: contactMatch } },
 			orderBy: { updatedAt: 'desc' },
 			take: LIMIT,
-			select: { id: true, channel: true, status: true, updatedAt: true, contact: { select: { name: true, phone: true } } },
+			select: { id: true, channel: true, status: true, updatedAt: true, contact: { select: SEARCH_CONTACT } },
 		}),
 		prisma.message.findMany({
 			// Recent messages only: a content scan over years of chat would be slow.
 			where: { createdAt: { gte: new Date(Date.now() - 180 * 86_400_000) }, conversation: { workspaceId, deletedAt: null, isPlayground: false }, OR: any((v) => ({ content: { contains: v, mode: 'insensitive' as const } })) },
 			orderBy: { createdAt: 'desc' },
 			take: LIMIT * 2,
-			select: { content: true, conversationId: true, conversation: { select: { id: true, channel: true, status: true, updatedAt: true, contact: { select: { name: true, phone: true } } } } },
+			select: { content: true, conversationId: true, conversation: { select: { id: true, channel: true, status: true, updatedAt: true, contact: { select: SEARCH_CONTACT } } } },
 		}),
 		prisma.orderDraft.findMany({
 			where: {
@@ -68,8 +87,8 @@ export async function GET(request: Request) {
 
 	const seen = new Set<string>()
 	const conversations = [
-		...byContact.map((c) => ({ id: c.id, channel: c.channel, status: c.status, name: c.contact?.name || c.contact?.phone || null, snippet: null as string | null, at: c.updatedAt })),
-		...byMessage.map((m) => ({ id: m.conversation.id, channel: m.conversation.channel, status: m.conversation.status, name: m.conversation.contact?.name || m.conversation.contact?.phone || null, snippet: m.content.slice(0, 120), at: m.conversation.updatedAt })),
+		...byContact.map((c) => ({ id: c.id, channel: c.channel, status: c.status, name: c.contact?.name || c.contact?.phone || null, avatar: avatarOf(c.channel, c.contact), snippet: null as string | null, at: c.updatedAt })),
+		...byMessage.map((m) => ({ id: m.conversation.id, channel: m.conversation.channel, status: m.conversation.status, name: m.conversation.contact?.name || m.conversation.contact?.phone || null, avatar: avatarOf(m.conversation.channel, m.conversation.contact), snippet: m.content.slice(0, 120), at: m.conversation.updatedAt })),
 	].filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true))).slice(0, LIMIT)
 
 	return NextResponse.json({

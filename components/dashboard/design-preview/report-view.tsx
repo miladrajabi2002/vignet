@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowDownLeft, ArrowLeft, ArrowUpLeft, CheckCircle2, CircleDot, Headset, MessagesSquare, type LucideIcon } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeft, ArrowUpLeft, CheckCircle2, CircleDot, Headset, MessagesSquare, type LucideIcon } from '@/components/ui/icons'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { CHART_ACCENT, CHART_GREY, CHART_INK } from '@/components/admin/chart-palette'
 import { Sparkline } from '@/components/admin/sparkline'

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { PaymentsShell } from '@/components/payments/payments-shell'
 import { DeviceSetup } from '@/components/payments/device-setup'

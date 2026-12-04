@@ -1,15 +1,10 @@
 'use client'
 
-import { type FormEvent, useEffect, useRef, useState, useTransition } from 'react'
+import { type FormEvent, useEffect, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import {
-        SlidersHorizontal,
-        X,
-} from 'lucide-react'
+import { X } from '@/components/ui/icons'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
 import { FilterChips } from '@/components/ui/filter-chips'
-import { MaterialSelect } from '@/components/ui/material-select'
-import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { cn } from '@/lib/utils'
 import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 
@@ -45,9 +40,10 @@ export function ConversationFilters({
         agentOptions = [],
         salesOptions = [],
         query,
-        resultCount,
         basePath = '/conversations',
         isFa,
+        paneHead,
+        paneActions,
 }: {
         statusOptions: StatusOption[]
         channelOptions: FilterOption[]
@@ -58,27 +54,21 @@ export function ConversationFilters({
         agentOptions?: FilterOption[]
         salesOptions?: FilterOption[]
         query?: string
-        resultCount: number
         basePath?: string
         isFa: boolean
+        /** Desktop inbox pane: its title row. */
+        paneHead?: React.ReactNode
+        /** Desktop inbox pane: quiet icons at the end of the title row. */
+        paneActions?: React.ReactNode
 }) {
         const router = useRouter()
         const params = useSearchParams()
         const paramsString = params.toString()
-        const filterTriggerRef = useRef<HTMLButtonElement>(null)
         const [searchValue, setSearchValue, markSearchSent] = useUrlSearchInput(query ?? '')
-        const [filterOpen, setFilterOpen] = useState(false)
         const [isSearching, startSearchTransition] = useTransition()
         const hasActiveFilter = Boolean(
                 activeStatus || activeChannel || activeAgent || activeSales || searchValue,
         )
-        const activeFacetCount = [
-                activeStatus,
-                activeChannel,
-                activeAgent,
-                activeSales,
-        ].filter(Boolean).length
-        const showAgent = agentOptions.length > 1
 
         function navigate(next: NavigateInput) {
                 const sp = new URLSearchParams(params.toString())
@@ -129,10 +119,7 @@ export function ConversationFilters({
                 return () => window.clearTimeout(timer)
         }, [basePath, paramsString, query, router, searchValue, markSearchSent])
 
-        const totalResults =
-                statusOptions.find((option) => option.key === 'ALL')?.count ?? 0
         const buyerCount = salesOptions.find((option) => option.key === 'BUYER')?.count
-        const nf = new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US')
         const activeItems = [
                 activeStatus
                         ? {
@@ -187,30 +174,16 @@ export function ConversationFilters({
 
         return (
                 <div className="ui-fbar">
+                        {paneHead !== undefined && (
+                                <div className="cv-inbox-head">
+                                        {paneHead}
+                                        <span className="flex-1" />
+                                        {paneActions}
+                                </div>
+                        )}
                         <div className="ui-fbar-compact">
                                 <form onSubmit={submitSearch} className="flex items-center gap-2">
                                         <ConversationSearchField {...searchProps} />
-                                        <button
-                                                ref={filterTriggerRef}
-                                                type="button"
-                                                onClick={() => setFilterOpen(true)}
-                                                aria-haspopup="dialog"
-                                                aria-expanded={filterOpen}
-                                                aria-label={isFa ? 'فیلترهای گفتگو' : 'Conversation filters'}
-                                                className={cn(
-                                                        'spatial-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
-                                                        activeFacetCount > 0
-                                                                ? 'border-black bg-black text-white'
-                                                                : 'border-[var(--border-default)] text-[var(--text-secondary)]',
-                                                )}
-                                        >
-                                                <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-                                                {activeFacetCount > 0 && (
-                                                        <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-amber-400 px-1 text-[12px] font-bold tabular-nums text-black">
-                                                                {nf.format(activeFacetCount)}
-                                                        </span>
-                                                )}
-                                        </button>
                                 </form>
 
                                 {activeItems.length > 0 && (
@@ -250,63 +223,6 @@ export function ConversationFilters({
                                         className="min-w-[12rem] flex-1"
                                 />
 
-                                {channelOptions.length > 0 && (
-                                        <MaterialSelect
-                                                value={activeChannel ?? ''}
-                                                onValueChange={(channel) => navigate({ channel })}
-                                                ariaLabel={isFa ? 'اتصال' : 'Conversation channel'}
-                                                label={isFa ? 'اتصال' : 'App'}
-                                                className="min-w-40"
-                                                options={channelOptions.map((option) => ({
-                                                        value: option.key === 'ALL' ? '' : option.key,
-                                                        label: option.label,
-                                                        meta:
-                                                                option.key === 'ALL'
-                                                                        ? nf.format(totalResults)
-                                                                        : nf.format(option.count),
-                                                }))}
-                                        />
-                                )}
-
-                                {showAgent && (
-                                        <MaterialSelect
-                                                value={activeAgent ?? ''}
-                                                onValueChange={(agent) => navigate({ agent })}
-                                                ariaLabel={isFa ? 'ایجنت گفتگو' : 'Conversation agent'}
-                                                className="min-w-40"
-                                                options={[
-                                                        {
-                                                                value: '',
-                                                                label: isFa ? 'همه ایجنت‌ها' : 'All agents',
-                                                                meta: nf.format(totalResults),
-                                                        },
-                                                        ...agentOptions.map((option) => ({
-                                                                value: option.key,
-                                                                label: option.label,
-                                                                meta: nf.format(option.count),
-                                                        })),
-                                                ]}
-                                        />
-                                )}
-
-                                {salesOptions.length > 0 && (
-                                        <MaterialSelect
-                                                value={activeSales ?? ''}
-                                                onValueChange={(sales) => navigate({ sales })}
-                                                ariaLabel={
-                                                        isFa
-                                                                ? 'دستهٔ فروش'
-                                                                : 'Sales intelligence category'
-                                                }
-                                                className="min-w-44"
-                                                options={salesOptions.map((option) => ({
-                                                        value: option.key === 'ALL' ? '' : option.key,
-                                                        label: option.label,
-                                                        meta: nf.format(option.count),
-                                                }))}
-                                        />
-                                )}
-
                                 {hasActiveFilter && (
                                         <button
                                                 type="button"
@@ -320,8 +236,7 @@ export function ConversationFilters({
                         </form>
 
                         {/* CV-x4 / SH-H2: the statuses people switch between all day are
-                            chips under the search, on phones too; app, agent and the
-                            other sales categories stay in the filter sheet. */}
+                            chips under the search, on phones too. */}
                         <FilterChips
                                 className="mt-2"
                                 label={isFa ? 'وضعیت گفتگو' : 'Conversation status'}
@@ -339,104 +254,6 @@ export function ConversationFilters({
                                         ...(buyerCount !== undefined ? [{ key: 'BUYER', label: isFa ? 'خریدار' : 'Buyers', count: buyerCount }] : []),
                                 ]}
                         />
-
-                        <MobileBottomSheet
-                                mobileOnly={false}
-                                open={filterOpen}
-                                title={isFa ? 'فیلتر گفتگوها' : 'Conversation filters'}
-                                description={
-                                        isFa
-                                                ? 'گفتگوها را بر اساس وضعیت، اتصال، ایجنت یا دستهٔ فروش فیلتر کنید'
-                                                : 'Narrow the inbox by status, channel, agent, and sales intelligence'
-                                }
-                                closeLabel={isFa ? 'بستن فیلترها' : 'Close filters'}
-                                triggerRef={filterTriggerRef}
-                                onClose={() => setFilterOpen(false)}
-                                footer={
-                                        <div className="grid grid-cols-[auto_1fr] gap-2">
-                                                <button
-                                                        type="button"
-                                                        onClick={clearAll}
-                                                        disabled={!hasActiveFilter}
-                                                        className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-default)] px-4 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40"
-                                                >
-                                                        {isFa ? 'پاک‌کردن' : 'Clear'}
-                                                </button>
-                                                <button
-                                                        type="button"
-                                                        onClick={() => setFilterOpen(false)}
-                                                        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-black px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
-                                                >
-                                                        {isFa ? 'نمایش نتایج' : 'Show results'} ({nf.format(resultCount)})
-                                                </button>
-                                        </div>
-                                }
-                        >
-                                <div className="space-y-4">
-                                        {channelOptions.length > 0 && (
-                                                <FilterField label={isFa ? 'اتصال' : 'Channel'}>
-                                                        <MaterialSelect
-                                                                value={activeChannel ?? ''}
-                                                                onValueChange={(channel) => navigate({ channel })}
-                                                                ariaLabel={isFa ? 'اتصال' : 'Conversation channel'}
-                                                                options={channelOptions.map((option) => ({
-                                                                        value: option.key === 'ALL' ? '' : option.key,
-                                                                        label: option.label,
-                                                                        meta:
-                                                                                option.key === 'ALL'
-                                                                                        ? nf.format(totalResults)
-                                                                                        : nf.format(option.count),
-                                                                }))}
-                                                        />
-                                                </FilterField>
-                                        )}
-
-                                        {showAgent && (
-                                                <FilterField label={isFa ? 'ایجنت پاسخ‌گو' : 'Agent'}>
-                                                        <MaterialSelect
-                                                                value={activeAgent ?? ''}
-                                                                onValueChange={(agent) => navigate({ agent })}
-                                                                ariaLabel={isFa ? 'ایجنت گفتگو' : 'Conversation agent'}
-                                                                options={[
-                                                                        {
-                                                                                value: '',
-                                                                                label: isFa
-                                                                                        ? 'همه ایجنت‌ها'
-                                                                                        : 'All agents',
-                                                                                meta: nf.format(totalResults),
-                                                                        },
-                                                                        ...agentOptions.map((option) => ({
-                                                                                value: option.key,
-                                                                                label: option.label,
-                                                                                meta: nf.format(option.count),
-                                                                        })),
-                                                                ]}
-                                                        />
-                                                </FilterField>
-                                        )}
-
-                                        {salesOptions.length > 0 && (
-                                                <FilterField
-                                                        label={isFa ? 'دستهٔ فروش' : 'Sales intelligence'}
-                                                >
-                                                        <MaterialSelect
-                                                                value={activeSales ?? ''}
-                                                                onValueChange={(sales) => navigate({ sales })}
-                                                                ariaLabel={
-                                                                        isFa
-                                                                                ? 'دستهٔ فروش'
-                                                                                : 'Sales intelligence category'
-                                                                }
-                                                                options={salesOptions.map((option) => ({
-                                                                        value: option.key === 'ALL' ? '' : option.key,
-                                                                        label: option.label,
-                                                                        meta: nf.format(option.count),
-                                                                }))}
-                                                        />
-                                                </FilterField>
-                                        )}
-                                </div>
-                        </MobileBottomSheet>
                 </div>
         )
 }
@@ -476,7 +293,7 @@ function ConversationSearchField({
                                 <button
                                         type="button"
                                         onClick={() => onChange('')}
-                                        className="absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                                        className="absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-btn text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
                                         aria-label={clearLabel}
                                 >
                                         <X className="h-4 w-4" aria-hidden="true" />
@@ -497,27 +314,10 @@ function ActiveFilterChip({
                 <button
                         type="button"
                         onClick={onRemove}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-black/10 bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                         <span className="max-w-36 truncate">{label}</span>
                         <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
-        )
-}
-
-function FilterField({
-        label,
-        children,
-}: {
-        label: string
-        children: React.ReactNode
-}) {
-        return (
-                <div>
-                        <span className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">
-                                {label}
-                        </span>
-                        {children}
-                </div>
         )
 }

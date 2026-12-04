@@ -27,6 +27,7 @@ export function TodayChats({
 }) {
 	const fa = lang === 'fa'
 	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
+	const quiet = faces.length === 0 && today === 0
 	const delta = yesterdaySoFar > 0 ? Math.round(((today - yesterdaySoFar) / yesterdaySoFar) * 100) : null
 	return (
 		<Link href="/conversations" className="ov-today ui-card-hover" aria-label={fa ? `گفتگوهای امروز: ${nf.format(today)}` : `Chats today: ${today}`}>
@@ -35,6 +36,13 @@ export function TodayChats({
 				<span className="ov-today-live">
 					<i aria-hidden="true" />
 					{fa ? `${nf.format(talkingNow)} نفر الان در گفتگو` : `${talkingNow} talking now`}
+				</span>
+			)}
+			{quiet && (
+				/* A quiet day: say so instead of an empty card with a lone «۰». */
+				<span className="ov-today-quiet">
+					<span className="ov-today-quiet-ring" aria-hidden="true"><i /><i /><i /></span>
+					{fa ? 'امروز هنوز کسی پیام نداده؛ ایجنت آماده است.' : 'No one has written yet today; the agent is ready.'}
 				</span>
 			)}
 			<span className="ov-today-faces" aria-hidden="true">
@@ -47,6 +55,7 @@ export function TodayChats({
 					)
 				})}
 			</span>
+			{!quiet && (
 			<span className="ov-today-num">
 				<b>{nf.format(today)}</b>
 				<small>
@@ -57,6 +66,7 @@ export function TodayChats({
 							: `${delta > 0 ? '+' : delta < 0 ? '−' : ''}${Math.abs(delta)}% vs yesterday`}
 				</small>
 			</span>
+			)}
 		</Link>
 	)
 }

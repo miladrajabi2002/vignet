@@ -5,13 +5,14 @@ import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocale, useTranslations } from 'next-intl'
-import { ChevronLeft, Headphones, LogOut, Menu, Sparkles, X } from 'lucide-react'
+import { Headphones, LogOut, X } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { ThemeSegment } from '@/components/dashboard/theme'
 import { OPEN_SUPPORT_EVENT } from '@/lib/shell-events'
 import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav } from '@/components/dashboard/nav-items'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
+import { NavGlyph } from '@/components/dashboard/nav-glyph'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
 import type { BusinessTypeValue, CapabilityKey, DashboardModuleKey } from '@/lib/verticals/registry'
 import { getDashboardModuleLabel } from '@/lib/verticals/registry'
@@ -38,10 +39,6 @@ const DISMISS_VELOCITY = 0.55
 // Screens that own the bottom of the phone: forms, and an open conversation
 // whose reply box sits where the tab bar would.
 const FOCUS_FORM = /^\/(?:(?:agents\/[^/]+\/)?instagram\/(?:new|[^/]+\/edit)|agents\/new|conversations\/[^/]+|vigento)(?:\/|$)/
-
-function isActivePath(pathname: string, href: string) {
-	return pathname === href || pathname.startsWith(`${href}/`)
-}
 
 export function MobileNav({
 	businessType,
@@ -272,7 +269,7 @@ export function MobileNav({
 						// shrink with a transform while the icons stay (app/globals.css).
 						className="shell-bar fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 p-1 [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
 					>
-						{bottomNav.map(({ key, href, icon: Icon }) => {
+						{bottomNav.map(({ key, href }) => {
 							const active = isDashboardNavActive(pathname, { key, href }, nav)
 							return (
 								<Link
@@ -287,7 +284,7 @@ export function MobileNav({
 									{/* Active tab: a soft pill behind the icon and ink label — calmer
 										than an ink tile, which outweighed the page content. */}
 									<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', active ? 'bg-black/[0.07] text-[var(--text-primary)]' : 'group-hover:bg-black/[0.045]')}>
-										<Icon className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" strokeWidth={active ? 2.2 : 1.9} />
+										<NavGlyph name={key} className="h-[1.15rem] w-[1.15rem]" />
 										{key === 'conversations' && (
 											<NavigationCountBadge
 												count={handedOffCount}
@@ -321,7 +318,7 @@ export function MobileNav({
 							)}
 						>
 							<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', moreActive ? 'bg-black/[0.07]' : 'group-hover:bg-black/[0.045]')}>
-								<Menu className="h-[1.1rem] w-[1.1rem]" aria-hidden="true" strokeWidth={moreActive ? 2.2 : 1.9} />
+								<NavGlyph name="more" className="h-[1.15rem] w-[1.15rem]" />
 								{alertInSheet ? (
 									<span aria-hidden="true" className="absolute end-2.5 top-1 h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
 								) : hasNewInSheet && (
@@ -386,8 +383,8 @@ export function MobileNav({
 								{/* Every remaining module as a compact launcher grid, so the
 								    whole sheet reads at a glance without scrolling. */}
 								<nav aria-label={t('more')}>
-									<ul className="grid grid-cols-5 gap-x-1 gap-y-3.5">
-										{sheetNav.map(({ key, href, icon: Icon }, index) => {
+									<ul className={cn('grid gap-x-1 gap-y-3.5', sheetNav.length + 1 <= 6 ? 'grid-cols-3' : 'grid-cols-4')}>
+										{sheetNav.map(({ key, href }, index) => {
 											const active = isDashboardNavActive(pathname, { key, href }, nav)
 											return (
 												<li key={key} className="dashboard-more-row" style={{ '--row': index } as CSSProperties}>
@@ -405,7 +402,7 @@ export function MobileNav({
 																	: 'border border-black/[0.05] bg-white text-[var(--text-primary)] shadow-[var(--elev-1)] group-active:bg-[var(--bg-surface)]',
 															)}
 														>
-															<Icon className="h-[1.2rem] w-[1.2rem]" aria-hidden="true" strokeWidth={active ? 2.1 : 1.8} />
+															<NavGlyph name={key} className="h-[1.25rem] w-[1.25rem]" />
 															{navStatus?.[key] && (
 																<NavStatusMark status={navStatus[key]!} locale={locale} className="absolute -start-1 -top-1 rounded-full bg-white p-[3px] shadow-[var(--elev-1)]" />
 															)}
@@ -413,7 +410,7 @@ export function MobileNav({
 																<span className="absolute -end-1 -top-1 rounded-full bg-black px-1.5 py-px text-[12px] font-bold text-white ring-2 ring-[var(--bg-base)]">{t('newLabel')}</span>
 															)}
 														</span>
-														<span className={cn('max-w-full truncate text-[12px] leading-4', active ? 'font-bold text-[var(--text-primary)]' : 'font-medium text-[var(--text-secondary)]')}>
+														<span className={cn('line-clamp-2 max-w-full text-center text-[12px] leading-4', active ? 'font-bold text-[var(--text-primary)]' : 'font-medium text-[var(--text-secondary)]')}>
 															{key === 'products' ? t('sales') : key === 'integrations' ? t('channelsHub') : getDashboardModuleLabel(key, businessType, locale, t(key))}
 														</span>
 													</Link>
@@ -429,7 +426,7 @@ export function MobileNav({
 												<span className="relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[16px] border border-black/[0.05] bg-white text-[var(--text-primary)] shadow-[var(--elev-1)] max-[360px]:h-12 max-[360px]:w-12">
 													<Headphones className="h-[1.2rem] w-[1.2rem]" aria-hidden="true" strokeWidth={1.8} />
 												</span>
-												<span className="max-w-full truncate text-[12px] font-medium leading-4 text-[var(--text-secondary)]">{locale === 'en' ? 'Support' : 'پشتیبانی'}</span>
+												<span className="line-clamp-2 max-w-full text-center text-[12px] font-medium leading-4 text-[var(--text-secondary)]">{locale === 'en' ? 'Support' : 'پشتیبانی'}</span>
 											</button>
 										</li>
 									</ul>
@@ -444,20 +441,7 @@ export function MobileNav({
 									<ThemeSegment fa={locale !== 'en'} />
 								</div>
 
-								<Link
-									href="/vigento"
-									onClick={requestClose}
-									aria-current={isActivePath(pathname, '/vigento') ? 'page' : undefined}
-									style={{ '--row': sheetNav.length + 2 } as CSSProperties}
-									className="dashboard-more-row spatial-press group mt-4 flex min-h-12 items-center gap-3 rounded-full bg-black px-3 text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
-								>
-									<Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-									<span className="min-w-0 flex-1 truncate text-[13px]">
-										<span className="font-bold">{t('assistantCta')}</span>
-										<span className="text-white/60"> · {t('assistantCtaHint')}</span>
-									</span>
-									<ChevronLeft className="h-4 w-4 shrink-0 text-white/50 ltr:rotate-180" aria-hidden="true" />
-								</Link>
+								{/* Vigento moved out of «بیشتر»: it floats on the overview (AskVigentoFab). */}
 
 								<form action={async () => window.location.assign(await logout())} className="mt-1" data-vigent-logout="">
 									<button

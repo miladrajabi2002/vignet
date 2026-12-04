@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
-import { Bot, ChevronDown, TrendingUp, WalletCards } from 'lucide-react'
+import { Bot, ChevronDown, TrendingUp, WalletCards } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { cn } from '@/lib/utils'

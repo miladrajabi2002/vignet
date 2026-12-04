@@ -8,7 +8,7 @@ import {
         Database,
         Settings,
         Sparkles,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { cn } from '@/lib/utils'

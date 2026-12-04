@@ -64,7 +64,7 @@ export default async function InstagramWorkspacePage({
       </p>
       <Link
         href="/agents/new?business=instagram"
-        className="mx-auto mt-4 flex min-h-11 w-fit items-center rounded-xl bg-black px-4 font-semibold text-white"
+        className="mx-auto mt-4 flex min-h-11 w-fit items-center rounded-btn bg-black px-4 font-semibold text-white"
       >
         {locale === 'fa' ? 'ساخت ایجنت' : 'Create agent'}
       </Link>

@@ -338,34 +338,11 @@ export function VigentoWorkspaceSkeleton({ delay = 0 }: { delay?: number }) {
   )
 }
 
-export function ServiceStatTileSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="spatial-surface flex items-center gap-4 rounded-card p-4 sm:p-5">
-      <Skeleton delay={delay} className="h-12 w-12 shrink-0 rounded-2xl" />
-      <div className="min-w-0 space-y-1">
-        <Skeleton delay={delay} className="h-7 w-16 max-w-full rounded-lg" />
-        <Skeleton delay={delay} className="h-3.5 w-20 max-w-full rounded-md" />
-      </div>
-    </div>
-  )
-}
-
 /** Mirrors the sticky services search bar (mobile wrapper included). */
 export function SearchBarSkeleton({ delay = 0, className }: { delay?: number; className?: string }) {
   return (
     <div className={cn('sticky-under-header z-20 -mx-1 rounded-2xl border border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_95%,transparent)] p-2 shadow-sm backdrop-blur-xl md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:shadow-none', className)}>
       <Skeleton delay={delay} className="h-11 w-full rounded-xl" />
-    </div>
-  )
-}
-
-/** Mirrors the 0-services catalog state: dashed empty card after the search. */
-export function EmptyDashedCardSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-black/15 bg-white p-8 text-center">
-      <Skeleton delay={delay} className="mx-auto h-10 w-10 rounded-xl" />
-      <Skeleton delay={delay} className="mx-auto mt-4 h-4 w-44 max-w-full rounded-md" />
-      <Skeleton delay={delay} className="mx-auto mt-2 h-3.5 w-56 max-w-full rounded-md" />
     </div>
   )
 }
@@ -459,42 +436,6 @@ export function NotificationSettingsSkeleton({ delay = 0 }: { delay?: number }) 
         </div>
       </div>
     </section>
-  )
-}
-
-/* ── Menu page ── */
-
-/** Mirrors MenuWorkspace: KPI strip, category sections with item rows + share aside. */
-export function MenuShareSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="space-y-5">
-      <Skeleton delay={delay} className="h-[4.25rem] w-full rounded-2xl" />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="space-y-4">
-          <Skeleton delay={delay} className="h-12 w-full rounded-2xl" />
-          {[0, 1].map((section) => (
-            <section key={section} className="spatial-surface space-y-2 rounded-card p-3 sm:p-4">
-              <Skeleton delay={delay + section * 60} className="h-5 w-32 rounded-md" />
-              {[0, 1, 2].map((row) => (
-                <div key={row} className="flex items-center gap-3 p-2.5">
-                  <Skeleton delay={delay + row * 60} className="h-14 w-14 shrink-0 rounded-xl" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton delay={delay + row * 60} className="h-4 w-40 max-w-full rounded-md" />
-                    <Skeleton delay={delay + row * 60} className="h-3 w-24 rounded-md" />
-                  </div>
-                  <Skeleton delay={delay + row * 60} className="h-6 w-11 rounded-full" />
-                </div>
-              ))}
-            </section>
-          ))}
-        </div>
-        <section className="spatial-surface space-y-3 rounded-card p-4">
-          <Skeleton delay={delay} className="mx-auto aspect-square w-full max-w-[14rem] rounded-2xl" />
-          <Skeleton delay={delay} className="h-11 w-full rounded-xl" />
-          <Skeleton delay={delay} className="h-11 w-full rounded-xl" />
-        </section>
-      </div>
-    </div>
   )
 }
 
@@ -614,69 +555,6 @@ export function HistoryPanelSkeleton({ delay = 0, rows = 3 }: { delay?: number; 
         ))}
       </div>
     </div>
-  )
-}
-
-/** Mirrors the conversation-detail thread card (min-h-[36rem]). */
-export function ThreadCardSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="spatial-surface flex min-h-[36rem] min-w-0 flex-1 flex-col overflow-hidden rounded-sheet lg:min-h-0">
-      <div className="flex shrink-0 items-center justify-between border-b border-black/[0.06] px-4 py-3">
-        <div className="space-y-1">
-          <Skeleton delay={delay} className="h-3.5 w-20 rounded-md" />
-          <Skeleton delay={delay} className="h-3 w-40 max-w-full rounded-md" />
-        </div>
-        <Skeleton delay={delay} className="h-6 w-16 shrink-0 rounded-full" />
-      </div>
-      <div dir="ltr" className="min-h-0 flex-1 space-y-3 p-4">
-        {[0, 1, 2, 3].map((index) => (
-          <div key={index} className={index % 2 === 0 ? 'flex justify-start' : 'flex justify-end'}>
-            <Skeleton
-              delay={delay + index * 60}
-              className={index % 2 === 0 ? 'h-14 w-[72%] rounded-card rounded-bl-md' : 'h-10 w-[52%] rounded-card rounded-br-md'}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center gap-2 border-t border-black/[0.06] p-3">
-        <Skeleton delay={delay} className="h-11 min-w-0 flex-1 rounded-2xl" />
-        <Skeleton delay={delay - 90} className="h-11 w-11 shrink-0 rounded-xl" />
-      </div>
-    </div>
-  )
-}
-
-/** Mirrors the mobile 2-tab bar on the conversation detail page. */
-export function MobileTabBar2Skeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="sticky-under-header z-20 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border-default)] bg-white/95 p-1 shadow-[var(--elev-1)] backdrop-blur-xl lg:hidden">
-      {[0, 1].map((index) => (
-        <div key={index} className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3">
-          <Skeleton delay={delay + index * 60} className="h-4 w-4 rounded-md" />
-          <Skeleton delay={delay + index * 60} className="h-4 w-20 max-w-full rounded-md" />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/** Mirrors the conversation-detail aside cards (actions + summary). */
-export function AsideCardsSkeleton({ delay = 0, cards = 3 }: { delay?: number; cards?: number }) {
-  return (
-    <aside className="space-y-3">
-      {Array.from({ length: cards }).map((_, index) => (
-        <div key={index} className="spatial-surface shrink-0 rounded-card p-4">
-          <div className="flex items-center gap-2">
-            <Skeleton delay={delay + index * 60} className="h-4 w-4 rounded-md" />
-            <Skeleton delay={delay + index * 60} className="h-4 w-24 max-w-full rounded-md" />
-          </div>
-          <div className="mt-2.5 space-y-2">
-            <Skeleton delay={delay + index * 60} className="h-3 w-full rounded-md" />
-            <Skeleton delay={delay + index * 60} className="h-3 w-2/3 rounded-md" />
-          </div>
-        </div>
-      ))}
-    </aside>
   )
 }
 

@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { hasMultipleInstagramAccounts, instagramChannelFilter } from '@/lib/instagram/accounts'
 import { InstagramAccountSwitcher } from '@/components/instagram/account-switcher'
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
-import { Camera, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { Camera, AlertCircle, CheckCircle2 } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { InstagramAutomationManager } from '@/components/instagram/automation-manager'
@@ -22,6 +22,7 @@ import {
         type ReplyPolicy,
 } from '@/components/instagram/types'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { PageHeader } from '@/components/dashboard/page-header'
 
 export const generateMetadata = dashboardTitle('اینستاگرام ایجنت', 'Agent Instagram')
 
@@ -199,19 +200,8 @@ async function InstagramAutomationContent({
                         <div className="space-y-5">
                                 <InstagramStateHint connected={false} />
                                 {statusBanner}
-                                <div className="flex items-center gap-2.5">
-                                        <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white">
-                                                <Camera className="h-5 w-5" />
-                                        </div>
-                                        <div>
-                                                <h1 className="text-base font-bold text-[var(--text-primary)]">
-                                                        {tc('igConnectTitle')}
-                                                </h1>
-                                                <p className="text-xs text-[var(--text-secondary)]">
-                                                        {tc('igConnectHint')}
-                                                </p>
-                                        </div>
-                                </div>
+                                {/* Same header as every panel page: the ink tile (gold design). */}
+                                <PageHeader icon={Camera} title={tc('igConnectTitle')} subtitle={tc('igConnectHint')} />
                                 {/* Until Meta's review is through: the page's username goes to
                                     support first and the connect flow opens once it is approved. */}
                                 <InstagramAccessGate
@@ -253,12 +243,11 @@ async function InstagramAutomationContent({
         if (!igChannel.active) {
                 return (
                         <div className="space-y-5">
-                                <h1 className="flex items-center gap-2.5 text-base font-bold text-[var(--text-primary)]">
-                                        <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white">
-                                                <Camera className="size-5" aria-hidden />
-                                        </span>
-                                        {tc('instagram')}
-                                </h1>
+                                <PageHeader
+                                        icon={Camera}
+                                        title={tc('instagram')}
+                                        subtitle={fa ? 'سناریوهای دایرکت، کامنت و استوری؛ بعد از اتصال دوبارهٔ پیج ادامه پیدا می‌کنند.' : 'Direct, comment and story scenarios; they resume once the page is reconnected.'}
+                                />
                                 {statusBanner}
                                 {switcher}
                                 {reconnectNotice}

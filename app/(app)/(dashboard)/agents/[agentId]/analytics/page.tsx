@@ -9,7 +9,7 @@ import {
   TrendingUp,
   PieChart,
   BarChart3,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { StatsCard } from '@/components/dashboard/stats-card'

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 // NOTE: lucide v1 removed brand icons (incl. Bitcoin) — Coins stands in for crypto.
-import { CreditCard, Coins, Loader2 } from 'lucide-react'
+import { CreditCard, Coins, Loader2 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 /**
@@ -53,7 +53,7 @@ export function PlanCheckout({
         onClick={() => checkout('VIGENTPAY')}
         disabled={disabled || loading !== null}
         className={cn(
-          'spatial-press flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition-[border-color,opacity] disabled:cursor-not-allowed disabled:opacity-50',
+          'spatial-press flex min-h-11 w-full items-center justify-center gap-2 rounded-btn border px-4 text-sm font-bold transition-[border-color,opacity] disabled:cursor-not-allowed disabled:opacity-50',
           emphasis
             ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-elevated)] hover:opacity-90'
             : 'border-[var(--border-hover)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]',

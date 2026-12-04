@@ -20,10 +20,11 @@ import { DaysRing, planLine, planUrgent, type ShellAccount } from '@/components/
  * rail.
  *
  * Phones: no card and no bordered squares — a plan chip (days ring, plan,
- * days and credit) on one side and one quiet round bell on the other.
- * Support moves into «بیشتر».
+ * days and credit) on one side and two quiet round buttons, support and the
+ * bell, on the other. «بیشتر» still opens support too.
  *
- * The platform owner gets the account switcher in place of the plan chip.
+ * The platform owner gets the account switcher in place of the plan chip,
+ * and on phones the admin shortcut in place of the support button.
  */
 export async function Header({
 	businessType,
@@ -76,7 +77,13 @@ export async function Header({
 						</Link>
 					)}
 				</div>
-				<NotificationBell variant="phone" />
+				<div className="flex shrink-0 items-center gap-2">
+					{/* The owner gets the admin shortcut in support's place; support
+						still opens from «بیشتر», so its sheet stays mounted. */}
+					{userSwitcher && <AdminPanelButton fa={fa} variant="phone" />}
+					<SupportButton variant="phone" trigger={!userSwitcher} />
+					<NotificationBell variant="phone" />
+				</div>
 				<MobileNav
 					businessType={businessType}
 					agentHref={agentHref}
@@ -98,8 +105,8 @@ export async function Header({
 							key={userSwitcher.currentUserId}
 							fa={fa}
 							{...userSwitcher}
-							badge={<DaysRing account={account} size={34} />}
-							detail={<span className="block truncate text-[12px] leading-4 text-[var(--text-muted)]">{line}</span>}
+							badge={<DaysRing account={account} size={28} />}
+							detail={<span className="block truncate text-[11px] leading-[0.9rem] text-[var(--text-muted)]">{line}</span>}
 						/>
 						<AdminPanelButton fa={fa} />
 					</>

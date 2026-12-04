@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowLeft, ArrowRight, CheckCircle2, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, type LucideIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { LiveArrivalItem, LiveArrivalProvider } from '@/components/crm/live-arrivals'
 import { Chip, OvCard } from './parts'
@@ -64,7 +64,7 @@ export function OverviewWaiting({
             return (
               <li key={row.key}>
                 <LiveArrivalItem itemId={row.key}>
-                <Link href={row.href} className="group flex min-h-14 items-center gap-2.5 border-t border-[rgba(17,17,17,.055)] px-3.5 py-1.5 text-[var(--text-primary)] lg:min-h-[66px] lg:px-0 lg:py-3">
+                <Link href={row.href} className="group flex min-h-14 items-center gap-2.5 border-t border-[var(--border-subtle)] px-3.5 py-1.5 text-[var(--text-primary)] lg:min-h-[66px] lg:px-0 lg:py-3">
                   <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full lg:hidden', DOT_TONE[row.tone])} />
                   <span aria-hidden className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-[10px] max-lg:hidden', ICON_TONE[row.tone])}>
                     <Icon className="h-4 w-4" />
@@ -90,7 +90,9 @@ export function OverviewWaiting({
         </ul>
         </LiveArrivalProvider>
       ) : (
-        <div className="mx-3.5 mb-3.5 rounded-2xl bg-[var(--bg-base)] px-4 py-5 lg:mx-0 lg:mb-0">
+        // One inset per card: the empty state sits on the card itself, so the
+        // notifications callout below is the only filled block.
+        <div className="px-3.5 pb-3.5 pt-1 lg:px-0 lg:pb-1 lg:pt-0">
           <p className="m-0 flex items-center gap-2 text-[14px] font-bold text-[var(--text-primary)]">
             <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-[var(--ok)]" />
             {fa ? 'چیزی منتظر شما نیست.' : 'Nothing is waiting for you.'}
@@ -98,16 +100,20 @@ export function OverviewWaiting({
           <p className="mb-0 mt-1 ps-7 text-[13px] leading-6 text-[var(--text-muted)]">
             {fa ? 'ایجنت به بقیهٔ گفتگوها جواب می‌دهد و هر چه به شما نیاز داشته باشد همین‌جا می‌آید.' : 'The agent is answering the rest; anything that needs you shows up here.'}
           </p>
-          <Link href={idle.href} className="ui-link mt-2 ps-7 text-[13px]">{idle.label}<Arrow aria-hidden className="h-3.5 w-3.5" /></Link>
+          <Link href={idle.href} className="ui-link-go mt-2 ms-7 w-fit"><span>{idle.label}</span><Arrow aria-hidden className="h-3.5 w-3.5" /></Link>
         </div>
       )}
 
-      <p className="m-0 mt-auto flex min-h-10 items-center gap-2 border-t border-[rgba(17,17,17,.055)] text-[12.5px] leading-5 text-[var(--text-secondary)] max-lg:hidden">
+      {/* With nothing waiting the empty state already says the agent has the
+          rest; the strip only returns when it adds a count. */}
+      {rows.length || talkingNow > 0 ? (
+      <p className="m-0 mt-auto flex min-h-10 items-center gap-2 border-t border-[var(--border-subtle)] text-[12.5px] leading-5 text-[var(--text-secondary)] max-lg:hidden">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[#8a6300]" />
         {talkingNow > 0
           ? (fa ? `بقیه دست ایجنت است؛ الان با ${nf.format(talkingNow)} نفر حرف می‌زند` : `The rest is with the agent; it is talking to ${talkingNow} people now`)
           : (fa ? 'بقیه دست ایجنت است' : 'The rest is with the agent')}
       </p>
+      ) : null}
       <NotifyRow lang={lang} />
     </OvCard>
   )

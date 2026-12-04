@@ -8,7 +8,7 @@ import {
   ExternalLink,
   CheckCircle2,
   XCircle,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { formatDateTime } from '@/lib/format'
@@ -307,7 +307,7 @@ export default async function ProductDetailPage(
                   <Link
                     key={agent.id}
                     href={`/agents/${agent.id}`}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-btn border border-[var(--border-default)] px-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                   >
                     <Bot className="h-3.5 w-3.5" />
                     {agent.name}
@@ -349,7 +349,7 @@ export default async function ProductDetailPage(
                   target="_blank"
                   rel="noopener noreferrer"
                   dir="ltr"
-                  className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                  className="inline-flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-btn border border-[var(--border-default)] px-3 text-xs text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{product.externalUrl.replace(/^https?:\/\//, '')}</span>

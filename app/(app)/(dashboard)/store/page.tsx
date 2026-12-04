@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
-import { ArrowLeft, Store } from 'lucide-react'
+import { ArrowLeft, Store } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { PageHeader } from '@/components/dashboard/page-header'
@@ -59,8 +59,6 @@ export default async function StorePage() {
           ? <><span dir="ltr">{storeHost}</span>{fa ? ' · اتصال، همگام‌سازی و فروش در گفتگو' : ' · connection, sync and in-chat selling'}</>
           : (fa ? 'اتصال، همگام‌سازی محصول و سفارش، و فروش در گفتگو' : 'Connection, product and order sync, and in-chat selling')}
         actions={headerChip}
-        // The store's own colour on the tab icon; phones drop the tile so the title keeps its width.
-        className="[&_.page-header-icon]:border-[rgba(127,84,179,0.2)] [&_.page-header-icon]:bg-[#f2edf9] [&_.page-header-icon]:text-[#7f54b3] max-sm:[&_.page-header-icon]:hidden"
       />
 
       {/* A connected store whose access the owner has not chosen yet. */}

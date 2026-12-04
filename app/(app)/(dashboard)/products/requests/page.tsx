@@ -1,6 +1,6 @@
 import { channelLabel } from '@/components/crm/channel-badge'
 import Link from 'next/link'
-import { BellRing, ClipboardList, CreditCard, MessageSquareText, Phone, ShoppingBag } from 'lucide-react'
+import { BellRing, ClipboardList, CreditCard, MessageSquareText, Phone, ShoppingBag } from '@/components/ui/icons'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
@@ -309,13 +309,13 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                       </>
                     ) : null}
                     {draft.status === 'PAYMENT_REVIEW' ? (
-                      <Link href="/payments" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-black px-3 text-xs font-semibold text-white hover:bg-black/85">
+                      <Link href="/payments" className="inline-flex min-h-9 items-center gap-1.5 rounded-btn bg-black px-3 text-xs font-semibold text-white hover:bg-black/85">
                         <CreditCard className="size-3.5" aria-hidden />{fa ? 'بررسی در درگاه پرداخت' : 'Review in the gateway'}
                       </Link>
                     ) : null}
                     <Link
                       href={`/conversations/${draft.conversationId}`}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-btn border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-muted)]"
                     >
                       <MessageSquareText className="size-3.5" aria-hidden />{fa ? 'گفتگو' : 'Conversation'}
                     </Link>

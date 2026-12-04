@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Loader2, MessagesSquare, Package, Search, UserRound, X } from 'lucide-react'
-import { ChannelGlyph } from '@/components/crm/channel-badge'
+import { ArrowLeft, Loader2, Package, Search, UserRound, X } from '@/components/ui/icons'
+import { ChannelAvatarMark } from '@/components/crm/channel-badge'
+import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { cn } from '@/lib/utils'
 
 /*
@@ -16,7 +17,7 @@ import { cn } from '@/lib/utils'
  */
 
 type ContactHit = { id: string; name: string | null; phone: string | null; handle: string | null; stage: string }
-type ConversationHit = { id: string; channel: string; status: string; name: string | null; snippet: string | null }
+type ConversationHit = { id: string; channel: string; status: string; name: string | null; avatar?: string | null; snippet: string | null }
 type OrderHit = { id: string; code: string; number: number | null; name: string | null; total: number | null; status: string; conversationId: string }
 type Results = { contacts: ContactHit[]; conversations: ConversationHit[]; orders: OrderHit[] }
 type Row = { key: string; href: string; icon: React.ReactNode; title: string; sub: string | null; group: 'conversations' | 'contacts' | 'orders' | 'all' }
@@ -93,7 +94,7 @@ function SearchPalette({ fa, onClose }: { fa: boolean; onClose: () => void }) {
 			list.push({
 				key: `cv-${c.id}`,
 				href: `/conversations/${c.id}`,
-				icon: <span className="relative grid h-8 w-8 place-items-center rounded-full bg-[var(--bg-muted)] text-[var(--text-secondary)]"><MessagesSquare className="h-4 w-4" /><span className="absolute -bottom-0.5 -end-1 grid h-4 w-4 place-items-center rounded-full bg-[var(--bg-elevated)] shadow-[0_1px_2px_rgba(17,17,17,.18)]"><ChannelGlyph type={c.channel as never} className="h-2.5 w-2.5" /></span></span>,
+				icon: <span className="relative shrink-0"><ContactAvatar src={c.avatar} alt="" size="xs" className="!h-8 !w-8" /><ChannelAvatarMark type={c.channel as never} size="xs" /></span>,
 				title: c.name || (fa ? 'مشتری بی‌نام' : 'Unnamed customer'),
 				sub: c.snippet,
 				group: 'conversations',
@@ -199,7 +200,7 @@ function SearchPalette({ fa, onClose }: { fa: boolean; onClose: () => void }) {
 							>
 								{row.icon}
 								<span className="min-w-0 flex-1">
-									<span dir="auto" className="block truncate text-[13.5px] font-bold text-[var(--text-primary)]">{row.title}</span>
+									<span dir="auto" className="ui-name block truncate text-[13.5px] font-bold text-[var(--text-primary)]">{row.title}</span>
 									{row.sub && <span dir="auto" className="block truncate text-[12px] text-[var(--text-muted)]">{row.sub}</span>}
 								</span>
 								{index === active && <ArrowLeft className="h-4 w-4 shrink-0 text-[var(--text-muted)] ltr:rotate-180" aria-hidden="true" />}

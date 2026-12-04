@@ -28,24 +28,6 @@ export function OvCard({ children, className, id, label }: { children: ReactNode
   )
 }
 
-export function OvHead({ title, chip, link, children, className }: {
-  title: string
-  chip?: { tone: Tone; text: string } | null
-  link?: { href: string; label: string } | null
-  /** Extra controls between the title and the link (a segmented toggle). */
-  children?: ReactNode
-  className?: string
-}) {
-  return (
-    <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2', className)}>
-      <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{title}</h2>
-      {chip ? <Chip tone={chip.tone}>{chip.text}</Chip> : null}
-      {children}
-      {link ? <ArrowLink href={link.href} className="ms-auto">{link.label}</ArrowLink> : null}
-    </div>
-  )
-}
-
 /** «همه ←»: the arrow points the way the page reads. */
 export function ArrowLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   return (

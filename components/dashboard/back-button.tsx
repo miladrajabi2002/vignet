@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { ChevronLeft, type LucideIcon } from 'lucide-react'
+import { ChevronLeft, type LucideIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 /**

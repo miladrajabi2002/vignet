@@ -1,5 +1,5 @@
 import { dashboardInstagramChannelFilter, hasMultipleInstagramAccounts } from '@/lib/instagram/accounts'
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { AutomationForm } from '@/components/instagram/automation-form'
@@ -33,7 +33,8 @@ export default async function NewInstagramAutomationPage({
       },
     },
   })
-  if (!agent) notFound()
+  // No agent with Instagram connected: the Instagram page explains how to connect, not a 404.
+  if (!agent) redirect('/instagram')
 
   const igChannel = agent.channels[0]
   if (!igChannel) redirect('/instagram')

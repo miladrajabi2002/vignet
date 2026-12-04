@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { ProductForm, type VariationInput } from '@/components/products/product-form'
-import { PencilLine } from 'lucide-react'
+import { PencilLine } from '@/components/ui/icons'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 

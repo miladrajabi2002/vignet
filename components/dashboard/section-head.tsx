@@ -59,7 +59,7 @@ export function SectionHead({
 					{titleExtra}
 					{status}
 				</div>
-				{summary && <div className="pageh-sub truncate">{summary}</div>}
+				{summary && <div className="pageh-sub line-clamp-2">{summary}</div>}
 			</div>
 			{/* Phones: icon actions become quiet round buttons (app/globals.css). */}
 			{actions && <div className="pageh-acts section-head-actions">{actions}</div>}

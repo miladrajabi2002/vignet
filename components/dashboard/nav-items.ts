@@ -14,7 +14,7 @@ import {
 	GraduationCap,
 	WalletCards,
 	Store,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import {
 	collapseDashboardNavigationModules,
 	getDashboardNavigationModules,

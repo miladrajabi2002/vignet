@@ -22,7 +22,7 @@ describe('shared adaptive mobile UI contract', () => {
     // The phone header (.mhead) and the conversation bar sit under the safe area (app/panel.css).
     expect(dashboardHeader).toContain('mhead')
     expect(source('app/panel.css')).toContain('env(safe-area-inset-top)')
-    expect(source('app/(app)/admin/(dash)/admin-header.tsx')).toContain('env(safe-area-inset-top)')
+    expect(source('app/(app)/admin/(dash)/admin-header.tsx')).toContain('mhead')
     expect(dashboardNav).toContain('[bottom:max(0.75rem,env(safe-area-inset-bottom))]')
     expect(adminNav).toContain('[bottom:max(0.75rem,env(safe-area-inset-bottom))]')
     expect(bottomSheet).toContain("!footer && '[padding-bottom:max(1rem,env(safe-area-inset-bottom))]'")
@@ -223,7 +223,10 @@ describe('shared adaptive mobile UI contract', () => {
     expect(plan).toContain('days / 30')
     // The Vigento shortcut lives in the sidebar and the mobile «More» sheet, not the header.
     expect(sidebar).toContain('href="/vigento"')
-    expect(source('components/dashboard/mobile-nav.tsx')).toContain('href="/vigento"')
+    // Phones: Vigento floats on the overview (it left the «بیشتر» sheet).
+    expect(source('components/dashboard/mobile-nav.tsx')).not.toContain('href="/vigento"')
+    expect(source('components/dashboard/overview/ask-vigento-fab.tsx')).toContain('href="/vigento"')
+    expect(source('app/(app)/(dashboard)/overview/page.tsx')).toContain('<AskVigentoFab')
     expect(dashboardHeader).not.toContain('href="/vigento"')
   })
 

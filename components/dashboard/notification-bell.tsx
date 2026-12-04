@@ -18,7 +18,7 @@ import {
 	Sparkles,
 	Unplug,
 	X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import { formatDateTime, smartTime } from '@/lib/format'
@@ -680,7 +680,7 @@ function NotificationBellInner({ variant }: { variant: 'bar' | 'phone' }) {
 
 									<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 [scrollbar-width:thin] sm:px-2 sm:pb-2 sm:pt-1">
 										{(pushState === 'default' || pushState === 'needs-install') && (
-											<div className="mb-3 mt-1 flex items-center gap-3 rounded-card border border-black/[0.06] bg-white p-3 shadow-[var(--elev-1)] sm:mx-1 sm:mt-2 sm:bg-[var(--bg-surface)] sm:shadow-none">
+											<div className="ui-callout mb-3 mt-1 max-sm:ui-callout-raised sm:mx-1 sm:mt-2">
 												<span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-black text-white">
 													<BellRing className="h-4 w-4" aria-hidden="true" />
 												</span>
@@ -696,12 +696,12 @@ function NotificationBellInner({ variant }: { variant: 'bar' | 'phone' }) {
 											</div>
 										)}
 										{pushState === 'denied' && (
-											<div className="mb-3 mt-1 flex items-center gap-3 rounded-card border border-black/[0.06] bg-[var(--bg-surface)] p-3 sm:mx-1 sm:mt-2">
+											<div className="ui-callout mb-3 mt-1 max-sm:ui-callout-raised sm:mx-1 sm:mt-2">
 												<p className="min-w-0 flex-1 text-[12px] leading-5 text-[var(--text-muted)]">{t('pushDeniedHint')}</p>
 												<button
 													type="button"
 													onClick={() => window.dispatchEvent(new Event(OPEN_INSTALL_GUIDE_EVENT))}
-													className="spatial-press inline-flex min-h-9 shrink-0 items-center rounded-full border border-black/[0.1] bg-white px-3.5 text-[12px] font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+													className="spatial-press inline-flex min-h-9 shrink-0 items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 text-[12px] font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
 												>
 													{t('enableIosShort')}
 												</button>

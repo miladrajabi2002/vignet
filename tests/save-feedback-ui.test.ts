@@ -85,7 +85,6 @@ describe('admin panel way back', () => {
     const mobileNav = source('app/(app)/admin/(dash)/mobile-nav.tsx')
     expect(header).toContain('href="/overview"')
     expect(header).toContain('بازگشت به پنل کاربر')
-    expect(header).toContain('action={adminLogout}')
     expect(rail).toContain('action={adminLogout}')
     expect(mobileNav).toContain('action={adminLogout}')
   })

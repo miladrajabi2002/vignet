@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/ui/icons'
 
 /**
  * Reusable "این اعداد از کجا می‌آیند؟" / "Where do these numbers come from?"

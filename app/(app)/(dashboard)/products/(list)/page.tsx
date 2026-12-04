@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Fragment } from 'react'
 import { cookies } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { Plus, Package, FolderTree } from 'lucide-react'
+import { Plus, Package, FolderTree } from '@/components/ui/icons'
 import type { Prisma } from '@prisma/client'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
@@ -289,7 +289,7 @@ export default async function ProductsPage(
                 {/* SL-F1 / SL-x5: labelled beside the section's name from 768px; a floating button on phones. */}
                 <Link
                   href="/products/new"
-                  className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)] shadow-[var(--shadow-control)] max-md:hidden"
+                  className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)] shadow-[var(--shadow-control)] max-md:hidden"
                 >
                   <Plus className="h-4 w-4" />
                   <span>{t('new')}</span>
@@ -301,7 +301,7 @@ export default async function ProductsPage(
               href="/products/categories"
               aria-label={t('manageCategories')}
               title={t('manageCategories')}
-              className="spatial-press inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-0 text-sm font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:w-auto sm:px-4"
+              className="spatial-press inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] bg-white px-0 text-sm font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:w-auto sm:px-4"
             >
               <FolderTree className="h-4 w-4" />
               <span className="hidden sm:inline">{t('manageCategories')}</span>
@@ -402,6 +402,11 @@ export default async function ProductsPage(
               </span>
             }
           >
+            {productTrend7.total === 0 ? (
+              <p className="grid h-40 place-items-center rounded-[var(--radius-card)] border border-dashed border-[var(--border-default)] px-6 text-center text-[13px] text-[var(--text-muted)]">
+                {fa ? 'در این ۷ روز محصول تازه‌ای اضافه نشده؛ نمودار با اولین محصول رسم می‌شود.' : 'No new products in the last 7 days; the chart starts with the next one.'}
+              </p>
+            ) : (
             <ConversationChart
               data={productTrend7.series.map((value, i) => {
                 const d = new Date()
@@ -413,6 +418,7 @@ export default async function ProductsPage(
                 return { label, value }
               })}
             />
+            )}
           </DashboardPanel>
           <DashboardPanel title={fa ? 'پرجستجوترین محصولات' : 'Most viewed products'} subtitle={fa ? 'بر اساس دفعاتی که ایجنت دنبالشان گشته' : 'By agent query count'}>
             <DashboardBarList
