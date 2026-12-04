@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Check } from '@/components/ui/icons'
 import { BankCardFace } from '@/components/payments/bank-card'
 import { groupDigits } from '@/lib/payments/card/amount'
 import { formatPan } from '@/lib/payments/card/bins'

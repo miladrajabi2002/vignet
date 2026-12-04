@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { BellRing, Loader2 } from 'lucide-react'
+import { BellRing, Loader2 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import type { AppointmentReminders } from '@/components/bookings/booking-model'
 import { useSettingsFragment } from '@/components/ui/use-settings-fragment'

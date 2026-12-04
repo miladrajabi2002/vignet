@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Plan } from '@prisma/client'
-import { ArrowRight, ShieldAlert, Sparkles } from 'lucide-react'
+import { ArrowRight, ShieldAlert, Sparkles } from '@/components/ui/icons'
 import type { LimitedPlanResource, PaidPlan } from '@/lib/billing/plans'
 import { cn } from '@/lib/utils'
 
@@ -104,7 +104,7 @@ export function PlanLimitNotice({
         </div>
         <Link
           href={upgradeHref}
-          className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-black px-4 text-xs font-bold text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+          className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-btn bg-black px-4 text-xs font-bold text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
         >
           {limit.recommendedPlan
             ? locale === 'fa' ? `ارتقا به پلن ${nextPlan}` : `Upgrade to ${nextPlan}`
@@ -191,7 +191,7 @@ export function PlanLimitsNotice({
         </div>
         <Link
           href={upgradeHref}
-          className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-black px-4 text-xs font-bold text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+          className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-btn bg-black px-4 text-xs font-bold text-white shadow-[var(--shadow-control)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
         >
           {nextPlan
             ? fa ? `ارتقا به پلن ${nextPlan}` : `Upgrade to ${nextPlan}`

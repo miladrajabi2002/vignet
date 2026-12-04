@@ -238,12 +238,6 @@ export async function gatewayOrderIdsForScope(workspaceId: string, scope: 'all' 
   return payments.filter((payment) => !payment.orderDraftId || !onStore.has(payment.orderDraftId)).map((payment) => payment.id)
 }
 
-/** One paid card-to-card order as a purchase (its lines, address, store order), or null when it is not one. */
-export async function loadPaymentPurchase(workspaceId: string, paymentId: string): Promise<Purchase | null> {
-  const [purchase] = await loadPurchases(workspaceId, { payments: [{ id: paymentId }], drafts: [] }, 1)
-  return purchase ?? null
-}
-
 async function loadPurchases(workspaceId: string, who: { payments: Prisma.CardPaymentWhereInput[]; drafts: Prisma.OrderDraftWhereInput[] }, take: number): Promise<Purchase[]> {
   const [payments, ownDrafts] = await Promise.all([
     who.payments.length

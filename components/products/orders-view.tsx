@@ -1,5 +1,5 @@
 import type { Prisma } from '@prisma/client'
-import { ShoppingBag } from 'lucide-react'
+import { ShoppingBag } from '@/components/ui/icons'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { prisma } from '@/lib/prisma'
 import { cn } from '@/lib/utils'

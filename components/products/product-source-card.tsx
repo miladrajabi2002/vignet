@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, Globe, Loader2, RefreshCw, Store } from 'lucide-react'
+import { ChevronLeft, Globe, Loader2, RefreshCw, Store } from '@/components/ui/icons'
 import { WOO_LINK_CARD, WOO_TINT } from '@/components/integrations/woo-styles'
 import { cn } from '@/lib/utils'
 
@@ -155,11 +155,11 @@ export function ProductSourceCard({ source, fa }: { source: ProductSource; fa: b
             {error ? <p className="text-[13px] leading-6 text-amber-800">{error}</p> : null}
           </div>
           <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => void act('refresh')} disabled={busy !== null || reading} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-[13px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:opacity-50">
+            <button type="button" onClick={() => void act('refresh')} disabled={busy !== null || reading} className="inline-flex min-h-10 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-[13px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:opacity-50">
               {busy === 'refresh' || reading ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
               {fa ? 'الان بخوان' : 'Read now'}
             </button>
-            <button type="button" onClick={() => void act('stop')} disabled={busy !== null} className="inline-flex min-h-10 items-center rounded-xl px-3 text-[13px] font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-50">
+            <button type="button" onClick={() => void act('stop')} disabled={busy !== null} className="inline-flex min-h-10 items-center rounded-btn px-3 text-[13px] font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-50">
               {fa ? 'قطع' : 'Stop'}
             </button>
           </div>
@@ -182,7 +182,7 @@ export function ProductSourceCard({ source, fa }: { source: ProductSource; fa: b
             {fa ? 'ووکامرس: با افزونه، قیمت و موجودی همان لحظه به‌روز می‌شود. سایت دیگر: نشانی‌اش را بدهید تا هر ۲۴ ساعت خوانده شود.' : 'WooCommerce: with the plugin, price and stock update instantly. Any other site: give its address and it is read every 24 hours.'}
           </p>
         </div>
-        <Link href="/store" className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[var(--border-default)] bg-white px-3 text-[13px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]">
+        <Link href="/store" className="inline-flex min-h-10 items-center gap-1 rounded-btn border border-[var(--border-default)] bg-white px-3 text-[13px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-surface)]">
           {fa ? 'افزونهٔ ووکامرس' : 'WooCommerce plugin'}
           <ChevronLeft aria-hidden className="h-4 w-4 ltr:rotate-180" />
         </Link>
@@ -198,7 +198,7 @@ export function ProductSourceCard({ source, fa }: { source: ProductSource; fa: b
           aria-label={fa ? 'نشانی سایت فروشگاه' : 'Shop address'}
           className="input min-w-0 flex-1 text-[16px] md:text-sm"
         />
-        <button type="submit" disabled={!url.trim() || busy !== null} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-4 text-[13px] font-bold text-white disabled:opacity-40">
+        <button type="submit" disabled={!url.trim() || busy !== null} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-btn bg-[var(--text-primary)] px-4 text-[13px] font-bold text-white disabled:opacity-40">
           {busy === 'connect' ? <Loader2 className="size-4 animate-spin" /> : <Globe className="size-4" />}
           {fa ? 'خواندن محصولات' : 'Read products'}
         </button>

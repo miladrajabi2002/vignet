@@ -10,7 +10,7 @@ import {
   Wand2,
   ClipboardPaste,
   Sparkles,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import type { BlogPostData } from '@/components/blog/blog-editor'
 import { slugify } from '@/lib/blog/helpers'
 import { POSTER_COLORS, buildPosterPrompt, posterSummaryFrom, type PosterColor } from '@/lib/blog/poster-prompt'

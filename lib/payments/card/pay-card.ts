@@ -3,7 +3,7 @@
  * its text. Pure and dependency-free (the twin of lib/commerce/checkout-card.ts)
  * so the server, the chat link and the dashboard thread share one shape.
  */
-import { bankByKey, formatPan } from '@/lib/payments/card/bins'
+import { bankByKey } from '@/lib/payments/card/bins'
 import { groupDigits, tomanToRial } from '@/lib/payments/card/amount'
 
 export const CARDPAY_MARKER_PREFIX = '[[cardpay:'
@@ -115,30 +115,6 @@ export function minutesLeft(expiresAt: string, now = new Date()): number {
 function bankName(card: Pick<CardPayView, 'bankKey' | 'lang'>): string {
   const bank = bankByKey(card.bankKey)
   return card.lang === 'en' ? bank.en : bank.fa
-}
-
-/** Lines of the card for channels that only carry text. Numbers stay copyable (no separators). */
-export function cardPayText(card: CardPayView, now = new Date()): string {
-  const fa = card.lang !== 'en'
-  const left = minutesLeft(card.expiresAt, now)
-  const lines = fa
-    ? [
-        `💳 ${cardPayHeading(card)}`,
-        `${bankName(card)}${card.holder ? ` — به نام ${card.holder}` : ''}`,
-        `شماره کارت: ${formatPan(card.pan)}`,
-        `مبلغ دقیق: ${groupDigits(tomanToRial(card.amount))} ریال (${groupDigits(card.amount)} تومان)`,
-        'لطفاً دقیقاً همین مبلغ را واریز کنید (بدون رُند کردن)؛ چند رقم آخرش شناسهٔ واریز شماست و پرداخت از روی همین عدد خودکار تأیید می‌شود.',
-        left ? `مهلت: ${left.toLocaleString('fa-IR')} دقیقه` : '',
-      ]
-    : [
-        `💳 ${cardPayHeading(card)}`,
-        `${bankName(card)}${card.holder ? ` — ${card.holder}` : ''}`,
-        `Card number: ${formatPan(card.pan)}`,
-        `Exact amount: ${groupDigits(tomanToRial(card.amount))} Rial (${groupDigits(card.amount)} Toman)`,
-        'Please transfer exactly this amount (do not round it); its last digits identify your transfer, so it is confirmed automatically.',
-        left ? `Valid for ${left} minutes` : '',
-      ]
-  return lines.filter(Boolean).join('\n')
 }
 
 /**

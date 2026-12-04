@@ -30,7 +30,7 @@ import {
         type PointerEvent as ReactPointerEvent,
         type ReactNode,
 } from 'react'
-import { ChevronLeft, ChevronRight, ExternalLink, LayoutGrid, Package, Rows3 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ExternalLink, LayoutGrid, Package, Rows3 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import {
         MAX_SHOWCASE_PRODUCTS,

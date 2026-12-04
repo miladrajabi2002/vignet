@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { AlertTriangle, Code2, Globe, KeyRound, Plus, ShieldCheck, Trash2, Webhook } from 'lucide-react'
+import { AlertTriangle, Code2, Globe, KeyRound, Plus, ShieldCheck, Trash2, Webhook } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -219,7 +219,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 							<button
 								type="button"
 								onClick={() => setConfirmDelete(site.id)}
-								className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
+								className="inline-flex min-h-10 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
 							>
 								<Trash2 className="size-4" aria-hidden />{fa ? 'حذف کلید' : 'Delete key'}
 							</button>
@@ -317,7 +317,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 					onClose={() => setOpen(false)}
 					closeLabel={fa ? 'بستن' : 'Close'}
 					className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><KeyRound className="size-5" /></span>}
+					icon={<span aria-hidden className="pageh-tile !m-0"><KeyRound /></span>}
 					footer={(
 						<div className="flex flex-wrap items-center gap-2">
 							<Button type="submit" form="pay-site-new" loading={busy === 'create'} disabled={!name.trim()}><KeyRound className="size-4" aria-hidden />{fa ? 'ساخت کلید' : 'Create key'}</Button>

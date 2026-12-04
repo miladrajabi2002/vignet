@@ -1,6 +1,6 @@
 'use client'
 
-import { CreditCard, ListChecks, PlugZap, Settings2, type LucideIcon } from 'lucide-react'
+import { CreditCard, ListChecks, PlugZap, Settings2, type LucideIcon } from '@/components/ui/icons'
 import { SectionTabs } from '@/components/ui/section-tabs'
 
 const ICONS: Record<string, LucideIcon> = {

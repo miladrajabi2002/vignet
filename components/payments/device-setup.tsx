@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { AlertTriangle, Apple, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardPaste, CreditCard, Download, Globe, Lightbulb, Loader2, Lock, MessageSquareText, RefreshCw, RotateCcw, Settings2, ShieldCheck, Smartphone } from 'lucide-react'
+import { AlertTriangle, Apple, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardPaste, CreditCard, Download, Globe, Lightbulb, Loader2, Lock, MessageSquareText, RefreshCw, RotateCcw, Settings2, ShieldCheck, Smartphone } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { StatusChip } from '@/components/ui/status-chip'
@@ -481,7 +481,7 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 						</div>
 
 						{current.link ? (
-							<a href={current.link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2.5 rounded-xl bg-black py-1.5 pe-4 ps-3 text-white transition-opacity hover:opacity-90">
+							<a href={current.link.href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-fit items-center gap-2.5 rounded-btn bg-black py-1.5 pe-4 ps-3 text-white transition-opacity hover:opacity-90">
 								{current.link.store === 'play' ? (
 									<svg width="20" height="22" viewBox="0 0 20 22" aria-hidden><path d="M1 1.2 11.2 11 1 20.8c-.4-.2-.6-.6-.6-1.1V2.3c0-.5.2-.9.6-1.1Z" fill="#00d7fe" /><path d="m14.6 7.6-3.4 3.4L1 1.2c.2-.1.5-.2.8-.2.3 0 .6.1.9.2l11.9 6.4Z" fill="#00f076" /><path d="M14.6 14.4 2.7 20.8c-.3.2-.6.2-.9.2-.3 0-.6-.1-.8-.2L11.2 11l3.4 3.4Z" fill="#ff3a44" /><path d="m18.6 12.2-4 2.2-3.4-3.4 3.4-3.4 4 2.2c.5.3.8.7.8 1.2s-.3.9-.8 1.2Z" fill="#ffd400" /></svg>
 								) : <Apple className="size-5" aria-hidden />}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { X } from 'lucide-react'
+import { X } from '@/components/ui/icons'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
 import { cn } from '@/lib/utils'
 import { FilterChips } from '@/components/ui/filter-chips'
@@ -114,7 +114,7 @@ export function OrdersSearchForm({
             type="button"
             onClick={() => setSearchInput('')}
             aria-label={clearFilters}
-            className="absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+            className="absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-btn text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -150,7 +150,7 @@ export function OrdersSearchForm({
               onClick={clearAll}
               aria-label={clearFilters}
               title={clearFilters}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

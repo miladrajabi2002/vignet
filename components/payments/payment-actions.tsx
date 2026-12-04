@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { Ban, Check, ChevronDown, CreditCard, Loader2, RotateCcw, Trash2, X } from 'lucide-react'
+import { Ban, Check, CreditCard, RotateCcw, X } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
@@ -126,89 +126,6 @@ export function CustomerCardPaySwitch({ paymentId, blocked, variant = 'row' }: {
 				{failed}
 			</span>
 			<Switch checked={allowed} onChange={change} pending={busy} disabled={busy} aria-label={title} />
-		</div>
-	)
-}
-
-/**
- * Attach a deposit no order asked for to one of the payments it is close to,
- * or dismiss it for good (asked once more first). `hint` says how the amounts
- * differ and what attaching does; `short` marks a deposit below what is due.
- */
-export function UnmatchedSmsActions({ smsId, smsText, suggestions }: { smsId: string; smsText?: string | null; suggestions: Array<{ id: string; label: string; name?: string | null; amount: string; hint?: string | null; short?: boolean }> }) {
-	const fa = useLocale() !== 'en'
-	const router = useRouter()
-	const [busy, setBusy] = useState<string | null>(null)
-	const [failed, setFailed] = useState(false)
-	const [armed, setArmed] = useState(false)
-	const [showSms, setShowSms] = useState(false)
-	useEffect(() => {
-		if (!armed) return
-		const timer = window.setTimeout(() => setArmed(false), 4000)
-		return () => window.clearTimeout(timer)
-	}, [armed])
-
-	async function resolve(paymentId: string | null) {
-		if (paymentId === null && !armed) { setArmed(true); return }
-		setArmed(false)
-		setBusy(paymentId ?? 'none')
-		setFailed(false)
-		try {
-			const response = await fetch(`/api/payments/sms/${smsId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentId }) })
-			if (!response.ok) setFailed(true)
-			router.refresh()
-		} finally {
-			setBusy(null)
-		}
-	}
-
-	return (
-		<div className="grid gap-2.5">
-			{suggestions.map((suggestion) => (
-				<button
-					key={suggestion.id}
-					type="button"
-					disabled={busy !== null}
-					onClick={() => resolve(suggestion.id)}
-					className="spatial-press group grid w-full gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-3 text-start shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60 sm:flex sm:items-center"
-				>
-					<span className="grid min-w-0 flex-1 gap-1">
-						<span className="flex items-baseline justify-between gap-3">
-							<span className="flex min-w-0 items-baseline gap-2">
-								<b dir="ltr" className="shrink-0 font-mono text-[13px] text-[var(--text-primary)]">{suggestion.label}</b>
-								{suggestion.name ? <span className="truncate text-[12.5px] text-[var(--text-secondary)]">{suggestion.name}</span> : null}
-							</span>
-							<span className="shrink-0 text-[14px] font-bold tabular-nums text-[var(--text-primary)]">{suggestion.amount}</span>
-						</span>
-						{suggestion.hint ? (
-							<span className={cn('flex items-start gap-1.5 text-[12px] leading-5', suggestion.short ? 'text-amber-700' : 'text-emerald-700')}>
-								<span aria-hidden className={cn('mt-[7px] size-1.5 shrink-0 rounded-full', suggestion.short ? 'bg-amber-500' : 'bg-emerald-500')} />
-								{suggestion.hint}
-							</span>
-						) : null}
-					</span>
-					<span className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-control bg-black px-3.5 text-[13px] font-medium text-white shadow-[var(--shadow-control)] transition-colors group-hover:bg-black/85">
-						{busy === suggestion.id ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Check className="size-4" strokeWidth={2.6} aria-hidden />}
-						{fa ? 'برای همین است، وصل کن' : 'It is this one'}
-					</span>
-				</button>
-			))}
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				{smsText ? (
-					<button type="button" aria-expanded={showSms} onClick={() => setShowSms((open) => !open)} className="inline-flex min-h-9 items-center gap-1 rounded-control px-1 text-[12.5px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-						<ChevronDown className={cn('size-4 transition-transform motion-reduce:transition-none', showSms && 'rotate-180')} aria-hidden />
-						{fa ? 'متن پیامک بانک' : 'Bank SMS'}
-					</button>
-				) : <span />}
-				<Button size="sm" variant="ghost" loading={busy === 'none'} disabled={busy !== null} onClick={() => resolve(null)} className={cn(armed ? 'bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800' : 'text-[var(--text-muted)] hover:text-red-700')}>
-					{busy === 'none' ? null : <Trash2 className="size-4" aria-hidden />}
-					{armed ? (fa ? 'بله، نادیده بگیر' : 'Yes, dismiss it') : (fa ? 'هیچ‌کدام؛ نادیده بگیر' : 'None of these; dismiss')}
-				</Button>
-			</div>
-			{showSms && smsText ? (
-				<p dir="auto" className="whitespace-pre-line break-words rounded-xl bg-[var(--bg-muted)] p-3 text-[12.5px] leading-6 text-[var(--text-secondary)]">{smsText}</p>
-			) : null}
-			{failed ? <span role="alert" className="text-[12px] text-red-700">{fa ? 'انجام نشد؛ شاید قبلاً رسیدگی شده.' : 'It did not go through; it may be settled already.'}</span> : null}
 		</div>
 	)
 }

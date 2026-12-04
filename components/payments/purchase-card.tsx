@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BadgeCheck, CircleCheck, CreditCard, Globe, Hourglass, MapPin, MessageSquare, ShieldCheck, ShoppingBag, Store } from 'lucide-react'
+import { BadgeCheck, CircleCheck, CreditCard, Globe, Hourglass, MapPin, MessageSquare, ShieldCheck, ShoppingBag, Store } from '@/components/ui/icons'
 import { BankMark } from '@/components/payments/bank-card'
 import { PaymentHandledButton } from '@/components/payments/payment-actions'
 import { displayOrderCode } from '@/lib/commerce/order-ref'

@@ -25,7 +25,7 @@ import {
   Users,
   Trash2,
   XCircle,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
@@ -346,13 +346,13 @@ export function AppointmentsWorkspace({
                 onClick={() => setRemindersOpen(true)}
                 aria-label={fa ? 'یادآوری نوبت' : 'Booking reminders'}
                 title={fa ? 'یادآوری نوبت' : 'Booking reminders'}
-                className="spatial-press inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:text-[var(--text-primary)] xl:hidden"
+                className="spatial-press inline-flex h-11 w-11 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:text-[var(--text-primary)] xl:hidden"
               >
                 <Settings2 className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
             {/* BK-x4: «خدمت جدید» lives on the services tab; «ثبت نوبت» floats on phones (SH-G2). */}
-            <button type="button" onClick={() => setBooking({ open: true })} disabled={!activeServices.length} className="spatial-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:opacity-45 max-md:hidden">
+            <button type="button" onClick={() => setBooking({ open: true })} disabled={!activeServices.length} className="spatial-press inline-flex min-h-11 items-center gap-2 rounded-btn bg-[var(--text-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:opacity-45 max-md:hidden">
               <CalendarCheck2 className="h-4 w-4" />{fa ? 'ثبت نوبت' : 'Book'}
             </button>
             {activeServices.length > 0 && <CreateFab label={fa ? 'ثبت نوبت' : 'Book'} icon={CalendarCheck2} onClick={() => setBooking({ open: true })} />}
@@ -425,7 +425,7 @@ export function AppointmentsWorkspace({
                     type="button"
                     onClick={goToday}
                     disabled={weekStart === todayKey && selectedDate === todayKey}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40"
+                    className="inline-flex min-h-11 items-center rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-40"
                   >
                     {fa ? 'امروز' : 'Today'}
                   </button>
@@ -512,7 +512,7 @@ export function AppointmentsWorkspace({
                     )}
                   </div>
                   {!selectedClosed && selectedDate >= todayKey && (
-                    <button type="button" onClick={() => setBooking({ open: true, serviceId: serviceFilter || undefined })} className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]">
+                    <button type="button" onClick={() => setBooking({ open: true, serviceId: serviceFilter || undefined })} className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-btn px-3 text-xs font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]">
                       <Plus className="h-3.5 w-3.5" />{fa ? 'نوبت در این روز' : 'Book this day'}
                     </button>
                   )}
@@ -605,7 +605,7 @@ export function AppointmentsWorkspace({
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="grid h-10 w-10 place-items-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
+    <button type="button" onClick={onClick} aria-label={label} className="grid h-10 w-10 place-items-center rounded-btn text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
       {children}
     </button>
   )
@@ -669,7 +669,7 @@ function DayTimeline({
               : (fa ? 'ایجنت از گفتگوها رزرو می‌کند؛ دستی هم می‌توانید ثبت کنید.' : 'The agent books from chats; you can also add one.')}
           </p>
           {canBook && (
-            <button type="button" onClick={onBook} className="spatial-press mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-4 text-xs font-bold text-white">
+            <button type="button" onClick={onBook} className="spatial-press mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-btn bg-[var(--text-primary)] px-4 text-xs font-bold text-white">
               <Plus className="h-3.5 w-3.5" />{fa ? 'ثبت نوبت' : 'Book'}
             </button>
           )}
@@ -794,17 +794,17 @@ function AppointmentItem({
       {!cancelling && !confirmingDelete && (
         <div className="col-span-2 flex items-center justify-end gap-1.5 sm:col-span-1">
           {!terminal && primary && (
-            <button type="button" disabled={busy} onClick={() => void run(primary.status)} className="spatial-press inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-3.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => void run(primary.status)} className="spatial-press inline-flex min-h-11 items-center gap-1.5 rounded-btn bg-[var(--text-primary)] px-3.5 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50">
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <primary.Icon className="h-3.5 w-3.5" />}{primary.label}
             </button>
           )}
           {!terminal && (
-            <button type="button" disabled={busy} onClick={() => onReschedule(appointment)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
+            <button type="button" disabled={busy} onClick={() => onReschedule(appointment)} className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-[var(--border-default)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
               <ArrowLeftRight className="h-3.5 w-3.5" /><span className="hidden sm:inline">{fa ? 'جابه‌جایی' : 'Move'}</span>
             </button>
           )}
           <div className="relative">
-            <button ref={menuTriggerRef} type="button" onClick={() => setMenu((value) => !value)} aria-haspopup="menu" aria-expanded={menu} aria-label={fa ? 'گزینه‌های بیشتر' : 'More actions'} className="grid h-10 w-10 place-items-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
+            <button ref={menuTriggerRef} type="button" onClick={() => setMenu((value) => !value)} aria-haspopup="menu" aria-expanded={menu} aria-label={fa ? 'گزینه‌های بیشتر' : 'More actions'} className="grid h-10 w-10 place-items-center rounded-btn border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
               {busy && !primary ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
             </button>
             <ActionSheet
@@ -838,13 +838,13 @@ function AppointmentItem({
               : (fa ? 'از برنامه و سابقه مشتری پاک می‌شود و برنمی‌گردد.' : 'It disappears from the schedule and history.')}
           </p>
           <div className="mt-2.5 flex flex-wrap gap-2">
-            <button type="button" autoFocus disabled={busy} onClick={async () => { setBusy(true); const ok = await onDelete(appointment.id); setBusy(false); if (!ok) setConfirmingDelete(false) }} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-red-600 px-4 text-sm font-bold text-white disabled:opacity-50">
+            <button type="button" autoFocus disabled={busy} onClick={async () => { setBusy(true); const ok = await onDelete(appointment.id); setBusy(false); if (!ok) setConfirmingDelete(false) }} className="inline-flex min-h-11 items-center gap-1.5 rounded-btn bg-red-600 px-4 text-sm font-bold text-white disabled:opacity-50">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}{fa ? 'حذف برای همیشه' : 'Delete'}
             </button>
             {!terminal && !past && (
-              <button type="button" onClick={() => { setConfirmingDelete(false); setCancelling(true) }} className="min-h-11 rounded-xl border border-red-500/25 bg-white px-4 text-sm font-bold text-red-700">{fa ? 'لغو نوبت به‌جای حذف' : 'Cancel instead'}</button>
+              <button type="button" onClick={() => { setConfirmingDelete(false); setCancelling(true) }} className="min-h-11 rounded-btn border border-red-500/25 bg-white px-4 text-sm font-bold text-red-700">{fa ? 'لغو نوبت به‌جای حذف' : 'Cancel instead'}</button>
             )}
-            <button type="button" onClick={() => setConfirmingDelete(false)} className="min-h-11 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm text-[var(--text-secondary)]">{fa ? 'بازگشت' : 'Back'}</button>
+            <button type="button" onClick={() => setConfirmingDelete(false)} className="min-h-11 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm text-[var(--text-secondary)]">{fa ? 'بازگشت' : 'Back'}</button>
           </div>
         </div>
       )}
@@ -854,16 +854,16 @@ function AppointmentItem({
           <p className="text-xs font-bold text-red-700">{fa ? 'دلیل لغو' : 'Cancellation reason'}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {(fa ? CANCEL_REASONS_FA : CANCEL_REASONS_EN).map((item) => (
-              <button key={item} type="button" onClick={() => setReason(item)} aria-pressed={reason === item} className={cn('min-h-9 rounded-lg border px-2.5 text-xs transition-colors', reason === item ? 'border-red-600 bg-red-600 text-white' : 'border-red-500/20 bg-white text-red-700 hover:bg-red-50')}>{item}</button>
+              <button key={item} type="button" onClick={() => setReason(item)} aria-pressed={reason === item} className={cn('min-h-9 rounded-btn border px-2.5 text-xs transition-colors', reason === item ? 'border-red-600 bg-red-600 text-white' : 'border-red-500/20 bg-white text-red-700 hover:bg-red-50')}>{item}</button>
             ))}
           </div>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row">
             <input autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} placeholder={fa ? 'یا دلیل را بنویسید…' : 'Or type a reason…'} className="input min-h-11 min-w-0 flex-1 bg-white" />
             <div className="flex gap-2">
-              <button type="button" disabled={reason.trim().length < 2 || busy} onClick={() => void run('CANCELLED', reason.trim())} className="min-h-11 flex-1 rounded-xl bg-red-600 px-4 text-sm font-bold text-white disabled:opacity-45 sm:flex-none">
+              <button type="button" disabled={reason.trim().length < 2 || busy} onClick={() => void run('CANCELLED', reason.trim())} className="min-h-11 flex-1 rounded-btn bg-red-600 px-4 text-sm font-bold text-white disabled:opacity-45 sm:flex-none">
                 {busy ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : (fa ? 'لغو نوبت' : 'Cancel it')}
               </button>
-              <button type="button" onClick={() => { setCancelling(false); setReason('') }} className="min-h-11 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm text-[var(--text-secondary)]">{fa ? 'بازگشت' : 'Back'}</button>
+              <button type="button" onClick={() => { setCancelling(false); setReason('') }} className="min-h-11 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm text-[var(--text-secondary)]">{fa ? 'بازگشت' : 'Back'}</button>
             </div>
           </div>
           <p className="mt-2 text-[13px] text-red-700/80">{fa ? 'زمان آزاد می‌شود و به شما اعلان داده می‌شود.' : 'The time frees up and you get a notification.'}</p>
@@ -923,7 +923,7 @@ function AgentPanel({ fa, services, onManage, remindersEnabled, bookingCapabilit
             : ['Confirms a summary with the customer first', 'Transactional lock: no double booking', 'Cancel/move only the customer’s own booking']
           ).map((item) => <li key={item} className="flex items-start gap-2"><Check className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--ok)]" />{item}</li>)}
         </ul>
-        <button type="button" onClick={onManage} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
+        <button type="button" onClick={onManage} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
           <LayoutGrid className="h-3.5 w-3.5" />{fa ? 'ساعت کاری و ظرفیت خدمات' : 'Service hours & capacity'}
         </button>
       </section>
@@ -963,7 +963,7 @@ function Onboarding({ fa, onCreate }: { fa: boolean; onCreate: (template?: Servi
             <p className="ui-caption mb-2">{fa ? 'یا با یک الگوی آماده شروع کنید:' : 'Or start from a template:'}</p>
             <div className="flex flex-wrap justify-center gap-2 lg:justify-start">
               {SERVICE_TEMPLATES.map((template) => (
-                <button key={template.key} type="button" onClick={() => onCreate(template)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]">
+                <button key={template.key} type="button" onClick={() => onCreate(template)} className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]">
                   {fa ? template.fa : template.en}
                   <span className="font-normal text-[var(--text-muted)]">· {fa ? template.hintFa : template.hintEn}</span>
                 </button>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
-import { CheckCircle2, Loader2, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, Loader2, RefreshCw, TriangleAlert } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 export interface CheckoutSwitchView {

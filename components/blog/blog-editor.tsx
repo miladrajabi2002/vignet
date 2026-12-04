@@ -17,7 +17,7 @@ import {
 	Upload,
 	Link2,
 	X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import {
 	slugify,
 	deriveExcerpt,

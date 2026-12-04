@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 /** One status action on a chat pre-order or back-in-stock alert. */
@@ -50,7 +50,7 @@ export function ChatRequestAction({
         onClick={run}
         disabled={loading}
         className={cn(
-          'inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-70',
+          'inline-flex min-h-9 items-center gap-1.5 rounded-btn px-3 text-xs font-semibold transition-colors disabled:cursor-wait disabled:opacity-70',
           tone === 'primary'
             ? 'bg-black text-white hover:bg-black/85'
             : 'border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]',

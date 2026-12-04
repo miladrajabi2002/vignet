@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, CalendarPlus, Loader2, Repeat, Trash2 } from 'lucide-react'
+import { AlertTriangle, CalendarPlus, Loader2, Repeat, Trash2 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { toEnglishDigits } from '@/lib/phone'
 import { dateKeyInTimeZone, localDateTimeToUtc } from '@/lib/bookings/time'
@@ -185,18 +185,18 @@ export function CourseEditor({
   // cancel beside it, delete last and quiet so it is never under the thumb.
   const footer = (
     <div className="flex items-center gap-2">
-      <button type="button" onClick={() => void save()} disabled={busy !== null} className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-5 text-sm font-bold text-white shadow-[var(--shadow-control)] disabled:opacity-60">
+      <button type="button" onClick={() => void save()} disabled={busy !== null} className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-btn bg-[var(--text-primary)] px-5 text-sm font-bold text-white shadow-[var(--shadow-control)] disabled:opacity-60">
         {busy === 'save' && <Loader2 className="h-4 w-4 animate-spin" />}
         {course ? (fa ? 'ذخیره تغییرات' : 'Save changes') : status === 'PUBLISHED' ? (fa ? 'ساخت و شروع ثبت‌نام' : 'Create and open') : (fa ? 'ساخت دوره' : 'Create course')}
       </button>
-      <button type="button" onClick={onClose} disabled={busy !== null} className="min-h-11 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-50">{fa ? 'انصراف' : 'Cancel'}</button>
+      <button type="button" onClick={onClose} disabled={busy !== null} className="min-h-11 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-50">{fa ? 'انصراف' : 'Cancel'}</button>
       {course && (
         typeof deleteState === 'object' ? (
-          <button type="button" onClick={() => { setStatus('ARCHIVED'); setDeleteState('idle') }} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm font-bold text-[var(--text-primary)]">
+          <button type="button" onClick={() => { setStatus('ARCHIVED'); setDeleteState('idle') }} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-sm font-bold text-[var(--text-primary)]">
             {fa ? 'بایگانی' : 'Archive'}
           </button>
         ) : (
-          <button type="button" disabled={busy !== null} onClick={() => void remove()} aria-label={fa ? 'حذف دوره' : 'Delete course'} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-50">
+          <button type="button" disabled={busy !== null} onClick={() => void remove()} aria-label={fa ? 'حذف دوره' : 'Delete course'} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn px-3 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-50">
             {busy === 'delete' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}<span className="max-sm:sr-only">{fa ? 'حذف' : 'Delete'}</span>
           </button>
         )
@@ -285,7 +285,7 @@ export function CourseEditor({
             <span className="text-xs font-semibold text-[var(--text-secondary)]">{fa ? `جلسات (${num(sessions.length, true)})` : `Sessions (${sessions.length})`}</span>
             <div className="flex items-center gap-1.5">
               <input inputMode="numeric" aria-label={fa ? 'تعداد جلسات هفتگی' : 'Weekly sessions'} value={repeat} onChange={(event) => setRepeat(toEnglishDigits(event.target.value).replace(/[^\d]/g, ''))} className="input h-9 min-h-9 w-14 rounded-lg text-center text-sm tabular-nums" />
-              <button type="button" onClick={repeatWeekly} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[var(--border-default)] bg-white px-2.5 text-[12px] font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)]">
+              <button type="button" onClick={repeatWeekly} className="inline-flex min-h-9 items-center gap-1 rounded-btn border border-[var(--border-default)] bg-white px-2.5 text-[12px] font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)]">
                 <Repeat className="h-3.5 w-3.5" />{fa ? 'جلسه هفتگی از جلسه اول' : 'weekly from the first'}
               </button>
             </div>
@@ -306,7 +306,7 @@ export function CourseEditor({
               </li>
             ))}
           </ul>
-          <button type="button" onClick={addSession} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--border-default)] text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
+          <button type="button" onClick={addSession} className="mt-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-btn border border-dashed border-[var(--border-default)] text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
             <CalendarPlus className="h-4 w-4" />{fa ? 'افزودن جلسه (یک هفته بعد)' : 'Add a session (a week later)'}
           </button>
         </div>

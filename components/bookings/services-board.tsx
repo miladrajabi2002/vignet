@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CalendarOff, Pencil, Plus, Trash2 } from 'lucide-react'
+import { CalendarOff, Pencil, Plus, Trash2 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
 import { dateKeyInTimeZone } from '@/lib/bookings/time'
@@ -9,44 +9,10 @@ import {
   WEEKDAYS,
   durationLabel,
   num,
-  serviceAccent,
   type Locale,
   type ServiceRow,
 } from '@/components/bookings/booking-model'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
-
-/**
- * Weekly-hours graph: one 24h track per weekday with the open ranges drawn in
- * the service's accent. Reads like a mini Gantt, so a manager sees at a glance
- * which days are open and where the lunch break is.
- */
-export function WeekHoursGraph({ service, fa }: { service: ServiceRow; fa: boolean }) {
-  const accent = serviceAccent(service.id)
-  return (
-    <div className="space-y-1.5">
-      {WEEKDAYS.map((day) => {
-        const rules = service.weeklyRules.filter((rule) => rule.active && rule.weekday === day.value)
-        return (
-          <div key={day.value} className="flex items-center gap-2">
-            <span className={cn('w-4 shrink-0 text-center text-[12px] font-bold', rules.length ? 'text-[var(--text-secondary)]' : 'text-[var(--text-muted)]')}>{fa ? day.short : day.en.slice(0, 2)}</span>
-            <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-black/[0.045]" dir="ltr">
-              {rules.map((rule, index) => (
-                <span
-                  key={index}
-                  className={cn('absolute inset-y-0 rounded-full', service.active ? accent.bar : 'bg-black/25')}
-                  style={{ left: `${(rule.startMinute / 1440) * 100}%`, width: `${((rule.endMinute - rule.startMinute) / 1440) * 100}%` }}
-                />
-              ))}
-            </div>
-          </div>
-        )
-      })}
-      <div className="flex justify-between ps-6 text-[12px] tabular-nums text-[var(--text-muted)]" dir="ltr">
-        <span>0</span><span>6</span><span>12</span><span>18</span><span>24</span>
-      </div>
-    </div>
-  )
-}
 
 function clock(minute: number, fa: boolean) {
   const h = Math.floor(minute / 60)
@@ -164,14 +130,14 @@ export function ServicesBoard({
                 onClick={() => onDelete(service)}
                 aria-label={fa ? `حذف ${service.name}` : `Delete ${service.name}`}
                 title={fa ? 'حذف خدمت' : 'Delete service'}
-                className="ms-auto grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[var(--text-hint)] transition-colors hover:bg-red-50 hover:text-red-600"
+                className="ms-auto grid h-10 w-10 shrink-0 place-items-center rounded-btn text-[var(--text-hint)] transition-colors hover:bg-red-50 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => onEdit(service)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
               >
                 <Pencil className="h-3.5 w-3.5" />{fa ? 'ویرایش' : 'Edit'}
               </button>

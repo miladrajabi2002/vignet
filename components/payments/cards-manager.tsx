@@ -4,10 +4,11 @@ import { AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { CreditCard, Eye, MessageSquareText, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { CreditCard, Eye, MessageSquareText, Plus, ShieldCheck, Trash2 } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SideSheet } from '@/components/ui/side-sheet'
+import { CreateFab } from '@/components/ui/create-fab'
 import { Switch } from '@/components/ui/switch'
 import { StatusChip } from '@/components/ui/status-chip'
 import { BankCardFace, BankMark } from '@/components/payments/bank-card'
@@ -151,7 +152,8 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 					<h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'کارت‌های مقصد' : 'Destination cards'}</h2>
 					<p className="text-[12.5px] text-[var(--text-muted)]">{fa ? `${cards.filter((card) => card.active).length.toLocaleString(numbers)} کارت فعال از ${cards.length.toLocaleString(numbers)}` : `${cards.filter((card) => card.active).length} of ${cards.length} active`}</p>
 				</div>
-				<Button onClick={() => setOpen(true)}><Plus className="size-4" aria-hidden />{fa ? 'افزودن کارت' : 'Add a card'}</Button>
+				<Button onClick={() => setOpen(true)} className="max-md:hidden"><Plus className="size-4" aria-hidden />{fa ? 'افزودن کارت' : 'Add a card'}</Button>
+				<CreateFab label={fa ? 'افزودن کارت' : 'Add a card'} onClick={() => setOpen(true)} />
 			</div>
 
 			<ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -169,7 +171,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 						<button
 							type="button"
 							onClick={() => setConfirmDelete(card.id)}
-							className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
+							className="inline-flex min-h-10 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
 						>
 							<Trash2 className="size-4" aria-hidden />{fa ? 'حذف کارت' : 'Remove card'}
 						</button>
@@ -197,7 +199,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 					onClose={close}
 					closeLabel={fa ? 'بستن' : 'Close'}
 					className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><CreditCard className="size-5" /></span>}
+					icon={<span aria-hidden className="pageh-tile !m-0"><CreditCard /></span>}
 					footer={(
 						<div className="flex flex-wrap items-center gap-2">
 							<Button type="submit" form="pay-card-new" loading={adding} disabled={!canAdd}><Plus className="size-4" aria-hidden />{fa ? 'افزودن کارت' : 'Add card'}</Button>

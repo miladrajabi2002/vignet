@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { X, Sparkles, CheckCircle2, ImagePlus } from 'lucide-react'
+import { X, Sparkles, CheckCircle2, ImagePlus } from '@/components/ui/icons'
 import { POSTER_COLORS, buildPosterPrompt, posterSummaryFrom } from '@/lib/blog/poster-prompt'
 
 /**

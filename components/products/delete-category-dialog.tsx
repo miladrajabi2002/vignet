@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useLocale } from 'next-intl'
-import { AlertTriangle, FolderInput, Loader2, RefreshCw, Trash2 } from 'lucide-react'
+import { AlertTriangle, FolderInput, Loader2, RefreshCw, Trash2 } from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { DialogShell } from '@/components/ui/dialog-shell'
+import { MaterialSelect } from '@/components/ui/material-select'
 import type { CategoryNode } from '@/components/products/category-tree'
 
 type Impact = { products: number; activeProducts: number; children: string[]; synced: boolean }
@@ -106,16 +107,18 @@ export function DeleteCategoryDialog({
         )}
 
         {impact && impact.products > 0 && targets.length > 0 && (
-          <label className="block">
+          <div className="block">
             <span className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
               <FolderInput className="h-3.5 w-3.5" />
               {fa ? 'محصولاتش کجا بروند؟' : 'Where should its products go?'}
             </span>
-            <select value={moveTo} onChange={(event) => setMoveTo(event.target.value)} className="input min-h-11 w-full">
-              <option value="">{fa ? 'بدون دسته بمانند' : 'Leave without a category'}</option>
-              {targets.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
+            <MaterialSelect
+              ariaLabel={fa ? 'محصولاتش کجا بروند؟' : 'Where should its products go?'}
+              value={moveTo}
+              onValueChange={setMoveTo}
+              options={[{ value: '', label: fa ? 'بدون دسته بمانند' : 'Leave without a category' }, ...targets.map((item) => ({ value: item.id, label: item.name }))]}
+            />
+          </div>
         )}
 
         {error && (
@@ -125,7 +128,7 @@ export function DeleteCategoryDialog({
         )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onCancel} disabled={busy} className="min-h-11 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-50">
+          <button type="button" onClick={onCancel} disabled={busy} className="min-h-11 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-50">
             {fa ? 'انصراف' : 'Cancel'}
           </button>
           <button
@@ -133,7 +136,7 @@ export function DeleteCategoryDialog({
             data-dialog-initial-focus
             disabled={!impact || busy}
             onClick={() => void remove()}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn bg-red-600 px-4 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
             {target ? (fa ? 'انتقال و حذف دسته' : 'Move and delete') : (fa ? 'حذف دسته' : 'Delete category')}

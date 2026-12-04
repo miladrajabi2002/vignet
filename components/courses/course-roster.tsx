@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Bot, CheckCircle2, Loader2, MessagesSquare, Phone, Trash2, UserPlus, XCircle } from 'lucide-react'
+import { Bot, CheckCircle2, Loader2, MessagesSquare, Phone, Trash2, UserPlus, XCircle } from '@/components/ui/icons'
 import { LoadingBlock } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { displayPhone } from '@/lib/phone'
@@ -125,15 +125,15 @@ export function CourseRoster({
             <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder={fa ? 'موبایل (اختیاری)' : 'Mobile (optional)'} inputMode="tel" dir="ltr" className="input min-h-11 w-full rounded-xl text-sm" />
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setAdding(false)} className="min-h-11 flex-1 rounded-xl border border-[var(--border-default)] bg-white text-sm text-[var(--text-secondary)]">{fa ? 'انصراف' : 'Cancel'}</button>
-            <button type="button" disabled={busy === 'add'} onClick={() => void add()} className="spatial-press inline-flex min-h-11 flex-[2] items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] text-sm font-bold text-white disabled:opacity-60">
+            <button type="button" onClick={() => setAdding(false)} className="min-h-11 flex-1 rounded-btn border border-[var(--border-default)] bg-white text-sm text-[var(--text-secondary)]">{fa ? 'انصراف' : 'Cancel'}</button>
+            <button type="button" disabled={busy === 'add'} onClick={() => void add()} className="spatial-press inline-flex min-h-11 flex-[2] items-center justify-center gap-1.5 rounded-btn bg-[var(--text-primary)] text-sm font-bold text-white disabled:opacity-60">
               {busy === 'add' ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
               {full && course.waitlistEnabled ? (fa ? 'افزودن به فهرست انتظار' : 'Add to waitlist') : (fa ? 'افزودن و قطعی کردن' : 'Add as confirmed')}
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => { setAdding(true); setError('') }} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] text-sm font-bold text-white">
+        <button type="button" onClick={() => { setAdding(true); setError('') }} className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-btn bg-[var(--text-primary)] text-sm font-bold text-white">
           <UserPlus className="h-4 w-4" />{fa ? 'افزودن دستی' : 'Add someone'}
         </button>
       )}
@@ -219,7 +219,7 @@ function RowButton({ children, onClick, busy, primary, danger, Icon }: {
       disabled={busy}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors disabled:opacity-50',
+        'inline-flex min-h-9 items-center gap-1.5 rounded-btn px-3 text-xs font-bold transition-colors disabled:opacity-50',
         primary ? 'bg-[var(--text-primary)] text-white' : danger ? 'text-red-600 hover:bg-red-50' : 'border border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
       )}
     >

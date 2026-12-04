@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
-import { Banknote, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { Banknote, ChevronLeft, ChevronRight, Loader2 } from '@/components/ui/icons'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-button'
 import {

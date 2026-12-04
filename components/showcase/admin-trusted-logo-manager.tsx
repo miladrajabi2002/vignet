@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { Plus, Edit3, Trash2, Loader2, X, Image as ImageIcon, ExternalLink, Power } from 'lucide-react'
+import { Plus, Edit3, Trash2, Loader2, X, Image as ImageIcon, ExternalLink, Power } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { NumberField } from '@/components/admin/number-field'
 import { Switch } from '@/components/ui/switch'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export interface TrustedLogoRow {
         id: string
@@ -216,7 +217,7 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
                                 <button
                                         type="button"
                                         onClick={startCreate}
-                                        className="admin-primary-button min-h-10 px-4 text-xs"
+                                        className={buttonClass('primary', 'sm', 'min-h-10 px-4 text-xs')}
                                 >
                                         <Plus className="h-3.5 w-3.5" />
                                         افزودن لوگو
@@ -282,7 +283,7 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
                                                                         type="button"
                                                                         onClick={() => fileRef.current?.click()}
                                                                         disabled={uploading}
-                                                                        className="admin-toolbar-button min-h-10 disabled:opacity-50"
+                                                                        className={buttonClass('secondary', 'sm', 'min-h-10 disabled:opacity-50')}
                                                                 >
                                                                         {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}
                                                                         {uploading ? 'در حال آپلود…' : 'انتخاب فایل'}
@@ -317,14 +318,14 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
                                                 <button
                                                         type="button"
                                                         onClick={() => { setShowForm(false); setEditingId(null); setError(null) }}
-                                                        className="admin-toolbar-button min-h-10 px-4"
+                                                        className={buttonClass('secondary', 'sm', 'min-h-10 px-4')}
                                                 >
                                                         انصراف
                                                 </button>
                                                 <button
                                                         type="submit"
                                                         disabled={busy || uploading}
-                                                        className="admin-primary-button min-h-10 px-4 text-xs"
+                                                        className={buttonClass('primary', 'sm', 'min-h-10 px-4 text-xs')}
                                                 >
                                                         {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                                                         {editingId ? 'ذخیره تغییرات' : 'افزودن'}

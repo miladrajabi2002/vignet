@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { BellRing, Bot, CalendarCheck2, Check } from 'lucide-react'
+import { BellRing, Bot, CalendarCheck2, Check } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 type SlotKind = 'free' | 'busy' | 'target'

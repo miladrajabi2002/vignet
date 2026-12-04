@@ -13,7 +13,7 @@ import {
   Minus,
   Plus,
   Trash2,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { Switch } from '@/components/ui/switch'
@@ -563,11 +563,11 @@ export function ServiceEditor({
                           ))}
                           <div className="flex flex-wrap gap-1.5">
                             {value.ranges.length < 4 && (
-                              <button type="button" onClick={() => addRange(day.value)} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
+                              <button type="button" onClick={() => addRange(day.value)} className="inline-flex min-h-9 items-center gap-1 rounded-btn px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
                                 <Plus className="h-3.5 w-3.5" />{fa ? 'بازه دوم (مثلاً بعد از استراحت)' : 'Add range'}
                               </button>
                             )}
-                            <button type="button" onClick={() => copyToOpenDays(day.value)} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
+                            <button type="button" onClick={() => copyToOpenDays(day.value)} className="inline-flex min-h-9 items-center gap-1 rounded-btn px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
                               <Copy className="h-3.5 w-3.5" />{fa ? 'اعمال به روزهای باز دیگر' : 'Copy to other open days'}
                             </button>
                           </div>
@@ -651,7 +651,7 @@ export function ServiceEditor({
                 />
               </div>
             ) : (
-              <button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-red-600 transition-colors hover:bg-red-50">
+              <button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex min-h-11 items-center gap-2 rounded-btn px-3 text-sm font-bold text-red-600 transition-colors hover:bg-red-50">
                 <Trash2 className="h-4 w-4" />{fa ? 'حذف این خدمت' : 'Delete this service'}
               </button>
             )}
@@ -731,7 +731,7 @@ function ClosureManager({ locale, service, onChange }: { locale: Locale; service
               ? { date, closed: true, note: note.trim() || null }
               : { date, closed: false, startMinute: start, endMinute: end, note: note.trim() || null },
           })}
-          className="spatial-press mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white text-sm font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-45"
+          className="spatial-press mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] bg-white text-sm font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-45"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === 'closed' ? <CalendarOff className="h-4 w-4" /> : <CalendarClock className="h-4 w-4" />}
           {mode === 'closed' ? (fa ? 'ثبت روز تعطیل' : 'Add closed day') : (fa ? 'ثبت ساعت ویژه' : 'Add special hours')}
@@ -758,7 +758,7 @@ function ClosureManager({ locale, service, onChange }: { locale: Locale; service
                 disabled={busy}
                 onClick={() => void send({ removeExceptionDate: item.date })}
                 aria-label={fa ? 'حذف' : 'Remove'}
-                className="grid h-10 w-10 place-items-center rounded-xl text-[var(--text-hint)] transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-40"
+                className="grid h-10 w-10 place-items-center rounded-btn text-[var(--text-hint)] transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-40"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -847,7 +847,7 @@ export function Chip({ active, onClick, children, small = false }: { active: boo
 export function Stepper({ value, min, max, onChange, fa }: { value: number; min: number; max: number; onChange: (value: number) => void; fa: boolean }) {
   return (
     <div className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-default)] bg-white p-1" dir="ltr">
-      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={fa ? 'کمتر' : 'Decrease'} className="grid h-9 w-9 place-items-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-35">
+      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={fa ? 'کمتر' : 'Decrease'} className="grid h-9 w-9 place-items-center rounded-btn text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-35">
         <Minus className="h-4 w-4" />
       </button>
       <input
@@ -859,7 +859,7 @@ export function Stepper({ value, min, max, onChange, fa }: { value: number; min:
         className="w-11 bg-transparent text-center text-sm font-bold tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         aria-label={fa ? 'تعداد' : 'Count'}
       />
-      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={fa ? 'بیشتر' : 'Increase'} className="grid h-9 w-9 place-items-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-35">
+      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={fa ? 'بیشتر' : 'Increase'} className="grid h-9 w-9 place-items-center rounded-btn text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-35">
         <Plus className="h-4 w-4" />
       </button>
     </div>

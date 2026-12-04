@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { Plus, Edit3, Trash2, Loader2, X, FileText, Wand2, Search, SlidersHorizontal, ImagePlus } from 'lucide-react'
+import { Plus, Edit3, Trash2, Loader2, X, FileText, Wand2, Search, SlidersHorizontal, ImagePlus } from '@/components/ui/icons'
 import {
         BlogEditor,
         type BlogPostData,

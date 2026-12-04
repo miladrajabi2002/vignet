@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { AlertTriangle, CheckCircle2, Link2, Lock, MessageSquareText, Plus, Send, Share2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Link2, Lock, MessageSquareText, Plus, Send, Share2 } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { CreateFab } from '@/components/ui/create-fab'
@@ -129,7 +129,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 					onClose={close}
 					closeLabel={fa ? 'بستن' : 'Close'}
 					className="md:w-[min(30rem,calc(100vw-1.5rem))]"
-					icon={<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><Link2 className="size-5" /></span>}
+					icon={<span aria-hidden className="pageh-tile !m-0"><Link2 /></span>}
 					footer={made ? (
 						<div className="flex flex-wrap gap-2">
 							<Button onClick={reset}><Plus className="size-4" aria-hidden />{fa ? 'یک پرداخت دیگر' : 'Another payment'}</Button>
@@ -185,9 +185,9 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 							) : null}
 							<div className="grid gap-1.5">
 								<span className="ui-field-label">{fa ? 'به چه کسی؟' : 'For whom?'}</span>
-								<div role="radiogroup" aria-label={fa ? 'به چه کسی؟' : 'For whom?'} className="grid grid-cols-2 gap-1 rounded-2xl bg-[var(--bg-muted)] p-1">
+								<div role="radiogroup" aria-label={fa ? 'به چه کسی؟' : 'For whom?'} className="ui-seg grid-cols-2">
 									{([['link', Link2, fa ? 'فقط لینک بساز' : 'Just a link'], ['chat', MessageSquareText, fa ? 'بفرست برای مشتری' : 'Send to a customer']] as const).map(([key, Icon, label]) => (
-										<button key={key} type="button" role="radio" aria-checked={target === key} disabled={locked !== null} onClick={() => { setTarget(key); setError(null) }} className={cn('inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-[13px] transition-colors', target === key ? 'bg-white font-bold text-[var(--text-primary)] shadow-[0_1px_2px_rgba(17,17,17,.1)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]')}>
+										<button key={key} type="button" role="radio" aria-checked={target === key} disabled={locked !== null} onClick={() => { setTarget(key); setError(null) }} className={cn('ui-seg-tab text-[13px]', target === key && 'font-bold')}>
 											<Icon className="size-4" aria-hidden />{label}
 										</button>
 									))}

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ChevronDown, CircleAlert, Hourglass, PartyPopper, ShoppingBag } from 'lucide-react'
+import { ChevronDown, CircleAlert, Hourglass, PartyPopper, ShoppingBag } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
 import { PaymentActions, PaymentHandledButton } from '@/components/payments/payment-actions'
 import { PaymentReviewSheet } from '@/components/payments/payment-review-sheet'

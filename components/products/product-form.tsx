@@ -7,7 +7,7 @@ import { useUnsavedChangesGuard } from '@/lib/hooks/use-unsaved-changes-guard'
 import { cn } from '@/lib/utils'
 import { SectionChips } from '@/components/ui/section-chips'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowRight, ChevronUp, ImageOff, Layers, Link2, ListChecks, Plus, Shirt, Sparkles, Star, Tag, Truck, X, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ChevronUp, ImageOff, Layers, Link2, ListChecks, Plus, Shirt, Sparkles, Star, Tag, Truck, X, type LucideIcon } from '@/components/ui/icons'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { Switch } from '@/components/ui/switch'
 import { MaterialSelect } from '@/components/ui/material-select'
@@ -339,7 +339,7 @@ export function ProductForm({
                 <button
                   type="button"
                   onClick={() => set('images', form.images.filter((_, index) => index !== i))}
-                  className="absolute end-2 top-2 grid h-11 w-11 place-items-center rounded-xl bg-white/90 text-black shadow-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  className="absolute end-2 top-2 grid h-11 w-11 place-items-center rounded-btn bg-white/90 text-black shadow-sm transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   aria-label={t('removeImage')}
                 >
                   <X className="h-4 w-4" />
@@ -390,7 +390,7 @@ export function ProductForm({
                 setImageUrl('')
               }
             }}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-btn border border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -468,7 +468,7 @@ export function ProductForm({
                 placeholder={t('attrValue')}
                 className="input"
               />
-              <button type="button" onClick={() => set('attributes', form.attributes.filter((_, j) => j !== i))} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] hover:bg-danger/5 hover:text-danger" aria-label={t('removeAttribute')}>
+              <button type="button" onClick={() => set('attributes', form.attributes.filter((_, j) => j !== i))} className="grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] hover:bg-danger/5 hover:text-danger" aria-label={t('removeAttribute')}>
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -517,7 +517,7 @@ export function ProductForm({
                 <button
                   type="button"
                   onClick={() => set('variations', form.variations.filter((_, j) => j !== i))}
-                  className="grid h-11 w-11 place-items-center rounded-xl text-[var(--text-muted)] hover:bg-danger/5 hover:text-danger"
+                  className="grid h-11 w-11 place-items-center rounded-btn text-[var(--text-muted)] hover:bg-danger/5 hover:text-danger"
                   aria-label={t('removeVariation')}
                 >
                   <X className="h-4 w-4" />
@@ -542,7 +542,7 @@ export function ProductForm({
                     <button
                       type="button"
                       onClick={() => set('variations', form.variations.map((vv, j) => (j === i ? { ...vv, attributes: vv.attributes.filter((_, k) => k !== ai) } : vv)))}
-                      className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] hover:bg-danger/5 hover:text-danger"
+                      className="grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] hover:bg-danger/5 hover:text-danger"
                       aria-label={t('removeAttribute')}
                     >
                       <X className="h-4 w-4" />
@@ -728,7 +728,7 @@ export function ProductForm({
           {upgradeRequired && (
             <Link
               href="/billing#vigent-plans"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-black px-4 text-xs font-bold text-white"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-btn bg-black px-4 text-xs font-bold text-white"
             >
               {t('upgradePlan')}
               <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
@@ -757,7 +757,7 @@ export function ProductForm({
         <button
           type="button"
           onClick={() => router.push(returnTo ?? '/products')}
-          className="min-h-11 shrink-0 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+          className="min-h-11 shrink-0 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
         >
           {L('انصراف', 'Cancel')}
         </button>
@@ -831,7 +831,7 @@ function SheetSection({
         triggerRef={triggerRef}
         onClose={() => setOpen(false)}
         footer={
-          <button type="button" onClick={() => setOpen(false)} className="min-h-12 w-full rounded-xl bg-black px-4 text-sm font-bold text-white">
+          <button type="button" onClick={() => setOpen(false)} className="min-h-12 w-full rounded-btn bg-black px-4 text-sm font-bold text-white">
             {doneLabel}
           </button>
         }
@@ -892,7 +892,7 @@ function VariantBuilder({ onGenerate }: { onGenerate: (combos: Record<string, st
             type="button"
             disabled={!combos.length}
             onClick={() => onGenerate(combos)}
-            className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-black px-4 text-sm font-bold text-white disabled:opacity-40"
+            className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-btn bg-black px-4 text-sm font-bold text-white disabled:opacity-40"
           >
             <Layers className="h-4 w-4" />
             {t('generateVariations', { count: combos.length })}
@@ -920,7 +920,7 @@ function BulkVariationFill({ onApply }: { onApply: (field: 'stock' | 'price', va
             type="button"
             disabled={value === ''}
             onClick={() => onApply(field, value)}
-            className="min-h-11 shrink-0 rounded-xl border border-[var(--border-default)] px-3 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
+            className="min-h-11 shrink-0 rounded-btn border border-[var(--border-default)] px-3 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
           >
             {t('applyToAll')}
           </button>

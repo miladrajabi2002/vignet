@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { WalletCards } from 'lucide-react'
+import { WalletCards } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { NumberField } from '@/components/admin/number-field'
 import { describePrepay, PREPAY_MODES, type PrepayMode } from '@/lib/payments/card/prepay'
@@ -58,7 +58,7 @@ export function PrepayField({
 	return (
 		<div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
 			<div className="flex items-start gap-2.5">
-				<span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft,rgba(124,58,237,.1))] text-[var(--accent,#7c3aed)]"><WalletCards className="size-4.5" aria-hidden /></span>
+				<span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--bg-muted)] text-[var(--text-primary)]"><WalletCards className="size-4.5" aria-hidden /></span>
 				<div className="min-w-0">
 					<p className="text-sm font-bold text-[var(--text-primary)]">{fa ? 'پیش‌پرداخت با درگاه پرداخت' : 'Advance payment via the gateway'}</p>
 					<p className="text-[12.5px] leading-6 text-[var(--text-secondary)]">
@@ -76,12 +76,7 @@ export function PrepayField({
 						role="radio"
 						aria-checked={mode === key}
 						onClick={() => onChange({ mode: key, value: key === mode ? value : key === 'PERCENT' ? '30' : key === 'FIXED' ? value : '' })}
-						className={cn(
-							'min-h-10 rounded-xl border px-2 text-[13px] font-semibold transition',
-							mode === key
-								? 'border-[var(--accent,#7c3aed)] bg-[var(--accent-soft,rgba(124,58,237,.08))] text-[var(--text-primary)]'
-								: 'border-[var(--border-subtle)] bg-white text-[var(--text-secondary)] hover:border-[var(--border-default)]',
-						)}
+						className={cn('min-h-10 rounded-btn border px-2 text-[13px] font-semibold transition-colors', mode === key ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--on-ink)]' : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]')}
 					>
 						{fa ? MODE_LABEL[key].fa : MODE_LABEL[key].en}
 					</button>
@@ -101,7 +96,7 @@ export function PrepayField({
 			{mode === 'PERCENT' ? (
 				<div className="flex flex-wrap gap-1.5">
 					{['10', '20', '30', '50'].map((option) => (
-						<button key={option} type="button" onClick={() => onChange({ mode, value: option })} aria-pressed={value === option} className={cn('min-h-9 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums', value === option ? 'border-[var(--accent,#7c3aed)] bg-[var(--accent-soft,rgba(124,58,237,.08))]' : 'border-[var(--border-subtle)] text-[var(--text-secondary)]')}>
+						<button key={option} type="button" onClick={() => onChange({ mode, value: option })} aria-pressed={value === option} className={cn('min-h-9 rounded-full border px-3.5 text-[13px] font-semibold tabular-nums', value === option ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--on-ink)]' : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]')}>
 							{fa ? `${Number(option).toLocaleString('fa-IR')}٪` : `${option}%`}
 						</button>
 					))}
@@ -110,7 +105,7 @@ export function PrepayField({
 			) : null}
 			<p className={cn('text-[12.5px] leading-6', active ? 'text-[var(--text-primary)]' : 'text-[var(--text-tertiary,var(--text-secondary))]')}>{hint}</p>
 			{notReady ? (
-				<p className="rounded-xl bg-amber-50 px-3 py-2 text-[12.5px] leading-6 text-amber-900">
+				<p className="rounded-control bg-amber-50 px-3 py-2 text-[12.5px] leading-6 text-amber-900">
 					{fa ? 'درگاه پرداخت هنوز آماده نیست؛ تا وقتی روشن نشود، ' : 'The payment gateway is not ready; until it is, '}
 					{kind === 'booking' ? (fa ? 'نوبت‌ها مثل قبل بدون پیش‌پرداخت ثبت می‌شوند.' : 'bookings are made without payment as before.') : (fa ? 'ثبت‌نام‌ها مثل قبل منتظر تأیید شما می‌مانند.' : 'sign-ups wait for your confirmation as before.')}{' '}
 					<Link href="/payments" className="font-bold underline underline-offset-4">{fa ? 'راه‌اندازی درگاه' : 'Set up the gateway'}</Link>

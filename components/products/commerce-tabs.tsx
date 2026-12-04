@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { MessageSquareText, Package, ShoppingBag } from 'lucide-react'
+import { MessageSquareText, Package, ShoppingBag } from '@/components/ui/icons'
 import { SectionHead } from '@/components/dashboard/section-head'
 import { LiveDot } from '@/components/dashboard/page-header'
 import { SectionTabs } from '@/components/ui/section-tabs'

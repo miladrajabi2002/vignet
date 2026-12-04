@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Minus, Package, PenLine, Plus, Search, X } from 'lucide-react'
+import { Minus, Package, PenLine, Plus, Search, X } from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import type { ChannelType } from '@prisma/client'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
-import { ChannelGlyph, channelLabel } from '@/components/crm/channel-badge'
+import { ChannelAvatarMark, channelLabel } from '@/components/crm/channel-badge'
 import { ProductImage } from '@/components/products/product-image'
 import { toEnglishDigits } from '@/lib/phone'
 import type { PayItem } from '@/lib/payments/card/items'
@@ -32,7 +32,7 @@ export function AmountField({ id, value, onChange, fa, disabled, hint }: { id: s
 			<span className="ui-field-label">{fa ? 'مبلغ' : 'Amount'}</span>
 			<span className="relative mt-1.5 block">
 				<input id={id} dir="ltr" inputMode="numeric" autoComplete="off" className={cn('input font-mono text-[18px] tabular-nums', fa ? 'pl-16 pr-3' : 'pl-3 pr-16')} value={value} onChange={(event) => onChange(groupInput(event.target.value))} placeholder="1,250,000" required disabled={disabled} />
-				<span aria-hidden className={cn('pointer-events-none absolute inset-y-1 grid place-items-center rounded-[10px] bg-[var(--bg-surface)] px-2.5 text-[12px] text-[var(--text-muted)]', fa ? 'left-1' : 'right-1')}>{fa ? 'تومان' : 'Toman'}</span>
+				<span aria-hidden className={cn('pointer-events-none absolute inset-y-1 grid place-items-center rounded-[var(--radius-pill,10px)] bg-[var(--bg-surface)] px-3 text-[12px] text-[var(--text-muted)]', fa ? 'left-1' : 'right-1')}>{fa ? 'تومان' : 'Toman'}</span>
 			</span>
 			<span className="mt-1 flex flex-wrap justify-between gap-x-3 text-[12px] text-[var(--text-muted)]">
 				<span>{hint ?? ''}</span>
@@ -191,7 +191,7 @@ export function RecipientRow({ recipient, fa }: { recipient: Recipient; fa: bool
 		<>
 			<span className="relative shrink-0">
 				<ContactAvatar src={recipient.avatar} alt="" size="sm" />
-				<span className="absolute -bottom-0.5 -end-1 grid size-[18px] place-items-center rounded-full border-2 border-white bg-white"><ChannelGlyph type={recipient.channel} className="[&>svg]:size-3" /></span>
+				<ChannelAvatarMark type={recipient.channel} />
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-[13px] font-bold text-[var(--text-primary)]">{recipient.name}</span>

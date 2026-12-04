@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronLeft, ChevronRight, Loader2, MessageSquareText, TriangleAlert, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Loader2, MessageSquareText, TriangleAlert, X } from '@/components/ui/icons'
 import { BankMark } from '@/components/payments/bank-card'
 import { CustomerCardPaySwitch } from '@/components/payments/payment-actions'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
@@ -429,7 +429,7 @@ export function PaymentReviewRow({
 					<span aria-hidden className="absolute -bottom-0.5 -end-0.5 size-3 rounded-full bg-amber-500 ring-2 ring-white" />
 				</span>
 				<span className="grid min-w-0 flex-1 leading-6">
-					<b dir="auto" className="truncate text-[14px] text-[var(--text-primary)]">{name}</b>
+					<b dir="auto" className="ui-name truncate text-[14px] text-[var(--text-primary)]">{name}</b>
 					<span className="truncate text-[12px] text-[var(--text-muted)]">
 						<span dir="ltr" className="font-mono">#{payment.code}</span>
 						{ago ? ` · ${ago}` : ''}

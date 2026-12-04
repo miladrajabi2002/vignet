@@ -16,9 +16,10 @@ import {
   Sparkles,
   UserRound,
   Users,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { CreateFab } from '@/components/ui/create-fab'
 import { KpiLine } from '@/components/ui/kpi-line'
 import { FilterChips } from '@/components/ui/filter-chips'
 import { StatusChip } from '@/components/ui/status-chip'
@@ -98,11 +99,13 @@ export function CoursesWorkspace({
           ? 'دوره، کلاس یا کارگاه را با ظرفیت و جلسات تعریف کنید؛ ایجنت در گفتگو معرفی و ثبت‌نام می‌کند و با پر شدن ظرفیت، فهرست انتظار می‌سازد.'
           : 'Define courses with capacity and sessions; the agent presents them, enrols people in chat and keeps a waitlist when full.'}
         actions={courses.length ? (
-          <button type="button" onClick={() => setEditor({ open: true })} className="spatial-press inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90">
+          <button type="button" onClick={() => setEditor({ open: true })} className="spatial-press hidden min-h-11 items-center md:inline-flex gap-2 rounded-btn bg-[var(--text-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90">
             <Plus className="h-4 w-4" />{fa ? 'دوره جدید' : 'New course'}
           </button>
         ) : undefined}
       />
+      {/* Phones: «new» floats over the bottom bar like every section (SH-G2). */}
+      {courses.length > 0 && <CreateFab label={fa ? 'دوره جدید' : 'New course'} onClick={() => setEditor({ open: true })} />}
 
       {courses.length === 0 ? (
         <Onboarding fa={fa} onCreate={(template) => setEditor({ open: true, template })} />
@@ -234,10 +237,10 @@ function CourseCard({ course, fa, onEdit, onRoster }: { course: CourseRow; fa: b
       </p>
 
       <div className="mt-auto flex gap-2">
-        <button type="button" onClick={onRoster} className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--text-primary)] px-3 text-xs font-bold text-white">
+        <button type="button" onClick={onRoster} className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-btn bg-[var(--text-primary)] px-3 text-xs font-bold text-white">
           <ListOrdered className="h-3.5 w-3.5" />{fa ? 'ثبت‌نام‌شدگان' : 'Roster'}
         </button>
-        <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
+        <button type="button" onClick={onEdit} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
           {course.status === 'ARCHIVED' ? <Archive className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}{fa ? 'ویرایش' : 'Edit'}
         </button>
       </div>
@@ -286,7 +289,7 @@ function Onboarding({ fa, onCreate }: { fa: boolean; onCreate: (template?: Cours
           </button>
         ))}
       </div>
-      <button type="button" onClick={() => onCreate(null)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-5 text-sm font-bold text-white">
+      <button type="button" onClick={() => onCreate(null)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-btn bg-[var(--text-primary)] px-5 text-sm font-bold text-white">
         <Plus className="h-4 w-4" />{fa ? 'دوره خالی' : 'Blank course'}
       </button>
     </section>

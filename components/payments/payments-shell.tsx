@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft, PartyPopper, WalletCards } from 'lucide-react'
+import { ArrowLeft, PartyPopper, WalletCards } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { PaymentsTabs } from '@/components/payments/payments-tabs'
 import { SectionHead } from '@/components/dashboard/section-head'

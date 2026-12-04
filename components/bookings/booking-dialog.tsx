@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeftRight, CalendarCheck2, CalendarDays, Loader2, MapPin } from 'lucide-react'
+import { ArrowLeftRight, CalendarCheck2, CalendarDays, Loader2, MapPin } from '@/components/ui/icons'
 import { LoadingBlock } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { SideSheet } from '@/components/ui/side-sheet'
@@ -250,7 +250,7 @@ export function BookingDialog({
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
             <StepLabel index={reschedule || services.length <= 1 ? 1 : 2} text={fa ? 'روز' : 'Day'} inline />
-            <button type="button" onClick={() => setPickerOpen((value) => !value)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
+            <button type="button" onClick={() => setPickerOpen((value) => !value)} className="inline-flex min-h-9 items-center gap-1.5 rounded-btn px-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
               <CalendarDays className="h-3.5 w-3.5" />{fa ? 'تاریخ دیگر' : 'Other date'}
             </button>
           </div>
@@ -320,7 +320,7 @@ export function BookingDialog({
                               aria-pressed={active}
                               title={service && service.capacity > 1 ? (fa ? `${num(item.remainingCapacity, true)} جای خالی` : `${item.remainingCapacity} left`) : undefined}
                               className={cn(
-                                'spatial-press relative min-h-10 min-w-[4.25rem] rounded-xl border px-3 text-[13px] font-bold tabular-nums transition-colors',
+                                'spatial-press relative min-h-10 min-w-[4.25rem] rounded-btn border px-3 text-[13px] font-bold tabular-nums transition-colors',
                                 active
                                   ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-white'
                                   : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:border-[var(--text-primary)]',

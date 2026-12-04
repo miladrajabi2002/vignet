@@ -6,12 +6,12 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { Check, ChevronLeft, Copy, MessageSquareText, PackageCheck, PackageX, ReceiptText, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, Copy, MessageSquareText, PackageCheck, PackageX, ReceiptText, Trash2, X } from '@/components/ui/icons'
 import type { ChannelType } from '@prisma/client'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { StatusChip, type ChipTone } from '@/components/ui/status-chip'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
-import { ChannelGlyph, channelLabel } from '@/components/crm/channel-badge'
+import { ChannelAvatarMark, ChannelDot, channelLabel } from '@/components/crm/channel-badge'
 import { BankMark } from '@/components/payments/bank-card'
 import { CustomerCardPaySwitch } from '@/components/payments/payment-actions'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -88,7 +88,7 @@ function FromChip({ conversation }: { conversation: NonNullable<PaymentRowData['
 		<span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--bg-muted)] py-0.5 pe-2 ps-0.5 text-[12px] font-medium text-[var(--text-primary)]">
 			<ContactAvatar src={conversation.avatar} alt="" size="xs" className="!size-[18px] border-0" />
 			<span className="truncate">{conversation.name}</span>
-			<ChannelGlyph type={conversation.channel} className="[&>svg]:size-3" />
+			<ChannelDot type={conversation.channel} size="xs" />
 			<span className="sr-only">{fa ? `از ${channelLabel(conversation.channel, 'fa')}` : `on ${channelLabel(conversation.channel, 'en')}`}</span>
 		</span>
 	)
@@ -371,7 +371,7 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 						<Link href={`/conversations/${row.conversation.id}`} className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-3 transition-colors hover:border-[var(--border-hover)]">
 							<span className="relative">
 								<ContactAvatar src={row.conversation.avatar} alt="" size="md" />
-								<span className="absolute -bottom-0.5 -end-1 grid size-5 place-items-center rounded-full border-2 border-white bg-white"><ChannelGlyph type={row.conversation.channel} /></span>
+								<ChannelAvatarMark type={row.conversation.channel} />
 							</span>
 							<span className="min-w-0">
 								<b className="block truncate text-[13.5px] text-[var(--text-primary)]">{row.conversation.name}</b>

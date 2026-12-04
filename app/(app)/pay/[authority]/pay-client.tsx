@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { AlertTriangle, BadgeCheck, Banknote, Check, ChevronLeft, CircleHelp, Clock3, CreditCard, ShieldCheck, ShoppingBag, X, XCircle } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, Banknote, Check, ChevronLeft, CircleHelp, Clock3, CreditCard, ShieldCheck, ShoppingBag, X, XCircle } from '@/components/ui/icons'
 import { BankCardFace, ShetabArrow } from '@/components/payments/bank-card'
 import { copyText, useCardPayStatus } from '@/components/commerce/card-pay-view'
 import { groupDigits } from '@/lib/payments/card/amount'

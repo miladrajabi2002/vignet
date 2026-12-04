@@ -11,11 +11,12 @@ import {
   Search,
   Sparkles,
   Trash2,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { KpiLine } from '@/components/ui/kpi-line'
 import { FilterChips } from '@/components/ui/filter-chips'
 import { PageHeader } from '@/components/dashboard/page-header'
+import { CreateFab } from '@/components/ui/create-fab'
 import { Switch } from '@/components/ui/switch'
 import { normalizePersian } from '@/lib/search/persian'
 import { SERVICE_TEMPLATES, ServiceEditor, type ServiceTemplate } from '@/components/bookings/service-editor'
@@ -111,11 +112,13 @@ export function ServiceCatalog({
         title={title}
         subtitle="خدمت، مدت، قیمت و محل ارائه را یک‌بار ثبت کنید؛ ایجنت در گفتگو همین اطلاعات را دقیق به مشتری معرفی می‌کند."
         actions={services.length > 0 ? (
-          <button type="button" onClick={() => openCreate()} className="spatial-press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90">
+          <button type="button" onClick={() => openCreate()} className="spatial-press hidden min-h-11 shrink-0 items-center md:inline-flex gap-2 rounded-btn bg-[var(--text-primary)] px-4 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90">
             <Plus className="h-4 w-4" />خدمت جدید
           </button>
         ) : undefined}
       />
+      {/* Phones: «new» floats over the bottom bar like every section (SH-G2). */}
+      {services.length > 0 && <CreateFab label="خدمت جدید" onClick={() => openCreate()} />}
 
       {services.length === 0 ? (
         <section className="spatial-surface rounded-sheet p-6 text-center sm:p-10">
@@ -127,7 +130,7 @@ export function ServiceCatalog({
           </button>
           <div className="mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
             {SERVICE_TEMPLATES.map((template) => (
-              <button key={template.key} type="button" onClick={() => openCreate(template)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]">
+              <button key={template.key} type="button" onClick={() => openCreate(template)} className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]">
                 {template.fa}<span className="font-normal text-[var(--text-muted)]">· {template.hintFa}</span>
               </button>
             ))}
@@ -191,13 +194,13 @@ export function ServiceCatalog({
 
                     <div className="mt-auto flex items-center gap-1.5 pt-3">
                       <span className="text-[12px] font-medium tabular-nums text-[var(--text-primary)]">{num(service.appointmentCount, true)} رزرو</span>
-                      <button type="button" disabled={bookingBusy === service.id} onClick={() => void setUpBooking(service)} className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-60">
+                      <button type="button" disabled={bookingBusy === service.id} onClick={() => void setUpBooking(service)} className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2.5 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-60">
                         {bookingBusy === service.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarClock className="h-3.5 w-3.5" />}{bookingEnabled && hasHours ? 'ساعت و ظرفیت' : 'فعال‌سازی رزرو'}
                       </button>
-                      <button type="button" onClick={() => setDeleting(service)} aria-label={`حذف ${service.name}`} title="حذف خدمت" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[var(--text-hint)] transition-colors hover:bg-red-50 hover:text-red-600">
+                      <button type="button" onClick={() => setDeleting(service)} aria-label={`حذف ${service.name}`} title="حذف خدمت" className="grid h-10 w-10 shrink-0 place-items-center rounded-btn text-[var(--text-hint)] transition-colors hover:bg-red-50 hover:text-red-600">
                         <Trash2 className="h-4 w-4" />
                       </button>
-                      <button type="button" onClick={() => setEditor({ open: true, service })} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
+                      <button type="button" onClick={() => setEditor({ open: true, service })} className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">
                         <Pencil className="h-3.5 w-3.5" />ویرایش
                       </button>
                     </div>
@@ -218,7 +221,7 @@ export function ServiceCatalog({
               <div>
                 <Search className="mx-auto h-6 w-6 text-[var(--text-hint)]" />
                 <p className="mt-2 text-sm font-bold text-[var(--text-primary)]">خدمتی با این مشخصات پیدا نشد</p>
-                <button type="button" onClick={() => { setQuery(''); setFilter('all') }} className="mt-3 min-h-11 rounded-xl px-3 text-xs font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">پاک کردن فیلترها</button>
+                <button type="button" onClick={() => { setQuery(''); setFilter('all') }} className="mt-3 min-h-11 rounded-btn px-3 text-xs font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">پاک کردن فیلترها</button>
               </div>
             </div>
           )}

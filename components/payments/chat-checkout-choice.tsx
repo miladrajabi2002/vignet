@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale } from 'next-intl'
-import { MessageSquareMore } from 'lucide-react'
+import { MessageSquareMore } from '@/components/ui/icons'
 import { Switch } from '@/components/ui/switch'
 import type { GatewayAgentRow } from '@/lib/payments/card/dashboard'
 

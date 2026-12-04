@@ -1,4 +1,4 @@
-import { Coffee, Moon, Sun } from 'lucide-react'
+import { Coffee, Moon, Sun } from '@/components/ui/icons'
 
 export type Locale = 'fa' | 'en'
 export type AppointmentStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED' | 'NO_SHOW'
@@ -135,17 +135,6 @@ export function num(value: number, fa: boolean): string {
   return value.toLocaleString(fa ? 'fa-IR' : 'en-US')
 }
 
-export function minuteLabel(value: number): string {
-  if (value >= 1440) return '24:00'
-  return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`
-}
-
-export function timeToMinute(value: string): number {
-  const [hour, minute] = value.split(':').map(Number)
-  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return Number.NaN
-  return hour * 60 + minute
-}
-
 /** Human duration: «۱ ساعت و ۳۰ دقیقه» / «45 min». */
 export function durationLabel(minutes: number, fa: boolean): string {
   const hours = Math.floor(minutes / 60)
@@ -163,16 +152,6 @@ export function shiftDateKey(dateKey: string, amount: number): string {
 
 export function weekdayOf(dateKey: string): number {
   return new Date(`${dateKey}T12:00:00.000Z`).getUTCDay()
-}
-
-/** Weekdays on which at least one active service takes bookings. */
-export function openWeekdays(services: readonly ServiceRow[]): Set<number> {
-  const open = new Set<number>()
-  for (const service of services) {
-    if (!service.active) continue
-    for (const rule of service.weeklyRules) if (rule.active) open.add(rule.weekday)
-  }
-  return open
 }
 
 export function isClosedDate(services: readonly ServiceRow[], dateKey: string): boolean {

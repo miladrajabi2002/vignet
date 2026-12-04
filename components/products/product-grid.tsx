@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { LayoutGrid, Package, Pencil, Rows3, Store, Trash2, Loader2, SlidersHorizontal, X } from 'lucide-react'
+import { LayoutGrid, Package, Pencil, Rows3, Store, Trash2, Loader2, SlidersHorizontal, X } from '@/components/ui/icons'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
 import { EASE } from '@/lib/motion'
@@ -230,7 +230,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                     {/* Edit and delete sit above the stretched title link. */}
                     <Link
                       href={`/products/${p.id}/edit`}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:min-h-9"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-[var(--border-default)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:min-h-9"
                       aria-label={t('edit')}
                     >
                       <Pencil className="h-3.5 w-3.5" />
@@ -242,7 +242,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                         e.stopPropagation()
                         openDelete(p, e.currentTarget)
                       }}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-danger hover:text-danger sm:min-h-9 sm:min-w-0"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] px-3 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-danger hover:text-danger sm:min-h-9 sm:min-w-0"
                       aria-label={t('delete')}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -305,7 +305,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                     type="button"
                     onClick={() => setDeleteTarget(null)}
                     disabled={deleting}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
                   >
                     {t('deleteCancel')}
                   </button>
@@ -313,7 +313,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                     type="button"
                     onClick={confirmDelete}
                     disabled={deleting}
-                    className="inline-flex min-h-11 min-w-32 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-11 min-w-32 items-center justify-center gap-2 rounded-btn bg-red-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {deleting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     {deleting ? t('deleting') : t('deleteConfirm')}
@@ -499,7 +499,7 @@ export function ProductsToolbar({
           <button
             type="button"
             onClick={() => setSearchInput('')}
-            className="absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+            className="absolute end-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-btn text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
             aria-label={t('clearFilters')}
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -528,7 +528,7 @@ export function ProductsToolbar({
               aria-expanded={filterSheetOpen}
               aria-label={t('filters')}
               className={cn(
-                'spatial-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                'spatial-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
                 activeFacetCount > 0
                   ? 'border-black bg-black text-white'
                   : 'border-[var(--border-default)] text-[var(--text-secondary)]',
@@ -595,7 +595,7 @@ export function ProductsToolbar({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-btn border border-[var(--border-default)] text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 aria-label={t('clearFilters')}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -624,14 +624,14 @@ export function ProductsToolbar({
               type="button"
               onClick={clearFilters}
               disabled={!hasFilters}
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[var(--border-default)] px-4 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40"
+              className="inline-flex min-h-12 items-center justify-center rounded-btn border border-[var(--border-default)] px-4 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40"
             >
               {t('clearFilters')}
             </button>
             <button
               type="button"
               onClick={() => setFilterSheetOpen(false)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-black px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center justify-center rounded-btn bg-black px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
             >
               {t('showResults')} ({number.format(totalResults)})
             </button>
@@ -688,7 +688,7 @@ function ProductFilterChip({ label, onRemove }: { label: string; onRemove: () =>
     <button
       type="button"
       onClick={onRemove}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-black/10 bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
     >
       <span className="max-w-36 truncate">{label}</span>
       <X className="h-3.5 w-3.5" aria-hidden="true" />

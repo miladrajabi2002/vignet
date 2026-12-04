@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from 'framer-motion'
 import { useState, type ReactNode } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { ORDER_ROW_GRID } from '@/components/products/order-row-grid'

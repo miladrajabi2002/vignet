@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { ArrowLeft, Check, Clock, Lock } from 'lucide-react'
+import { ArrowLeft, Check, Clock, Lock } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { BankCardFace } from '@/components/payments/bank-card'

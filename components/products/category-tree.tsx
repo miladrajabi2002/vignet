@@ -12,8 +12,10 @@ import {
   Pencil,
   Plus,
   Trash2,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { SideSheet } from '@/components/ui/side-sheet'
+import { CreateFab } from '@/components/ui/create-fab'
+import { MaterialSelect } from '@/components/ui/material-select'
 import { DeleteCategoryDialog } from '@/components/products/delete-category-dialog'
 
 export interface CategoryNode {
@@ -115,7 +117,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
     return (
       <div key={category.id}>
         <article
-          className="flex min-w-0 items-center gap-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-2.5 sm:p-3"
+          className="flex min-w-0 items-center gap-2 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 shadow-[var(--elev-1)] sm:p-3"
           style={{ marginInlineStart: Math.min(depth, 3) * 10 }}
         >
           {children.length ? (
@@ -124,12 +126,12 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
               onClick={() => toggleBranch(category.id)}
               aria-expanded={!isCollapsed}
               aria-label={isCollapsed ? t('expand') : t('collapse')}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
             >
               {isCollapsed ? <ChevronRight className="h-4 w-4 rtl:rotate-180" /> : <ChevronDown className="h-4 w-4" />}
             </button>
           ) : (
-            <span className="grid h-11 w-11 shrink-0 place-items-center text-[var(--text-muted)]">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]">
               <FolderTree className="h-4 w-4" aria-hidden="true" />
             </span>
           )}
@@ -142,7 +144,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
           <button
             type="button"
             onClick={() => openEdit(category)}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]"
             aria-label={t('edit')}
           >
             <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -153,7 +155,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
               setError(null)
               setDeleting(category)
             }}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
             aria-label={t('delete')}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -178,11 +180,12 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)]"
+          className="max-md:hidden spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           {t('add')}
         </button>
+        <CreateFab label={t('add')} onClick={openCreate} />
       </div>
 
       {categories.length === 0 ? (
@@ -203,11 +206,11 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
         onClose={() => !busy && setEditorOpen(false)}
         footer={(
           <div className="flex items-center gap-2">
-            <button type="button" onClick={save} disabled={busy || !name.trim()} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)] disabled:opacity-50">
+            <button type="button" onClick={save} disabled={busy || !name.trim()} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-btn bg-[var(--text-primary)] px-4 text-sm font-bold text-[var(--bg-base)] disabled:opacity-50">
               {busy && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
               {editing ? t('save') : t('add')}
             </button>
-            <button type="button" onClick={() => setEditorOpen(false)} disabled={busy} className="min-h-11 rounded-xl border border-[var(--border-default)] px-5 text-sm font-semibold text-[var(--text-primary)] disabled:opacity-50">
+            <button type="button" onClick={() => setEditorOpen(false)} disabled={busy} className="min-h-11 rounded-btn border border-[var(--border-default)] px-5 text-sm font-semibold text-[var(--text-primary)] disabled:opacity-50">
               {t('cancel')}
             </button>
           </div>
@@ -218,15 +221,15 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
             <span className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">{t('name')}</span>
             <input data-sheet-initial-focus value={name} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && save()} placeholder={t('namePlaceholder')} className="input min-h-11 w-full" />
           </label>
-          <label className="block">
+          <div className="block">
             <span className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">{t('parent')}</span>
-            <select value={parentId} onChange={(event) => setParentId(event.target.value)} className="input min-h-11 w-full">
-              <option value="">{t('noParent')}</option>
-              {categories.filter((category) => !unavailableParents.has(category.id)).map((category) => (
-                <option key={category.id} value={category.id}>{category.name}</option>
-              ))}
-            </select>
-          </label>
+            <MaterialSelect
+              ariaLabel={t('parent')}
+              value={parentId}
+              onValueChange={setParentId}
+              options={[{ value: '', label: t('noParent') }, ...categories.filter((category) => !unavailableParents.has(category.id)).map((category) => ({ value: category.id, label: category.name }))]}
+            />
+          </div>
           {error && <p role="alert" className="rounded-xl border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         </div>
       </SideSheet>

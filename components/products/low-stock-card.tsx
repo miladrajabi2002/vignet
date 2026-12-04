@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { PackageMinus, Pencil } from 'lucide-react'
+import { PackageMinus, Pencil } from '@/components/ui/icons'
 import { AutoSaveStatus } from '@/components/ui/auto-save-status'
 import { useAutoSave } from '@/lib/hooks/use-auto-save'
 import { cn } from '@/lib/utils'
@@ -100,7 +100,7 @@ export function LowStockCard({
         <AutoSaveStatus status={auto.status} onRetry={auto.flush} idleLabel={null} className="-ms-2.5 mt-1" />
       </div>
       {!editing && (
-        <button type="button" onClick={() => { discarded.current = false; setEditing(true) }} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)]">
+        <button type="button" onClick={() => { discarded.current = false; setEditing(true) }} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] hover:border-[var(--border-strong)]">
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
           {fa ? 'تغییر حد پیش‌فرض' : 'Change default threshold'}
         </button>

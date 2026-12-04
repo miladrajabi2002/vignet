@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
-import { Headset, Loader2, Lock, Shuffle, Store, WalletCards } from 'lucide-react'
+import { Headset, Loader2, Lock, Shuffle, Store, WalletCards } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { CheckoutSwitchNote, type CheckoutSwitchView } from '@/components/payments/checkout-switch-note'
 

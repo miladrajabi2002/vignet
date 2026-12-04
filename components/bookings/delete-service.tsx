@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Loader2, PauseCircle, Trash2 } from 'lucide-react'
+import { AlertTriangle, Loader2, PauseCircle, Trash2 } from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { DialogShell } from '@/components/ui/dialog-shell'
 import { num, type Locale, type ServiceRow } from '@/components/bookings/booking-model'
@@ -104,12 +104,12 @@ export function DeleteServicePanel({
       {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2.5 text-xs font-medium text-red-700">{error}</p>}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-        <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)]">
+        <button type="button" onClick={onCancel} className="min-h-11 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)]">
           {fa ? 'انصراف' : 'Cancel'}
         </button>
         <span className="hidden flex-1 sm:block" aria-hidden />
         {onPause && service.active && (
-          <button type="button" disabled={busy !== null} onClick={() => void pause()} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50">
+          <button type="button" disabled={busy !== null} onClick={() => void pause()} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-bold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] disabled:opacity-50">
             {busy === 'pause' ? <Loader2 className="h-4 w-4 animate-spin" /> : <PauseCircle className="h-4 w-4" />}
             {fa ? 'فقط غیرفعال شود' : 'Just pause it'}
           </button>
@@ -119,7 +119,7 @@ export function DeleteServicePanel({
           data-dialog-initial-focus={blocked ? undefined : true}
           disabled={!impact || blocked || busy !== null}
           onClick={() => void remove()}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn bg-red-600 px-4 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
         >
           {busy === 'delete' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
           {fa ? 'حذف برای همیشه' : 'Delete forever'}
