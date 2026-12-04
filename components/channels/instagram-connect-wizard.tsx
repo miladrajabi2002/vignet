@@ -28,7 +28,7 @@ import {
   UserRoundPlus,
   X,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { TelegramPlane } from '@/components/marketing/social-links'
 import {
   SUPPORT_PHONE_DISPLAY,
@@ -226,7 +226,7 @@ export function InstagramConnectFlow({
         type="button"
         onClick={() => setTrustModalOpen(true)}
         aria-haspopup="dialog"
-        className="spatial-press spatial-press--flat inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3 py-2 text-center text-xs font-semibold text-[var(--text-primary)] transition-[transform,border-color,background-color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
+        className="spatial-press spatial-press--flat inline-flex min-h-11 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] bg-white px-3 py-2 text-center text-xs font-semibold text-[var(--text-primary)] transition-[transform,border-color,background-color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)]"
       >
         <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
         {fa ? 'چجوری بهتون اعتماد کنیم؟' : 'Is this connection safe?'}
@@ -235,7 +235,7 @@ export function InstagramConnectFlow({
         href="/docs/instagram-connection"
         target="_blank"
         rel="noopener noreferrer"
-        className="spatial-press spatial-press--flat inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3 py-2 text-center text-xs font-semibold text-[var(--text-secondary)] transition-[transform,border-color,background-color,color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+        className="spatial-press spatial-press--flat inline-flex min-h-11 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] bg-white px-3 py-2 text-center text-xs font-semibold text-[var(--text-secondary)] transition-[transform,border-color,background-color,color] duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
       >
         <BookOpen className="h-4 w-4 shrink-0" aria-hidden />
         {fa ? 'راهنمای کامل اتصال' : 'Connection guide'}
@@ -257,7 +257,7 @@ export function InstagramConnectFlow({
         type="button"
         onClick={onConnectClick}
         disabled={busy}
-        className={`spatial-press spatial-press--flat inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-[transform,opacity] duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${inlineActions ? '' : 'mt-5'}`}
+        className={`spatial-press spatial-press--flat inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-btn bg-[var(--text-primary)] px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-[transform,opacity] duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${inlineActions ? '' : 'mt-5'}`}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
         {busy
@@ -344,7 +344,7 @@ export function InstagramConnectFlow({
                 type="button"
                 onClick={back}
                 disabled={busy}
-                className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
+                className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
               >
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                 بازگشت به اتصال‌ها
@@ -384,7 +384,7 @@ export function InstagramConnectFlow({
               <button
                 type="button"
                 onClick={() => setVpnModalOpen(false)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-btn text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 aria-label="بستن"
               >
                 <X className="h-4 w-4" />
@@ -470,14 +470,14 @@ export function InstagramConnectFlow({
               <button
                 type="button"
                 onClick={() => setVpnModalOpen(false)}
-                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-default)] px-4 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="inline-flex min-h-11 items-center rounded-btn border border-[var(--border-default)] px-4 text-sm text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 انصراف
               </button>
               <button
                 type="button"
                 onClick={confirmVpn}
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-black px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn bg-black px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 پیج اضافه شده؛ اتصال
@@ -520,7 +520,7 @@ export function InstagramConnectFlow({
                   <button
                     type="button"
                     onClick={() => setTrustModalOpen(false)}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-btn text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     aria-label="بستن"
                   >
                     <X className="h-4 w-4" />
@@ -553,7 +553,7 @@ export function InstagramConnectFlow({
                     data-autofocus
                     type="button"
                     onClick={() => setTrustModalOpen(false)}
-                    className="spatial-press spatial-press--flat inline-flex min-h-11 items-center rounded-xl bg-black px-5 text-sm font-semibold text-white transition-[transform,opacity] duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+                    className="spatial-press spatial-press--flat inline-flex min-h-11 items-center rounded-btn bg-black px-5 text-sm font-semibold text-white transition-[transform,opacity] duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
                   >
                     متوجه شدم
                   </button>
@@ -585,7 +585,7 @@ function CopyValueButton({ value, label }: { value: string; label: string }) {
       type="button"
       onClick={copy}
       aria-label={label}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-white hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-white hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
     >
       <IconSwap active={copied} idle={<Copy aria-hidden className="h-3.5 w-3.5" />} done={<Check aria-hidden className="h-3.5 w-3.5 text-[var(--ok)]" />} />
       {copied ? 'کپی شد' : 'کپی'}

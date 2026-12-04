@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Check, CheckCheck, ChevronLeft, Globe, History, MapPin, MessageCircle, Plus, RotateCcw, Sparkles, User, Phone } from 'lucide-react'
+import { ArrowRight, Check, CheckCheck, ChevronLeft, Globe, History, MapPin, MessageCircle, Plus, RotateCcw, Sparkles, User, Phone } from '@/components/ui/icons'
 import { InstagramIcon } from '@/components/marketing/social-links'
 import { contrastOn } from '@/lib/widget/config'
 import type { ChatLinkSettings } from '@/lib/chat-link/config'

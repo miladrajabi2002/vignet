@@ -251,12 +251,6 @@ export const REPLY_POLICY_LABEL_KEY: Record<ReplyPolicy, string> = {
         AUTOMATION_ONLY: 'replyPolicy.AUTOMATION_ONLY',
 }
 
-export const REPLY_POLICY_DESC_KEY: Record<ReplyPolicy, string> = {
-        ALL_AGENT: 'replyPolicyDesc.ALL_AGENT',
-        AGENT_EXCEPT_SCENARIOS: 'replyPolicyDesc.AGENT_EXCEPT_SCENARIOS',
-        AUTOMATION_ONLY: 'replyPolicyDesc.AUTOMATION_ONLY',
-}
-
 /** Generate a short stable id for a new AutomationMessage (client-only). */
 export function newMessageId(): string {
         // crypto.randomUUID exists in all modern browsers; fall back to a counter

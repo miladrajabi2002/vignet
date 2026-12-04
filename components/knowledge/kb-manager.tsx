@@ -16,12 +16,13 @@ import {
   Plus,
   MessageSquareText,
   X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/format'
 import { knowledgeRequestErrorMessageKey } from '@/lib/knowledge/request-error'
 import { UploadDropzone, uploadFileWithProgress } from '@/components/ui/upload-dropzone'
+import { CreateFab } from '@/components/ui/create-fab'
 
 type KbStatus = 'PENDING' | 'PROCESSING' | 'READY' | 'ERROR'
 
@@ -327,8 +328,9 @@ export function KbManager({
                 : `${items.length} sources · ${totalChunks} chunks · the agent answers only from these`)}
           </p>
         </div>
+        {items.length > 0 && !formOpen && <CreateFab label={t('addSourceTitle')} onClick={() => openForm('text')} />}
         {items.length > 0 && !formOpen && (
-          <button type="button" onClick={() => openForm('text')} className="spatial-press inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-black px-4 text-xs font-semibold text-white shadow-[var(--shadow-control)]">
+          <button type="button" onClick={() => openForm('text')} className="max-md:hidden spatial-press inline-flex min-h-11 items-center gap-1.5 rounded-btn bg-black px-4 text-xs font-semibold text-white shadow-[var(--shadow-control)]">
             <Plus className="h-4 w-4" />
             {t('addSourceTitle')}
           </button>
@@ -393,7 +395,7 @@ export function KbManager({
                               type="button"
                               onClick={() => setEditRefreshCadenceMinutes(m)}
                               className={cn(
-                                'min-h-9 rounded-lg border px-2.5 py-1.5 text-[12px] font-medium',
+                                'min-h-9 rounded-btn border px-2.5 py-1.5 text-[12px] font-medium',
                                 editRefreshCadenceMinutes === m
                                   ? 'border-black bg-black text-white'
                                   : 'border-[var(--border-default)] bg-white/70 text-[var(--text-secondary)]',
@@ -445,7 +447,7 @@ export function KbManager({
                       type="button"
                       onClick={cancelEdit}
                       disabled={editLoading}
-                      className="min-h-10 rounded-xl border border-[var(--border-default)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-black/[0.04]"
+                      className="min-h-10 rounded-btn border border-[var(--border-default)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-black/[0.04]"
                     >
                       {t('cancel')}
                     </button>
@@ -453,7 +455,7 @@ export function KbManager({
                       type="button"
                       onClick={() => saveEdit(item)}
                       disabled={editLoading}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-black px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-btn bg-black px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
                     >
                       {editLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       {editLoading ? t('saving') : t('save')}
@@ -506,7 +508,7 @@ export function KbManager({
                   <button
                     type="button"
                     onClick={() => startEdit(item)}
-                    className="spatial-press spatial-press--flat grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] transition-[background-color,color,transform] duration-150 hover:bg-black/[0.04] hover:text-[var(--text-primary)] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    className="spatial-press spatial-press--flat grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-[background-color,color,transform] duration-150 hover:bg-black/[0.04] hover:text-[var(--text-primary)] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     aria-label={t('edit')}
                   >
                     <Pencil className="h-4 w-4" />
@@ -514,7 +516,7 @@ export function KbManager({
                   <button
                     type="button"
                     onClick={() => remove(item.id)}
-                    className="spatial-press spatial-press--flat grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] transition-[background-color,color,transform] duration-150 hover:bg-danger/10 hover:text-danger motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/60"
+                    className="spatial-press spatial-press--flat grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-[background-color,color,transform] duration-150 hover:bg-danger/10 hover:text-danger motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/60"
                     aria-label={t('delete')}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -570,7 +572,7 @@ export function KbManager({
                 type="button"
                 onClick={() => setFormOpen(false)}
                 aria-label={t('cancel')}
-                className="ms-auto grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] hover:bg-black/[0.04] hover:text-[var(--text-primary)]"
+                className="ms-auto grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] hover:bg-black/[0.04] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -764,7 +766,7 @@ export function KbManager({
               type="button"
               onClick={submit}
               disabled={!canSubmit}
-              className="spatial-press spatial-press--flat inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-5 py-2.5 text-sm font-semibold text-white transition-[opacity,transform,box-shadow] duration-150 hover:shadow-[var(--shadow-control)] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+              className="spatial-press spatial-press--flat inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-black px-5 py-2.5 text-sm font-semibold text-white transition-[opacity,transform,box-shadow] duration-150 hover:shadow-[var(--shadow-control)] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? t('adding') : t('add')}

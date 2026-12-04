@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Bot, MessageSquareText } from 'lucide-react'
+import { Bot, MessageSquareText } from '@/components/ui/icons'
 import { useLocale, useTranslations } from 'next-intl'
 import { TestPlayground } from '@/components/agent-builder/test-playground'
 import { SHEET_IN, SHEET_OUT } from '@/lib/motion'

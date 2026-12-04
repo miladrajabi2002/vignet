@@ -12,7 +12,9 @@ import {
 	type ReactNode,
 	type Ref,
 } from 'react'
-import { ArrowUp, ChevronRight, Loader2, Mic, Square, X } from 'lucide-react'
+import { ChevronRight, Loader2, X } from '@/components/ui/icons'
+// The send button keeps Lucide's line glyphs: the Solar Bold arrow and mic read as blobs at 18px.
+import { ArrowUp, Mic, Square } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { LOCK_PX, useHoldToRecord } from '@/components/vigento/use-hold-to-record'
 import { IconSwap } from '@/components/ui/icon-swap'

@@ -66,10 +66,6 @@ function relayConfig(): RelayConfig | null {
   return { url, secret, mode }
 }
 
-export function iranRelayMode(): IranRelayMode {
-  return relayConfig()?.mode ?? 'off'
-}
-
 function extraRelayHosts(): string[] {
   return (process.env.IRAN_RELAY_HOSTS ?? '')
     .split(',')

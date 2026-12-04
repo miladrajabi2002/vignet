@@ -10,7 +10,7 @@ import {
   BarChart3,
   GraduationCap,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { SectionTabs } from '@/components/ui/section-tabs'
 import { useLearningCount } from '@/components/agents/learning-count'
 

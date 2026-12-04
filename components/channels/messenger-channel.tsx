@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Unplug,
   X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { InstagramConnectFlow } from '@/components/channels/instagram-connect-wizard'
 import { InstagramReconnectButton } from '@/components/instagram/reconnect-button'
 import { InstagramAccessGate } from '@/components/channels/instagram-access-gate'
@@ -156,7 +156,7 @@ function QuickRepliesEditor({
                 type="button"
                 aria-label={t('remove')}
                 onClick={() => onChange(items.filter((_, j) => j !== i))}
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -167,7 +167,7 @@ function QuickRepliesEditor({
           <button
             type="button"
             onClick={() => onChange([...items, ''])}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-dashed border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-btn border border-dashed border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
           >
             <Plus className="h-3.5 w-3.5" />
             {t('msgrQuickRepliesAdd')}
@@ -425,7 +425,7 @@ export function MessengerChannel({
               type="button"
               onClick={() => void pasteInto(f.key)}
               aria-label={t('paste')}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             >
               <ClipboardPaste className="h-4 w-4" />
               <span className="hidden sm:inline">{t('paste')}</span>
@@ -466,7 +466,7 @@ export function MessengerChannel({
               href={botMaker}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               {t('openBotFather')}
@@ -526,7 +526,7 @@ export function MessengerChannel({
                     href={accountUrl(type, botUsername)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:flex-none"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:flex-none"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     {t('openBot')}
@@ -565,7 +565,7 @@ export function MessengerChannel({
                     type="button"
                     onClick={() => setReconnectOpen((value) => !value)}
                     aria-expanded={reconnectOpen}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                   >
                     {t('reconnect')}
                     <ChevronDown
@@ -591,7 +591,7 @@ export function MessengerChannel({
                 {isInstagram && (
                   <Link
                     href={channelId ? `/instagram?account=${encodeURIComponent(channelId)}` : '/instagram'}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
                   >
                     {t('manageAutomation')}
                     <ArrowLeft className="h-3.5 w-3.5 ltr:rotate-180" />
@@ -638,7 +638,7 @@ export function MessengerChannel({
                   type="button"
                   onClick={() => setDisableOpen(true)}
                   disabled={busy}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-danger/30 bg-danger/5 px-4 text-sm font-semibold text-danger transition-colors hover:border-danger/60 hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-btn border border-danger/30 bg-danger/5 px-4 text-sm font-semibold text-danger transition-colors hover:border-danger/60 hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
                 >
                   <Unplug className="h-4 w-4" aria-hidden />
                   {t('disconnect')}

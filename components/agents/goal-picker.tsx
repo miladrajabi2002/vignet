@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Check } from '@/components/ui/icons'
 import type { BusinessGoal } from '@/lib/ai/prompt-builder'
 import { cn } from '@/lib/utils'
 

@@ -3,7 +3,6 @@
 import { memo, useEffect, useState } from 'react'
 import {
         Heart,
-        Send,
         Image as ImageIcon,
         MoreHorizontal,
         Plus,
@@ -13,7 +12,8 @@ import {
         UserPlus,
         Lock,
         MousePointerClick,
-} from 'lucide-react'
+} from '@/components/ui/icons'
+import { Send } from 'lucide-react'
 import type {
         AutomationType,
         ReplyMode,

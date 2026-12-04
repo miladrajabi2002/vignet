@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { TriangleAlert, Unplug } from 'lucide-react'
+import { TriangleAlert, Unplug } from '@/components/ui/icons'
 import { InstagramReconnectButton } from '@/components/instagram/reconnect-button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { StatusChip } from '@/components/ui/status-chip'
@@ -92,7 +92,7 @@ export function InstagramReconnectCard({
             <button
               type="button"
               onClick={confirmDisconnect}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-danger/30 bg-white px-4 text-sm font-semibold text-danger hover:bg-danger/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-btn border border-danger/30 bg-white px-4 text-sm font-semibold text-danger hover:bg-danger/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             >
               <Unplug aria-hidden className="size-4" />
               {disconnectLabel}

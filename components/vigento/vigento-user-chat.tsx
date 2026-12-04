@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { BookOpen, Bot, CircleAlert, Clock3, MessagesSquare, Package, ShieldCheck, Sparkles, Store, Users, Wallet, Workflow, type LucideIcon } from 'lucide-react'
+import { BookOpen, Bot, CircleAlert, Clock3, MessagesSquare, Package, ShieldCheck, Sparkles, Store, Users, Wallet, Workflow, type LucideIcon } from '@/components/ui/icons'
 import { VigentoChat, type VigentoChatMessage, type VigentoLocale, type VigentoReply } from '@/components/vigento/vigento-chat'
 import {
   isVigentoActionProposal,

@@ -17,7 +17,7 @@ import {
     Store,
     Trash2,
     X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { WOO_BTN_SECONDARY, WOO_TINT, storeHost } from '@/components/integrations/woo-styles'

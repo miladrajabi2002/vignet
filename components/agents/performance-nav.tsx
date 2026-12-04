@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowLeft, BarChart3 } from 'lucide-react'
+import { ArrowLeft, BarChart3 } from '@/components/ui/icons'
 import { BackButton } from '@/components/dashboard/back-button'
 import { Skeleton } from '@/components/ui/skeleton'
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useRef, useState } from 'react'
-import { Activity, Bot, Check, CreditCard, Loader2, MessagesSquare, ShieldCheck, UserPlus, X } from 'lucide-react'
+import { Activity, Bot, Check, CreditCard, Loader2, MessagesSquare, ShieldCheck, UserPlus, X } from '@/components/ui/icons'
 import { VigentoChat, type VigentoChatMessage, type VigentoReply } from '@/components/vigento/vigento-chat'
 import { cn } from '@/lib/utils'
 

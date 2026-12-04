@@ -1,6 +1,6 @@
 'use client'
 
-import { BarChart3, CalendarCheck2, GraduationCap, ShoppingBag, UserCheck, Users } from 'lucide-react'
+import { BarChart3, CalendarCheck2, GraduationCap, ShoppingBag, UserCheck, Users } from '@/components/ui/icons'
 import type { AutomationReport } from '@/lib/instagram/automation-report'
 import { cn } from '@/lib/utils'
 

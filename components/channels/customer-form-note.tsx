@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
-import { ArrowLeft, UserRound } from 'lucide-react'
+import { ArrowLeft, UserRound } from '@/components/ui/icons'
 
 /**
  * The name-and-number form before a chat is set once, on the agent

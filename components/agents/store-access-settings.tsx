@@ -11,7 +11,7 @@ import {
   Package,
   ShieldCheck,
   ShoppingBag,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { SwitchCard } from '@/components/ui/switch'
 import { PaymentMethodPicker } from '@/components/payments/payment-method-picker'

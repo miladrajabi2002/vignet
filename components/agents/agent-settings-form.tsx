@@ -14,7 +14,7 @@ import {
         Power,
         Trash2,
         X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { ModelSelect } from '@/components/agent-builder/model-select'
 import { NaturalConversationControls } from '@/components/agent-builder/natural-conversation-controls'
 import { Switch, SwitchCard } from '@/components/ui/switch'
@@ -701,7 +701,7 @@ function ListEditor({
                                         type="button"
                                         onClick={add}
                                         disabled={limitReached || !draft.trim()}
-                                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40"
                                         aria-label={fa ? `افزودن به «${label}»` : `Add to “${label}”`}
                                 >
                                         <Plus className="h-4 w-4" />
@@ -716,7 +716,7 @@ function ListEditor({
                                                         <button
                                                                 type="button"
                                                                 onClick={() => onChange(items.filter((_, idx) => idx !== i))}
-                                                                className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                                                className="grid h-10 w-10 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                                                 aria-label={fa ? `حذف «${item}»` : `Remove “${item}”`}
                                                         >
                                                                 <X className="h-3.5 w-3.5" />

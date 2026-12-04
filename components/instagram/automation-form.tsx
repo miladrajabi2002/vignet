@@ -46,7 +46,7 @@ import {
         ChevronLeft,
         MousePointerClick,
         type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -1414,7 +1414,7 @@ export function AutomationForm({
                                                                                                 set('followGate', true)
                                                                                                 requestAnimationFrame(() => document.getElementById('automation-follow-gate')?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
                                                                                         }}
-                                                                                        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-amber-900/15 bg-white px-3 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/50"
+                                                                                        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-btn border border-amber-900/15 bg-white px-3 text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/50"
                                                                                 >
                                                                                         فعال‌کردن شرط فالو
                                                                                 </button>
@@ -1528,7 +1528,7 @@ export function AutomationForm({
                                                                                                                 )
                                                                                                         }
                                                                                                         aria-label={`حذف پاسخ ${(idx + 1).toLocaleString('fa-IR')}`}
-                                                                                                        className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                                                                                                        className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                                                                                                 >
                                                                                                         <X className="h-4 w-4" aria-hidden="true" />
                                                                                                 </button>
@@ -1541,7 +1541,7 @@ export function AutomationForm({
                                                                                 <button
                                                                                         type="button"
                                                                                         onClick={() => set('commentAckTexts', [...form.commentAckTexts, ''])}
-                                                                                        className="spatial-press inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-dashed border-[var(--border-default)] px-3 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                                                                                        className="spatial-press inline-flex min-h-9 items-center gap-1.5 rounded-btn border border-dashed border-[var(--border-default)] px-3 text-[12px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                                                                                 >
                                                                                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                                                                                         افزودن پاسخ دیگر
@@ -1907,7 +1907,7 @@ function MediaPickStrip({
                                 <button
                                         type="button"
                                         onClick={onOpenPicker}
-                                        className="spatial-press ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] px-3 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                                        className="spatial-press ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-[var(--bg-base)] px-3 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                                 >
                                         <ImagePlus aria-hidden="true" className="h-3.5 w-3.5" />
                                         تغییر انتخاب
@@ -1916,7 +1916,7 @@ function MediaPickStrip({
                                         type="button"
                                         onClick={onClearAll}
                                         title="حذف همهٔ انتخاب‌ها و بازگشت به حالت «همه»"
-                                        className="spatial-press inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                                        className="spatial-press inline-flex min-h-9 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-[var(--bg-base)] px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
                                 >
                                         <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                                         حذف همه
@@ -3430,7 +3430,7 @@ function ButtonBuilder({
                                 <button
                                         type="button"
                                         onClick={add}
-                                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[var(--border-default)] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                        className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-btn border border-dashed border-[var(--border-default)] px-3 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                 >
                                         <Plus className="h-4 w-4" />
                                         {buttons.length === 0 ? 'افزودن اولین کلید' : 'افزودن کلید'}

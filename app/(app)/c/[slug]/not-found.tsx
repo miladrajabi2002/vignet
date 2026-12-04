@@ -1,4 +1,4 @@
-import { Link2Off } from 'lucide-react'
+import { Link2Off } from '@/components/ui/icons'
 
 /**
  * An address no chat link answers to (mistyped, or removed by its owner).

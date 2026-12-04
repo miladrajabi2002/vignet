@@ -5,7 +5,7 @@ import type { AutomationReport } from '@/lib/instagram/automation-report'
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Clock, Film, MoreVertical, Pencil, Trash2 } from 'lucide-react'
+import { Clock, Film, MoreVertical, Pencil, Trash2 } from '@/components/ui/icons'
 import { useTranslations, useLocale } from 'next-intl'
 import { Switch } from '@/components/ui/switch'
 import { ActionSheet } from '@/components/ui/action-sheet'
@@ -206,7 +206,7 @@ export function AutomationCard({
                                         href={editHref}
                                         aria-label={t('card.editScenario')}
                                         title={t('card.editScenario')}
-                                        className="grid h-10 w-10 place-items-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-black/[0.05] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                        className="grid h-10 w-10 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-black/[0.05] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                 >
                                         <Pencil className="h-4 w-4" aria-hidden="true" />
                                 </Link>
@@ -215,7 +215,7 @@ export function AutomationCard({
                                         onClick={onDelete}
                                         aria-label={t('card.deleteAria')}
                                         title={t('card.deleteAria')}
-                                        className="grid h-10 w-10 place-items-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                        className="grid h-10 w-10 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                 >
                                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </button>
@@ -228,7 +228,7 @@ export function AutomationCard({
                                         aria-haspopup="menu"
                                         aria-expanded={menuOpen}
                                         aria-label={fa ? `گزینه‌های ${automation.name}` : `Options for ${automation.name}`}
-                                        className="grid h-11 w-9 place-items-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-black/[0.05] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                        className="grid h-11 w-9 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-black/[0.05] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                 >
                                         <MoreVertical className="h-4 w-4" />
                                 </button>

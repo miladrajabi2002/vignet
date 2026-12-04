@@ -3,7 +3,8 @@
 import { MessageSources } from '@/components/crm/message-sources'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Bot, ChevronRight, Mic, ThumbsUp, ThumbsDown, SquarePen } from 'lucide-react'
+import { Bot, ChevronRight, ThumbsUp, ThumbsDown, SquarePen } from '@/components/ui/icons'
+import { Mic } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ChatComposer, type ChatComposerHandle } from '@/components/chat/chat-composer'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
@@ -584,7 +585,7 @@ function RateButton({
                         aria-pressed={active}
                         title={label}
                         className={cn(
-                                'inline-flex h-11 w-11 items-center justify-center rounded-lg transition-colors hover:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-8 sm:w-8',
+                                'inline-flex h-11 w-11 items-center justify-center rounded-btn transition-colors hover:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-8 sm:w-8',
                                 active ? activeClass : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]',
                         )}
                 >

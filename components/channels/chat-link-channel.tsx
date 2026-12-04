@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import QRCode from 'qrcode'
-import { BarChart3, Check, Download, ExternalLink, Link2, Plus, QrCode, Share2, X } from 'lucide-react'
+import { BarChart3, Check, Download, ExternalLink, Link2, Plus, QrCode, Share2, X } from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -406,7 +406,7 @@ export function ChatLinkChannel({
                                         href={publicUrl}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+                                        className="inline-flex min-h-11 items-center gap-2 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                                 >
                                         <ExternalLink className="h-3.5 w-3.5" />
                                         {t('openLink')}
@@ -437,7 +437,7 @@ export function ChatLinkChannel({
                                                                 aria-selected={tab === item}
                                                                 aria-controls="chat-link-panel"
                                                                 onClick={() => setTab(item)}
-                                                                className={`min-h-10 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                                                                className={`min-h-10 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                                                                         tab === item
                                                                                 ? 'bg-black text-white'
                                                                                 : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
@@ -496,7 +496,7 @@ export function ChatLinkChannel({
                                                                                                 type="button"
                                                                                                 onClick={downloadQr}
                                                                                                 disabled={!qr}
-                                                                                                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
+                                                                                                className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
                                                                                         >
                                                                                                 <Download className="h-3.5 w-3.5" />
                                                                                                 {t('downloadQr')}
@@ -531,7 +531,7 @@ export function ChatLinkChannel({
                                                                                                                 type="button"
                                                                                                                 aria-label={t('remove')}
                                                                                                                 onClick={() => patch({ sources: sources.filter((_, i) => i !== index) })}
-                                                                                                                className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-danger"
+                                                                                                                className="grid h-10 w-10 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:text-danger"
                                                                                                         >
                                                                                                                 <X className="h-4 w-4" />
                                                                                                         </button>
@@ -748,7 +748,7 @@ export function ChatLinkChannel({
                                                                                                         type="button"
                                                                                                         aria-label={t('remove')}
                                                                                                         onClick={() => patch({ quickReplies: settings.quickReplies.filter((_, j) => j !== i) })}
-                                                                                                        className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] transition-colors hover:text-danger"
+                                                                                                        className="grid h-10 w-10 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:text-danger"
                                                                                                 >
                                                                                                         <X className="h-4 w-4" />
                                                                                                 </button>
@@ -911,7 +911,7 @@ function AddChip({ onClick, children }: { onClick: () => void; children: React.R
                 <button
                         type="button"
                         onClick={onClick}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-dashed border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-btn border border-dashed border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:border-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                         <Plus className="h-3.5 w-3.5" />
                         {children}

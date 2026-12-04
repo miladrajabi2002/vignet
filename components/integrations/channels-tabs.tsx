@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, Camera, Plug } from 'lucide-react'
+import { ArrowLeft, Camera, Plug } from '@/components/ui/icons'
 import { SectionTabs } from '@/components/ui/section-tabs'
 
 /**

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
-import { Check, Loader2, MonitorSmartphone, PencilLine } from 'lucide-react'
+import { Check, Loader2, MonitorSmartphone, PencilLine } from '@/components/ui/icons'
 import { InstagramGlyph } from '@/components/marketing/social-links'
 import { cn } from '@/lib/utils'
 import {

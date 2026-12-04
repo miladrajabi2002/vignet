@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { Loader2, Pencil } from 'lucide-react'
+import { Loader2, Pencil } from '@/components/ui/icons'
 import { DialogShell } from '@/components/ui/dialog-shell'
 
 /** A pencil beside the agent's name in the header; it opens the rename dialog. */
@@ -47,7 +47,7 @@ export function AgentRenameButton({ agentId, name }: { agentId: string; name: st
         onClick={openDialog}
         aria-label={fa ? 'تغییر نام ایجنت' : 'Rename the agent'}
         title={fa ? 'تغییر نام' : 'Rename'}
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
       >
         <Pencil className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -62,8 +62,8 @@ export function AgentRenameButton({ agentId, name }: { agentId: string; name: st
               </label>
               {error && <p role="alert" className="text-sm text-danger">{error}</p>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button type="button" onClick={() => setOpen(false)} disabled={busy} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)]">{tf('cancel')}</button>
-                <button type="submit" disabled={busy} className="inline-flex min-h-11 min-w-28 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-semibold text-[var(--bg-base)] disabled:opacity-60">
+                <button type="button" onClick={() => setOpen(false)} disabled={busy} className="inline-flex min-h-11 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)]">{tf('cancel')}</button>
+                <button type="submit" disabled={busy} className="inline-flex min-h-11 min-w-28 items-center justify-center gap-2 rounded-btn bg-[var(--text-primary)] px-4 text-sm font-semibold text-[var(--bg-base)] disabled:opacity-60">
                   {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   {fa ? 'ذخیره' : 'Save'}
                 </button>

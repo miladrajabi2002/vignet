@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Bot, Check, CircleAlert, Loader2, Power, ShieldCheck, Workflow, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bot, Check, CircleAlert, Loader2, Power, ShieldCheck, Workflow, X } from '@/components/ui/icons'
 import type { VigentoLocale } from '@/components/vigento/vigento-chat'
 import { cn } from '@/lib/utils'
 
@@ -162,7 +162,7 @@ export function VigentoActionCard({
           state.href ? (
             <Link
               href={state.href}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-black/[0.09] bg-white px-4 text-[14px] font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)]"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-btn border border-black/[0.09] bg-white px-4 text-[14px] font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)]"
             >
               {proposal.kind === 'agent' ? (fa ? 'دیدن تنظیمات ایجنت' : 'Open agent settings') : fa ? 'باز کردن سناریو' : 'Open scenario'}
               <Arrow className="size-4" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function VigentoActionCard({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-black/[0.09] bg-white px-4 text-[14px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)]"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-btn border border-black/[0.09] bg-white px-4 text-[14px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)]"
           >
             {fa ? 'بستن' : 'Close'}
           </button>
@@ -183,7 +183,7 @@ export function VigentoActionCard({
               onClick={onConfirm}
               disabled={running || disabled}
               className={cn(
-                'spatial-press spatial-press--flat inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-bold text-white transition-[background-color,opacity,transform] disabled:opacity-60',
+                'spatial-press spatial-press--flat inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-btn px-4 text-[14px] font-bold text-white transition-[background-color,opacity,transform] disabled:opacity-60',
                 danger ? 'bg-red-600 hover:bg-red-700' : 'bg-black hover:bg-black',
               )}
             >
@@ -194,7 +194,7 @@ export function VigentoActionCard({
               type="button"
               onClick={onCancel}
               disabled={running}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-black/[0.09] bg-white px-4 text-[14px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-black/[0.09] bg-white px-4 text-[14px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
             >
               <X className="size-4" aria-hidden="true" /> {fa ? 'لغو' : 'Cancel'}
             </button>

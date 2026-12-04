@@ -16,7 +16,7 @@ import {
         BookOpen,
         Zap,
 	CircleDashed,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { findModel, type ModelAlias } from '@/lib/ai/models'
 import {
         getBusinessGoals,
@@ -392,7 +392,7 @@ export function AgentWizard({
                                                 <div className="mt-1 flex flex-wrap justify-center gap-3">
                                                         <button
                                                                 onClick={() => router.push(`/agents/${created.id}`)}
-                                                                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-5 text-sm font-medium text-white shadow-[var(--shadow-control)]"
+                                                                className="inline-flex min-h-11 items-center gap-2 rounded-btn bg-[var(--text-primary)] px-5 text-sm font-medium text-white shadow-[var(--shadow-control)]"
                                                         >
                                                                 <Zap className="h-4 w-4" />
                                                                 {t('startSetup')}
@@ -408,7 +408,7 @@ export function AgentWizard({
 		<button
 			type="button"
 			onClick={() => router.push('/onboarding')}
-			className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+			className="inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
 		>
 			<ArrowLeft className="h-4 w-4 rtl:rotate-180" />
 			{isFa ? 'بازگشت به راه‌اندازی' : 'Back to setup'}
@@ -773,7 +773,7 @@ export function AgentWizard({
 										onClick={submit}
 										disabled={loading}
 										aria-busy={loading}
-										className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--text-primary)] px-5 text-sm font-medium text-white shadow-[var(--shadow-control)] disabled:cursor-wait disabled:opacity-70"
+										className="inline-flex min-h-11 items-center gap-2 rounded-btn bg-[var(--text-primary)] px-5 text-sm font-medium text-white shadow-[var(--shadow-control)] disabled:cursor-wait disabled:opacity-70"
 									>
 										{loading && <Loader2 className="h-4 w-4 animate-spin" />}
 										{loading ? tA('creating') : onboardingMode ? (isFa ? 'ساخت و ادامه' : 'Create and continue') : (isFa ? 'ساخت ایجنت' : 'Create agent')}

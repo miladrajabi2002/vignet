@@ -3,15 +3,6 @@ import { createTelegramLikeAdapter } from '@/lib/channels/telegram-like'
 
 export const TELEGRAM_BASE = 'https://api.telegram.org'
 
-export interface TelegramWebhookInfo {
-  url: string
-  pendingUpdateCount: number
-  maxConnections: number | null
-  lastErrorDate: number | null
-  lastErrorMessage: string | null
-  allowedUpdates: string[]
-}
-
 export function telegramAdapter(token: string): MessengerAdapter {
   return createTelegramLikeAdapter({
     channel: 'TELEGRAM',
@@ -53,40 +44,6 @@ export async function getTelegramBotInfo(
     const json = await res.json().catch(() => ({}))
     const username = (json as { result?: { username?: string } }).result?.username
     return res.ok && username ? { username } : null
-  } catch {
-    return null
-  }
-}
-
-/** Read Telegram's live webhook health without exposing the webhook URL/token. */
-export async function getTelegramWebhookInfo(
-  token: string,
-): Promise<TelegramWebhookInfo | null> {
-  try {
-    const res = await fetch(`${TELEGRAM_BASE}/bot${token}/getWebhookInfo`, {
-      signal: AbortSignal.timeout(8_000),
-    })
-    const json = (await res.json().catch(() => null)) as {
-      ok?: boolean
-      result?: {
-        url?: string
-        pending_update_count?: number
-        max_connections?: number
-        last_error_date?: number
-        last_error_message?: string
-        allowed_updates?: string[]
-      }
-    } | null
-    if (!res.ok || !json?.ok || !json.result) return null
-
-    return {
-      url: json.result.url ?? '',
-      pendingUpdateCount: json.result.pending_update_count ?? 0,
-      maxConnections: json.result.max_connections ?? null,
-      lastErrorDate: json.result.last_error_date ?? null,
-      lastErrorMessage: json.result.last_error_message ?? null,
-      allowedUpdates: json.result.allowed_updates ?? [],
-    }
   } catch {
     return null
   }

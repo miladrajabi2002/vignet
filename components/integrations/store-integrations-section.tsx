@@ -12,7 +12,7 @@ import {
     AlertCircle,
     X,
     BookOpen,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { formatWooSyncResult } from '@/components/integrations/format-sync-result'
 import { PlanLimitsNotice, type PlanLimitInfo } from '@/components/billing/plan-limit-notice'

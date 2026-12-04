@@ -11,7 +11,7 @@ import { MessageCircle,
         Package,
         ArrowLeft,
         ArrowRight,
-        type LucideIcon } from 'lucide-react'
+        type LucideIcon } from '@/components/ui/icons'
 import {
         contrastOn,
         resolveCornerRadii,

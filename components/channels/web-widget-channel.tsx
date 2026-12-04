@@ -18,7 +18,7 @@ import {
         Tag,
         UserRoundPlus,
         X,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import {
         normalizeWidgetSettings,
         normalizeDomains,
@@ -56,7 +56,7 @@ const TAB_LABEL: Record<Tab, string> = {
 }
 
 const TAB_BASE =
-        'min-h-10 whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
+        'min-h-10 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
 const TAB_ON = 'bg-black text-white'
 const TAB_OFF = 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
 
@@ -386,7 +386,7 @@ export function WebWidgetChannel({
                                                                                 type="button"
                                                                                 onClick={() => setDisableOpen(true)}
                                                                                 disabled={busy}
-                                                                                className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[var(--border-default)] px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
+                                                                                className="inline-flex min-h-11 items-center gap-1 rounded-btn border border-[var(--border-default)] px-4 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
                                                                         >
                                                                                 {t('disable')}
                                                                         </button>

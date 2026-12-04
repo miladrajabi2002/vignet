@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, RefreshCw } from 'lucide-react'
+import { Plus, RefreshCw } from '@/components/ui/icons'
 import { requestInstagramOAuth } from '@/components/channels/instagram-connect-wizard'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { MaterialSelect } from '@/components/ui/material-select'
 import { PRIVATE_INSTAGRAM_ACCOUNT_LIMIT, PRIVATE_INSTAGRAM_EXTRA_SLOTS, PRIVATE_INSTAGRAM_MONTHLY_CHARGE_IRR, type InstagramConnectChoice } from '@/lib/instagram/accounts'
 
 export function InstagramAccountSwitcher({
@@ -51,30 +52,24 @@ export function InstagramAccountSwitcher({
   return (
     <section aria-label={fa ? 'پیج‌های اینستاگرام' : 'Instagram accounts'} className="flex flex-wrap items-center gap-2">
       {accounts.length > 0 && (
-        <select
-          aria-label={fa ? 'انتخاب پیج' : 'Select account'}
-          dir="auto"
-          className="min-h-11 min-w-40 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-sm font-medium"
-          value={selectedId}
-          onChange={(event) => {
-            const query = new URLSearchParams({ account: event.target.value })
+        <MaterialSelect
+          ariaLabel={fa ? 'انتخاب پیج' : 'Select account'}
+          className="min-w-40"
+          value={selectedId ?? ''}
+          onValueChange={(value) => {
+            const query = new URLSearchParams({ account: value })
             const tab = new URLSearchParams(window.location.search).get('tab')
             if (tab) query.set('tab', tab)
             router.push(returnTo + '?' + query.toString(), { scroll: false })
           }}
-        >
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.username}{account.disconnected ? (fa ? ' · قطع‌شده' : ' · Disconnected') : ''}
-            </option>
-          ))}
-        </select>
+          options={accounts.map((account) => ({ value: account.id, label: account.username, meta: account.disconnected ? (fa ? 'قطع‌شده' : 'Disconnected') : undefined }))}
+        />
       )}
-      <button type="button" disabled={full} className="flex min-h-11 items-center gap-1 rounded-xl border border-[var(--border-default)] px-3 text-sm font-medium disabled:opacity-50" onClick={() => open({ mode: 'add' })}>
+      <button type="button" disabled={full} className="flex min-h-11 items-center gap-1 rounded-btn border border-[var(--border-default)] px-3 text-sm font-medium disabled:opacity-50" onClick={() => open({ mode: 'add' })}>
         <Plus className="size-4" aria-hidden="true" />{label}
       </button>
       {selected && showReconnect && (
-        <button type="button" disabled={full && !selected.active} className="flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-medium disabled:opacity-50" onClick={() => open({ mode: 'reconnect', channelId: selected.id })}>
+        <button type="button" disabled={full && !selected.active} className="flex min-h-11 items-center gap-1 rounded-btn px-3 text-sm font-medium disabled:opacity-50" onClick={() => open({ mode: 'reconnect', channelId: selected.id })}>
           <RefreshCw className="size-4" aria-hidden="true" />{fa ? 'اتصال مجدد' : 'Reconnect'}
         </button>
       )}

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Mic, Square, Trash2, RotateCcw, Check, AlertCircle } from 'lucide-react'
+import { Trash2, RotateCcw, Check, AlertCircle } from '@/components/ui/icons'
+import { Mic, Square } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**

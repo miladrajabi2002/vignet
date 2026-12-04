@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useLocale } from 'next-intl'
-import { SendHorizontal } from 'lucide-react'
+import { SendHorizontal } from '@/components/ui/icons'
 import { CHANNEL_TONES, type ChannelKey } from '@/components/ui/channel-mark'
 import { cn } from '@/lib/utils'
 

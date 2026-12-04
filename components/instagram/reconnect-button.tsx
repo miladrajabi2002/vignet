@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useLocale } from 'next-intl'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { Loader2, RefreshCw } from '@/components/ui/icons'
 import { requestInstagramOAuth } from '@/components/channels/instagram-connect-wizard'
 
 export function InstagramReconnectButton({ agentId, channelId, returnTo, unifiedLogin = false }: {
@@ -37,7 +37,7 @@ export function InstagramReconnectButton({ agentId, channelId, returnTo, unified
         type="button"
         onClick={() => void reconnect()}
         disabled={busy}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:opacity-60"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[var(--text-primary)] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:opacity-60"
       >
         {busy ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <RefreshCw aria-hidden className="size-4" />}
         {busy ? openingLabel : (fa ? 'اتصال مجدد' : 'Reconnect')}

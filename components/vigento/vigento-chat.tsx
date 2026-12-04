@@ -23,20 +23,20 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUp,
   Check,
   ChevronRight,
   Copy,
   History,
   Loader2,
-  Mic,
   RotateCw,
   Search,
   SquarePen,
   Trash2,
   X,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
+// The send button keeps Lucide's line glyphs, matching the shared composer.
+import { ArrowUp, Mic } from 'lucide-react'
 import { Spinner, LoadingBlock } from '@/components/ui/spinner'
 import { ConversationText } from '@/components/chat/conversation-bubble'
 import { SideSheet } from '@/components/ui/side-sheet'

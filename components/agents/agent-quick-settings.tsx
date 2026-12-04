@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
-import { ArrowLeft, ChevronLeft, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, SlidersHorizontal } from '@/components/ui/icons'
 import { AutoSaveStatus } from '@/components/ui/auto-save-status'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import type { PromptConversationConfig } from '@/lib/ai/prompt-builder'

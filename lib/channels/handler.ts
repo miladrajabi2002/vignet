@@ -79,6 +79,7 @@ import { processTrialQuotaAlert } from '@/lib/billing/trial-quota-alert'
 import { checkWorkspaceActive } from '@/lib/billing/entitlements'
 import { notifyWorkspace } from '@/lib/notifications/create'
 import { notifyOperatorMessage } from '@/lib/notifications/operator-message'
+import { bumpContactActivity } from '@/lib/crm/contact-activity'
 import { remindOwnerIfStillWaiting, waitingRoomStatus } from '@/lib/agent/turn/waiting-room'
 import { beginContactHandoff, continueContactHandoff } from '@/lib/agent/turn/handoff-contact'
 import { readHandoffContact, type HandoffContactRequest } from '@/lib/agent/turn/handoff-contact-state'
@@ -622,6 +623,9 @@ async function persistInboundOnly(args: {
                         contactRequest: readHandoffContact(conversation.metadata),
                 }
         })
+        // The customers list reads «last activity» (and its live version)
+        // from the contact row; a paused-AI or human-owned chat must move it too.
+        if (persisted.created) bumpContactActivity(persisted.conversationId)
         if (persisted.created && persisted.humanOwned) {
                 await notifyOperatorMessage(args.workspaceId, persisted.conversationId)
         }
@@ -744,7 +748,10 @@ async function persistFixedAssistantReply(
                                 data: { messageCount: { increment: 1 }, lastMessageAt: new Date() },
                         })
                 }
-                return messageId
+                return { messageId, created }
+                }).then(({ messageId, created }) => {
+                        if (created) bumpContactActivity(conversationId)
+                        return messageId
                 })
 }
 
@@ -1282,6 +1289,7 @@ async function processChannelInbound(
                                         name?: string
                                         username?: string
                                         avatarUrl?: string
+                                        followers?: number
                                 } | null> =
                                         type === 'INSTAGRAM'
                                                 ? fetchInstagramSenderProfile(resolved.config, msg.senderId)
@@ -1314,8 +1322,23 @@ async function processChannelInbound(
                                                                         where: { id: conversationIdValue, contactId: null },
                                                                         data: { contactId: filedId },
                                                                 })
+                                                                if (typeof profile.followers === 'number') {
+                                                                        await prisma.contact
+                                                                                .updateMany({ where: { id: filedId }, data: { instagramFollowers: profile.followers } })
+                                                                                .catch(() => {})
+                                                                }
                                                         }
                                                         return
+                                                }
+                                                // Instagram follower count — always the latest reading,
+                                                // since it moves and every DM re-reads the profile.
+                                                if (typeof profile.followers === 'number') {
+                                                        prisma.contact
+                                                                .updateMany({
+                                                                        where: { id: contactIdValue },
+                                                                        data: { instagramFollowers: profile.followers },
+                                                                })
+                                                                .catch(() => {})
                                                 }
                                                 // Avatar — only set when still empty.
                                                 if (profile.avatarUrl) {

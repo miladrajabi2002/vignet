@@ -13,7 +13,7 @@ import {
     PowerOff,
     Unplug,
     type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { notify } from '@/lib/notify'
 import { AutomationCard } from '@/components/instagram/automation-card'
 import { AutomationsReportSummary } from '@/components/instagram/automation-report'
@@ -297,7 +297,7 @@ export function InstagramAutomationManager({
                                                 <button
                                                         type="button"
                                                         onClick={() => router.push(newHref)}
-                                                        className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] max-md:hidden"
+                                                        className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-black px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] max-md:hidden"
                                                 >
                                                         <Plus className="h-4 w-4" />
                                                         <span>{fa ? 'سناریوی تازه' : 'New scenario'}</span>
@@ -310,7 +310,7 @@ export function InstagramAutomationManager({
                                                                 disabled={disconnecting}
                                                                 aria-label={fa ? 'قطع اتصال اینستاگرام' : 'Disconnect Instagram'}
                                                                 title={fa ? 'قطع اتصال اینستاگرام' : 'Disconnect Instagram'}
-                                                                className="spatial-press inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-xl border border-danger/30 bg-danger/5 px-0 text-sm font-semibold text-danger transition-colors hover:border-danger/60 hover:bg-danger/10 disabled:opacity-50 sm:w-auto sm:px-4"
+                                                                className="spatial-press inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-btn border border-danger/30 bg-danger/5 px-0 text-sm font-semibold text-danger transition-colors hover:border-danger/60 hover:bg-danger/10 disabled:opacity-50 sm:w-auto sm:px-4"
                                                         >
                                                                 {disconnecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Unplug className="h-4 w-4" aria-hidden />}
                                                                 <span className="hidden sm:inline">{fa ? 'قطع اتصال' : 'Disconnect'}</span>
@@ -336,7 +336,7 @@ export function InstagramAutomationManager({
                                                 type="button"
                                                 onClick={resumeAgent}
                                                 disabled={resuming}
-                                                className="spatial-press inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-[var(--text-primary)] disabled:opacity-60"
+                                                className="spatial-press inline-flex min-h-10 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] bg-white px-3.5 text-[13px] font-semibold text-[var(--text-primary)] disabled:opacity-60"
                                         >
                                                 {resuming && <Loader2 className="h-4 w-4 animate-spin" />}
                                                 {fa ? 'روشن کردن ایجنت' : 'Switch the agent on'}
@@ -669,7 +669,7 @@ function EmptyState({
                                 <button
                                         type="button"
                                         onClick={onCreate}
-                                        className="spatial-press spatial-press--flat mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-black px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-[transform,opacity] duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+                                        className="spatial-press spatial-press--flat mt-5 inline-flex min-h-11 items-center gap-2 rounded-btn bg-black px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-[transform,opacity] duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
                                 >
                                         <Plus className="h-4 w-4" />
                                         {t('manager.addScenario')}

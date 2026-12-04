@@ -8,12 +8,11 @@ import {
         CirclePlus,
         Image as ImageIcon,
         MessageSquareMore,
-        Mic,
         Phone,
-        Send,
         Tag,
         Video,
-} from 'lucide-react'
+} from '@/components/ui/icons'
+import { Mic, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**

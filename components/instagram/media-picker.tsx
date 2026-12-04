@@ -43,7 +43,7 @@ import {
         ChevronDown,
         Search,
         type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { DialogShell } from '@/components/ui/dialog-shell'
 import { Skeleton } from '@/components/ui/skeleton'
 import { igProxySrc } from '@/lib/instagram/media-proxy'
@@ -620,7 +620,7 @@ export function InstagramMediaPicker({
                                                         <button
                                                                 type="button"
                                                                 onClick={() => void fetchItems(1)}
-                                                                className="spatial-press inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] px-4 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                                                                className="spatial-press inline-flex min-h-10 items-center gap-2 rounded-btn border border-[var(--border-default)] bg-[var(--bg-base)] px-4 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                                                         >
                                                                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
                                                                 تلاش مجدد
@@ -716,7 +716,7 @@ export function InstagramMediaPicker({
                                                                                         type="button"
                                                                                         onClick={() => void fetchItems(pagesLoaded + 1)}
                                                                                         disabled={loadingMore}
-                                                                                        className="spatial-press mx-auto flex min-h-10 items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] px-4 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
+                                                                                        className="spatial-press mx-auto flex min-h-10 items-center gap-2 rounded-btn border border-[var(--border-default)] bg-[var(--bg-base)] px-4 text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
                                                                                 >
                                                                                         {loadingMore ? (
                                                                                                 <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -744,7 +744,7 @@ export function InstagramMediaPicker({
                                         <button
                                                 type="button"
                                                 onClick={onClose}
-                                                className="spatial-press min-h-10 rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] px-4 text-sm font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                                                className="spatial-press min-h-10 rounded-btn border border-[var(--border-default)] bg-[var(--bg-base)] px-4 text-sm font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                                         >
                                                 انصراف
                                         </button>
@@ -752,7 +752,7 @@ export function InstagramMediaPicker({
                                                 type="button"
                                                 disabled={false}
                                                 onClick={() => onConfirm([...selected.values()])}
-                                                className="spatial-press inline-flex min-h-10 items-center gap-2 rounded-xl bg-black px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)]"
+                                                className="spatial-press inline-flex min-h-10 items-center gap-2 rounded-btn bg-black px-5 text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(0,0,0,0.8)]"
                                         >
                                                 <Check className="h-4 w-4" aria-hidden="true" />
                                                 تأیید انتخاب

@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { ChevronDown, MessageCircleMore } from 'lucide-react'
+import { ChevronDown, MessageCircleMore } from '@/components/ui/icons'
 import { useTranslations } from 'next-intl'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { SwitchTrack } from '@/components/ui/switch'

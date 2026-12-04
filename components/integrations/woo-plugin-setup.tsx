@@ -3,7 +3,7 @@
 import { useLocale } from 'next-intl'
 import Link from 'next/link'
 import { useEffect, useState, type ReactNode } from 'react'
-import { BookOpen, Check, Download, ExternalLink } from 'lucide-react'
+import { BookOpen, Check, Download, ExternalLink } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import {
     CopyLinkButton,

@@ -9,7 +9,7 @@ import {
         AlertCircle,
         RotateCcw,
         type LucideIcon,
-} from 'lucide-react'
+} from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { IG_MEDIA_MAX_BYTES } from '@/lib/instagram/limits'

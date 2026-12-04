@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- uploaded logo/cover and product photos. */
 
 import { useTranslations } from 'next-intl'
-import { Globe, MapPin, Phone, Sparkles, User } from 'lucide-react'
+import { Globe, MapPin, Phone, Sparkles, User } from '@/components/ui/icons'
 import { COMPOSER_GEOMETRY, SendButton } from '@/components/chat/chat-composer'
 import { InstagramIcon } from '@/components/marketing/social-links'
 import { chatLinkOpenState, type ChatLinkSettings } from '@/lib/chat-link/config'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, Sparkles, Zap } from 'lucide-react'
+import { Check, Sparkles, Zap } from '@/components/ui/icons'
 import { AGENT_MODELS, DEFAULT_MODEL, resolveModelAlias, type ModelAlias, type ModelTier } from '@/lib/ai/models'
 import { cn } from '@/lib/utils'
 import { estimateRemainingReplies } from '@/lib/billing/credit-estimates'

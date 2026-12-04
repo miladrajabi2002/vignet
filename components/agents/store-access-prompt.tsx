@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { ClipboardList, CreditCard, Loader2, Package, ShoppingBag, type LucideIcon } from 'lucide-react'
+import { ClipboardList, CreditCard, Loader2, Package, ShoppingBag, type LucideIcon } from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
@@ -180,7 +180,7 @@ export function StoreAccessPrompt({
             onClick={() => void save()}
             disabled={saving}
             aria-busy={saving}
-            className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-5 text-[13px] font-semibold text-white shadow-[var(--shadow-control)] hover:bg-black disabled:cursor-wait disabled:opacity-70"
+            className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-[var(--text-primary)] px-5 text-[13px] font-semibold text-white shadow-[var(--shadow-control)] hover:bg-black disabled:cursor-wait disabled:opacity-70"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {fa ? 'ذخیرهٔ دسترسی‌ها' : 'Save access'}
