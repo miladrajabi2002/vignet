@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useId, useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2, FileText, RotateCcw, UploadCloud, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, FileText, RotateCcw, UploadCloud, X } from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { middleTruncate } from '@/lib/format'
@@ -344,7 +344,7 @@ export function UploadDropzone<T = unknown>({
                       type="button"
                       onClick={() => void runUpload(item)}
                       aria-label={`${labels.retry}: ${item.file.name}`}
-                      className="grid h-9 w-9 place-items-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                      className="grid h-9 w-9 place-items-center rounded-btn text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <RotateCcw className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -356,7 +356,7 @@ export function UploadDropzone<T = unknown>({
                       onFileRemoved?.(item)
                     }}
                     aria-label={`${labels.remove}: ${item.file.name}`}
-                    className="grid h-9 w-9 place-items-center rounded-xl text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    className="grid h-9 w-9 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>

@@ -1,5 +1,5 @@
 import type { Plan } from '@prisma/client'
-import { Crown, Gem, Hourglass, Rocket, UserRound, type LucideIcon } from 'lucide-react'
+import { Crown, Gem, Hourglass, Rocket, UserRound, type LucideIcon } from '@/components/ui/icons'
 import { PLAN_COLOR } from '@/components/admin/chart-palette'
 import { PERIOD_DAYS, planUrgency, type PlanStanding, type PlanUrgency } from '@/lib/billing/plan-standing'
 import { cn } from '@/lib/utils'

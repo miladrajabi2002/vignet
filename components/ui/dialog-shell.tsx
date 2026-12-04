@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useIsPresent, useReducedMotion } from 'framer-motion'
-import { X } from 'lucide-react'
+import { X } from '@/components/ui/icons'
 import { DURATION, EASE, SHEET_IN, SHEET_OUT } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -152,7 +152,7 @@ export function DialogShell({
           <button
             type="button"
             onClick={onClose}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-btn border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             aria-label="بستن"
           >
             <X className="h-4 w-4" />

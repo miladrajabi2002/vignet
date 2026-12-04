@@ -18,7 +18,7 @@
 import { type MouseEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Loader2, X } from 'lucide-react'
+import { Loader2, X } from '@/components/ui/icons'
 import { RollingNumber } from '@/components/ui/rolling-number'
 import { haptic } from '@/lib/haptics'
 import { useLongPress } from '@/lib/hooks/use-long-press'
@@ -111,7 +111,7 @@ export function SelectionBar({
       type="button"
       onClick={selection.clear}
       aria-label={fa ? 'لغو انتخاب' : 'Clear selection'}
-      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors hover:bg-snow/[0.12] active:bg-snow/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-snow/60"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-btn transition-colors hover:bg-snow/[0.12] active:bg-snow/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-snow/60"
     >
       <X className="h-[18px] w-[18px]" aria-hidden />
     </button>
@@ -181,7 +181,7 @@ export function SelectionBar({
                 if (selection.allSelected) selection.clear()
                 else selection.selectAll()
               }}
-              className="ms-auto min-h-9 rounded-xl px-3 text-[13px] font-medium text-snow/75 transition-colors active:bg-snow/[0.12]"
+              className="ms-auto min-h-9 rounded-btn px-3 text-[13px] font-medium text-snow/75 transition-colors active:bg-snow/[0.12]"
             >
               {selection.allSelected ? (fa ? 'هیچ‌کدام' : 'None') : fa ? 'انتخاب همه' : 'Select all'}
             </button>

@@ -2,7 +2,7 @@
 
 import { useLocale } from 'next-intl'
 import { useState, type ReactNode } from 'react'
-import { Languages } from 'lucide-react'
+import { Languages } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 export function LanguageSwitcher({ className, children, bare = false }: { className?: string; children?: ReactNode; bare?: boolean }) {

@@ -44,7 +44,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
-import { Check, Loader2 } from 'lucide-react'
+import { Check, Loader2 } from '@/components/ui/icons'
 import { haptic } from '@/lib/haptics'
 import { useSheetLayerState } from '@/lib/sheet-stack'
 import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'

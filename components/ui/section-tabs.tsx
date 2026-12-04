@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/ui/icons'
 import { useLocale } from 'next-intl'
 import { useEdgeFade } from '@/lib/hooks/use-edge-fade'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
@@ -262,15 +262,5 @@ export function SectionTabs({
 				{edges.end && <span aria-hidden="true" className="section-tabs-edge" style={{ insetInlineEnd: trailing ? '3rem' : '0.125rem' }} />}
 			</div>
 		</>
-	)
-}
-
-/** A tab's content: fades in when the tab changes (ط۱۶). */
-export function SectionPanel({ children, className }: { children: ReactNode; className?: string }) {
-	const pathname = usePathname()
-	return (
-		<div key={pathname} className={cn('section-panel', className)}>
-			{children}
-		</div>
 	)
 }

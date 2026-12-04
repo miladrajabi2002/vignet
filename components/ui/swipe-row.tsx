@@ -11,7 +11,7 @@ import {
   useTransform,
   type MotionValue,
 } from 'framer-motion'
-import { ArrowLeft, ArrowRight, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, type LucideIcon } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 /**

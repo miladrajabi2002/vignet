@@ -1,8 +1,9 @@
 'use client'
 
 import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
+import { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, type ButtonSize, type ButtonVariant } from './button-styles'
 
 /**
  * Shared Button primitive — the single source of truth for button geometry.
@@ -21,37 +22,10 @@ import { cn } from '@/lib/utils'
  * button does not change size.
  */
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
-export type ButtonSize = 'sm' | 'md' | 'lg'
+export type { ButtonSize, ButtonVariant } from './button-styles'
 
 const SPINNER_DELAY_MS = 300
 const SPINNER_MIN_MS = 500
-
-const BASE =
-  'spatial-press spatial-press--tight relative inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill,var(--radius-control))] font-medium transition-colors ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 ' +
-  // A busy button is disabled but not faded: it is working, not unavailable.
-  'disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:opacity-40 aria-busy:cursor-progress'
-
-const VARIANTS: Record<ButtonVariant, string> = {
-  primary:
-    'bg-black text-white shadow-[var(--shadow-control)] hover:bg-black/85 [--btn-fg:#fff]',
-  secondary:
-    'border border-[var(--border-default)] bg-white text-[var(--text-secondary)] shadow-[var(--shadow-xs)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] [--btn-fg:var(--text-primary)]',
-  outline:
-    'border border-[var(--border-default)] bg-transparent text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] [--btn-fg:var(--text-primary)]',
-  ghost:
-    'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] [--btn-fg:var(--text-primary)]',
-  danger:
-    'bg-red-600 text-white shadow-sm hover:bg-red-500 focus-visible:ring-red-600 [--btn-fg:#fff]',
-}
-
-const SIZES: Record<ButtonSize, string> = {
-  // One height scale shared with the public site: 36 / 44 / 52.
-  sm: 'min-h-9 px-3.5 text-[13px]',
-  md: 'min-h-11 px-[18px] text-[15px]',
-  lg: 'min-h-[52px] px-6 text-[15px]',
-}
 
 /** true once `loading` has lasted 300ms; then held for at least 500ms. */
 function useDelayedSpinner(loading: boolean) {
@@ -98,9 +72,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled || busy}
         aria-busy={busy || undefined}
         className={cn(
-          BASE,
-          VARIANTS[variant],
-          SIZES[size],
+          BUTTON_BASE,
+          BUTTON_VARIANTS[variant],
+          BUTTON_SIZES[size],
           className,
           // The label stays in place (it sets the width) but fades under the spinner.
           '[&>*:not([data-button-spinner])]:transition-opacity [&>*:not([data-button-spinner])]:duration-150',

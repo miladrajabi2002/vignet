@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
-import { X } from 'lucide-react'
+import { X } from '@/components/ui/icons'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { DURATION, EASE, SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
 import { useSheetLayerState } from '@/lib/sheet-stack'
@@ -568,7 +568,7 @@ export function MobileBottomSheet({
                   type="button"
                   onClick={requestClose}
                   aria-label={closeLabel}
-                  className="spatial-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  className="spatial-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>

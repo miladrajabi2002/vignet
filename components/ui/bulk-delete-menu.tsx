@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { AlertTriangle, ChevronDown, Loader2, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Loader2, Trash2 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { ActionSheet, type ActionSheetAction } from '@/components/ui/action-sheet'
 import { queueUndo, type UndoKind } from '@/lib/undo-queue'
@@ -62,6 +62,8 @@ interface BulkDeleteMenuProps {
   onDeleted?: (result: Record<string, unknown>) => void
   /** Icon-only trigger on narrow screens, to keep action rails on one row. */
   compactOnMobile?: boolean
+  /** A quiet round trash icon at every width (a pane head's icon row). */
+  iconOnly?: boolean
 }
 
 type Pending = { kind: 'scope'; option: BulkDeleteOption } | { kind: 'selection' }
@@ -76,6 +78,7 @@ export function BulkDeleteMenu({
   extraWarning,
   onDeleted,
   compactOnMobile = false,
+  iconOnly = false,
 }: BulkDeleteMenuProps) {
   const router = useRouter()
   const locale = useLocale()
@@ -374,18 +377,24 @@ export function BulkDeleteMenu({
         aria-controls={menuOpen && !asSheet ? menuId : undefined}
         aria-label={triggerLabel}
         title={triggerLabel}
-        className={cn(
-          'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
-          // Phones: a quiet round icon, like every head's icon actions.
-          compactOnMobile ? 'w-11 px-0 max-sm:h-10 max-sm:min-h-10 max-sm:w-10 max-sm:rounded-full max-sm:border-transparent max-sm:bg-red-500/[0.08] sm:w-auto sm:px-3' : 'px-3',
-        )}
+        className={iconOnly
+          ? 'grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-red-500/[0.08] hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] aria-expanded:bg-red-500/[0.08] aria-expanded:text-red-700'
+          : cn(
+            'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+            // Phones: a quiet round icon, like every head's icon actions.
+            compactOnMobile ? 'w-11 px-0 max-sm:h-10 max-sm:min-h-10 max-sm:w-10 max-sm:rounded-full max-sm:border-transparent max-sm:bg-red-500/[0.08] sm:w-auto sm:px-3' : 'px-3',
+          )}
       >
-        <Trash2 className="h-3.5 w-3.5" />
-        <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>{triggerLabel}</span>
-        <ChevronDown
-          aria-hidden
-          className={cn('h-3.5 w-3.5 transition-transform', menuOpen && !asSheet && 'rotate-180', compactOnMobile && 'hidden sm:block')}
-        />
+        <Trash2 className={iconOnly ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden />
+        {!iconOnly && (
+          <>
+            <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>{triggerLabel}</span>
+            <ChevronDown
+              aria-hidden
+              className={cn('h-3.5 w-3.5 transition-transform', menuOpen && !asSheet && 'rotate-180', compactOnMobile && 'hidden sm:block')}
+            />
+          </>
+        )}
       </button>
 
       {menuOpen && !asSheet && (
@@ -394,7 +403,11 @@ export function BulkDeleteMenu({
           role="menu"
           aria-label={triggerLabel}
           onKeyDown={onMenuKeyDown}
-          className="absolute end-0 top-full z-30 mt-1.5 w-80 overflow-hidden rounded-xl border border-[var(--border-default)] bg-white py-1 shadow-[var(--elev-2)]"
+          className={cn(
+            'absolute top-full z-30 mt-1.5 w-80 overflow-hidden rounded-xl border border-[var(--border-default)] bg-white py-1 shadow-[var(--elev-2)]',
+            // A pane head's trash sits at the pane's far edge: the menu opens across the next pane.
+            iconOnly ? 'start-0' : 'end-0',
+          )}
         >
           {selectionRow && (
             <>

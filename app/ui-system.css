@@ -295,8 +295,9 @@
 		backdrop-filter: none !important;
 	}
 	.spatial-surface { background: var(--bg-elevated); }
-	.spatial-control { background: rgba(255, 255, 255, 0.97); }
-	[class*='backdrop-blur'][class*='bg-white/'] { background-color: rgba(255, 255, 255, 0.97) !important; }
+	/* «white» is a theme channel (dark: near-black), so the opaque fallback follows the theme. */
+	.spatial-control { background: rgb(var(--tw-white, 255 255 255) / 0.97); }
+	[class*='backdrop-blur'][class*='bg-white/'] { background-color: rgb(var(--tw-white, 255 255 255)) !important; }
 }
 
 /* ── Admin: a card inside a card is a tinted tile, not a second raised
@@ -376,7 +377,8 @@
 @container (max-width: 34rem) {
 	.ui-ptable-head { display: none; }
 	.ui-ptable-row {
-		grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto 2.5rem;
+		/* The price takes the free width (a 7-digit toman price was cut to «…۵۰,۰۰۰»); stock is short. */
+		grid-template-columns: auto minmax(0, 1fr) auto auto 2.5rem;
 		grid-template-areas:
 			'img name name switch menu'
 			'img price stock switch menu';

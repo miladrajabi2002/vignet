@@ -8,6 +8,8 @@ export type PanelTheme = 'light' | 'dark'
 
 export const THEME_COOKIE = 'vg-theme'
 export const RAIL_COOKIE = 'vg-rail'
+/** The owner console keeps its own rail state (/admin). */
+export const ADMIN_RAIL_COOKIE = 'vg-admin-rail'
 export const CV_INFO_COOKIE = 'vg-cv-info'
 
 const YEAR = 60 * 60 * 24 * 365

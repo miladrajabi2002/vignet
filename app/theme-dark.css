@@ -3,8 +3,9 @@
  *
  * Set on <html data-theme="dark"> by the dashboard layout from the
  * `vg-theme` cookie (components/dashboard/theme.tsx), so portaled sheets,
- * menus and toasts follow it too. Only the panel sets it: admin, sign-in and
- * public pages always render light.
+ * menus and toasts follow it too. Admin and sign-in always render light; the
+ * public site sets it from its own navbar toggle (lib/marketing/site-theme.ts)
+ * and adds its overrides in components/marketing/site/site-dark.css.
  *
  * Warm, not blue-grey, so it sits beside the gold: the gold signal lifts to
  * #f2c85b on the dark canvas. Tailwind's white/black and colour families flip

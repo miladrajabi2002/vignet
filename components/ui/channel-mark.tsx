@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { Globe, Link2, MessagesSquare, Webhook } from 'lucide-react'
+import { Globe, Link2, MessagesSquare, Webhook } from '@/components/ui/icons'
 import { BaleIcon, InstagramIcon, RubikaIcon, TelegramIcon } from '@/components/marketing/social-links'
 import { cn } from '@/lib/utils'
 

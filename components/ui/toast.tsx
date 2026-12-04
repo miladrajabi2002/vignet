@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { Toaster, toast as sonner } from 'sonner'
-import { Check, CircleAlert, Info, Loader2, MessageSquareText, RotateCcw, Undo2 } from 'lucide-react'
+import { Check, CircleAlert, Info, Loader2, MessageSquareText, RotateCcw, Undo2 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 
 /**

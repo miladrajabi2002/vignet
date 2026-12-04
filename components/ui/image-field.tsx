@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- uploaded image previews. */
 
 import { useRef, useState } from 'react'
-import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
+import { ImagePlus, Loader2, Trash2 } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { uploadFileWithProgress } from '@/components/ui/upload-dropzone'
 

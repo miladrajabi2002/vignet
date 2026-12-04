@@ -13,15 +13,15 @@ const THEMED_FAMILIES = [
   'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'pink', 'rose', 'fuchsia',
 ] as const
 const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'] as const
-// Every variable carries its light value as a fallback: the public site
-// (tailwind.marketing.config.ts reuses this config) never loads the palette
-// file, so its utilities must resolve to Tailwind's own colours on their own.
+// Every variable carries its light value as a fallback, so a utility resolves
+// to Tailwind's own colour wherever the palette file has not set the channel.
 const triple = (hex: string) => {
   const value = hex.replace('#', '')
   const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)).join(' ')
 }
 const channel = (name: string, fallback: string) => `rgb(var(--tw-${name}, ${fallback}) / <alpha-value>)`
+const vgChannel = (name: string, hex: string) => `rgb(var(--vg-${name}, ${triple(hex)}) / <alpha-value>)`
 const themedPalette = Object.fromEntries(
   THEMED_FAMILIES.map((family) => [
     family,
@@ -91,17 +91,19 @@ const config: Config = {
         // 600 = --signal, 700 = --signal-strong, 100 = --signal-tint, 50 = --signal-soft.
         violet: IRIS,
         purple: IRIS,
+        // Each one reads a `--vg-*` channel the public site's dark theme sets
+        // (components/marketing/site/site-dark.css); unset, it is the hex beside it.
         vg: {
-          bg: '#f5f5f3',
-          ink: '#111111',
-          signal: '#8a6300',
-          soft: '#fef6d8',
-          tint: '#fffbeb',
-          sub: '#55524c',
-          cap: '#6f6a64',
-          dim: '#736e68', // 4.6:1 on the canvas (S-3)
-          ok: '#15803d',
-          line: 'rgba(17,17,17,0.08)',
+          bg: vgChannel('bg', '#f5f5f3'),
+          ink: vgChannel('ink', '#111111'),
+          signal: vgChannel('signal', '#8a6300'),
+          soft: vgChannel('soft', '#fef6d8'),
+          tint: vgChannel('tint', '#fffbeb'),
+          sub: vgChannel('sub', '#55524c'),
+          cap: vgChannel('cap', '#6f6a64'),
+          dim: vgChannel('dim', '#736e68'), // 4.6:1 on the canvas (S-3)
+          ok: vgChannel('ok', '#15803d'),
+          line: 'var(--vg-line, rgba(17,17,17,0.08))',
         },
         // Semantic — dashboard states only
         // --ok (#15803d) passes 4.5:1 as text on white; --green (#22c55e) is
@@ -119,6 +121,9 @@ const config: Config = {
         control: 'var(--radius-control)',
         card: 'var(--radius-card)',
         sheet: 'var(--radius-sheet)',
+        // A button's corners: a pill inside the panel (panel.css sets
+        // --radius-pill under html[data-theme]), the control radius elsewhere.
+        btn: 'var(--radius-pill, var(--radius-control))',
         md: 'var(--radius-chip)',
         lg: 'var(--radius-chip)',
         xl: 'var(--radius-control)',

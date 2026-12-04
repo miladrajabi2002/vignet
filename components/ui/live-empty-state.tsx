@@ -46,7 +46,7 @@ export function LiveEmptyState({
 				{action || secondary ? (
 					<div className="mt-5 flex flex-wrap items-center justify-center gap-2">
 						{action ? (
-							<Link href={action.href} className="spatial-press inline-flex min-h-11 items-center justify-center rounded-xl bg-black px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2">
+							<Link href={action.href} className="spatial-press inline-flex min-h-11 items-center justify-center rounded-btn bg-black px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2">
 								{action.label}
 							</Link>
 						) : null}

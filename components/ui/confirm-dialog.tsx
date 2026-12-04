@@ -30,7 +30,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { DURATION, EASE } from '@/lib/motion'
-import { AlertTriangle, Loader2, RotateCcw, Trash2 } from 'lucide-react'
+import { AlertTriangle, Loader2, RotateCcw, Trash2 } from '@/components/ui/icons'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { useMediaQuery } from '@/lib/hooks/use-media-query'
 import { cn } from '@/lib/utils'
@@ -239,7 +239,7 @@ export function ConfirmDialog({
                 type="button"
                 onClick={onClose}
                 disabled={busy}
-                className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50 sm:min-h-11 sm:rounded-xl"
+                className="inline-flex min-h-12 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50 sm:min-h-11 sm:rounded-xl"
               >
                 {cancelLabel}
               </button>
@@ -248,7 +248,7 @@ export function ConfirmDialog({
                 onClick={onConfirm}
                 disabled={busy}
                 className={cn(
-                  'spatial-press inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-bold text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-11 sm:rounded-xl',
+                  'spatial-press inline-flex min-h-12 min-w-32 items-center justify-center gap-2 rounded-btn px-4 text-sm font-bold text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-11 sm:rounded-xl',
                   tone === 'danger'
                     ? 'bg-red-600 hover:bg-red-500 focus-visible:ring-red-600'
                     : 'bg-black hover:opacity-90 focus-visible:ring-[var(--focus-ring)]',

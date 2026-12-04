@@ -56,13 +56,13 @@ export function FilterChips({
 				)
 				if (item.href && !onSelect) {
 					return (
-						<Link key={item.key} href={item.href} scroll={false} aria-current={selected ? 'true' : undefined} className="filter-chip spatial-press">
+						<Link key={item.key} data-key={item.key} href={item.href} scroll={false} aria-current={selected ? 'true' : undefined} className="filter-chip spatial-press">
 							{inner}
 						</Link>
 					)
 				}
 				return (
-					<button key={item.key} type="button" aria-pressed={selected} onClick={() => onSelect?.(item.key)} className="filter-chip spatial-press">
+					<button key={item.key} data-key={item.key} type="button" aria-pressed={selected} onClick={() => onSelect?.(item.key)} className="filter-chip spatial-press">
 						{inner}
 					</button>
 				)

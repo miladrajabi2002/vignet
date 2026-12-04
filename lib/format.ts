@@ -89,3 +89,16 @@ export function middleTruncate(value: string, maxLength = 24): string {
         const tail = keep - head
         return `${value.slice(0, head)}…${value.slice(value.length - tail)}`
 }
+
+/**
+ * A follower count in the inbox's short form: 860, 3.1k, 12.4k, 124k, 1.2M.
+ * Latin digits on purpose — it sits beside the @handle, which is Latin too.
+ */
+export function compactFollowers(value: number): string {
+        const n = Math.max(0, Math.round(value))
+        if (n < 1_000) return String(n)
+        const short = (x: number) => (x < 100 ? Math.round(x * 10) / 10 : Math.round(x))
+        const k = short(n / 1_000)
+        if (k < 1_000) return `${k}k`
+        return `${short(n / 1_000_000)}M`
+}

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from '@/components/ui/icons'
 import { EASE } from '@/lib/motion'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'
@@ -164,7 +164,7 @@ export function MaterialSelect({
                                 }}
                                 onKeyDown={onKeyDown}
                                 className={cn(
-                                        'spatial-press spatial-press--surface flex min-h-11 w-full min-w-0 items-center gap-2 rounded-control border border-black/[0.08] bg-white px-3 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-black/[0.14] focus-visible:border-black/20 focus-visible:shadow-[var(--elev-1)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
+                                        'spatial-press spatial-press--surface flex min-h-11 w-full min-w-0 items-center gap-2 rounded-btn border border-black/[0.08] bg-white px-3 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-black/[0.14] focus-visible:border-black/20 focus-visible:shadow-[var(--elev-1)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
                                         open && 'border-black/20 shadow-[var(--elev-1)]',
                                         buttonClassName,
                                 )}

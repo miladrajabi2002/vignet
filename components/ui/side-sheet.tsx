@@ -3,10 +3,10 @@
 import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { animate, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
-import { X } from 'lucide-react'
+import { X } from '@/components/ui/icons'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { DURATION, EASE, SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
-import { useSheetLayer } from '@/lib/sheet-stack'
+import { useSheetLayerState } from '@/lib/sheet-stack'
 import { cn } from '@/lib/utils'
 
 /**
@@ -32,6 +32,7 @@ export function SideSheet({
   badge,
   dirty = false,
   discardCopy,
+  fit = false,
 }: {
   title: string
   subtitle?: string
@@ -47,6 +48,9 @@ export function SideSheet({
   /** Unsaved changes: closing asks before discarding them. */
   dirty?: boolean
   discardCopy?: { message: string; discard: string; keep: string }
+  /** Phones: as tall as the content (up to the page-sheet height) instead of
+   *  always near full height, for short sheets that would sit half empty. */
+  fit?: boolean
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
@@ -62,7 +66,9 @@ export function SideSheet({
   dirtyRef.current = dirty
   const dragY = useMotionValue(0)
   // Stacked sheets: step back while the discard prompt (or any sheet) is on top.
-  const covered = useSheetLayer(isPresent)
+  // `stacked`: this sheet rose over another one (a customer's bottom sheet):
+  // it sits above that layer, and the sheet below steps back.
+  const { covered, stacked } = useSheetLayerState(isPresent)
   const stackDepth = useMotionValue(0)
   const stackScale = useTransform(stackDepth, [0, 1], [1, 0.94])
   useEffect(() => {
@@ -186,7 +192,7 @@ export function SideSheet({
     <motion.div
       // Same scrim as every other sheet: the page behind blurs and dims. The
       // blur sits on this element itself, so its own fade keeps it intact.
-      className="sheet-scrim-blur fixed inset-0 z-[70] bg-scrim/40"
+      className={cn('fixed inset-0 bg-scrim/40', stacked ? 'z-[110]' : 'sheet-scrim-blur z-[70]')}
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1, transition: enter }}
       exit={{ opacity: 0, transition: leave }}
@@ -202,7 +208,14 @@ export function SideSheet({
         tabIndex={-1}
         className={cn(
           'fixed flex flex-col bg-white shadow-[var(--elev-2)] outline-none',
-          'inset-x-0 bottom-0 top-[max(3rem,calc(env(safe-area-inset-top)+1.25rem))] rounded-t-[14px]',
+          'inset-x-0 bottom-0 rounded-t-[14px]',
+          // Over another sheet it rises a little lower, so the one behind
+          // (stepping back to 94%) keeps its top edge in view: two sheets.
+          fit
+            ? stacked
+              ? 'max-h-[calc(100dvh_-_max(8rem,calc(env(safe-area-inset-top)_+_6rem)))] md:max-h-none'
+              : 'max-h-[calc(100dvh_-_max(3rem,calc(env(safe-area-inset-top)_+_1.25rem)))] md:max-h-none'
+            : stacked ? 'top-[max(8rem,calc(env(safe-area-inset-top)+6rem))]' : 'top-[max(3rem,calc(env(safe-area-inset-top)+1.25rem))]',
           'md:inset-y-3 md:end-3 md:start-auto md:top-3 md:w-[min(40rem,calc(100vw-1.5rem))] md:rounded-sheet',
           className,
         )}
@@ -233,12 +246,12 @@ export function SideSheet({
             type="button"
             onClick={close}
             aria-label={closeLabel}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-btn border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <X className="h-4 w-4" />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5', fit && !footer && '[padding-bottom:max(1.25rem,calc(env(safe-area-inset-bottom)_+_0.75rem))] md:pb-5')}>{children}</div>
         {footer ? (
           <footer className="shrink-0 border-t border-[var(--border-subtle)] bg-white/95 px-5 py-3.5 [padding-bottom:max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur md:rounded-b-sheet">
             {footer}

@@ -107,6 +107,9 @@ export function RootDocument({ locale, children, head }: { locale: Locale; child
                         // next re-render then crashes with «insertBefore … not a child».
                         // The app ships its own fa/en copy, so the page opts out.
                         translate="no"
+                        // globals.css sets smooth scrolling; Next 16 only switches it off
+                        // during route changes when the document opts in this way.
+                        data-scroll-behavior="smooth"
                         suppressHydrationWarning
                                                 className={`${geistSans.variable} ${geistMono.variable}`}
                 >

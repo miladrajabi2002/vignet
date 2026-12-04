@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Clock3, Moon, Sun, Sunrise, Sunset, X } from 'lucide-react'
+import { Clock3, Moon, Sun, Sunrise, Sunset, X } from '@/components/ui/icons'
 import { DURATION, EASE, SHEET_IN } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 
@@ -225,7 +225,7 @@ function TimePickerPanel({
           </p>
         </div>
         {phone ? (
-          <button type="button" onClick={onClose} aria-label={fa ? 'بستن' : 'Close'} className="grid h-11 w-11 place-items-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)]">
+          <button type="button" onClick={onClose} aria-label={fa ? 'بستن' : 'Close'} className="grid h-11 w-11 place-items-center rounded-btn border border-[var(--border-default)] text-[var(--text-secondary)]">
             <X className="h-4 w-4" />
           </button>
         ) : (
@@ -434,7 +434,7 @@ export function TimeRangeField({
           type="button"
           onClick={onRemove}
           aria-label={fa ? 'حذف بازه' : 'Remove range'}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--text-hint)] transition-colors hover:bg-red-500/10 hover:text-red-600"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-hint)] transition-colors hover:bg-red-500/10 hover:text-red-600"
         >
           <X className="h-4 w-4" />
         </button>

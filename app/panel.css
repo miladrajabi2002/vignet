@@ -2,10 +2,11 @@
  * Panel shell and shared surfaces — artifact «پنل طلایی ویجنت».
  *
  * Choices this file encodes (from the artifact's options):
- *   tone: Vigent system · gold: «بیشتر» (charts, hero card, current nav icon)
- *   rail: full (video), collapsible to the slim icon rail (80px)
+ *   tone: Vigent system · gold: «بیشتر» for charts and the hero card; the
+ *   menus follow «قانون سیستم» (gold only for live, AI and notifications)
+ *   rail: full (video), collapsible to the slim rail of icons alone (72px)
  *   radius: rounded (video) — pills for buttons/fields/tabs/nav, 18px cards
- *   density: compact · icons: line · digits: Persian · hover: subtle
+ *   density: compact · icons: line, solid for the current menu item · digits: Persian · hover: subtle
  *
  * Every colour is a token, so the dark theme (app/theme-dark.css) follows.
  * Logical properties only: the panel ships RTL and LTR.
@@ -224,11 +225,18 @@ html[data-theme] {
 	.rail-link svg { width: 17px; height: 17px; flex: none; color: var(--text-muted); transition: color 160ms ease; }
 	.rail-link:hover { background: var(--bg-hover); color: var(--text-primary); }
 	.rail-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-	.rail-link[aria-current='page'] { background: var(--nav-on); color: var(--text-primary); font-weight: 700; }
-	/* «مقدار طلایی: بیشتر» — the current page's icon is gold. */
-	.rail-link[aria-current='page'] svg { color: var(--signal); }
+	/* «مقدار طلایی: قانون سیستم» — gold is for live, AI and notifications only.
+	   The current page is a white card on the rail (a soft step in dark), its
+	   icon ink. Every icon is solid, so the card and ink carry the state. */
+	.rail-link[aria-current='page'] {
+		background: var(--bg-elevated);
+		color: var(--text-primary);
+		font-weight: 700;
+		box-shadow: var(--elev-1), 0 0 0 1px var(--border-subtle);
+	}
+	html[data-theme='dark'] .rail-link[aria-current='page'] { background: var(--nav-on); box-shadow: none; }
+	.rail-link[aria-current='page'] svg { color: var(--text-primary); }
 	.rail-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.rail-short { display: none; }
 	.rail-count {
 		margin-inline-start: auto;
 		display: grid;
@@ -244,7 +252,9 @@ html[data-theme] {
 		font-style: normal;
 	}
 	html[data-theme='dark'] .rail-count { color: #1a1305; }
-	.rail-count.quiet { background: transparent; color: var(--text-muted); font-weight: 500; }
+	/* Other sections' waiting counts: a quiet grey pill (gold stays for chats handed to you). */
+	.rail-count.quiet { background: rgba(var(--ink-rgb), 0.07); color: var(--text-secondary); font-weight: 600; }
+	html[data-theme='dark'] .rail-count.quiet { color: var(--text-secondary); }
 	.rail-live { margin-inline-start: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16); }
 	.rail-new { margin-inline-start: auto; border-radius: 999px; background: var(--text-primary); color: var(--on-ink); padding: 1px 8px; font-size: 11.5px; font-weight: 700; }
 	.rail-foot {
@@ -285,56 +295,76 @@ html[data-theme] {
 	}
 	.rail-out:hover { background: var(--bg-hover); color: var(--text-primary); }
 
-	/* The slim rail: icons over a short name (80px). Tablets always get it. */
-	.rail[data-collapsed='true'] { width: 5rem; padding-inline: 0.5rem; align-items: center; }
+	/* The slim rail: icons only (72px); the name is the tooltip and stays for
+	   screen readers. Tablets always get it. Counts and connection states
+	   become a pip on the icon's corner. */
+	.rail[data-collapsed='true'] { width: 4.5rem; padding-inline: 0.5rem; align-items: center; }
 	.rail[data-collapsed='true'] .rail-ws { flex-direction: column; gap: 0.5rem; padding: 0 0 0.75rem; border: 0; margin: 0; }
 	.rail[data-collapsed='true'] .rail-ws-text,
-	.rail[data-collapsed='true'] .rail-label,
 	.rail[data-collapsed='true'] .rail-count,
-	.rail[data-collapsed='true'] .rail-live,
 	.rail[data-collapsed='true'] .rail-new,
 	.rail[data-collapsed='true'] .rail-group,
 	.rail[data-collapsed='true'] .rail-ask > :not(.rail-ask-tile),
 	.rail[data-collapsed='true'] .rail-me-text,
 	.rail[data-collapsed='true'] .rail-out { display: none; }
-	.rail[data-collapsed='true'] .rail-toggle { margin: 0; transform: scaleX(-1); }
-	.rail[data-collapsed='true'] .rail-ask { width: 3rem; padding: 0; justify-content: center; }
-	.rail[data-collapsed='true'] .rail-nav { align-items: center; gap: 0.125rem; }
+	.rail[data-collapsed='true'] .rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.rail[data-collapsed='true'] .rail-toggle { margin: 0; }
+	.rail[data-collapsed='true'] .rail-ask { width: 2.75rem; padding: 0; justify-content: center; }
+	.rail[data-collapsed='true'] .rail-nav { align-items: center; gap: 0.25rem; }
 	.rail[data-collapsed='true'] .rail-sep { display: block; }
-	.rail[data-collapsed='true'] .rail-link { width: 3.75rem; height: 3.25rem; padding: 0; flex-direction: column; justify-content: center; gap: 3px; border-radius: 16px; }
-	.rail[data-collapsed='true'] .rail-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; line-height: 1; }
+	.rail[data-collapsed='true'] .rail-link { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; border-radius: var(--radius-control); }
+	.rail[data-collapsed='true'] .rail-link svg { width: 19px; height: 19px; }
 	.rail[data-collapsed='true'] .rail-link[data-badge]::after {
 		content: '';
 		position: absolute;
-		top: 7px;
-		inset-inline-end: 16px;
+		top: 6px;
+		inset-inline-end: 6px;
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
 		background: var(--signal);
 		box-shadow: 0 0 0 2px var(--bg-rail);
 	}
+	.rail[data-collapsed='true'] .rail-live,
+	.rail[data-collapsed='true'] .rail-live-mark { position: absolute; top: 6px; inset-inline-end: 6px; margin: 0; }
+	.rail[data-collapsed='true'] .rail-live { width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--bg-rail); }
+	.rail[data-collapsed='true'] .rail-live-mark .nav-status-dot { box-shadow: 0 0 0 2px var(--bg-rail); }
+	.rail[data-collapsed='true'] .rail-link:hover :is(.rail-live, .rail-live-mark .nav-status-dot) { box-shadow: 0 0 0 2px var(--bg-hover); }
 	.rail[data-collapsed='true'] .rail-foot { border: 0; padding: 0; justify-content: center; }
 	.rail[data-collapsed='true'] .rail-me { flex: none; margin: 0; padding: 0; }
-	.rail-sep { display: none; width: 2rem; height: 1px; margin: 0.375rem auto; background: var(--border-default); flex: none; }
+	.rail-sep { display: none; width: 1.75rem; height: 1px; margin: 0.375rem auto; background: var(--border-default); flex: none; }
 	@media (max-width: 1023px) {
-		.rail { width: 5rem; padding-inline: 0.5rem; align-items: center; }
+		.rail { width: 4.5rem; padding-inline: 0.5rem; align-items: center; }
 		.rail .rail-ws { flex-direction: column; gap: 0.5rem; padding: 0 0 0.75rem; border: 0; margin: 0; }
 		.rail .rail-ws-text,
-		.rail .rail-label,
 		.rail .rail-count,
-		.rail .rail-live,
 		.rail .rail-new,
 		.rail .rail-group,
 		.rail .rail-toggle,
 		.rail .rail-ask > :not(.rail-ask-tile),
 		.rail .rail-me-text,
 		.rail .rail-out { display: none; }
-		.rail .rail-ask { width: 3rem; padding: 0; justify-content: center; }
-		.rail .rail-nav { align-items: center; gap: 0.125rem; }
+		.rail .rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+		.rail .rail-ask { width: 2.75rem; padding: 0; justify-content: center; }
+		.rail .rail-nav { align-items: center; gap: 0.25rem; }
 		.rail .rail-sep { display: block; }
-		.rail .rail-link { width: 3.75rem; height: 3.25rem; padding: 0; flex-direction: column; justify-content: center; gap: 3px; border-radius: 16px; }
-		.rail .rail-short { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 500; line-height: 1; }
+		.rail .rail-link { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; border-radius: var(--radius-control); }
+		.rail .rail-link svg { width: 19px; height: 19px; }
+		.rail .rail-link[data-badge]::after {
+			content: '';
+			position: absolute;
+			top: 6px;
+			inset-inline-end: 6px;
+			width: 8px;
+			height: 8px;
+			border-radius: 50%;
+			background: var(--signal);
+			box-shadow: 0 0 0 2px var(--bg-rail);
+		}
+		.rail .rail-live,
+		.rail .rail-live-mark { position: absolute; top: 6px; inset-inline-end: 6px; margin: 0; }
+		.rail .rail-live { width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--bg-rail); }
+		.rail .rail-live-mark .nav-status-dot { box-shadow: 0 0 0 2px var(--bg-rail); }
 		.rail .rail-foot { border: 0; padding: 0; justify-content: center; }
 		.rail .rail-me { flex: none; margin: 0; padding: 0; }
 	}
@@ -509,6 +539,59 @@ html[data-theme] {
 	}
 }
 
+/* Artifact «هدر چسبان و جستجو», option A («نوار یکپارچه») — phones. On the
+   way down the header steps up out of view; a little scroll back up brings
+   it back (html[data-shell-head-hidden], set by ScrollFx). Everything that
+   sticks under it follows, so the tabs and a list's search bar take the top
+   of the screen. The notch stays covered with the canvas meanwhile. */
+@layer components {
+	@media (max-width: 767px) {
+		html[data-theme][data-shell-head-hidden] { --sfx-under-header: env(safe-area-inset-top); }
+		.mhead { transition: box-shadow 200ms ease, transform 320ms var(--sfx-ease); }
+		html[data-shell-head-hidden] .mhead { transform: translateY(-100%); box-shadow: none; }
+		html[data-shell-head-hidden] body::before {
+			content: "";
+			position: fixed;
+			top: 0;
+			inset-inline: 0;
+			z-index: 31;
+			height: env(safe-area-inset-top);
+			background: var(--bg-base);
+			pointer-events: none;
+		}
+	}
+	@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+		.mhead { transition: box-shadow 200ms ease; }
+	}
+	/* One frosted surface on phones, as in the artifact: the header, the
+	   stuck section tabs and a stuck search bar share the page colour at
+	   --sfx-glass-mix with a blur, so the list shows faintly through it.
+	   (The strips' half is in app/globals.css, same values.) The notch
+	   cover matches it while the header is away. */
+	:root { --sfx-glass-mix: 90%; --sfx-glass-fx: saturate(1.6) blur(18px); }
+	@media (max-width: 767px) {
+		@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, blue)) {
+			.mhead,
+			html[data-shell-head-hidden] body::before {
+				background: color-mix(in srgb, var(--bg-base) var(--sfx-glass-mix), transparent);
+				-webkit-backdrop-filter: var(--sfx-glass-fx);
+				backdrop-filter: var(--sfx-glass-fx);
+			}
+		}
+		/* No line between the header and what is stuck under it: the
+		   bottom of the stack carries the edge. */
+		html:has(.section-tabs[data-stuck]:not([data-static]), :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)) .mhead { box-shadow: none; }
+	}
+	@media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
+		.mhead,
+		html[data-shell-head-hidden] body::before {
+			background: var(--bg-base);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+	}
+}
+
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes vgDlgIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
 
@@ -610,6 +693,106 @@ html[data-theme] {
 	.cv-inbox-pane { display: none; }
 	.cv-thread-empty { display: none; }
 
+	/* Phones (artifact «mInbox»): no outer card. A white search field, the four
+	   statuses as one full-width segmented control, then the list as its own
+	   card — group labels inside it, 46px pictures, hairlines that start after
+	   the picture. */
+	@media (max-width: 767px) {
+		.cv-inbox:not(.cv-inbox-pane) { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+		.cv-inbox:not(.cv-inbox-pane) .cv-inbox-filters {
+			margin-inline: calc(-1 * var(--conv-gutter, 1rem));
+			padding: 0.25rem var(--conv-gutter, 1rem) 0.75rem;
+			border: 0;
+			border-radius: 0;
+			background: var(--bg-base);
+		}
+		.cv-inbox:not(.cv-inbox-pane) .ui-fbar input[type='search'] {
+			min-height: 2.875rem;
+			height: 2.875rem;
+			border-radius: var(--radius-control);
+			border: 1px solid rgba(var(--ink-rgb), 0.09);
+			background: var(--bg-elevated);
+			box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
+		}
+		.cv-inbox:not(.cv-inbox-pane) .filter-chips {
+			margin-top: 0.625rem !important;
+			gap: 0.25rem;
+			padding: 0.25rem;
+			overflow: hidden;
+			border-radius: var(--radius-control);
+			background: rgba(var(--ink-rgb), 0.055);
+			-webkit-mask-image: none;
+			mask-image: none;
+		}
+		.cv-inbox:not(.cv-inbox-pane) .filter-chips .filter-chip {
+			flex: 1 1 auto;
+			justify-content: center;
+			min-height: 2rem;
+			padding-inline: 0.375rem;
+			border: 0;
+			border-radius: var(--radius-chip, 10px);
+			background: transparent;
+			color: var(--text-secondary);
+			font-weight: 500;
+			box-shadow: none;
+			transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+		}
+		.cv-inbox:not(.cv-inbox-pane) .filter-chips .filter-chip:is([aria-pressed='true'], [aria-current='true']) {
+			background: var(--bg-elevated);
+			color: var(--text-primary);
+			box-shadow: 0 1px 1px rgba(17, 17, 17, 0.04), 0 4px 12px rgba(17, 17, 17, 0.07);
+		}
+		html[data-theme='dark'] .cv-inbox:not(.cv-inbox-pane) .filter-chips .filter-chip:is([aria-pressed='true'], [aria-current='true']) {
+			background: rgba(255, 255, 255, 0.14);
+			font-weight: 700;
+			box-shadow: none;
+		}
+		.cv-inbox:not(.cv-inbox-pane) .filter-chips .filter-chip:active { transform: none; }
+		.cv-inbox:not(.cv-inbox-pane) .filter-chips .filter-chip[data-key='BUYER'] { display: none; }
+		/* Only what waits for you keeps its number (the artifact's badge). */
+		.cv-inbox:not(.cv-inbox-pane) .filter-chips .filter-chip-count { display: none; }
+		.cv-inbox:not(.cv-inbox-pane) .filter-chips .filter-chip-count[data-alert] {
+			display: inline-grid;
+			place-items: center;
+			min-width: 1.125rem;
+			height: 1.125rem;
+			padding-inline: 0.3rem;
+			border-radius: 999px;
+			background: var(--signal, #b8860b);
+			color: #fff;
+			font-size: 11px;
+			font-weight: 700;
+		}
+		/* Live status and the background analysis run quietly, as on desktop. */
+		.cv-inbox:not(.cv-inbox-pane) .cv-inbox-meta { display: none; }
+
+		.cv-mlist {
+			border: 1px solid var(--border-subtle);
+			border-radius: var(--radius-card);
+			background: var(--bg-elevated);
+			box-shadow: var(--elev-1);
+		}
+		.cv-mlist.divide-y > * { border-top-width: 0 !important; }
+		.cv-mlist > * { position: relative; }
+		.cv-mlist > * + *::before {
+			content: '';
+			position: absolute;
+			z-index: 2;
+			top: 0;
+			inset-inline: 4.625rem 1rem;
+			border-top: 1px solid var(--border-subtle);
+			pointer-events: none;
+		}
+		/* A group label is a full-width break; the row under it needs no hairline. */
+		.cv-mlist > *:has(.cv-glab)::before { inset-inline: 0; }
+		.cv-mlist > *:has(.cv-glab) + *::before { display: none; }
+		.cv-mlist .cv-glab { padding: 0.75rem 1rem 0.125rem; }
+		.cv-mlist article > a { min-height: 0; padding: 0.6875rem 1rem; }
+		.cv-mlist .cv-row-av > :first-child { width: 2.875rem; height: 2.875rem; font-size: 16px; }
+		.cv-mlist .cv-row-name { font-size: 15px; }
+		.cv-mlist .cv-row-pv { font-size: 13.5px; }
+	}
+
 	@media (min-width: 1024px) {
 		/* One surface, panes split by hairlines; it fills the screen under the top bar. */
 		.cv-screen {
@@ -634,24 +817,88 @@ html[data-theme] {
 			border-radius: 0;
 			box-shadow: none;
 			background: var(--bg-surface);
-			overflow: hidden;
+			/* Visible, so the head's menus can open across the next pane; the list scrolls itself. */
+			overflow: visible;
+			/* Holds the «new conversations» pill at the bottom of the list. */
+			position: relative;
 		}
-		.cv-inbox-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.875rem 0.75rem 0.375rem 0.875rem; }
+		.cv-inbox-head { display: flex; align-items: center; gap: 0.375rem; padding-block: 0.875rem 0.625rem; padding-inline: 0.875rem 0.625rem; }
 		.cv-inbox-head h1 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; color: var(--text-primary); }
 		.cv-wait { display: inline-flex; align-items: center; gap: 0.3125rem; font-size: 12px; font-weight: 500; color: var(--warn-ink); }
 		.cv-wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
 		.cv-wait:hover { text-decoration: underline; text-underline-offset: 3px; }
-		.cv-inbox-filters { position: static; border: 0; border-radius: 0; background: transparent; padding: 0 0.75rem 0.25rem; }
+		.cv-inbox-filters { position: static; border: 0; border-radius: 0; background: transparent; padding: 0; }
 		.cv-inbox-meta { display: none; }
-		.cv-inbox-list { min-height: 0; flex: 1; overflow-y: auto; padding: 0 0.375rem 0.5rem; scrollbar-width: thin; }
+		.cv-inbox-list { min-height: 0; flex: 1; overflow-y: auto; padding: 0.25rem 0.375rem 0.5rem; }
 		.cv-inbox .cv-rows { display: block !important; }
 		.cv-rows > div + div > .cv-row { border-top: 0; }
-		.cv-row { border-radius: var(--radius-control); }
-		.cv-row-link { padding-inline: 0.5rem; }
-		.cv-row .inbox-row-more { opacity: 0; transition: opacity 150ms ease; }
-		.cv-row:hover .inbox-row-more,
-		.cv-row:focus-within .inbox-row-more,
-		.cv-row .inbox-row-more[aria-expanded='true'] { opacity: 1; }
+		.cv-row { position: relative; border-radius: var(--radius-control); }
+		.cv-row-link { padding-inline: 0.625rem; }
+		/* The row's menu floats over its end on hover, so it never takes the name's room. */
+		.cv-row-acts { position: absolute; top: 50%; inset-inline-end: 0.375rem; transform: translateY(-50%); }
+		.cv-row-acts .inbox-row-more { width: 2rem; height: 2rem; background: var(--bg-elevated); box-shadow: var(--elev-1), 0 0 0 1px var(--border-subtle); }
+		@media (hover: hover) and (pointer: fine) {
+			.cv-row .cv-row-acts { opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
+			.cv-row:hover .cv-row-acts,
+			.cv-row:focus-within .cv-row-acts,
+			.cv-row .cv-row-acts:has([aria-expanded='true']) { opacity: 1; pointer-events: auto; }
+		}
+
+		/* Pane head: title, who waits for you, then quiet round icons. */
+		.cv-inbox-head { position: relative; }
+
+		/* Search: an inset field, no frame (artifact «search in»). */
+		.cv-inbox .ui-fbar-compact { padding-inline: 0.75rem; }
+		.cv-inbox .ui-fbar input[type='search'] {
+			min-height: 2.375rem;
+			height: 2.375rem;
+			border-color: transparent;
+			background: rgba(var(--ink-rgb), 0.055);
+			box-shadow: none;
+			font-size: 13px;
+		}
+		.cv-inbox .ui-fbar input[type='search']:focus { border-color: var(--border-default); background: var(--bg-elevated); }
+
+		/* Statuses: underline tabs with a quiet count (artifact «ftabs»). */
+		.cv-inbox .filter-chips { margin-top: 0.375rem !important; gap: 0; padding-inline: 0.375rem; padding-block: 0; border-bottom: 1px solid var(--border-subtle); }
+		.cv-inbox .filter-chips .filter-chip {
+			position: relative;
+			min-height: 2.75rem;
+			padding-inline: 0.5625rem;
+			border: 0;
+			border-radius: 0;
+			background: transparent;
+			color: var(--text-secondary);
+			font-size: 13px;
+			font-weight: 500;
+		}
+		.cv-inbox .filter-chips .filter-chip::after {
+			content: '';
+			position: absolute;
+			inset-inline: 0.5625rem;
+			bottom: 0;
+			height: 2px;
+			border-radius: 2px 2px 0 0;
+			background: transparent;
+			transition: background-color 160ms ease;
+		}
+		.cv-inbox .filter-chips .filter-chip:is([aria-pressed='true'], [aria-current='true']) { color: var(--text-primary); background: transparent; }
+		.cv-inbox .filter-chips .filter-chip:is([aria-pressed='true'], [aria-current='true'])::after { background: var(--text-primary); }
+		/* Flat tabs: no lift or press scale from .spatial-press (those belong to pill chips). */
+		.cv-inbox .filter-chips .filter-chip:is(:hover, :active) { box-shadow: none; transform: none; }
+		.cv-inbox .filter-chips .filter-chip:not([aria-pressed='true']):hover { color: var(--text-primary); }
+		.cv-inbox .filter-chips .filter-chip:not([aria-pressed='true']):hover::after { background: rgba(var(--ink-rgb), 0.16); }
+		.cv-inbox .filter-chips .filter-chip-count,
+		.cv-inbox .filter-chips .filter-chip:is([aria-pressed='true'], [aria-current='true']) .filter-chip-count { color: var(--text-muted); font-weight: 500; font-size: 12px; }
+		.cv-inbox .filter-chips .filter-chip-count[data-alert] { color: var(--warn-ink); font-weight: 700; }
+		.cv-inbox .filter-chips .filter-chip[data-key='BUYER'] { display: none; }
+		.cv-inbox .filter-chips .filter-chip:focus-visible { outline-offset: -2px; }
+
+		/* RTL: the list's scrollbar sits on the right, the edge the eye starts from. */
+		html[dir='rtl'] .cv-inbox-list,
+		html[dir='rtl'] .cv-screen[data-route='thread'][data-info='true'] .cv-info { direction: ltr; }
+		html[dir='rtl'] .cv-inbox-list > *,
+		html[dir='rtl'] .cv-screen[data-route='thread'][data-info='true'] .cv-info > * { direction: rtl; }
 		.cv-inbox-pages { padding: 0.375rem; }
 		.cv-thread,
 		.cv-info { border-inline-start: 1px solid var(--border-subtle); }
@@ -676,6 +923,15 @@ html[data-theme] {
 	.cv-who b { margin-top: 0.5rem; font-size: 15px; font-weight: 700; color: var(--text-primary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.cv-who > span { font-size: 12px; color: var(--text-muted); }
 	.qacts { display: flex; justify-content: center; gap: 1.375rem; margin: 0.875rem 0 0.75rem; }
+	/* Desktop: the conversation's bar beside this pane already shows who it is,
+	   so the pane starts at the quick actions, level with that bar. */
+	@media (min-width: 1024px) {
+		.cv-screen[data-route='thread'] .cv-who { padding-top: 0.875rem; border-bottom: 1px solid var(--border-subtle); }
+		.cv-screen[data-route='thread'] .cv-who > :not(.qacts) { display: none; }
+		.cv-screen[data-route='thread'] .cv-who .qacts { margin: 0 0 0.75rem; }
+		/* No profile, orders or phone (an anonymous visitor): nothing left to show. */
+		.cv-screen[data-route='thread'] .cv-who:not(:has(.qa)) { display: none; }
+	}
 	.qa { display: inline-flex; flex-direction: column; align-items: center; gap: 0.3125rem; font-size: 12px; font-weight: 500; color: var(--text-secondary); white-space: nowrap; transition: color 160ms ease; }
 	.qa svg { width: 2.5rem; height: 2.5rem; padding: 0.6875rem; border-radius: 50%; background: rgba(var(--ink-rgb), 0.055); color: var(--text-primary); box-sizing: border-box; transition: background-color 160ms ease, transform 160ms var(--ease-spatial); }
 	.qa:hover { color: var(--text-primary); }
@@ -718,7 +974,34 @@ html[data-theme] {
 	.conv-bar-name:hover { background: var(--bg-hover); }
 	.conv-bar-name:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 	.conv-bar-name .conv-bar-sub { display: flex; min-width: 0; max-width: 100%; gap: 0.25rem; font-size: 12px; line-height: 1.4; color: var(--text-muted); white-space: nowrap; }
-	.conv-bar-dot-inline { width: 7px; height: 7px; border-radius: 50%; background: var(--notif); flex: none; }
+	/* The menu's way in: a round disc at the far end, the twin of the back button. */
+	.conv-bar-menu {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		flex: none;
+		border-radius: 999px;
+		border: 1px solid rgba(var(--ink-rgb), 0.08);
+		background: var(--bg-elevated);
+		box-shadow: var(--elev-1);
+		color: var(--text-primary);
+		transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 160ms var(--ease-spatial);
+	}
+	.conv-bar-menu[aria-expanded='true'] { border-color: var(--text-primary); background: var(--text-primary); color: var(--on-ink); }
+	@media (hover: hover) and (pointer: fine) {
+		.conv-bar-menu:hover { border-color: var(--text-primary); background: var(--text-primary); color: var(--on-ink); }
+	}
+	.conv-bar-menu:active { transform: scale(0.94); }
+	.conv-bar-menu:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+	.conv-bar-menu-dot { position: absolute; top: 0.375rem; inset-inline-end: 0.375rem; width: 8px; height: 8px; border-radius: 50%; background: var(--notif); box-shadow: 0 0 0 2px var(--bg-elevated); }
+	/* Desktop: a quiet icon beside the details toggle, no disc. */
+	@media (min-width: 1024px) {
+		.conv-bar-menu { width: 2.125rem; height: 2.125rem; border-color: transparent; background: transparent; box-shadow: none; color: var(--text-secondary); }
+		.conv-bar-menu:hover,
+		.conv-bar-menu[aria-expanded='true'] { border-color: transparent; background: var(--bg-hover); color: var(--text-primary); }
+	}
 	.conv-bar-info {
 		display: none;
 		place-items: center;
@@ -761,11 +1044,12 @@ html[data-theme] {
 
 	/* Phones: one fixed full-width bar from the start; the panel header steps aside. */
 	@media (max-width: 767px) {
+		/* The bar's own height lives in globals.css (unlayered, so it wins). */
 		html:has([data-chat-screen-bar]) .mhead { display: none; }
-		html:has([data-chat-screen-bar]),
-		html:has([data-chat-screen-bar])[data-chat-flat] { --conv-tabs-top: calc(env(safe-area-inset-top) + 3.5rem); }
-		.conv-bar { height: calc(env(safe-area-inset-top) + 3.5rem); }
-		html[data-chat-flat] .conv-bar-card { height: calc(env(safe-area-inset-top) + 3.5rem); padding-inline: 0.5rem 0.75rem; gap: 0.625rem; }
+		/* The thread fills exactly what the bar (3.5rem + notch) and the tabs
+		   (2.75rem + 0.75rem) leave, so a short chat ends with the reply box on the
+		   screen's edge and nothing to scroll. */
+		.cv-screen[data-route='thread'] .cv-thread-body { min-height: calc(100dvh - env(safe-area-inset-top) - 7rem); }
 	}
 
 	/* Tablets: the bar heads the conversation like a pane. */
@@ -884,6 +1168,88 @@ html[data-theme] {
 	.ct-sum { display: grid; gap: 0.625rem; }
 	@media (min-width: 1024px) { .ct-sum { grid-template-columns: 1.55fr 1fr 0.9fr; } }
 	@media (max-width: 1023px) { .ct-sum > :not(.ct-sum-hero) { display: none; } }
+	/* «گفتگوهای امروز» on a quiet day */
+	.ov-today-quiet { position: absolute; inset-inline: 1.25rem; top: 50%; display: flex; align-items: center; gap: 0.75rem; transform: translateY(-50%); font-size: 13.5px; color: var(--g-tint-tx); opacity: 0.85; }
+	.ov-today-quiet-ring { position: relative; display: block; width: 2.5rem; height: 2.5rem; flex: none; }
+	.ov-today-quiet-ring i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.5; animation: ov-quiet 3s ease-out infinite; }
+	.ov-today-quiet-ring i:nth-child(2) { animation-delay: 1s; }
+	.ov-today-quiet-ring i:nth-child(3) { animation-delay: 2s; }
+	@keyframes ov-quiet { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) { .ov-today-quiet-ring i { animation: none; transform: scale(0.6); } }
+
+	/* ── Ask Vigento (overview, phones): the assistant in the create button's place ── */
+	/* One surface like every create button: the gradient, the gold hairline
+	   and the sheen belong to the whole pill, so mark and words read as one
+	   object and fold into each other. */
+	.ask-fab-surface {
+		background-color: var(--text-primary);
+		background-image: radial-gradient(140% 160% at 100% 0%, #2f2716 0%, var(--text-primary) 58%);
+		color: var(--g-lite);
+		box-shadow: inset 0 0 0 1px rgba(242, 200, 91, 0.26);
+		overflow: hidden;
+	}
+	html[data-theme='dark'] .ask-fab-surface { background-image: none; color: var(--g-deep); box-shadow: none; }
+	/* a gold sheen crosses the whole pill now and then */
+	.ask-fab-surface::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(105deg, transparent 30%, rgba(242, 200, 91, 0.26) 48%, rgba(255, 236, 180, 0.42) 52%, transparent 70%);
+		transform: translateX(120%);
+		animation: ask-sheen 7.2s 1.4s ease-in-out infinite;
+		pointer-events: none;
+	}
+	html[data-shell-hidden] .ask-fab-surface::after { animation-play-state: paused; opacity: 0; }
+	@keyframes ask-sheen {
+		0% { transform: translateX(120%); }
+		22%, 100% { transform: translateX(-120%); }
+	}
+	.ask-fab-spark { animation: ask-twinkle 3.6s ease-in-out infinite; transform-origin: 50% 50%; }
+	@keyframes ask-twinkle {
+		0%, 70%, 100% { transform: scale(1) rotate(0deg); }
+		80% { transform: scale(1.18) rotate(14deg); }
+		90% { transform: scale(0.94) rotate(-6deg); }
+	}
+	.ask-fab-label {
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 0.0625rem;
+		line-height: 1.2;
+		color: var(--on-ink);
+	}
+	html[data-theme='dark'] .ask-fab-label { color: var(--on-ink); }
+	/* Every line is laid out (hidden) in one cell, so the pill keeps the
+	   widest line's width and never jumps when the words change. */
+	.ask-fab-lines { display: grid; position: relative; height: 1.125rem; overflow: hidden; }
+	.ask-fab-lines > * { grid-area: 1 / 1; white-space: nowrap; }
+	.ask-fab-sizer { visibility: hidden; }
+	.ask-fab-line { animation: ask-line-in 520ms var(--sfx-ease) both; }
+	@keyframes ask-line-in {
+		from { opacity: 0; transform: translateY(0.9rem); filter: blur(3px); }
+	}
+	.ask-fab-name { font-size: 11px; font-weight: 500; color: var(--g-lite); opacity: 0.9; letter-spacing: 0.01em; }
+	html[data-theme='dark'] .ask-fab-name { color: var(--g-deep); }
+	@media (prefers-reduced-motion: reduce) {
+		.ask-fab-spark, .ask-fab-surface::after, .ask-fab-line { animation: none; }
+	}
+
+	/* Tapping Vigento: the pill itself grows into the page (ask-vigento-fab.tsx
+	   drives it with WAAPI); this is only the layer's resting style. */
+	.ask-fab-morph {
+		position: fixed;
+		inset: 0;
+		z-index: 90;
+		pointer-events: none;
+		display: grid;
+		place-items: center;
+		color: var(--g-lite);
+	}
+	.ask-fab-morph svg { width: 1.75rem; height: 1.75rem; }
+	html[data-theme='dark'] .ask-fab-morph { color: var(--g-deep); }
+
+	/* Phones follow the artifact's customer list: no summary cards over it. */
+	@media (max-width: 767px) { .ct-sum { display: none; } }
 	.ct-sum-hero { height: 10rem; }
 	.ct-sum-card { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; border-radius: var(--radius-card); border: 1px solid var(--border-subtle); background: var(--bg-elevated); box-shadow: var(--elev-1); padding: 0.875rem; }
 	.ct-sum-mini { padding: 0.75rem 1rem; }
@@ -893,8 +1259,9 @@ html[data-theme] {
 /* The floating create button sits bottom-right in both directions (note 14); in LTR its label opens toward the middle. */
 @layer components {
 	.create-fab { inset-inline-start: auto; right: 1rem; left: auto; }
-	html[dir='ltr'] .create-fab > * { flex-direction: row-reverse; }
-	html[dir='ltr'] .create-fab-label { margin-inline-start: 0; margin-inline-end: -1.625rem; padding-inline: 1.25rem 2rem; }
+	html[dir='ltr'] .create-fab-surface { flex-direction: row-reverse; }
+	html[dir='ltr'] .create-fab-label { padding-inline: 1.25rem 0.125rem; }
+	/* LTR: the label sits left of the + as well, so the surface still folds toward the right. */
 }
 
 /* The rail never clips a module: rows shrink toward a floor on short screens,
@@ -903,14 +1270,230 @@ html[data-theme] {
 	.rail-nav { overflow-y: auto; scrollbar-width: none; }
 	.rail-nav::-webkit-scrollbar { display: none; }
 	.rail-link { flex: 0 1 2.125rem; height: auto; min-height: 1.75rem; }
-	.rail[data-collapsed='true'] .rail-link { flex: 0 1 3.25rem; height: auto; min-height: 2.5rem; }
+	.rail[data-collapsed='true'] .rail-link { flex: 0 1 2.75rem; height: auto; min-height: 2.25rem; }
 	@media (max-width: 1023px) {
-		.rail .rail-link { flex: 0 1 3.25rem; height: auto; min-height: 2.5rem; }
+		.rail .rail-link { flex: 0 1 2.75rem; height: auto; min-height: 2.25rem; }
 	}
-	@media (max-height: 700px) {
-		.rail[data-collapsed='true'] .rail-short { display: none; }
+}
+
+/* Menu icons (components/dashboard/nav-glyph.tsx): Solar Bold, like the rest
+   of the panel's icons; the current page is its card and ink colour. */
+@layer components {
+	.nav-glyph { display: block; flex: none; }
+}
+
+/* Scrollbars in the panel: a thin rounded thumb on a clear track that shows
+   while the pointer is over its area (and darkens under it). Chromium drops
+   ::-webkit-scrollbar wherever scrollbar-width is set, so the standard
+   properties only apply where the webkit pseudo-elements do not exist. */
+@supports selector(::-webkit-scrollbar) {
+	html[data-theme]::-webkit-scrollbar,
+	html[data-theme] ::-webkit-scrollbar { width: 10px; height: 10px; }
+	html[data-theme]::-webkit-scrollbar-track,
+	html[data-theme] ::-webkit-scrollbar-track,
+	html[data-theme]::-webkit-scrollbar-corner,
+	html[data-theme] ::-webkit-scrollbar-corner { background: transparent; }
+	html[data-theme]::-webkit-scrollbar-thumb,
+	html[data-theme] ::-webkit-scrollbar-thumb {
+		min-height: 2.5rem;
+		border: 3px solid transparent;
+		border-radius: 999px;
+		background-color: transparent;
+		background-clip: padding-box;
+		transition: background-color 160ms ease;
 	}
-	@media (max-width: 1023px) and (max-height: 700px) {
-		.rail .rail-short { display: none; }
+	html[data-theme]:hover::-webkit-scrollbar-thumb,
+	html[data-theme] :hover::-webkit-scrollbar-thumb { background-color: rgba(var(--ink-rgb), 0.16); }
+	html[data-theme]::-webkit-scrollbar-thumb:hover,
+	html[data-theme] ::-webkit-scrollbar-thumb:hover { background-color: rgba(var(--ink-rgb), 0.34); }
+	html[data-theme]::-webkit-scrollbar-thumb:active,
+	html[data-theme] ::-webkit-scrollbar-thumb:active { background-color: rgba(var(--ink-rgb), 0.46); }
+}
+@supports not selector(::-webkit-scrollbar) {
+	html[data-theme] { scrollbar-width: thin; scrollbar-color: rgba(var(--ink-rgb), 0.22) transparent; }
+}
+
+/* Header actions are pills like the overview's (artifact «پنل طلایی»); icon-only
+   ones become circles, like the bell and support in the top bar. Unlayered on
+   purpose: it has to win over each button's own rounded-xl utility. */
+html[data-theme] :is(.page-header-actions, .section-head-actions) :is(a, button):not(:is([role='menu'], [role='dialog'], [role='listbox']) *) { border-radius: var(--radius-pill); }
+
+/* The vertical section menu (settings, agent improve) is a tall card on desktop:
+   a pill radius turns it into a big oval blob. Rows stay pills inside it. */
+@media (min-width: 1024px) {
+	html[data-theme] .improve-nav { border-radius: var(--radius-card); }
+}
+
+/* The fold/unfold mark (components/ui/panel-toggle-glyph.tsx): the pane it
+   opens fills softly while open; hovering previews the other state. */
+@layer components {
+	.panel-glyph { overflow: visible; }
+	.panel-glyph-pane { opacity: 0; transition: opacity 220ms ease; }
+	.panel-glyph-tick { opacity: 0.55; transition: opacity 220ms ease; }
+	.panel-glyph[data-open='true'] .panel-glyph-pane { opacity: 0.22; }
+	.panel-glyph[data-open='true'] .panel-glyph-tick { opacity: 0.9; }
+	@media (hover: hover) and (pointer: fine) {
+		:is(.rail-toggle, .conv-bar-info):hover .panel-glyph[data-open='false'] .panel-glyph-pane { opacity: 0.12; }
+		:is(.rail-toggle, .conv-bar-info):hover .panel-glyph[data-open='true'] .panel-glyph-pane { opacity: 0.34; }
 	}
+	.conv-bar-info:active { transform: scale(0.94); }
+	.conv-bar-info { transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-spatial); }
+}
+
+/*
+ * ── Owner console (/admin): the same shell, in ink and gold ──────────────
+ * The admin reuses every shell piece above (.rail, .topbar, .mhead,
+ * .shell-ibtn, .shell-qbtn, the phone bar and its sheet). Only the rail and
+ * the phone bar change colour: ink, with the gold marking the open page, the
+ * assistant and counts, so the owner always knows which panel is open.
+ * Done with token overrides, so every rule above still applies unchanged.
+ */
+@layer components {
+	.rail-ink {
+		--bg-rail: #121110;
+		--bg-elevated: rgba(255, 255, 255, 0.09);
+		--bg-hover: rgba(255, 255, 255, 0.06);
+		--bg-muted: rgba(255, 255, 255, 0.12);
+		--border-subtle: rgba(255, 255, 255, 0.08);
+		--border-default: rgba(255, 255, 255, 0.12);
+		--text-primary: #ffffff;
+		--text-secondary: rgba(255, 255, 255, 0.72);
+		--text-muted: rgba(255, 255, 255, 0.46);
+		--ink-rgb: 255, 255, 255;
+		--on-ink: #1a1305;
+		--signal: #f2c85b;
+		--focus-ring: #f2c85b;
+		color-scheme: dark;
+		color: var(--text-primary);
+		border-inline-end-color: transparent;
+	}
+	.rail-ink .rail-mark { background: var(--signal); color: var(--on-ink); }
+	.rail-ink .rail-ws-text small { display: flex; align-items: center; gap: 0.375rem; }
+	.rail-tag {
+		display: inline-block;
+		border: 1px solid rgba(242, 200, 91, 0.4);
+		border-radius: 999px;
+		padding: 0 0.4375rem;
+		color: var(--signal);
+		font-size: 10.5px;
+		font-weight: 700;
+		line-height: 1.5;
+		letter-spacing: 0.04em;
+	}
+	/* Vigento AI: the one gold pill on the rail («قانون سیستم»: gold is for AI). */
+	.rail-ink .rail-ask { background: var(--signal); color: var(--on-ink); box-shadow: none; }
+	.rail-ink .rail-ask-tile { background: rgba(26, 19, 5, 0.1); }
+	.rail-ink .rail-ask[aria-current='page'] { box-shadow: 0 0 0 2px #121110, 0 0 0 4px rgba(242, 200, 91, 0.45); }
+	/* Twelve destinations: the list scrolls (no bar) on short screens. */
+	.rail-ink .rail-nav { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+	.rail-ink .rail-nav::-webkit-scrollbar { display: none; }
+	.rail-ink .rail-link[aria-current='page'] { background: var(--bg-elevated); box-shadow: none; }
+	.rail-ink .rail-link[aria-current='page'] svg { color: var(--signal); }
+	/* The open page also carries a short gold bar on its leading edge. */
+	.rail-ink .rail-link[aria-current='page']::before {
+		content: '';
+		position: absolute;
+		inset-inline-start: 0;
+		top: 50%;
+		width: 3px;
+		height: 1rem;
+		margin-top: -0.5rem;
+		border-radius: 3px;
+		background: var(--signal);
+	}
+	.rail-ink .rail-count { color: var(--on-ink); }
+	.rail-ink .rail-ext { margin-inline-start: auto; width: 12px; height: 12px; color: var(--text-muted); }
+	.rail-ink .rail-me { cursor: default; }
+	.rail-ink .rail-me:hover { background: transparent; }
+	.rail-avatar {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 2.125rem;
+		height: 2.125rem;
+		flex: none;
+		border-radius: 50%;
+		background: var(--bg-muted);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.rail-avatar::after {
+		content: '';
+		position: absolute;
+		bottom: -1px;
+		inset-inline-end: -1px;
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: var(--green, #22c55e);
+		box-shadow: 0 0 0 2px var(--bg-rail);
+	}
+	.rail[data-collapsed='true'] .rail-ext,
+	.rail[data-collapsed='true'] .rail-tag { display: none; }
+	/* Slim rail: the owner's avatar gives way to sign-out, which stays reachable. */
+	.rail-ink[data-collapsed='true'] .rail-me { display: none; }
+	.rail-ink[data-collapsed='true'] .rail-out { display: grid; }
+	@media (max-width: 1023px) {
+		.rail .rail-ext { display: none; }
+		.rail-ink .rail-me { display: none; }
+		.rail-ink .rail-out { display: grid; }
+	}
+
+	/* Top bar: the owner's quick find (a user, a phone, a business). */
+	.topbar-search input {
+		min-width: 0;
+		flex: 1;
+		border: 0;
+		background: transparent;
+		color: var(--text-primary);
+		font-size: 13px;
+		outline: none;
+	}
+	.topbar-search input::placeholder { color: var(--text-muted); }
+	.topbar-search:focus-within { border-color: var(--border-hover); box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(138, 99, 0, 0.18)); }
+	.topbar-search input::-webkit-search-cancel-button { display: none; }
+	/* The way back to the user panel: a quiet pill beside the icon buttons. */
+	.shell-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4375rem;
+		height: 2.375rem;
+		flex: none;
+		padding-inline: 0.875rem;
+		border-radius: var(--radius-pill);
+		border: 1px solid var(--border-default);
+		background: var(--bg-elevated);
+		color: var(--text-secondary);
+		font-size: 13px;
+		font-weight: 500;
+		box-shadow: var(--shadow-xs);
+		transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-spatial);
+	}
+	.shell-pill:hover { background: var(--bg-hover); color: var(--text-primary); }
+	.shell-pill:active { transform: scale(0.97); }
+	.shell-pill:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+	.shell-pill svg { width: 16px; height: 16px; flex: none; }
+	.shell-pill.gold { border-color: rgba(138, 99, 0, 0.28); color: var(--signal-strong); }
+	.shell-pill.gold:hover { background: var(--signal-soft); }
+	.shell-pill.gold[aria-current='page'] { border-color: var(--signal); background: var(--signal-soft); }
+
+	/* Phone header: the console's mark and the open page's name. */
+	.mhead-title { display: flex; min-width: 0; align-items: center; gap: 0.625rem; }
+	.mhead-title .rail-mark { width: 2rem; height: 2rem; font-size: 14px; background: #121110; color: #f2c85b; }
+	.mhead-title b { display: block; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.mhead-title small { display: block; font-size: 11.5px; line-height: 1.35; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.shell-qbtn.gold { background: var(--signal-soft); color: var(--signal-strong); }
+
+	/* Phone bar: the user panel's bar, in ink; the open tab's icon is gold. */
+	@media (max-width: 767px) {
+		.shell-bar.shell-bar-ink::before { background: #121110; border-color: rgba(255, 255, 255, 0.08); }
+	}
+	.shell-bar-ink > :is(a, button) { color: rgba(255, 255, 255, 0.56); }
+	.shell-bar-ink > :is(a, button):hover,
+	.shell-bar-ink > [aria-current='page'],
+	.shell-bar-ink > [data-active='true'] { color: #ffffff; }
+	.shell-bar-ink .shell-bar-icon { position: relative; }
+	.shell-bar-ink > :is([aria-current='page'], [data-active='true']) .shell-bar-icon { background: rgba(255, 255, 255, 0.12); color: #f2c85b; }
+	.shell-bar-ink > :is(a, button):focus-visible { outline: 2px solid #f2c85b; outline-offset: -2px; }
+	.shell-bar-ink .shell-bar-pip { position: absolute; top: 4px; inset-inline-end: 10px; width: 8px; height: 8px; border-radius: 50%; background: #f2c85b; box-shadow: 0 0 0 2px #121110; }
 }

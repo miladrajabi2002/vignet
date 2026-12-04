@@ -8,7 +8,7 @@
  */
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Trash2 } from 'lucide-react'
+import { Trash2 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { SelectCheckbox, SelectableRow, SelectionBar } from '@/components/ui/selection-bar'
 import { useSelection, type Selection } from '@/lib/hooks/use-selection'

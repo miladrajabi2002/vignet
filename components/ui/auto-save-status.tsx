@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { AlertCircle, CloudCheck, Loader2 } from 'lucide-react'
+import { AlertCircle, CloudCheck, Loader2 } from '@/components/ui/icons'
 import { useLocale } from 'next-intl'
 import type { AutoSaveStatus as Status } from '@/lib/auto-save'
 import { cn } from '@/lib/utils'

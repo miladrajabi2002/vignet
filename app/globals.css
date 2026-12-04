@@ -366,93 +366,20 @@
 }
 
 @layer components {
-        /* Owner console. Same tokens as the user dashboard — ink and white carry
-           the page — plus an ink rail with a gold accent, so
-           the owner always knows which of the two panels is open. */
-        /* `.admin-portal` carries the same tokens to the pieces that render
-           outside `.admin-root` (the phone bar and its sheet live on <body>). */
-        .admin-root,
-        .admin-portal {
-                --admin-surface: #ffffff;
-                --admin-accent: var(--signal, #8a6300);
-                --admin-accent-strong: var(--signal-strong, #5f4400);
-                --admin-accent-soft: var(--signal-soft, #fffbeb);
-                /* Light gold for the active item and focus on the ink rail. */
-                --admin-accent-on-ink: #f2c85b;
-                --admin-rail: #111111;
-                --admin-success: #15803d;
-                --admin-warning: #a16207;
-                --admin-danger: #dc2626;
-                --admin-info: var(--text-secondary);
-                font-family: var(--font-fa), system-ui, sans-serif;
-        }
-
+        /* Owner console (/admin): the user panel's design system, with the rail
+           and phone bar in ink and gold (app/panel.css, «Owner console»). */
+        .admin-root { font-family: var(--font-fa), system-ui, sans-serif; }
         .admin-root :where(button, input, select, textarea) { font: inherit; }
         .admin-root :where(code, pre, .font-mono) { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-
         .admin-root ::selection { background: rgba(138, 99, 0, 0.2); color: var(--text-primary); }
 
-        /* Ink page-title tile: the admin counterpart of the dashboard's white one. */
+        /* The page-title tile and section wells are ink with a gold mark:
+           the console's counterpart of the user panel's white tile. */
         .admin-root .page-header-icon {
-                background: #111111;
-                border-color: #111111;
-                color: #ffffff;
+                background: #121110;
+                border-color: #121110;
+                color: #f2c85b;
                 box-shadow: var(--shadow-control);
-        }
-
-        .admin-panel {
-                border: 1px solid var(--border-default);
-                background: var(--admin-surface);
-                box-shadow: var(--shadow-soft);
-        }
-
-        /* ── Rail ───────────────────────────────────────────────────────── */
-        .admin-rail {
-                background: var(--admin-rail, #111111);
-                color: #ffffff;
-                border: 1px solid rgba(255, 255, 255, 0.06);
-                box-shadow: var(--elev-2);
-        }
-
-        .admin-rail-link {
-                position: relative;
-                display: flex;
-                min-height: 2.5rem;
-                align-items: center;
-                justify-content: center;
-                gap: 0.625rem;
-                border-radius: var(--radius-control);
-                color: rgba(255, 255, 255, 0.66);
-                font-size: 13px;
-                transition: background-color var(--motion-press) ease, color var(--motion-press) ease, transform var(--motion-press) var(--ease-spatial);
-        }
-        .admin-rail-link:active { transform: scale(0.98); }
-        .admin-rail-link svg { color: rgba(255, 255, 255, 0.42); transition: color var(--motion-press) ease; }
-        .admin-rail-link:focus-visible { outline: 2px solid var(--admin-accent-on-ink); outline-offset: 1px; }
-        .admin-rail-link[aria-current='page'] {
-                background: rgba(255, 255, 255, 0.1);
-                color: #ffffff;
-                font-weight: 700;
-        }
-        .admin-rail-link[aria-current='page'] svg { color: var(--admin-accent-on-ink); }
-        /* The current page carries the accent as a short bar on the leading edge. */
-        .admin-rail-link[aria-current='page']::before {
-                content: '';
-                position: absolute;
-                inset-inline-start: 0;
-                top: 50%;
-                width: 3px;
-                height: 1.125rem;
-                margin-top: -0.5625rem;
-                border-radius: 3px;
-                background: var(--admin-accent-on-ink);
-        }
-        @media (hover: hover) and (pointer: fine) {
-                .admin-rail-link:not([aria-current='page']):hover { background: rgba(255, 255, 255, 0.06); color: #ffffff; }
-                .admin-rail-link:not([aria-current='page']):hover svg { color: rgba(255, 255, 255, 0.72); }
-        }
-        @media (min-width: 1024px) {
-                .admin-rail-link { min-height: 2.125rem; justify-content: flex-start; padding: 0.125rem 0.75rem; }
         }
 
         /* Scroll areas inside the console: a slim ink thumb, never the OS bar.
@@ -474,7 +401,7 @@
                 box-shadow: var(--elev-1);
         }
         @media (max-width: 767px) {
-                .admin-toolbar { position: sticky; top: calc(max(0.75rem, env(safe-area-inset-top)) + 5rem); z-index: 20; }
+                .admin-toolbar { position: sticky; top: calc(var(--sfx-under-header) + 0.5rem); z-index: 20; }
         }
 
         /* One record as a card — the phone layout of every admin table. */
@@ -498,77 +425,6 @@
         }
         .admin-record-facts dt { color: var(--text-muted); }
         .admin-record-facts dd { margin-top: 0.25rem; }
-
-        .admin-primary-button {
-                display: inline-flex;
-                min-height: 2.75rem;
-                align-items: center;
-                justify-content: center;
-                gap: 0.5rem;
-                border-radius: var(--radius-control);
-                background: #111111;
-                padding-inline: 1.125rem;
-                color: white;
-                font-size: 0.875rem;
-                font-weight: 500;
-                box-shadow: var(--shadow-control);
-                transition: transform var(--motion-fast) var(--ease-spatial), opacity var(--motion-fast) ease, background-color var(--motion-control) ease;
-        }
-
-        .admin-primary-button:active { transform: scale(0.97); }
-        .admin-primary-button:disabled { cursor: not-allowed; opacity: 0.38; box-shadow: none; }
-
-        .admin-toolbar-button {
-                display: inline-flex;
-                min-height: 2.5rem;
-                align-items: center;
-                justify-content: center;
-                gap: 0.45rem;
-                border: 1px solid var(--border-default);
-                border-radius: var(--radius-control);
-                background: var(--bg-elevated);
-                padding-inline: 0.8rem;
-                color: var(--text-secondary);
-                font-size: var(--type-caption);
-                font-weight: 500;
-                box-shadow: var(--shadow-xs);
-                transition: transform var(--motion-fast) var(--ease-spatial), border-color var(--motion-control) ease, color var(--motion-control) ease, background-color var(--motion-control) ease;
-        }
-
-        .admin-toolbar-button:active { transform: scale(0.97); }
-        @media (hover: hover) and (pointer: fine) {
-                .admin-toolbar-button:hover { border-color: var(--border-hover); color: var(--text-primary); }
-        }
-
-        /* Admin fields are the dashboard's `.input`: same border weight, white
-           surface, hover and ink-plus-iris focus — one control family. */
-        .admin-input {
-                width: 100%;
-                min-height: 2.75rem;
-                border: 1px solid rgba(var(--ink-rgb), 0.16);
-                border-radius: var(--radius-control);
-                background: var(--bg-elevated);
-                padding-inline: 0.875rem;
-                color: var(--text-primary);
-                font-size: var(--type-label);
-                outline: none;
-                box-shadow: var(--shadow-xs);
-                transition: border-color var(--motion-press) ease, box-shadow var(--motion-press) var(--ease-spatial), background-color var(--motion-press) ease;
-        }
-        .admin-input::placeholder { color: var(--text-hint); }
-        .admin-input:hover:not(:disabled) { border-color: rgba(var(--ink-rgb), 0.28); }
-        .admin-input:focus,
-        .admin-input:focus-within {
-                border-color: var(--focus-field, #111111);
-                box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(138, 99, 0, 0.22));
-        }
-        .admin-input:disabled {
-                background: var(--bg-muted);
-                border-color: transparent;
-                color: var(--text-hint);
-                box-shadow: none;
-                cursor: not-allowed;
-        }
 
         /* Number field with its unit (components/admin/number-field.tsx): the
            unit is a real flex cell at the field's end, never an overlay, so a
@@ -660,8 +516,8 @@
                 align-items: center;
                 justify-content: center;
                 border-radius: var(--radius-control);
-                background: #111111;
-                color: white;
+                background: #121110;
+                color: #f2c85b;
                 box-shadow: var(--shadow-control);
         }
 
@@ -712,9 +568,6 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-                .admin-primary-button,
-                .admin-toolbar-button,
-                .admin-rail-link,
                 .admin-vigento-shell * {
                         animation: none !important;
                         transition-duration: 0.01ms !important;
@@ -786,13 +639,11 @@
         @media (min-width: 1024px) {
                 .dashboard-shell-header { padding-inline: 1.5rem; }
                 .dashboard-shell-content { padding-inline: 3rem; }
-                .admin-root .dashboard-shell-content { padding-inline: 2.5rem; }
         }
 
         @media (min-width: 1280px) {
                 .dashboard-shell-header { padding-inline: 1.75rem; }
                 .dashboard-shell-content { padding-inline: 4rem; }
-                .admin-root .dashboard-shell-content { padding-inline: 3rem; }
         }
 
         .dashboard-card {
@@ -2079,6 +1930,7 @@ html[dir='rtl'] .blog-content td {
 	.ui-seg-tab:active { transform: scale(0.97); }
 	.ui-seg-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 	.ui-seg-tab[aria-selected='true'],
+	.ui-seg-tab[aria-checked='true'],
 	.ui-seg-tab[aria-current='page'],
 	.ui-seg-tab[data-active='true'] {
 		background: var(--bg-elevated);
@@ -2086,7 +1938,7 @@ html[dir='rtl'] .blog-content td {
 		box-shadow: 0 1px 1px rgba(17, 17, 17, 0.04), 0 6px 16px rgba(17, 17, 17, 0.08);
 	}
 	@media (hover: hover) and (pointer: fine) {
-		.ui-seg-tab:not([aria-selected='true']):not([aria-current='page']):not([data-active='true']):hover {
+		.ui-seg-tab:not([aria-selected='true']):not([aria-checked='true']):not([aria-current='page']):not([data-active='true']):hover {
 			color: var(--text-primary);
 			background: rgba(255, 255, 255, 0.55);
 		}
@@ -2208,6 +2060,64 @@ html[dir='rtl'] .blog-content td {
 		.ui-link { min-height: 2.5rem; margin-block: -0.5rem; padding-inline: 0.25rem; margin-inline: -0.25rem; }
 	}
 	.ui-link svg { width: 0.875rem; height: 0.875rem; flex-shrink: 0; }
+	/* A person's name (or any one-line label that may be Latin) inside the
+	   Persian panel. dir="auto" keeps a Latin name reading left-to-right, but
+	   text-align: start would then follow the name and push it to the left
+	   edge. Aligning to the page's side keeps every name in one column, and a
+	   long Latin name still truncates at its own end. */
+	html[dir='rtl'] .ui-name { text-align: right; }
+	html[dir='ltr'] .ui-name { text-align: left; }
+
+	/* A "go there" link that already reads as one (bold ink, an arrow): no
+	   underline at rest; on hover a hairline draws in under the words from the
+	   reading start and the arrow leans forward. */
+	.ui-link-go {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3125rem;
+		min-height: 2rem;
+		border-radius: 0.5rem;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--text-primary);
+		text-decoration: none;
+	}
+	.ui-link-go > span {
+		background: linear-gradient(currentColor, currentColor) no-repeat;
+		background-size: 0% 1px;
+		background-position: 100% 100%;
+		padding-bottom: 1px;
+		transition: background-size 280ms var(--ease-spatial);
+	}
+	html[dir='ltr'] .ui-link-go > span { background-position: 0% 100%; }
+	.ui-link-go > svg { width: 0.875rem; height: 0.875rem; flex-shrink: 0; transition: transform 280ms var(--ease-spatial); }
+	@media (hover: hover) and (pointer: fine) {
+		.ui-link-go:hover > span { background-size: 100% 1px; }
+		html[dir='rtl'] .ui-link-go:hover > svg { transform: translateX(-3px); }
+		html[dir='ltr'] .ui-link-go:hover > svg { transform: translateX(3px); }
+	}
+	.ui-link-go:active { opacity: 0.7; }
+	.ui-link-go:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+	/* The notifications callout («اعلان … خاموش است», «روشن کردن»), one look
+	   everywhere: one step off the surface it sits on, never a colour of its
+	   own. On a white card or panel it is a --bg-surface inset with no border;
+	   on the canvas (the phone's notification sheet) it is a raised white
+	   card instead, via .ui-callout-raised. */
+	.ui-callout {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.75rem;
+		border-radius: 0.875rem;
+		background: var(--bg-surface);
+	}
+	.ui-callout-raised {
+		background: var(--bg-elevated);
+		box-shadow: 0 0 0 1px var(--border-subtle), var(--elev-1);
+	}
+	@media (pointer: coarse) { .ui-link-go { min-height: 2.5rem; margin-block: -0.25rem; } }
+	@media (prefers-reduced-motion: reduce) { .ui-link-go > span, .ui-link-go > svg { transition: none; } }
 
 	/* ── ط۱۷ Type scale (the public site's rhythm, sized for an app) ──── */
 	/* Every role sits on the shared 9-step scale (12·13·15·18·22·28·36·48·64). */
@@ -2753,7 +2663,10 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
 @media (min-width: 640px) { :root { --conv-gutter: 1.75rem; --conv-main-top: 1.25rem; } }
 
 @media (max-width: 767px) {
-  .conv-thread {
+  /* The messages sit on the canvas (no card); `.spatial-surface` turns white
+     below lg in ui-system.css, so this needs the extra class to win. */
+  .conv-thread,
+  .conv-thread.spatial-surface {
     background: transparent;
     border: 0;
     border-radius: 0;
@@ -2853,17 +2766,15 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
   from { opacity: 0; transform: translateX(var(--conv-pane-from, 0)); }
 }
 
-/* Conversation page, phones: its own bar (components/crm/conversation-phone-bar)
-   takes the panel header's place; the header stays mounted underneath. At the
-   top of the thread the bar is a card like the header; past 12px it flattens
-   into an edge-to-edge strip and the tabs into an underline row. The bar's box
-   keeps one height, so flattening never moves the thread. */
+/* Conversation page, phones: its own bar (components/crm/conversation-bar)
+   takes the panel header's place; the header stays mounted underneath. It is
+   one flat edge-to-edge strip from the first paint (keyed on the bar being in
+   the page, not on an effect), with the underline tabs right under it. */
 @media (max-width: 767px) {
   html:has([data-chat-screen-bar]) {
     --conv-bar-top: max(0.75rem, env(safe-area-inset-top));
-    --conv-tabs-top: calc(var(--conv-bar-top) + 4.25rem);
+    --conv-tabs-top: calc(env(safe-area-inset-top) + 3.5rem);
   }
-  html:has([data-chat-screen-bar])[data-chat-flat] { --conv-tabs-top: calc(env(safe-area-inset-top) + 3.25rem); }
   html:has([data-chat-screen-bar]) .dashboard-shell-header { display: none; }
 
   .conv-bar {
@@ -2907,12 +2818,16 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
       border-color 320ms ease,
       box-shadow 320ms ease;
   }
-  html[data-chat-flat] .conv-bar-card {
+  /* Flat from the start (note 10): the bar's box is exactly the strip, so the
+     tabs sit right under it and a short thread has no band above them. */
+  html:has([data-chat-screen-bar]) .conv-bar { height: calc(env(safe-area-inset-top) + 3.5rem); }
+  html:has([data-chat-screen-bar]) .conv-bar-card {
     top: 0;
     left: 0;
     right: 0;
-    height: calc(env(safe-area-inset-top) + 3.25rem);
+    height: calc(env(safe-area-inset-top) + 3.5rem);
     padding-top: env(safe-area-inset-top);
+    padding-inline: 0.5rem 0.75rem;
     border-radius: 0;
     border-color: transparent;
     box-shadow: 0 1px 0 var(--border-subtle);
@@ -2928,15 +2843,15 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
       background-color 320ms ease,
       box-shadow 320ms ease;
   }
-  html[data-chat-flat] .conv-tabs {
+  html:has([data-chat-screen-bar]) .conv-tabs {
     margin-inline: calc(-1 * var(--conv-gutter));
     padding-inline: var(--conv-gutter);
     border-radius: 0;
     background: var(--bg-elevated);
     box-shadow: 0 1px 0 var(--border-subtle);
   }
-  html[data-chat-flat] .conv-tabs::before { display: none; }
-  html[data-chat-flat] .conv-tabs-ind {
+  html:has([data-chat-screen-bar]) .conv-tabs::before { display: none; }
+  html:has([data-chat-screen-bar]) .conv-tabs-ind {
     top: calc(100% - 0.25rem - 2px);
     bottom: 0.25rem;
     border-radius: 2px;
@@ -3226,11 +3141,8 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 top: var(--sfx-under-header);
         }
 
-        /* ۴ — phones: on the way down the bottom bar does not leave, it gets
-           smaller (html[data-shell-hidden]): the labels fade, the card
-           shrinks toward the bottom edge and the icons settle into it, so
-           every section stays one tap away. A little scroll up restores it.
-           Only transform and opacity move (ط۱۸). */
+        /* ۴ — phones: the bottom bar stays whole while the page scrolls
+           (it used to shrink on the way down; the owner asked for it to stay). */
         @media (max-width: 767px) {
                 .shell-bar::before {
                         content: "";
@@ -3246,17 +3158,9 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 }
                 .shell-bar-icon { transition: transform 280ms var(--sfx-ease); }
                 .shell-bar-label { transition: opacity 160ms ease-out 60ms; }
-                html[data-shell-hidden] .shell-bar::before {
-                        transform: scale(0.78);
-                        transition: transform 200ms var(--sfx-ease-out);
-                }
                 /* Each icon slides toward the middle by its share of the
                    narrower pill: (its slot − the middle slot) × 4.4% of the bar. */
                 .shell-bar { --bar-step: calc(0.044 * (min(100vw - 1.5rem, 32rem) - 0.5rem)); }
-                html[data-shell-hidden] .shell-bar-icon {
-                        transform: translate(calc(var(--bar-slot, 0) * var(--bar-step)), 1.05rem);
-                        transition: transform 200ms var(--sfx-ease-out);
-                }
                 html[dir="rtl"] .shell-bar > :nth-child(1) { --bar-slot: -2; }
                 html[dir="rtl"] .shell-bar > :nth-child(2) { --bar-slot: -1; }
                 html[dir="rtl"] .shell-bar > :nth-child(4) { --bar-slot: 1; }
@@ -3265,10 +3169,6 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 html[dir="ltr"] .shell-bar > :nth-child(2) { --bar-slot: 1; }
                 html[dir="ltr"] .shell-bar > :nth-child(4) { --bar-slot: -1; }
                 html[dir="ltr"] .shell-bar > :nth-child(5) { --bar-slot: -2; }
-                html[data-shell-hidden] .shell-bar-label {
-                        opacity: 0;
-                        transition: opacity 120ms ease-out;
-                }
                 /* The bar floats above the bottom edge. Fill the strip under it
                    with the canvas so page content does not peek out between the
                    bar and the browser toolbar; it moves with the bar. */
@@ -3351,6 +3251,8 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
         @media (min-width: 768px) {
                 .sfx-live-pill { bottom: 1.5rem; }
         }
+        /* A list that scrolls in its own box (the desktop inbox) holds the pill at its bottom. */
+        .sfx-live-pill[data-in] { position: absolute; bottom: 0.875rem; }
 
         @media (prefers-reduced-motion: reduce) {
                 /* Only fading stays: nothing slides or scales. */
@@ -3475,7 +3377,11 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                         box-shadow: none;
                         color: var(--text-secondary);
                 }
-                .section-head-actions > div > button[aria-haspopup].text-red-700 {
+                /* [class~=] rather than .text-red-700: Tailwind 3 copies any rule in a
+                   layer that names a utility class into that utility's variants
+                   (hover:, aria-expanded:), gluing the rest of this selector on
+                   with no space («:hoverbutton») — invalid CSS that Turbopack rejects. */
+                .section-head-actions > div > button[aria-haspopup][class~='text-red-700'] {
                         background-color: rgba(229, 72, 77, 0.08);
                         color: #b42318;
                 }
@@ -3614,6 +3520,91 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 top: calc(var(--sfx-under-header) + 0.25rem + var(--tabs-h));
         }
 
+        /* Artifact «هدر چسبان و جستجو», option A («نوار یکپارچه») — phones.
+           The section tabs and a list's search bar stick as ONE edge-to-edge
+           surface: once the bar is stuck (data-stuck, set by ScrollFx) its
+           own card chrome steps back and one frosted strip in the page
+           colour runs the full width, flush with the tabs' and the
+           header's, so no list row ever shows
+           between them or around a card's corners. When the header steps
+           away (html[data-shell-head-hidden]) the tabs and the bar slide up
+           to the top of the screen with it: their sticky line changes at
+           once and ScrollFx plays the move as a transform, in step with the
+           header (never a `top` transition — that stutters on phones). */
+        @media (max-width: 767px) {
+                .dashboard-shell-content { overflow-x: clip; }
+                .admin-toolbar { top: var(--sfx-under-header); }
+                html:has(.section-tabs:not([data-static])) .admin-toolbar {
+                        top: calc(var(--sfx-under-header) + 0.25rem + var(--tabs-h));
+                }
+                html[data-shell-head-hidden] .section-tabs:not([data-static]) { top: var(--sfx-under-header); }
+                html[data-shell-head-hidden]:has(.section-tabs:not([data-static])) :is(.sticky-under-header, .admin-toolbar) {
+                        top: calc(var(--sfx-under-header) + var(--tabs-h));
+                }
+
+                :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg) {
+                        isolation: isolate;
+                        border-color: transparent !important;
+                        border-radius: 0 !important;
+                        background: transparent !important;
+                        box-shadow: none !important;
+                        -webkit-backdrop-filter: none !important;
+                        backdrop-filter: none !important;
+                }
+                :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)::before {
+                        content: "";
+                        position: absolute;
+                        z-index: -1;
+                        top: 0;
+                        bottom: 0;
+                        left: 50%;
+                        width: 100vw;
+                        transform: translateX(-50%);
+                        border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+                        background: var(--bg-base);
+                        box-shadow: 0 10px 18px -16px rgba(17, 17, 17, 0.28);
+                        pointer-events: none;
+                }
+                /* The stuck tabs' strip is the same surface: in the page
+                   colour, from the header's bottom edge down to the bar's top
+                   (no sliver of opaque canvas, no seam). */
+                .section-tabs:not([data-static])::before {
+                        top: -0.25rem;
+                        bottom: auto;
+                        height: calc(var(--tabs-h) + 0.25rem);
+                        background: var(--bg-base);
+                }
+                html[data-shell-head-hidden] .section-tabs:not([data-static])::before { top: 0; height: var(--tabs-h); }
+                .section-tabs[data-stuck]::after { display: none; }
+                @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, blue)) {
+                        .section-tabs:not([data-static])::before,
+                        :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)::before {
+                                background: color-mix(in srgb, var(--bg-base) var(--sfx-glass-mix, 90%), transparent);
+                                -webkit-backdrop-filter: var(--sfx-glass-fx, saturate(1.6) blur(18px));
+                                backdrop-filter: var(--sfx-glass-fx, saturate(1.6) blur(18px));
+                        }
+                }
+                :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg) > .spatial-surface {
+                        border-color: transparent !important;
+                        background: transparent !important;
+                        box-shadow: none !important;
+                }
+                /* One surface: the tabs drop their own shadow and hairline
+                   while the bar under them carries the edge. */
+                html:has(:is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)) .section-tabs[data-stuck]::before {
+                        border-bottom-color: transparent;
+                        box-shadow: none;
+                }
+        }
+        @media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
+                .section-tabs:not([data-static])::before,
+                :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)::before {
+                        background: var(--bg-base);
+                        -webkit-backdrop-filter: none;
+                        backdrop-filter: none;
+                }
+        }
+
         /* SH-I2 — a long form's section chips stick under the header, or
            under the section tabs when the page has them (AG-x1). */
         :root { --tabs-h: 0px; }
@@ -3691,46 +3682,79 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 z-index: 39;
                 display: flex;
                 align-items: center;
-                transition: transform 280ms var(--sfx-ease);
+                /* One shadow for the one surface; a filter on the parent follows
+                   the surface's clipped outline as it folds. */
+                filter: drop-shadow(0 12px 16px rgba(17, 17, 17, 0.26));
+                animation: create-fab-in 360ms var(--sfx-ease) both;
+        }
+        @keyframes create-fab-in {
+                from { opacity: 0; transform: translateY(1rem) scale(0.94); }
+        }
+        /* The surface: ONE ink shape holding the mark and the label. Folding is
+           its clip-path closing from the label's side down to the mark's
+           square (rounded the same), so it morphs pill → square and back as
+           a single piece instead of a tab sliding behind a button. The mark
+           sits on the right in both directions (panel.css), so the fold
+           closes from the left. */
+        .create-fab-surface {
+                --fab-size: 3.25rem;
+                --fab-radius: 1.125rem;
+                position: relative;
+                display: flex;
+                align-items: center;
+                height: var(--fab-size);
+                border-radius: var(--fab-radius);
+                background: var(--text-primary);
+                color: var(--on-ink);
+                clip-path: inset(0 0 0 0 round var(--fab-radius));
+                transition: clip-path 300ms var(--ease-spatial);
+                animation: create-fab-unroll 420ms 140ms var(--ease-spatial) backwards;
+                -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes create-fab-unroll {
+                from { clip-path: inset(0 0 0 calc(100% - var(--fab-size)) round var(--fab-radius)); }
         }
         .create-fab-btn {
-                position: relative;
-                z-index: 1;
                 display: grid;
-                width: 3.25rem;
-                height: 3.25rem;
+                width: var(--fab-size);
+                height: var(--fab-size);
+                flex: none;
                 place-items: center;
-                border-radius: 1.125rem;
-                background: var(--text-primary);
-                color: var(--on-ink);
-                box-shadow: 0 14px 30px -12px rgba(17, 17, 17, 0.55);
         }
+        .create-fab-btn svg { transition: transform 300ms var(--ease-spatial); }
         .create-fab-label {
                 display: flex;
-                height: 3.25rem;
                 align-items: center;
-                margin-inline-start: -1.625rem;
-                padding-inline: 2rem 1.25rem;
-                border-radius: 1.125rem;
-                background: var(--text-primary);
-                color: var(--on-ink);
+                height: 100%;
+                padding-inline: 0.125rem 1.25rem;
                 font-size: 13.5px;
                 font-weight: 700;
                 white-space: nowrap;
-                box-shadow: 0 14px 30px -12px rgba(17, 17, 17, 0.55);
-                transition: opacity 200ms ease-out 60ms, transform 280ms var(--sfx-ease);
+                transition: opacity 200ms ease-out 60ms, transform 300ms var(--ease-spatial), filter 200ms ease-out 60ms;
+                animation: create-fab-label-in 360ms 220ms var(--ease-spatial) backwards;
         }
-        html[data-shell-hidden] .create-fab {
-                transform: translateY(0.85rem);
-                transition: transform 200ms var(--sfx-ease-out);
+        @keyframes create-fab-label-in {
+                from { opacity: 0; transform: translateX(0.5rem); filter: blur(2px); }
         }
+        /* On the way down the surface closes onto the mark and the words drift
+           into it; the + turns a quarter. Scrolling up reverses all of it. */
+        html[data-shell-hidden] .create-fab-surface { clip-path: inset(0 0 0 calc(100% - var(--fab-size)) round var(--fab-radius)); }
         html[data-shell-hidden] .create-fab-label {
                 opacity: 0;
-                transform: translateX(2.5rem) scale(0.9);
+                transform: translateX(0.75rem);
+                filter: blur(2px);
                 pointer-events: none;
-                transition: opacity 120ms ease-out, transform 200ms var(--sfx-ease-out);
+                transition: opacity 140ms ease-out, transform 300ms var(--ease-spatial), filter 140ms ease-out;
         }
-        html[dir="ltr"][data-shell-hidden] .create-fab-label { transform: translateX(-2.5rem) scale(0.9); }
+        html[data-shell-hidden] .create-fab-btn svg { transform: rotate(90deg); }
+        .create-fab-surface:active { transform: scale(0.97); }
+        .create-fab-surface { transition: clip-path 300ms var(--ease-spatial), transform 140ms var(--ease-spatial); }
+        @media (prefers-reduced-motion: reduce) {
+                .create-fab, .create-fab-surface, .create-fab-label { animation: none; }
+                .create-fab-surface { transition: none; }
+                .create-fab-btn svg { transition: none; }
+                .create-fab-label { transition: opacity 150ms ease; transform: none !important; filter: none !important; }
+        }
         /* The back-to-top pill would sit on the same line: it moves up. */
         html:has(.create-fab) .sfx-top-pill { bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 8.75rem); }
         @media (max-width: 767px) {
@@ -3764,7 +3788,7 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 .shell-greet,
                 .section-tabs-line,
                 .create-fab,
-                .create-fab-label { transition: none !important; }
+                .create-fab-surface { transition: none !important; }
                 .section-panel { animation: none; }
         }
 }

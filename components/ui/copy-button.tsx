@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { IconSwap } from '@/components/ui/icon-swap'
 
@@ -54,7 +54,7 @@ export function CopyButton({
       aria-label={accessibleLabel}
       title={accessibleLabel}
       className={cn(
-        'spatial-press spatial-press--tight inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+        'spatial-press spatial-press--tight inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
         className,
       )}
     >

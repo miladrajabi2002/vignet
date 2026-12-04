@@ -2,7 +2,7 @@
 
 import { useState, type KeyboardEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { X } from 'lucide-react'
+import { X } from '@/components/ui/icons'
 import { EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 

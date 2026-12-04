@@ -28,11 +28,6 @@ const getSnapshot = () => stack
 const NO_LAYERS: readonly string[] = Object.freeze([])
 const getServerSnapshot = (): readonly string[] => NO_LAYERS
 
-/** Registers this sheet while `open`; returns true while another sheet sits on top of it. */
-export function useSheetLayer(open: boolean): boolean {
-  return useSheetLayerState(open).covered
-}
-
 /**
  * `covered`: another sheet sits on top of this one.
  * `stacked`: this sheet sits on top of another one. Its scrim can skip the
