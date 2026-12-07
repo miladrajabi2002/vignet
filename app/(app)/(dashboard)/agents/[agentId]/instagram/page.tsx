@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { hasMultipleInstagramAccounts, instagramChannelFilter } from '@/lib/instagram/accounts'
 import { InstagramAccountSwitcher } from '@/components/instagram/account-switcher'
@@ -172,9 +173,9 @@ async function InstagramAutomationContent({
                                         {igError === 'audience_limit' && tc('igErrorAudienceLimit')}
                                 </p>
                                 {igError === 'audience_limit' && (
-                                        <a href="/billing#vigent-plans" className="mt-2 inline-flex text-xs font-bold text-danger hover:underline">
+                                        <Link href="/billing#vigent-plans" className="mt-2 inline-flex text-xs font-bold text-danger hover:underline">
                                                 {tc('igUpgradePlan')}
-                                        </a>
+                                        </Link>
                                 )}
                         </div>
                 </div>

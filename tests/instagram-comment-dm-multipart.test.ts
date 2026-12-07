@@ -460,7 +460,9 @@ describe('comment→DM reply inside the 24-hour window', () => {
     // The run resolves — no throw, so the thread is never handed to an
     // operator. The failure is only captured to the ErrorLog.
     expect(result.handled).toBe(true)
-    expect(mocks.captureError).toHaveBeenCalledWith('instagram:automation:auto-1', closed, expect.anything())
+    // Expected customer state: logged as a warning, never a Sentry error.
+    expect(mocks.captureWarning).toHaveBeenCalledWith('instagram:automation:auto-1', closed, expect.anything())
+    expect(mocks.captureError).not.toHaveBeenCalledWith('instagram:automation:auto-1', closed, expect.anything())
     // The part that DID reach the customer is still in the inbox.
     expect(mocks.messageCreateMany).toHaveBeenCalledTimes(1)
     expect(mocks.messageCreateMany.mock.calls[0][0].data[0].content).toBe('[تصویر]')

@@ -1,9 +1,9 @@
 import { AutomationFormSkeleton } from '@/components/dashboard/pages-skeletons'
 
 /**
- * Route-level skeleton for /agents/[agentId]/instagram/new — mirrors the
- * AutomationForm (create mode) 2-column layout.
+ * Route-level skeleton for the new-scenario form — mirrors AutomationForm in
+ * create mode (with its دایرکت / کامنت / استوری switch).
  */
 export default function AgentInstagramNewLoading() {
-  return <AutomationFormSkeleton />
+  return <AutomationFormSkeleton create />
 }

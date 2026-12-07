@@ -4,6 +4,7 @@ import { cardPayInvoiceText, cardPayLinkLabel, type CardPayView } from '@/lib/pa
 import type { InboundMessage, MessengerAdapter, SendOptions } from '@/lib/channels/types'
 import { IG_SINGLE_TEXT_LIMIT } from '@/lib/instagram/comment-opener'
 import { isEmojiOnly } from '@/lib/instagram/emoji'
+import { isInstagramActionBlockedError } from '@/lib/channels/delivery-errors'
 import {
         PRIVATE_REPLY_PREFIX,
         parsePrivateReplyTarget,
@@ -614,7 +615,14 @@ export function instagramAdapter(token: string, accountId?: string): MessengerAd
                                 // The comment's single private reply may already be spent (e.g.
                                 // an earlier automation message claimed it). If we know the
                                 // IGSID, retry as a normal DM — succeeds when a thread exists.
+                                // Not when Meta's spam guard blocked the send (code 368): a
+                                // second send only extends the block, so fail with this body.
+                                let blockedDetail: string | null = null
                                 if (!res.ok && privateReply?.userId && recipient.comment_id) {
+                                        const firstDetail = await res.text().catch(() => '')
+                                        if (isInstagramActionBlockedError(firstDetail)) blockedDetail = firstDetail
+                                }
+                                if (blockedDetail === null && !res.ok && privateReply?.userId && recipient.comment_id) {
                                         res = await fetch(`${h.base}/${messageTarget}/messages`, {
                                                 method: 'POST',
                                                 headers: {
@@ -628,9 +636,19 @@ export function instagramAdapter(token: string, accountId?: string): MessengerAd
                                                 }),
                                         })
                                 }
-                                if (res.ok) continue
+                                if (blockedDetail === null && res.ok) continue
 
-                                const detail = await res.text().catch(() => '')
+                                const detail = blockedDetail ?? (await res.text().catch(() => ''))
+                                // Meta's anti-spam action block is checked first: its body
+                                // carries an opaque blob the loose 24h-window regex could match.
+                                if (isInstagramActionBlockedError(detail)) {
+                                        throw new Error(
+                                                `INSTAGRAM sendText failed (${res.status}): ${detail}.` +
+                                                        ' [راه‌حل: متا به‌خاطر حجم بالای ارسال، این اکانت اینستاگرام را موقتاً محدود کرده (ضدِ اسپم، کد 368). ' +
+                                                        'این محدودیت معمولاً چند ساعت طول می‌کشد و هر ارسال تازه آن را طولانی‌تر می‌کند؛ ' +
+                                                        'تا رفع آن تعداد اتوماسیون‌های کامنت→دایرکت یا پیام‌های پشت‌سرهم را کم کنید.]',
+                                        )
+                                }
                                 // A14: a closed 24-hour messaging window is NOT a retryable
                                 // delivery failure — escalate it as a typed error so the
                                 // handler can hand the thread to an operator instead of a

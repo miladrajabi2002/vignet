@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Trash2, RotateCcw, Check, AlertCircle } from '@/components/ui/icons'
 import { Mic, Square } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { DANGER_QUIET_TONE } from '@/components/ui/button-styles'
 
 /**
  * VoiceRecorder — a self-contained voice capture widget using the
@@ -198,9 +199,9 @@ export function VoiceRecorder({
             <button
               type="button"
               onClick={clear}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-3 py-1.5 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors ${DANGER_QUIET_TONE} shadow-none`}
             >
-              <Trash2 className="h-3 w-3" />
+              <Trash2 className="h-3.5 w-3.5" />
               حذف
             </button>
           </div>

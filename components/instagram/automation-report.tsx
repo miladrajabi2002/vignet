@@ -87,7 +87,7 @@ export function AutomationsReportSummary({
 /** Compact per-scenario line on its card. */
 export function AutomationReportStrip({ fa, type, report }: { fa: boolean; type: EntryType; report?: AutomationReport }) {
   if (!report || !report.runs) {
-    return <p className="text-[12px] text-[var(--text-muted)]">{fa ? 'در ۳۰ روز گذشته اجرا نشده' : 'No runs in the last 30 days'}</p>
+    return <span className="block text-[12px] text-[var(--text-muted)]">{fa ? 'در ۳۰ روز گذشته اجرا نشده' : 'No runs in the last 30 days'}</span>
   }
   const items = [
     { key: 'people', value: fmt(report.people, fa), label: triggeredLabel(type, fa) },
@@ -97,7 +97,7 @@ export function AutomationReportStrip({ fa, type, report }: { fa: boolean; type:
     ...(report.enrollments ? [{ key: 'enrollments', value: fmt(report.enrollments, fa), label: fa ? 'ثبت‌نام' : 'enrolled' }] : []),
   ]
   return (
-    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--text-secondary)]">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-[var(--text-secondary)]">
       <BarChart3 className="h-3.5 w-3.5 text-[var(--text-muted)]" aria-hidden />
       {items.map((item, index) => (
         <span key={item.key} className={cn('tabular-nums', index > 0 && 'before:me-2.5 before:text-[var(--text-hint)] before:content-["·"]')}>
@@ -106,6 +106,6 @@ export function AutomationReportStrip({ fa, type, report }: { fa: boolean; type:
       ))}
       <span className="text-[var(--text-muted)] before:me-2.5 before:text-[var(--text-hint)] before:content-['·']">{fa ? '۳۰ روز گذشته' : 'last 30 days'}</span>
       {report.failed > 0 && <span className="text-amber-700">{fa ? `· ${fmt(report.failed, fa)} ناموفق` : `· ${report.failed} failed`}</span>}
-    </p>
+    </span>
   )
 }

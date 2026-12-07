@@ -5,12 +5,13 @@ import type { AutomationReport } from '@/lib/instagram/automation-report'
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Clock, Film, MoreVertical, Pencil, Trash2 } from '@/components/ui/icons'
+import { BarChart3, Clock, Film, MoreVertical, Pencil, Trash2 } from '@/components/ui/icons'
 import { useTranslations, useLocale } from 'next-intl'
 import { Switch } from '@/components/ui/switch'
 import { ActionSheet } from '@/components/ui/action-sheet'
 import { type Automation, REPLY_MODE_SHORT_LABEL_KEY } from '@/components/instagram/types'
 import { igPickedPostSrc, igProxySrc } from '@/lib/instagram/media-proxy'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 /**
  * One scenario as a list row: name, then "keywords ← how it answers", then
@@ -24,12 +25,16 @@ export function AutomationCard({
         report,
         onToggleActive,
         onDelete,
+        onOpenReport,
 }: {
         automation: Automation
         agentId: string
         report?: AutomationReport
         onToggleActive: (next: boolean) => void
         onDelete: () => void
+        /** Opens this scenario's stats and report sheet (the 30-day line, the
+         *  chart icon on desktop, «آمار و گزارش» in the ⋮ menu on phones). */
+        onOpenReport: () => void
 }) {
         const t = useTranslations('instagram')
         const locale = useLocale()
@@ -91,9 +96,10 @@ export function AutomationCard({
 
         return (
                 <article className="flex items-center gap-2 px-4 py-3.5 transition-colors hover:bg-black/[0.015]">
+                        <div className="min-w-0 flex-1">
                         <Link
                                 href={editHref}
-                                className="min-w-0 flex-1 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+                                className="block min-w-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
                                 aria-label={t('card.editScenarioAria', { name: automation.name })}
                         >
                                 <h3 className={`flex min-w-0 items-center gap-2 text-[15px] font-bold leading-7 ${automation.active ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}`}>
@@ -188,10 +194,18 @@ export function AutomationCard({
                                                 )}
                                         </div>
                                 )}
-                                <div className="mt-0.5">
-                                        <AutomationReportStrip fa={fa} type={automation.type} report={report} />
-                                </div>
                         </Link>
+                        {/* The 30-day line doubles as the way into the full report. */}
+                        <button
+                                type="button"
+                                onClick={onOpenReport}
+                                aria-haspopup="dialog"
+                                aria-label={fa ? `آمار و گزارش «${automation.name}»` : `Stats and report for “${automation.name}”`}
+                                className="group/report -ms-1.5 mt-0.5 flex max-w-full items-center gap-1.5 rounded-lg px-1.5 py-1 text-start transition-colors hover:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                        >
+                                <AutomationReportStrip fa={fa} type={automation.type} report={report} />
+                        </button>
+                        </div>
 
                         <Switch
                                 checked={automation.active}
@@ -202,6 +216,15 @@ export function AutomationCard({
                                 className="m-0"
                         />
                         <div className="hidden items-center md:flex">
+                                <button
+                                        type="button"
+                                        onClick={onOpenReport}
+                                        aria-label={fa ? 'آمار و گزارش' : 'Stats and report'}
+                                        title={fa ? 'آمار و گزارش' : 'Stats and report'}
+                                        className="grid h-10 w-10 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-black/[0.05] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                >
+                                        <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                                </button>
                                 <Link
                                         href={editHref}
                                         aria-label={t('card.editScenario')}
@@ -215,7 +238,7 @@ export function AutomationCard({
                                         onClick={onDelete}
                                         aria-label={t('card.deleteAria')}
                                         title={t('card.deleteAria')}
-                                        className="grid h-10 w-10 place-items-center rounded-btn text-[var(--text-muted)] transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                        className={DANGER_ICON_BUTTON}
                                 >
                                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </button>
@@ -238,6 +261,7 @@ export function AutomationCard({
                                         anchorRef={menuTriggerRef}
                                         title={automation.name}
                                         actions={[
+                                                { key: 'report', label: fa ? 'آمار و گزارش' : 'Stats and report', icon: <BarChart3 />, onSelect: onOpenReport },
                                                 { key: 'edit', label: t('card.editScenario'), icon: <Pencil />, onSelect: () => router.push(editHref) },
                                                 { key: 'delete', label: t('card.deleteAria'), icon: <Trash2 />, tone: 'danger', separated: true, onSelect: onDelete },
                                         ]}

@@ -28,22 +28,8 @@
 import { AnimatePresence } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-        Loader2,
-        AlertCircle,
-        Check,
-        Heart,
-        Image as ImageIcon,
-        Film,
-        Layers,
-        MessageCircle,
-        Clapperboard,
-        RefreshCw,
-        Clock,
-        Camera,
-        ChevronDown,
-        Search,
-        type LucideIcon,
-} from '@/components/ui/icons'
+        Loader2, AlertCircle, Check, Heart, Image as ImageIcon, Film, Layers, MessageCircle, Clapperboard, RefreshCw, Clock, Camera, ChevronDown, type LucideIcon } from '@/components/ui/icons'
+import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { DialogShell } from '@/components/ui/dialog-shell'
 import { Skeleton } from '@/components/ui/skeleton'
 import { igProxySrc } from '@/lib/instagram/media-proxy'
@@ -579,16 +565,13 @@ export function InstagramMediaPicker({
                                 {/* Caption search — the single filter, per operator request */}
                                 {showPosts && (
                                         <div className="relative">
-                                                <Search
-                                                        aria-hidden="true"
-                                                        className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
-                                                />
+                                                <SearchFieldIcon />
                                                 <input
                                                         dir="rtl"
                                                         value={query}
                                                         onChange={(e) => setQuery(e.target.value)}
                                                         placeholder="جستجو در کپشن…"
-                                                        className="input pe-10"
+                                                        className="input search-field ps-9 text-base sm:text-sm"
                                                         maxLength={80}
                                                 />
                                         </div>

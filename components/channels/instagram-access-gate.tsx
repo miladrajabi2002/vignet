@@ -90,11 +90,11 @@ export function InstagramTesterSteps({ fa, className, compact = false }: { fa: b
         <li
           key={step.en}
           className={cn(
-            'flex items-start gap-3 rounded-2xl bg-[var(--bg-surface)] text-[13px] leading-6 text-[var(--text-secondary)]',
+            'flex items-start gap-3 rounded-[14px] bg-[var(--bg-surface)] text-[13px] leading-6 text-[var(--text-secondary)]',
             compact ? 'px-3 py-2' : 'px-3.5 py-2.5',
           )}
         >
-          <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[var(--text-primary)] text-[11px] font-bold text-white">
+          <span className="num-center mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-[11px] font-bold text-[var(--on-ink)]">
             {(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}
           </span>
           {/* The menu names stay in English: that is how Instagram shows them. */}
@@ -141,7 +141,7 @@ function InstagramConnectionSteps({ fa, testerInvite }: { fa: boolean; testerInv
     <ol className="mt-4 space-y-2" aria-label={fa ? 'مراحل اتصال اینستاگرام' : 'Instagram connection steps'}>
       {steps.map(({ title, description }, index) => (
         <li key={title} className="flex items-start gap-2.5 rounded-2xl bg-[var(--bg-surface)] px-3 py-2.5">
-          <span aria-hidden className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-[var(--text-primary)] text-xs font-bold text-white">
+          <span aria-hidden className="num-center mt-0.5 grid size-6 shrink-0 place-items-center rounded-md bg-[var(--text-primary)] text-xs font-bold text-white">
             {(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}
           </span>
           <div className="min-w-0 text-[13px] leading-6">

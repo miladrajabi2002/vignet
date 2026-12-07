@@ -10,7 +10,7 @@ import {
         RotateCcw,
         type LucideIcon,
 } from '@/components/ui/icons'
-import { Spinner } from '@/components/ui/spinner'
+import { UploadProgressBadge } from '@/components/ui/upload-progress'
 import { cn } from '@/lib/utils'
 import { IG_MEDIA_MAX_BYTES } from '@/lib/instagram/limits'
 
@@ -479,7 +479,7 @@ export function MediaUploader({
                                                 {items.map((item) => (
                                                         <div
                                                                 key={item.id}
-                                                                className="group relative overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)]"
+                                                                className={cn('group relative overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)]', item.file && 'ui-upload-enter')}
                                                         >
                                                                 {/* Image */}
                                                                 {item.kind === 'IMAGE' && (
@@ -535,8 +535,8 @@ export function MediaUploader({
                                                                 {/* Upload progress overlay */}
                                                                 {!item.uploaded && !item.error && (
                                                                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-scrim/55 text-snow backdrop-blur-sm">
-                                                                                <Spinner size={16} />
-                                                                                <span className="text-[12px] font-medium">
+                                                                                <UploadProgressBadge state="uploading" progress={item.progress} size={34} tone="scrim" label={item.file?.name} />
+                                                                                <span className="text-[12px] font-medium tabular-nums">
                                                                                         {item.progress > 0
                                                                                                 ? `${item.progress.toLocaleString('fa-IR')}٪`
                                                                                                 : 'در حال آپلود…'}
@@ -562,11 +562,7 @@ export function MediaUploader({
 
                                                                 {/* Success check */}
                                                                 {item.uploaded && (
-                                                                        <div className="absolute start-1.5 top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-success text-snow shadow">
-                                                                                <svg width="10" height="8" viewBox="0 0 10 8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                                        <polyline points="0.5 4 3.5 7 9.5 0.5" />
-                                                                                </svg>
-                                                                        </div>
+                                                                        <UploadProgressBadge state="done" progress={100} size={22} tone="scrim" still={!item.file} className="absolute start-1.5 top-1.5 shadow" />
                                                                 )}
 
                                                                 {/* Delete */}
@@ -617,7 +613,7 @@ function TabButton({
                         {count > 0 && (
                                 <span
                                         className={cn(
-                                                'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[12px]',
+                                                'num-center inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[12px]',
                                                 active ? 'bg-white/20 text-white' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
                                         )}
                                 >

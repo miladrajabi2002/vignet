@@ -71,8 +71,8 @@ function resolveFilePath(keySegments: string[] | undefined): string | null {
         if (keySegments.some((seg) => seg.startsWith('/') || seg.startsWith('~'))) return null
         // Build the absolute path on disk. The `instagram/` folder is always
         // prepended because the route is already scoped to /api/uploads/instagram/.
-        const root = resolve(process.cwd(), 'public', 'uploads', 'instagram')
-        const candidate = resolve(root, ...keySegments)
+        const root = resolve(/*turbopackIgnore: true*/ process.cwd(), 'public', 'uploads', 'instagram')
+        const candidate = resolve(/*turbopackIgnore: true*/ root, ...keySegments)
         return candidate.startsWith(`${root}${sep}`) ? candidate : null
 }
 
@@ -97,7 +97,7 @@ export async function GET(_req: Request, props: Params) {
                 return NextResponse.json({ error: 'INVALID_KEY' }, { status: 400 })
         }
 
-        if (!existsSync(filePath)) {
+        if (!existsSync(/*turbopackIgnore: true*/ filePath)) {
                 return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
         }
 
@@ -105,7 +105,7 @@ export async function GET(_req: Request, props: Params) {
         const contentType = EXT_TO_MIME[ext] || 'application/octet-stream'
 
         try {
-                const buf = await readFile(filePath)
+                const buf = await readFile(/*turbopackIgnore: true*/ filePath)
                 // Meta's Instagram API crawler fetches media URLs server-side and
                 // REQUIRES an explicit Content-Length header. Without it, Meta treats
                 // the file as 0 bytes and returns "Upload failed (code=100)".
@@ -151,13 +151,13 @@ export async function DELETE(_req: Request, props: Params) {
                 )
         }
 
-        if (!existsSync(filePath)) {
+        if (!existsSync(/*turbopackIgnore: true*/ filePath)) {
                 // Already deleted — treat as success (idempotent).
                 return NextResponse.json({ ok: true, key: keySegments?.join('/') })
         }
 
         try {
-                await unlink(filePath)
+                await unlink(/*turbopackIgnore: true*/ filePath)
         } catch (e) {
                 return NextResponse.json(
                         { error: `DELETE_FAILED: ${(e as Error).message}` },

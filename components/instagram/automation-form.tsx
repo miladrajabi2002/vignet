@@ -47,7 +47,10 @@ import {
         MousePointerClick,
         type LucideIcon,
 } from '@/components/ui/icons'
+import { SearchLine } from '@/components/ui/search-field-icon'
 import { Spinner } from '@/components/ui/spinner'
+import { UploadProgressBadge } from '@/components/ui/upload-progress'
+import { uploadFileWithProgress } from '@/components/ui/upload-dropzone'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
@@ -93,6 +96,8 @@ import {
         InstagramMediaPicker,
         type InstagramMediaItem,
 } from '@/components/instagram/media-picker'
+import { buttonClass, DANGER_ICON_BUTTON, DANGER_QUIET_TONE } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 // These tools are only shown after the operator chooses a media/voice action.
 // Keep them out of the initial form chunk without removing any capability.
@@ -1191,6 +1196,7 @@ export function AutomationForm({
                                                         <span className="truncate">{label}</span>
                                                 </button>
                                         ))}
+                                  <SegmentIndicator />
                                 </div>
                         )}
 
@@ -1502,7 +1508,7 @@ export function AutomationForm({
                                                                         </label>
                                                                         {form.commentAckTexts.map((text, idx) => (
                                                                                 <div key={idx} className="flex items-start gap-2">
-                                                                                        <div className="mt-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-muted)] text-[12px] font-medium text-[var(--text-secondary)]">
+                                                                                        <div className="num-center mt-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-muted)] text-[12px] font-medium text-[var(--text-secondary)]">
                                                                                                 {(idx + 1).toLocaleString('fa-IR')}
                                                                                         </div>
                                                                                         <textarea
@@ -1586,7 +1592,7 @@ export function AutomationForm({
                                                                 </label>
                                                                 {form.messages.map((m, idx) => (
                                                                         <div key={m.id} className="flex items-start gap-2">
-                                                                                <div className="mt-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-muted)] text-[12px] font-medium text-[var(--text-secondary)]">
+                                                                                <div className="num-center mt-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-muted)] text-[12px] font-medium text-[var(--text-secondary)]">
                                                                                         {(idx + 1).toLocaleString('fa-IR')}
                                                                                 </div>
                                                                                 <textarea
@@ -1624,27 +1630,26 @@ export function AutomationForm({
 
                                         {/* ─── Follow gate (collapsed by default) ─────────────────── */}
                                         <Section id="automation-follow-gate" title="شرط دنبال کردن" Icon={Shield} onFocusCapture={() => followPreview('dm_new')}>
+                                                {/* The section title already names the gate; the row under
+                                                    it says what turning it on does, beside the switch. */}
                                                 <div className="flex items-start justify-between gap-3">
-                                                        <div className="flex min-w-0 items-start gap-2.5">
-                                                                <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-                                                                <div className="min-w-0">
-                                                                        <p className="text-sm font-medium text-[var(--text-primary)]">
-                                                                                شرط فالو داشتن پیج
-                                                                        </p>
-                                                                        <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                                                                                اگر کاربر فالو داشته باشد، پاسخ ارسال می‌شود. در غیر این‌صورت از او می‌خواهیم اول فالو کند.
-                                                                        </p>
-                                                                        <p className="mt-2 rounded-lg border border-amber-300/60 bg-amber-50 px-2.5 py-2 text-[12px] leading-5 text-amber-900">
-                                                                                برای پیج‌های پرتعامل خوب است؛ پیام کمتری به غیرفالوورها می‌رود و احتمال محدود شدن پیج کم می‌شود.
-                                                                        </p>
-                                                                </div>
+                                                        <div className="min-w-0">
+                                                                <p className="text-sm font-medium text-[var(--text-primary)]">
+                                                                        اول فالو، بعد پاسخ
+                                                                </p>
+                                                                <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                                                                        اگر کاربر فالو داشته باشد، پاسخ ارسال می‌شود. در غیر این‌صورت از او می‌خواهیم اول فالو کند.
+                                                                </p>
                                                         </div>
                                                         <Switch
                                                                 checked={form.followGate}
                                                                 onChange={(v) => set('followGate', v)}
-                                                                aria-label="شرط فالو"
+                                                                aria-label="اول فالو، بعد پاسخ"
                                                         />
                                                 </div>
+                                                <p className="rounded-lg border border-amber-300/60 bg-amber-50 px-2.5 py-2 text-[12px] leading-5 text-amber-900">
+                                                        برای پیج‌های پرتعامل خوب است؛ پیام کمتری به غیرفالوورها می‌رود و احتمال محدود شدن پیج کم می‌شود.
+                                                </p>
                                                 {form.followGate && (
                                                         <div className="space-y-3">
                                                                 <p className="rounded-lg bg-[var(--bg-base)] px-3 py-2 text-[12px] leading-relaxed text-[var(--text-secondary)]">
@@ -1693,6 +1698,7 @@ export function AutomationForm({
                                         <div
                                                 id="automation-publish"
                                                 data-sticky-actions=""
+                                                data-focus-dock=""
                                                 className="ui-sticky-actions sticky z-20 scroll-mt-28 [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:bottom-4"
                                         >
                                                 <div className="rounded-card border border-black/[0.07] bg-white p-1.5 shadow-[var(--elev-2)] sm:p-2">
@@ -1916,7 +1922,7 @@ function MediaPickStrip({
                                         type="button"
                                         onClick={onClearAll}
                                         title="حذف همهٔ انتخاب‌ها و بازگشت به حالت «همه»"
-                                        className="spatial-press inline-flex min-h-9 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-[var(--bg-base)] px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                                        className={buttonClass('danger-quiet', 'sm', 'gap-1.5 text-xs')}
                                 >
                                         <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                                         حذف همه
@@ -2495,6 +2501,7 @@ function MatchModeSelector({
                                         {label}
                                 </button>
                         ))}
+                  <SegmentIndicator />
                 </div>
         )
 }
@@ -2823,6 +2830,7 @@ function MessageCard({
         // Voice-recorder upload state — local to this card so each card tracks
         // its own upload independently.
         const [voiceUploading, setVoiceUploading] = useState(false)
+        const [voiceProgress, setVoiceProgress] = useState(0)
         const [voiceError, setVoiceError] = useState<string | null>(null)
         const problem = messageProblem(message)
 
@@ -2877,6 +2885,7 @@ function MessageCard({
         // then store the returned HTTPS URL in `message.mediaUrl`.
         async function uploadVoice(blob: Blob) {
                 setVoiceUploading(true)
+                setVoiceProgress(0)
                 setVoiceError(null)
                 try {
                         const formData = new FormData()
@@ -2884,20 +2893,19 @@ function MessageCard({
                                 'files',
                                 new File([blob], `voice-${Date.now()}.webm`, { type: blob.type || 'audio/webm' }),
                         )
-                        const res = await fetch('/api/uploads/instagram', { method: 'POST', body: formData })
-                        const data = (await res.json().catch(() => ({}))) as {
-                                files?: Array<{ url: string }>
-                                error?: string
-                        }
-                        if (!res.ok || !data.files?.[0]?.url) {
-                                setVoiceError(data?.error === 'PLAN_BLOCKED'
-                                        ? 'برای آپلود رسانهٔ اتوماسیون، دورهٔ آزمایشی یا اشتراک فعال لازم است.'
-                                        : data?.error || 'آپلود صوت ناموفق بود.')
+                        // XHR so the row shows real progress, like every other upload.
+                        const { response } = await uploadFileWithProgress('/api/uploads/instagram', formData, setVoiceProgress)
+                        const url = (response as { files?: Array<{ url?: string }> } | null)?.files?.[0]?.url
+                        if (!url) {
+                                setVoiceError('آپلود صوت ناموفق بود.')
                                 return
                         }
-                        onUpdate({ mediaUrl: data.files[0].url })
-                } catch {
-                        setVoiceError('آپلود صوت ناموفق بود.')
+                        onUpdate({ mediaUrl: url })
+                } catch (error) {
+                        const code = error instanceof Error ? error.message : ''
+                        setVoiceError(code === 'PLAN_BLOCKED'
+                                ? 'برای آپلود رسانهٔ اتوماسیون، دورهٔ آزمایشی یا اشتراک فعال لازم است.'
+                                : 'آپلود صوت ناموفق بود.')
                 } finally {
                         setVoiceUploading(false)
                 }
@@ -2908,7 +2916,7 @@ function MessageCard({
                         {/* Card header */}
                         <div className="mb-2.5 flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
-                                        <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[var(--bg-muted)] text-[12px] font-medium text-[var(--text-secondary)]">
+                                        <span className="num-center flex h-5 w-5 items-center justify-center rounded-md bg-[var(--bg-muted)] text-[12px] font-medium text-[var(--text-secondary)]">
                                                 {(index + 1).toLocaleString('fa-IR')}
                                         </span>
                                         <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--bg-surface)] text-[var(--text-secondary)]">
@@ -2938,7 +2946,7 @@ function MessageCard({
                                         <button
                                                 type="button"
                                                 onClick={onRemove}
-                                                className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--danger)] lg:h-7 lg:w-7"
+                                                className={cn(DANGER_ICON_BUTTON, 'size-9 rounded-md lg:size-7')}
                                                 aria-label="حذف"
                                         >
                                                 <Trash2 className="h-3.5 w-3.5" />
@@ -2982,7 +2990,7 @@ function MessageCard({
                                                         <button
                                                                 type="button"
                                                                 onClick={() => onUpdate({ mediaUrl: undefined })}
-                                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] px-2.5 py-1 text-[12px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                                                                className={cn('inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] transition-colors', DANGER_QUIET_TONE, 'shadow-none')}
                                                         >
                                                                 <Trash2 className="h-3 w-3" />
                                                                 حذف و ضبط دوباره
@@ -3000,9 +3008,9 @@ function MessageCard({
                                                                 maxSeconds={60}
                                                         />
                                                         {voiceUploading && (
-                                                                <p className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
-                                                                        <Spinner size={12} />
-                                                                        در حال آپلود…
+                                                                <p className="ui-upload-enter inline-flex items-center gap-2 text-[12px] text-[var(--text-muted)]">
+                                                                        <UploadProgressBadge state="uploading" progress={voiceProgress} size={20} label="صوت" />
+                                                                        <span className="tabular-nums">{voiceProgress > 0 ? `در حال آپلود… ${Math.round(voiceProgress).toLocaleString('fa-IR')}٪` : 'در حال آپلود…'}</span>
                                                                 </p>
                                                         )}
                                                         {voiceError && (
@@ -3209,6 +3217,7 @@ function KeyMessageFields({
                                                         </button>
                                                 )
                                         })}
+                                  <SegmentIndicator />
                                 </div>
                                 <p className="text-[12px] leading-relaxed text-[var(--text-muted)]">
                                         {chips
@@ -3352,6 +3361,7 @@ function ButtonBuilder({
                                                                         <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                                                                         لینک
                                                                 </button>
+                                                          <SegmentIndicator />
                                                         </div>
                                                 )}
 
@@ -3415,7 +3425,7 @@ function ButtonBuilder({
                                                                 <button
                                                                         type="button"
                                                                         onClick={() => remove(idx)}
-                                                                        className={cn(iconButton, 'hover:!text-[var(--danger)]')}
+                                                                        className={cn(DANGER_ICON_BUTTON, 'size-9 rounded-lg')}
                                                                         aria-label={`حذف کلید ${number}`}
                                                                 >
                                                                         <Trash2 className="h-4 w-4" />
@@ -3671,13 +3681,13 @@ function ProductPicker({
                         {open && !selected && (
                                 <div className="overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] shadow-lg">
                                         <div className="border-b border-[var(--border-subtle)] p-2">
-                                                <div className="flex items-center gap-2 rounded-lg bg-[var(--bg-surface)] px-2.5 py-1.5">
-                                                        <Search className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                                                <div className="search-box flex h-9 items-center gap-2 px-3 text-[var(--text-muted)]">
+                                                        <SearchLine />
                                                         <input
                                                                 value={q}
                                                                 onChange={(e) => setQ(e.target.value)}
                                                                 placeholder="جستجوی محصول…"
-                                                                className="flex-1 bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
+                                                                className="flex-1 bg-transparent text-base text-[var(--text-primary)] outline-none sm:text-xs"
                                                                 autoFocus
                                                         />
                                                 </div>
@@ -3910,13 +3920,13 @@ function MultiProductPicker({
                         {open && selectedIds.length < MAX && (
                                 <div className="overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-base)] shadow-lg">
                                         <div className="border-b border-[var(--border-subtle)] p-2">
-                                                <div className="flex items-center gap-2 rounded-lg bg-[var(--bg-surface)] px-2.5 py-1.5">
-                                                        <Search className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                                                <div className="search-box flex h-9 items-center gap-2 px-3 text-[var(--text-muted)]">
+                                                        <SearchLine />
                                                         <input
                                                                 value={q}
                                                                 onChange={(e) => setQ(e.target.value)}
                                                                 placeholder="جستجوی محصول…"
-                                                                className="flex-1 bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
+                                                                className="flex-1 bg-transparent text-base text-[var(--text-primary)] outline-none sm:text-xs"
                                                                 autoFocus
                                                         />
                                                 </div>
@@ -4010,6 +4020,7 @@ function SegmentedField<T extends string>({
                                                 {o.label}
                                         </button>
                                 ))}
+                          <SegmentIndicator />
                         </div>
                 </div>
         )

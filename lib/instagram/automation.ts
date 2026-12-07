@@ -8,7 +8,14 @@ import type { ChatAgent } from '@/lib/ai/chat-engine'
 import { generateReply } from '@/lib/ai/chat-engine'
 import { startChannelTyping } from '@/lib/channels/typing'
 import { captureError, captureWarning } from '@/lib/errors/capture'
-import { isInstagram24hWindowError } from '@/lib/channels/delivery-errors'
+import {
+  isInstagram24hWindowError,
+  isInstagramActionBlockedError,
+  isInstagramCommentGoneError,
+  isInstagramThreadUnavailableError,
+  isTemporaryDeliveryError,
+} from '@/lib/channels/delivery-errors'
+import { instagramSendPause, noteInstagramSendSkipped, recordInstagramSendResult } from '@/lib/instagram/send-guard'
 import { checkWorkspaceActive } from '@/lib/billing/entitlements'
 import { instagramPrivateReplyTarget, parsePrivateReplyTarget } from '@/lib/instagram/private-reply'
 import {
@@ -1105,6 +1112,17 @@ export async function runInstagramAutomation(
   if (!row) return { handled: false, replied: false }
   const action = readAction(row.action)
 
+  // ─── Account paused by the send breaker (Meta spam block / failure storm) ───
+  // Every send while Meta is blocking the account extends the block, so the
+  // matched scenario is skipped until the cooldown ends. Handled (not replied)
+  // so the AI doesn't answer the comment in its place.
+  const isComment = msg.kind === 'COMMENT'
+  const pause = await instagramSendPause(channelId, { isComment, workspaceId: agent.workspaceId })
+  if (pause) {
+    await noteInstagramSendSkipped(channelId)
+    return { handled: true, replied: false }
+  }
+
   // ─── Matched. Execute the action. ───
   const outcome = { gated: false }
   const bag = newReceiptBag()
@@ -1132,10 +1150,27 @@ export async function runInstagramAutomation(
     if (bag.receipt.length > 0) await persistScenarioReceipt(ctx, bag, scenario)
     if (outcome.gated) await logAutomationRun(ctx, row.id, row.type, 'GATED')
     else if (sent) await logAutomationRun(ctx, row.id, row.type, 'SENT')
+    if (sent || outcome.gated) {
+      await recordInstagramSendResult({ channelId, workspaceId: agent.workspaceId, automationId: row.id, isComment, ok: true })
+    }
     return { handled: true, replied: sent }
   } catch (e) {
     await logAutomationRun(ctx, row.id, row.type, 'FAILED')
-    captureError(`instagram:automation:${row.id}`, e, {
+    // A closed 24h window or a comment deleted before we replied is the
+    // customer's state, not our bug; a dropped connection or Meta throttling
+    // the account (incl. its anti-spam action block, code 368) is temporary.
+    // Keep those in the error log as warnings without paging Sentry.
+    // Everything else stays an error.
+    // The per-account breaker (send-guard) raises ONE error-level alert when
+    // these pile up, so a storm still reaches Sentry once, not per comment.
+    await recordInstagramSendResult({ channelId, workspaceId: agent.workspaceId, automationId: row.id, isComment, ok: false, error: e })
+    const expected =
+      isInstagram24hWindowError(e) ||
+      isInstagramCommentGoneError(e) ||
+      isInstagramThreadUnavailableError(e) ||
+      isInstagramActionBlockedError(e) ||
+      isTemporaryDeliveryError(e)
+    ;(expected ? captureWarning : captureError)(`instagram:automation:${row.id}`, e, {
       workspaceId: agent.workspaceId,
       metadata: { agentId: agent.id, automationId: row.id },
     })
@@ -1184,7 +1219,9 @@ async function postCommentAck(
   try {
     await ctx.adapter.sendText(ctx.msg.chatId, ackText)
   } catch (e) {
-    captureError('instagram:automation:comment-ack', e, {
+    // A comment deleted/hidden before the ack landed is expected, not a bug;
+    // a dropped connection or Meta throttling the account is temporary.
+    ;(isInstagramCommentGoneError(e) || isTemporaryDeliveryError(e) ? captureWarning : captureError)('instagram:automation:comment-ack', e, {
       workspaceId: ctx.agent.workspaceId,
       metadata: { commentId: ctx.msg.commentId },
     })
@@ -1245,10 +1282,12 @@ async function deliverEntries(
           noteButtons(ctx, entry.text || '', buttonActions.map((b) => ({ title: b.title, url: b.url })))
         }
       } catch (e) {
-        // A closed 24-hour window is terminal — the plain-text fallback would fail
-        // the same way. Re-throw so the run stops here and is logged as FAILED.
-        if (isInstagram24hWindowError(e)) throw e
-        captureError('instagram:automation:quick-reply', e, {
+        // A closed 24-hour window is terminal and an anti-spam action block only
+        // grows with each send — the plain-text fallback would fail the same way.
+        // Re-throw so the run stops here and is logged as FAILED.
+        if (isInstagram24hWindowError(e) || isInstagramActionBlockedError(e)) throw e
+        // A dropped connection is temporary: log it, don't page.
+        ;(isTemporaryDeliveryError(e) ? captureWarning : captureError)('instagram:automation:quick-reply', e, {
           workspaceId: agent.workspaceId,
           metadata: { chatId: target },
         })
@@ -1445,7 +1484,9 @@ async function sendCommentOpener(
       await sendButtonMessage(channelConfig, target, text, [{ title: button }])
       sentAsButton = true
     } catch (e) {
-      if (isInstagram24hWindowError(e)) throw e
+      // A dead thread rejects the text and DM fallbacks too (they failed every
+      // time in production) — stop instead of spending two more rejected sends.
+      if (isInstagram24hWindowError(e) || isInstagramActionBlockedError(e) || isInstagramThreadUnavailableError(e)) throw e
       captureWarning('instagram:automation:opener-button', e as Error, {
         workspaceId: agent.workspaceId,
         metadata: { chatId: target },

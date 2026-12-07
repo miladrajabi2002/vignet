@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => {
                 followGateFindFirst: vi.fn(),
                 generateReply: vi.fn(),
                 captureError: vi.fn(),
+                captureWarning: vi.fn(),
         }
 })
 
@@ -54,7 +55,7 @@ vi.mock('@/lib/instagram/config', () => ({
         readUserToken: vi.fn(),
         readPageToken: vi.fn(),
 }))
-vi.mock('@/lib/errors/capture', () => ({ captureError: mocks.captureError }))
+vi.mock('@/lib/errors/capture', () => ({ captureError: mocks.captureError, captureWarning: mocks.captureWarning }))
 
 import { runInstagramAutomation } from '@/lib/instagram/automation'
 
@@ -197,11 +198,11 @@ describe('Instagram comment→DM ack (commentAck*)', () => {
                 const result = await runEngine(adapter)
 
                 // The DM went out, the run is still "handled", and the failure was
-                // captured instead of thrown.
+                // captured instead of thrown — as a warning, since a 5xx is temporary.
                 expect(adapter.sendText).toHaveBeenCalledTimes(2)
                 expect(result.handled).toBe(true)
                 expect(result.replied).toBe(true)
-                expect(mocks.captureError).toHaveBeenCalledWith(
+                expect(mocks.captureWarning).toHaveBeenCalledWith(
                         'instagram:automation:comment-ack',
                         expect.any(Error),
                         expect.anything(),

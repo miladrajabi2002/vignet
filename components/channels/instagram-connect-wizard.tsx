@@ -29,7 +29,7 @@ import {
   X,
   type LucideIcon,
 } from '@/components/ui/icons'
-import { TelegramPlane } from '@/components/marketing/social-links'
+import { TelegramIcon } from '@/components/marketing/social-links'
 import {
   SUPPORT_PHONE_DISPLAY,
   SUPPORT_PHONE_E164,
@@ -308,7 +308,7 @@ export function InstagramConnectFlow({
                 ['۳', 'بازگشت و شروع کار'],
               ].map(([step, label]) => (
                 <li key={step} className="flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white/80 px-3 py-2.5">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[var(--text-primary)] text-[12px] font-bold text-white">
+                  <span className="num-center grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[var(--text-primary)] text-[12px] font-bold text-white">
                     {step}
                   </span>
                   <span className="text-[12px] font-medium text-[var(--text-secondary)]">{label}</span>
@@ -415,7 +415,7 @@ export function InstagramConnectFlow({
                   ['۳', 'VPN را روشن کنید، برگردید و دکمه «پیج اضافه شده؛ اتصال» را بزنید.'],
                 ].map(([step, text]) => (
                   <li key={step} className="flex items-start gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-black text-[12px] font-bold text-white">{step}</span>
+                    <span className="num-center grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-black text-[12px] font-bold text-white">{step}</span>
                     <span className="text-[12px] leading-6 text-[var(--text-secondary)]">{text}</span>
                   </li>
                 ))}
@@ -425,7 +425,7 @@ export function InstagramConnectFlow({
               <div className="mt-3 space-y-2">
                 <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
                   <div className="flex items-center gap-2">
-                    <TelegramPlane className="h-4 w-4 shrink-0 text-[#0369a1]" />
+                    <TelegramIcon className="h-4 w-4 shrink-0 text-[#0369a1]" />
                     <span className="text-[12px] text-[var(--text-muted)]">تلگرام ویجنت</span>
                     <bdi dir="ltr" className="ms-auto text-sm font-bold text-[var(--text-primary)]">@{SUPPORT_TELEGRAM_USERNAME}</bdi>
                     <CopyValueButton value={`@${SUPPORT_TELEGRAM_USERNAME}`} label="کپی آیدی تلگرام" />
@@ -437,7 +437,7 @@ export function InstagramConnectFlow({
                     rel="noopener noreferrer"
                     className={`${CONTACT_ACTION} mt-2 w-full`}
                   >
-                    <TelegramPlane className="h-4 w-4" />
+                    <TelegramIcon className="h-4 w-4" />
                     پیام در تلگرام
                   </a>
                   <p className="mt-2 text-[12px] leading-5 text-[var(--text-muted)]">
