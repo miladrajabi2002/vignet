@@ -30,6 +30,7 @@ function siteRewrites() {
         return [
                 ...SITE_PATHS.flatMap((path) => forVariant(enPath(path), 'en', path, [EN_HOST])),
                 ...SITE_PATHS.flatMap((path) => forVariant(path, 'fa', path)),
+                ...['/opengraph-image', '/twitter-image'].map((source) => ({ source, destination: '/og-image.png' })),
                 { source: '/onboarding-videos/:path*', destination: '/uploads/onboarding-videos/:path*' },
         ]
 }
