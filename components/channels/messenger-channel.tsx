@@ -409,7 +409,9 @@ export function MessengerChannel({
           <div className="flex items-stretch gap-1.5">
             <input
               id={`${type}-${f.key}`}
-              dir="ltr"
+              // A token reads left to right, but the empty field follows the
+              // page so its placeholder sits on the reader's side.
+              dir={values[f.key] ? 'ltr' : undefined}
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -456,26 +458,30 @@ export function MessengerChannel({
   const connectForm = isInstagram ? (
     <InstagramConnectFlow agentId={agentId} returnTo={instagramReturnTo} embedded inlineActions={Boolean(instagramAccess)} />
   ) : (
-    <StepList
-      label={t('setupGuide')}
-      steps={steps.map((text, index) => ({
-        text,
-        extra:
-          index === 0 && botMaker ? (
-            <a
-              href={botMaker}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              {t('openBotFather')}
-            </a>
-          ) : index === steps.length - 1 ? (
-            tokenForm
-          ) : undefined,
-      }))}
-    />
+    // The token form spans the sheet under the steps rather than sitting in
+    // the last step's indented column, so the field and button line up with
+    // everything else on a phone.
+    <div className="space-y-5">
+      <StepList
+        label={t('setupGuide')}
+        steps={steps.map((text, index) => ({
+          text,
+          extra:
+            index === 0 && botMaker ? (
+              <a
+                href={botMaker}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                {t('openBotFather')}
+              </a>
+            ) : undefined,
+        }))}
+      />
+      {tokenForm}
+    </div>
   )
 
   const liveReplies = replies.map((item) => item.trim()).filter(Boolean)
@@ -509,7 +515,9 @@ export function MessengerChannel({
   return (
     <>
       {enabled ? (
-        <ChannelLayout stage={stage} stageOnMobile={SUPPORTS_QUICK_REPLIES[type] ? 'last' : 'hidden'}>
+        // Once connected, the phone sheet is about the live bot; the preview
+        // stays beside the settings on wide screens only.
+        <ChannelLayout stage={stage} stageOnMobile="hidden">
           <div id={`channel-details-${type.toLowerCase()}`} className="space-y-6">
             {instagramFeedback}
             {!isInstagram && (
@@ -526,7 +534,7 @@ export function MessengerChannel({
                     href={accountUrl(type, botUsername)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:flex-none"
+                    className="inline-flex min-h-11 basis-full items-center justify-center gap-1.5 whitespace-nowrap rounded-btn border border-[var(--border-default)] bg-white px-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] sm:basis-auto"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     {t('openBot')}
@@ -648,7 +656,8 @@ export function MessengerChannel({
           </div>
         </ChannelLayout>
       ) : (
-        <ChannelLayout stage={stage} stageOnMobile="first">
+        // On a phone the steps and the token field come first; the preview follows.
+        <ChannelLayout stage={stage} stageOnMobile="last">
           <div id={`channel-details-${type.toLowerCase()}`} className="space-y-5">
             {instagramFeedback}
             {!isInstagram && <ChannelLead title={t('connectLeadTitle', { channel: label })} body={t('connectLeadBody')} />}
