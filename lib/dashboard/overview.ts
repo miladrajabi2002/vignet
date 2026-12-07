@@ -360,7 +360,7 @@ async function sentOrders(
     site.length
       ? quiet(prisma.payment.findMany({
           where: { OR: site.map((row) => ({ id: row.reference, authority: row.authority })) },
-          select: { id: true, kind: true, plan: true, workspace: { select: { name: true, owner: { select: { name: true } } } } },
+          select: { id: true, kind: true, plan: true, workspace: { select: { name: true, businessProfile: true, owner: { select: { name: true } } } } },
         }), [], 'sent-billing')
       : [],
   ])
@@ -402,13 +402,21 @@ async function sentOrders(
     if (bought) {
       const credit = bought.kind === 'AI_CREDIT'
       const plan = PLAN_NAME[bought.plan ?? ''] ?? { fa: bought.plan ?? '', en: bought.plan ?? '' }
+      // workspace.name is set from the owner's name at sign-up; the shop's own
+      // name is the one given in onboarding (businessProfile.businessName).
+      const owner = bought.workspace.owner?.name?.trim() || null
+      const profile = bought.workspace.businessProfile
+      const profileName = profile && typeof profile === 'object' && !Array.isArray(profile) && typeof (profile as Record<string, unknown>).businessName === 'string'
+        ? ((profile as Record<string, unknown>).businessName as string).trim()
+        : ''
+      const shop = profileName || bought.workspace.name.trim()
       return {
         ...base,
         title: credit
           ? (fa ? 'شارژ اعتبار هوش مصنوعی' : 'AI credit top-up')
           : (fa ? `پلن ${plan.fa} · یک ماه` : `${plan.en} plan · 1 month`),
         tag: credit ? (fa ? 'اعتبار' : 'Credit') : (fa ? 'اشتراک' : 'Plan'),
-        who: [bought.workspace.owner?.name?.trim(), bought.workspace.name.trim()].filter(Boolean).join(' · ')
+        who: [owner, shop && shop !== owner ? shop : null].filter(Boolean).join(' · ')
           || maskedPhone(row.customerPhone, lang)
           || (fa ? 'کسب‌وکار' : 'A business'),
         lead: { kind: credit ? 'credit' : 'plan' },
@@ -667,11 +675,34 @@ export async function loadFeed(params: {
     }), [], 'feed-orders'),
   ])
 
+  const recentChats = chats.filter((chat) => new Date(chat.at) >= since)
+  // Who answered last: an Instagram scenario writes its receipt as an
+  // ASSISTANT message carrying `vigentoOutbound`; saying the customer
+  // "talked to the agent" there is wrong when only the scenario ran.
+  const lastReplies = await Promise.all(recentChats.map((chat) => quiet(prisma.message.findFirst({
+    where: { conversationId: chat.id, role: 'ASSISTANT' },
+    orderBy: { createdAt: 'desc' },
+    select: { metadata: true },
+  }), null, 'feed-last-reply')))
+  const scenarioByChat = new Map<string, string | null>()
+  recentChats.forEach((chat, index) => {
+    const metadata = lastReplies[index]?.metadata
+    if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return
+    const outbound = (metadata as Record<string, unknown>).vigentoOutbound
+    if (!outbound || typeof outbound !== 'object' || Array.isArray(outbound)) return
+    const scenario = (outbound as Record<string, unknown>).scenario
+    const name = scenario && typeof scenario === 'object' && !Array.isArray(scenario) && typeof (scenario as Record<string, unknown>).name === 'string'
+      ? ((scenario as Record<string, unknown>).name as string).trim()
+      : ''
+    scenarioByChat.set(chat.id, name || null)
+  })
+
   const events: FeedEvent[] = []
-  for (const chat of chats) {
-    if (new Date(chat.at) < since) continue
+  for (const chat of recentChats) {
     const channel = channelLabel(chat.channel, lang)
-    const meta = [channel, chat.topic].filter(Boolean).join(' · ')
+    const byScenario = scenarioByChat.has(chat.id)
+    const scenarioName = scenarioByChat.get(chat.id)
+    const meta = [channel, byScenario && scenarioName ? `«${scenarioName}»` : null, chat.topic].filter(Boolean).join(' · ')
     const live = chat.status === 'OPEN' && now.getTime() - new Date(chat.at).getTime() < 15 * MINUTE_MS
     events.push({
       key: `c-${chat.id}`,
@@ -683,7 +714,9 @@ export async function loadFeed(params: {
         ? (fa ? 'به شما سپرده شد' : 'was handed to you')
         : chat.status === 'RESOLVED'
           ? (fa ? 'گفتگو بسته شد' : 'chat closed')
-          : live
+          : byScenario
+            ? (fa ? 'سناریو برایش اجرا شد' : 'got a scenario reply')
+            : live
             ? (fa ? 'دارد با ایجنت حرف می‌زند' : 'is talking to the agent')
             : (fa ? 'با ایجنت گفتگو کرد' : 'talked to the agent'),
       meta,
