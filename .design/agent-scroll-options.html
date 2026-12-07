@@ -1,0 +1,855 @@
+<title>اسکرول صفحهٔ ایجنت ویجنت</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: a sticky control bar (design + tab), the chosen design's rules, then two live, really-scrolling frames side by side (Windows laptop 1366×768, phone 390×844), a comparison table and a sticky choice bar. Mock colours are the panel's own light tokens. */
+:root {
+	--bg: #f5f5f3;
+	--card: #ffffff;
+	--ink: #111111;
+	--sub: #55524c;
+	--faint: #8a857c;
+	--line: rgba(17, 17, 17, .09);
+	--pick: #a5761c;
+	--pick-soft: rgba(165, 118, 28, .12);
+	--warn: #d2453a;
+	--warn-soft: rgba(210, 69, 58, .12);
+	--ok: #1f9d55;
+	--stage: #e9e8e4;
+	--font: 'Vazirmatn', 'Vazir', Tahoma, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #171614; --card: #211f1c; --ink: #f3f1ec; --sub: #b3ada3; --faint: #847e74;
+		--line: rgba(255, 255, 255, .09); --pick: #e0b25a; --pick-soft: rgba(224, 178, 90, .14);
+		--warn: #ff7a6e; --warn-soft: rgba(255, 122, 110, .16); --ok: #3ccf7f; --stage: #0f0e0d;
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #171614; --card: #211f1c; --ink: #f3f1ec; --sub: #b3ada3; --faint: #847e74;
+	--line: rgba(255, 255, 255, .09); --pick: #e0b25a; --pick-soft: rgba(224, 178, 90, .14);
+	--warn: #ff7a6e; --warn-soft: rgba(255, 122, 110, .16); --ok: #3ccf7f; --stage: #0f0e0d;
+	color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+	background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.8;
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+	padding-block: 32px 120px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.wrap { max-width: 1480px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.4; }
+h1 { font-size: clamp(24px, 3.4vw, 32px); font-weight: 800; }
+h2 { font-size: 20px; font-weight: 800; }
+p { margin: 0; }
+.lede { color: var(--sub); max-width: 70ch; }
+.intro { display: grid; gap: 10px; }
+.found { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.found div { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; font-size: 14px; color: var(--sub); }
+.found b { color: var(--ink); display: block; margin-bottom: 2px; }
+
+/* controls */
+.ctrl {
+	position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+	background: color-mix(in srgb, var(--bg) 92%, transparent);
+	-webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+	border-bottom: 1px solid var(--line);
+	margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+	padding: 10px max(16px, env(safe-area-inset-left, 0px));
+	display: grid; gap: 8px;
+}
+.ctrl-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ctrl-l { font-size: 12px; font-weight: 700; color: var(--faint); width: 2.2em; flex: none; }
+.chips-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; padding-block: 2px; }
+.chips-row::-webkit-scrollbar { display: none; }
+.cbtn {
+	font: inherit; font-size: 13.5px; font-weight: 600; color: var(--sub); white-space: nowrap;
+	background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+	cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+.cbtn:hover { border-color: var(--faint); color: var(--ink); }
+.cbtn[aria-checked="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cbtn .n { font-weight: 800; }
+.cbtn .rec { font-size: 10.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; background: var(--pick-soft); color: var(--pick); }
+.cbtn[aria-checked="true"] .rec { background: var(--pick); color: #fff; }
+.play { flex: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 6px 14px; border: 1px solid var(--pick); color: var(--pick); background: var(--pick-soft); white-space: nowrap; }
+.play:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+
+/* chosen design text */
+.desc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; }
+.desc-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.desc-top .tag { font-size: 12px; font-weight: 700; color: var(--pick); background: var(--pick-soft); border-radius: 999px; padding: 1px 10px; }
+.desc-top .tag.cur { color: var(--warn); background: var(--warn-soft); }
+.desc .gist { color: var(--sub); max-width: 80ch; }
+.desc-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.desc-cols h3 { font-size: 13px; font-weight: 800; color: var(--faint); letter-spacing: .01em; margin-bottom: 2px; }
+.desc-cols p { font-size: 14px; }
+.pc { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; font-size: 14px; }
+.pc ul { margin: 0; padding-inline-start: 1.1em; }
+.pc .plus h3 { color: var(--ok); } .pc .minus h3 { color: var(--warn); }
+
+/* stage */
+.stage { display: flex; gap: 28px; align-items: flex-start; background: var(--stage); border-radius: 24px; padding: 20px; }
+.stage.stack { flex-direction: column; align-items: stretch; padding: 12px; gap: 20px; }
+.dev { display: grid; gap: 10px; min-width: 0; }
+.dev.desk-col { flex: 1 1 auto; }
+.dev.phone-col { flex: none; }
+.dev-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dev-head b { font-size: 14px; }
+.dev-head span { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.dev-box { position: relative; width: 100%; }
+.dev-scale { position: absolute; top: 0; right: 0; transform-origin: top right; }
+.stage.stack .phone-col .dev-box { margin-inline: auto; }
+.pins { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.pins .lbl { color: var(--faint); font-weight: 700; }
+.pins span.p { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
+.pins span.w { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.small-note { font-size: 12.5px; color: var(--faint); }
+.stage:not(.stack) .small-note { display: none; }
+
+/* comparison */
+.tbl-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: 13.5px; }
+th, td { text-align: start; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--faint); font-weight: 700; }
+tr:last-child td { border-bottom: 0; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: var(--pick-soft); }
+tbody tr.on td { background: var(--pick-soft); }
+td b { white-space: nowrap; }
+
+/* choice bar */
+.choice {
+	position: fixed; z-index: 25; left: 0; right: 0; bottom: 0;
+	padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+	background: color-mix(in srgb, var(--card) 94%, transparent);
+	-webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+	border-top: 1px solid var(--line);
+}
+.choice-in { max-width: 1480px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.choice-in p { flex: 1; min-width: 0; font-size: 13.5px; color: var(--sub); }
+.choice-in p b { color: var(--ink); }
+.choice-in button { font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; background: var(--ink); color: var(--bg); border: 0; border-radius: 999px; padding: 8px 18px; white-space: nowrap; }
+
+/* ───────────── device chrome ───────────── */
+.win { width: 1366px; border-radius: 10px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.12); background: #fff; }
+.win-bar { direction: ltr; height: 32px; background: #dfe3e8; display: flex; align-items: center; gap: 10px; padding-left: 12px; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; color: #333; }
+.win-bar .url { flex: 1; max-width: 560px; height: 22px; border-radius: 11px; background: #fff; display: flex; align-items: center; padding: 0 12px; color: #555; }
+.win-bar .wc { display: flex; height: 100%; margin-left: auto; }
+.win-bar .wc span { width: 44px; display: grid; place-items: center; font-size: 13px; }
+.bezel { width: 414px; padding: 12px; border-radius: 54px; background: #111; box-shadow: 0 30px 60px -30px rgba(0,0,0,.55); position: relative; }
+.bezel .notch { position: absolute; top: 20px; left: 50%; width: 96px; height: 26px; margin-left: -48px; border-radius: 99px; background: #111; z-index: 40; }
+
+/* ───────────── the mock app (always the light panel) ───────────── */
+.m {
+	--m-bg: #f5f5f3; --m-card: #ffffff; --m-ink: #111111; --m-sub: #55524c; --m-mut: #8a857c;
+	--m-line: rgba(17, 17, 17, .08); --m-muted: #eeeeec; --m-ok: #1f9d55; --m-warn: #d2453a;
+	--tb: 48px; --hdv: var(--hd);
+	position: relative; overflow: hidden; background: var(--m-bg); color: var(--m-ink);
+	font-family: var(--font); font-size: 13px; line-height: 1.75; direction: rtl; text-align: right;
+}
+.m * { box-sizing: border-box; }
+.m p { margin: 0; }
+.m.desk { --hd: 64px; width: 1366px; height: 768px; display: grid; grid-template-columns: 252px minmax(0, 1fr); }
+.m.phone { --hd: 56px; width: 390px; height: 844px; border-radius: 42px; }
+.m .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.m button { font: inherit; color: inherit; }
+.m-main { position: relative; min-width: 0; height: 100%; }
+.sc { height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.desk .sc { padding: 0 26px 26px; }
+.phone .sc { padding: 0 14px 96px; scrollbar-width: none; }
+.phone .sc::-webkit-scrollbar { display: none; }
+
+/* sidebar */
+.m-side { background: #fafaf9; border-inline-end: 1px solid var(--m-line); padding: 16px 12px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; }
+.av { width: 38px; height: 38px; border-radius: 50%; background: #111; color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+.brand b { display: block; font-size: 15px; line-height: 1.3; }
+.brand small { color: var(--m-sub); font-size: 11.5px; }
+.ask { display: flex; align-items: center; gap: 8px; background: #111; color: #fff; border-radius: 999px; padding: 9px 14px; margin-bottom: 10px; font-weight: 700; }
+.ask small { color: #bbb; font-weight: 500; margin-inline-start: auto; }
+.grp { font-size: 11.5px; color: var(--m-mut); padding: 10px 10px 2px; }
+.nav { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 999px; color: #333; font-weight: 500; }
+.nav.on { background: #fff; box-shadow: 0 0 0 1px var(--m-line), 0 2px 6px -3px rgba(0,0,0,.15); font-weight: 800; }
+.nav .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--m-ok); margin-inline-start: auto; }
+
+/* header */
+.m-hd { position: sticky; top: 0; z-index: 6; height: var(--hd); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.desk .m-hd { margin: 0 -26px; padding: 0 26px; }
+.phone .m-hd { margin: 0 -14px; padding: 0 16px; }
+.pill { background: #fff; border-radius: 999px; box-shadow: 0 1px 2px rgba(17,17,17,.06), 0 0 0 1px rgba(17,17,17,.06); height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--m-sub); }
+.pill.search { width: 400px; }
+.pill.search .k { margin-inline-start: auto; font-size: 11px; background: var(--m-muted); border-radius: 6px; padding: 0 6px; direction: ltr; }
+.hd-end { display: flex; align-items: center; gap: 8px; }
+.ibtn { width: 42px; height: 42px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 2px rgba(17,17,17,.06), 0 0 0 1px rgba(17,17,17,.06); color: #222; }
+.pill.user { padding: 0 6px 0 14px; color: var(--m-ink); }
+.pill.user b { font-size: 12.5px; display: block; line-height: 1.2; }
+.pill.user small { font-size: 10.5px; color: var(--m-sub); }
+.pill.user .av { width: 32px; height: 32px; font-size: 12px; }
+.phone .m-hd .brand { padding: 0; }
+.phone .m-hd .av { width: 34px; height: 34px; }
+.phone .ibtn { width: 38px; height: 38px; }
+
+/* section head + tabs */
+.m-sh { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--m-line); border-radius: 18px; padding: 12px 16px; margin-top: 6px; }
+.m-sh .bx { width: 40px; height: 40px; border-radius: 12px; background: var(--m-muted); display: grid; place-items: center; }
+.m-sh b { font-size: 16px; font-weight: 800; }
+.m-sh .live { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--m-ok); margin-inline-start: 8px; }
+.m-sh .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--m-ok); }
+.m-sh small { display: block; color: var(--m-sub); font-size: 12px; }
+.m-tb { position: sticky; top: var(--hdv); z-index: 5; height: var(--tb); display: flex; align-items: stretch; gap: 2px; margin-top: 4px; overflow-x: auto; scrollbar-width: none; }
+.m-tb::-webkit-scrollbar { display: none; }
+.desk .m-tb { margin-inline: -26px; padding: 0 26px; }
+.phone .m-tb { margin-inline: -14px; padding: 0 10px; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 0 12px; color: var(--m-sub); font-weight: 600; white-space: nowrap; cursor: pointer; position: relative; background: none; border: 0; flex: none; }
+.tab.on { color: var(--m-ink); font-weight: 800; }
+.tab.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px; background: #111; }
+.badge { background: #111; color: #fff; border-radius: 99px; font-size: 10px; padding: 0 6px; line-height: 16px; font-weight: 700; }
+
+/* content scaffolding */
+.m-ct { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.lead, .body { display: flex; flex-direction: column; gap: 12px; }
+.pin { display: flex; flex-direction: column; gap: 8px; z-index: 4; }
+.desk .pin { margin-inline: -26px; padding: 6px 26px; }
+.phone .pin { margin-inline: -14px; padding: 6px 14px; }
+.card { background: var(--m-card); border: 1px solid var(--m-line); border-radius: 18px; }
+.att { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--m-line); border-radius: 16px; padding: 9px 14px; font-size: 12.5px; }
+.att p { flex: 1; min-width: 0; }
+.att a { font-weight: 800; white-space: nowrap; }
+
+/* quick settings */
+.qs { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.qs-h { display: flex; align-items: center; justify-content: space-between; }
+.qs-h small { color: var(--m-ok); font-size: 11.5px; }
+.m h4 { margin: 6px 2px 0; font-size: 12px; color: var(--m-mut); font-weight: 700; }
+.box { border: 1px solid var(--m-line); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; background: #fff; }
+.swr { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.swr > div { min-width: 0; }
+.swr b { display: block; font-size: 13px; }
+.swr small { color: var(--m-sub); font-size: 11.5px; display: block; }
+.sw { width: 44px; height: 26px; border-radius: 99px; background: #d9d8d4; position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.sw.on { background: #111; }
+.sw.on::after { left: auto; right: 3px; }
+.seg-l { font-size: 12px; font-weight: 700; color: var(--m-sub); margin-bottom: 6px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--m-muted); border-radius: 99px; padding: 4px; }
+.seg.two { grid-template-columns: repeat(2, 1fr); }
+.seg span { text-align: center; padding: 7px 4px; border-radius: 99px; font-size: 12px; color: var(--m-sub); cursor: default; }
+.seg span.on { background: #fff; color: var(--m-ink); font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.seg[data-perfseg] span { cursor: pointer; }
+.hint { font-size: 11.5px; color: var(--m-mut); margin-top: 5px; line-height: 1.7; }
+.bubble { background: var(--m-muted); border-radius: 12px; padding: 8px 12px; font-size: 12px; color: var(--m-sub); }
+.more-link { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--m-line); border-radius: 12px; padding: 10px 14px; font-weight: 800; background: var(--m-bg); }
+.qs-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 64px; text-align: start; width: 100%; }
+.qs-row .bx { width: 40px; height: 40px; border-radius: 12px; background: var(--m-muted); display: grid; place-items: center; flex: none; }
+.qs-row > span { flex: 1; min-width: 0; }
+.qs-row b { display: block; font-size: 13.5px; }
+.qs-row small { display: block; color: var(--m-sub); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* overview grid */
+.ov { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: 16px; align-items: start; }
+.ov-chat { align-self: stretch; min-width: 0; }
+
+/* chat */
+.chat { background: #fff; border: 1px solid var(--m-line); border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; min-height: 0; position: relative; }
+.chat-h { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--m-line); flex: none; }
+.chat-h > div { flex: 1; min-width: 0; }
+.chat-h small { display: block; color: var(--m-sub); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-h .bx { width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--m-line); display: grid; place-items: center; flex: none; }
+.ghost { border: 1px solid var(--m-line); border-radius: 99px; padding: 6px 14px; font-weight: 800; font-size: 12px; white-space: nowrap; background: #fff; display: inline-flex; gap: 6px; align-items: center; }
+.chat-msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #fafaf9; scrollbar-width: thin; }
+.welcome { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0; }
+.welcome .bx { width: 52px; height: 52px; border-radius: 16px; background: #fff; border: 1px solid var(--m-line); display: grid; place-items: center; }
+.welcome p { font-size: 13.5px; font-weight: 600; max-width: 34em; }
+.sugs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.sug { border: 1px solid var(--m-line); background: #fff; border-radius: 99px; padding: 6px 12px; font-size: 12px; }
+.msg { max-width: 80%; padding: 8px 12px; border-radius: 16px; font-size: 12.5px; line-height: 1.8; }
+.msg.u { align-self: flex-start; background: #111; color: #fff; border-start-start-radius: 5px; }
+.msg.b { align-self: flex-end; background: #fff; border: 1px solid var(--m-line); border-start-end-radius: 5px; }
+.chat-in { display: flex; align-items: center; gap: 10px; margin: 10px; border: 1px solid var(--m-line); border-radius: 99px; padding: 5px; flex: none; background: #fff; }
+.chat-in .ph { flex: 1; padding-inline-start: 12px; color: var(--m-mut); }
+.mic { width: 38px; height: 38px; border-radius: 50%; background: #111; color: #fff; display: grid; place-items: center; flex: none; }
+.phone .chat-h { padding: 10px 12px; }
+.phone .chat-msgs { padding: 12px; }
+.warn-tag { position: absolute; z-index: 3; top: 58px; left: 10px; background: var(--m-warn); color: #fff; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 2px 8px; pointer-events: none; }
+.peek-tag { position: absolute; z-index: 7; top: 70px; left: 50%; transform: translateX(-50%); background: var(--m-warn); color: #fff; font-size: 12px; font-weight: 800; border-radius: 8px; padding: 2px 10px; pointer-events: none; white-space: nowrap; }
+
+/* chat preview + sheet (design 4) */
+.chat-prev { display: flex; flex-direction: column; overflow: hidden; cursor: pointer; text-align: start; padding: 0; width: 100%; }
+.chat-prev .chat-msgs { flex: none; padding: 12px; gap: 8px; }
+.chat-prev .tap { font-size: 11px; color: var(--m-mut); text-align: center; padding-bottom: 8px; }
+.m-sheet { position: absolute; inset: 0; z-index: 30; background: var(--m-bg); display: flex; flex-direction: column; padding: 46px 10px 12px; transform: translateY(102%); transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+.m-sheet.open { transform: none; }
+.m-sheet .chat { flex: 1; }
+.sheet-h { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; font-weight: 800; }
+
+/* behavior */
+.bh { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 18px; align-items: start; }
+.snav { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.snav a { padding: 8px 12px; border-radius: 12px; font-weight: 600; color: var(--m-sub); display: flex; align-items: center; justify-content: space-between; }
+.snav a.on { background: var(--m-muted); color: var(--m-ink); font-weight: 800; }
+.snav a i { width: 6px; height: 6px; border-radius: 50%; background: var(--m-ok); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { white-space: nowrap; border: 1px solid var(--m-line); background: #fff; border-radius: 99px; padding: 5px 12px; font-size: 12px; font-weight: 600; flex: none; }
+.chip.on { background: #111; color: #fff; border-color: #111; }
+.bh-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sec { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.sec h3 { font-size: 14px; font-weight: 800; margin: 0; }
+.ta { border: 1px solid var(--m-line); border-radius: 12px; padding: 10px 12px; color: var(--m-sub); min-height: 70px; background: #fff; font-size: 12.5px; }
+.sel { border: 1px solid var(--m-line); border-radius: 12px; padding: 9px 12px; display: flex; justify-content: space-between; background: #fff; }
+.qa { border: 1px solid var(--m-line); border-radius: 12px; padding: 10px 12px; }
+.qa b { display: block; font-size: 12.5px; }
+.qa small { color: var(--m-sub); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phone .two { grid-template-columns: 1fr; }
+.taglist { display: flex; flex-wrap: wrap; gap: 6px; }
+.taglist span { background: var(--m-muted); border-radius: 8px; padding: 2px 10px; font-size: 12px; }
+
+/* lists */
+.tool { display: flex; gap: 8px; align-items: center; }
+.search { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--m-line); background: #fff; border-radius: 99px; display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--m-mut); white-space: nowrap; overflow: hidden; }
+.btn { height: 40px; border-radius: 99px; background: #111; color: #fff; font-weight: 800; padding: 0 16px; display: flex; align-items: center; gap: 6px; white-space: nowrap; border: 0; }
+.btn.sec2 { background: #fff; color: var(--m-ink); border: 1px solid var(--m-line); }
+.sum { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--m-sub); }
+.sum span { background: #fff; border: 1px solid var(--m-line); border-radius: 99px; padding: 1px 10px; }
+.list { background: #fff; border: 1px solid var(--m-line); border-radius: 18px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--m-line); }
+.row:last-child { border-bottom: 0; }
+.row .ico { width: 36px; height: 36px; border-radius: 10px; background: var(--m-muted); display: grid; place-items: center; flex: none; }
+.row .t { flex: 1; min-width: 0; }
+.row b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row small { color: var(--m-sub); font-size: 11.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st { font-size: 11px; padding: 1px 9px; border-radius: 99px; background: #e8f5ee; color: #16794a; white-space: nowrap; font-weight: 700; }
+.st.w { background: #fff4dd; color: #8a5a00; }
+.st.off { background: var(--m-muted); color: var(--m-sub); }
+.price { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--m-sub); font-size: 12px; }
+
+/* channels */
+.cg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.phone .cg { grid-template-columns: 1fr; gap: 10px; }
+.chn { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.chn-h { display: flex; align-items: center; gap: 10px; }
+.chn-h .lg { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 800; flex: none; }
+.chn-h > div { flex: 1; min-width: 0; }
+.chn-h b { display: block; }
+.chn small { color: var(--m-sub); font-size: 12px; }
+.phone .chn { padding: 12px 14px; flex-direction: row; align-items: center; }
+.phone .chn > small, .phone .chn > .btn { display: none; }
+.phone .chn .chn-h { flex: 1; }
+.note { padding: 14px 16px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--m-sub); }
+
+/* performance */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.phone .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat { padding: 14px 16px; }
+.stat small { color: var(--m-sub); display: block; font-size: 12px; }
+.stat b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat i { font-style: normal; font-size: 11px; color: var(--m-ok); margin-inline-start: 6px; }
+.chart { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.chart svg { width: 100%; height: 150px; display: block; }
+.bl { display: flex; flex-direction: column; gap: 9px; }
+.bl div { display: grid; grid-template-columns: 7.5em 1fr 3em; gap: 10px; align-items: center; font-size: 12px; }
+.bl span.bar { height: 8px; border-radius: 4px; background: var(--m-muted); position: relative; overflow: hidden; }
+.bl span.bar i { position: absolute; inset-block: 0; right: 0; background: #111; border-radius: 4px; }
+.bl em { font-style: normal; color: var(--m-sub); font-variant-numeric: tabular-nums; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.phone .grid2 { grid-template-columns: 1fr; }
+.sugc { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.sugc .src { font-size: 11.5px; color: var(--m-mut); }
+.sugc .act { display: flex; gap: 8px; }
+.sugc .act .btn { height: 34px; padding: 0 14px; font-size: 12px; }
+
+/* bottom bar (phone) */
+.m-bb { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 62px; background: #fff; border-radius: 22px; box-shadow: 0 10px 26px -10px rgba(0,0,0,.3), 0 0 0 1px var(--m-line); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 8; transition: transform .28s ease; }
+.m-bb span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; color: var(--m-sub); }
+.m-bb span.on { color: #111; font-weight: 800; }
+.m-bb .i { width: 19px; height: 19px; }
+
+/* ═══ Design rules ═══ */
+.pin, .snav { top: calc(var(--hdv) + var(--tb)); }
+.snav { top: calc(var(--hdv) + var(--tb) + 14px); }
+
+/* Current */
+.o-a.desk .m-hd { background: transparent; }
+.o-a.desk .m-tb { background: #fff; box-shadow: 0 8px 16px -14px rgba(0,0,0,.35); }
+.o-a.phone .m-hd { background: var(--m-bg); }
+.o-a.phone .m-tb { background: rgba(245,245,243,.88); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.o-a .pin, .o-a .snav { position: sticky; }
+.o-a .pin { background: rgba(245,245,243,.92); }
+.o-a.desk .ov-chat .chat { position: sticky; top: calc(var(--hd) + var(--tb) + 16px); height: 600px; }
+.o-a.phone .chat { height: 640px; outline: 2px dashed var(--m-warn); outline-offset: 3px; }
+
+/* 1 · one scroll */
+.o-b .m-hd, .o-c .m-hd, .o-d .m-hd, .o-e .m-hd { background: var(--m-bg); }
+.o-b .m-tb, .o-c .m-tb, .o-d .m-tb, .o-e .m-tb { background: var(--m-bg); box-shadow: 0 1px 0 var(--m-line); }
+.o-b.desk .chat { height: 624px; }
+.o-b.phone .chat, .o-d.phone .chat { height: 618px; }
+
+/* 2 · fixed panes */
+.o-c .sc { overflow: hidden; display: flex; flex-direction: column; }
+.o-c.desk .sc { padding-bottom: 18px; }
+.o-c.phone .sc { padding-bottom: 84px; }
+.o-c .m-hd, .o-c .m-sh, .o-c .m-tb { flex: none; }
+.o-c .m-sh { padding: 8px 14px; }
+.o-c .m-sh small { display: none; }
+.o-c .m-sh .bx { width: 32px; height: 32px; }
+.o-c .m-ct { flex: 1; min-height: 0; margin-top: 12px; }
+.o-c .lead, .o-c .pin { flex: none; }
+.o-c .pin { padding-block: 0; }
+.o-c .body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding-bottom: 4px; }
+.o-c .ov, .o-c .bh { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.o-c .ov > .qs, .o-c .bh-form { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+.o-c .ov-chat { min-height: 0; }
+.o-c .snav { align-self: start; }
+.o-c .chat { height: 100%; }
+.o-c .ov-ph { overflow: hidden; }
+.o-c .ov-ph .chat { flex: 1; }
+
+/* 3 · collapsing bars */
+.o-d .m-hd { transition: transform .28s ease; }
+.o-d .m-tb, .o-d .pin, .o-d .snav, .o-d .ov-chat .chat { transition: top .28s ease; }
+.o-d.hidebars { --hdv: 0px; }
+.o-d.hidebars .m-hd { transform: translateY(-100%); }
+.o-d.hidebars .m-bb { transform: translateY(140%); }
+.o-d .pin, .o-d .snav { position: sticky; background: var(--m-bg); }
+.o-d .snav { background: #fff; }
+.o-d.desk .ov-chat .chat { position: sticky; top: calc(var(--hdv) + var(--tb) + 16px); height: 600px; }
+
+/* 4 · solid strip + full-screen chat */
+.o-e .pin, .o-e .snav { position: sticky; background: var(--m-bg); }
+.o-e .snav { background: #fff; }
+.o-e.desk .ov-chat .chat { position: sticky; top: calc(var(--hd) + var(--tb) + 16px); height: 624px; }
+</style>
+
+<div class="wrap" dir="rtl">
+	<header class="intro">
+		<h1>اسکرول صفحهٔ ایجنت</h1>
+		<p class="lede">وضعیت فعلی و چهار طرح، هر کدام در ویندوز و موبایل. قاب‌ها واقعاً اسکرول می‌شوند: داخلشان بچرخانید یا «نمایش اسکرول» را بزنید. تب‌های داخل قاب هم کار می‌کنند. یکی را انتخاب کنید و متن پایین صفحه را بفرستید.</p>
+		<div class="found">
+			<div><b>ویندوز، الان</b>هدر شناور است و بین دکمه‌هایش متن زیرین پیداست. چت آزمایش کنار صفحه ثابت می‌ماند ولی ستون تنظیمات زیر نوار سفید تب‌ها می‌رود و نصفه دیده می‌شود.</div>
+			<div><b>موبایل، الان</b>همه‌چیز یک صفحه است، ولی چت آزمایش باکسی ۶۴۰ پیکسلی با اسکرول خودش است. انگشت که روی چت باشد، به‌جای صفحه پیام‌ها می‌چرخند. چیزی که در ویندوز ثابت است، در موبایل همراه صفحه می‌رود.</div>
+		</div>
+	</header>
+
+	<div class="ctrl" id="ctrl">
+		<div class="ctrl-row"><span class="ctrl-l">طرح</span><div class="chips-row" id="optBtns" role="radiogroup" aria-label="طرح اسکرول"></div></div>
+		<div class="ctrl-row"><span class="ctrl-l">تب</span><div class="chips-row" id="tabBtns" role="radiogroup" aria-label="تب ایجنت"></div><button class="play" id="play" type="button">نمایش اسکرول</button></div>
+	</div>
+
+	<section class="desc" id="desc" aria-live="polite"></section>
+
+	<section class="stage" id="stage">
+		<div class="dev desk-col">
+			<div class="dev-head"><b>ویندوز</b><span>۱۳۶۶ × ۷۶۸</span></div>
+			<div class="dev-box" id="deskBox"><div class="dev-scale" id="deskScale"></div></div>
+			<div class="pins" id="deskPins"></div>
+			<p class="small-note">قاب ویندوز روی گوشی کوچک می‌شود؛ برای دیدن دقیقش صفحه را روی کامپیوتر باز کنید.</p>
+		</div>
+		<div class="dev phone-col">
+			<div class="dev-head"><b>موبایل</b><span>۳۹۰ × ۸۴۴</span></div>
+			<div class="dev-box" id="phoneBox"><div class="dev-scale" id="phoneScale"></div></div>
+			<div class="pins" id="phonePins"></div>
+		</div>
+	</section>
+
+	<section style="display:grid;gap:12px">
+		<h2>مقایسهٔ همه</h2>
+		<div class="tbl-wrap"><table>
+			<thead><tr><th>طرح</th><th>ثابت در ویندوز</th><th>ثابت در موبایل</th><th>چت آزمایش در موبایل</th><th>نوار پایین موبایل</th><th>کار پیاده‌سازی</th></tr></thead>
+			<tbody id="cmp"></tbody>
+		</table></div>
+	</section>
+</div>
+
+<div class="choice" dir="rtl"><div class="choice-in"><p id="choiceText"></p><button type="button" id="copy">کپی متن</button></div></div>
+
+<script>
+(() => {
+document.documentElement.lang = 'fa';
+const P = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const I = {
+	grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+	sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+	db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+	box: '<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>',
+	share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+	bars: '<path d="M6 20V11M12 20V5M18 20v-6"/>',
+	bot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.5 13v1M14.5 13v1M2 13v2M22 13v2"/>',
+	mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
+	search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+	bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4l2-2zM10 21h4"/>',
+	moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>',
+	shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/>',
+	head: '<path d="M4 15v-3a8 8 0 0116 0v3M4 15a2 2 0 002 2h1v-5H6a2 2 0 00-2 2zM20 15a2 2 0 01-2 2h-1v-5h1a2 2 0 012 2z"/>',
+	plus: '<path d="M12 5v14M5 12h14"/>',
+	chev: '<path d="M15 6l-6 6 6 6"/>',
+	home: '<path d="M4 11l8-7 8 7v9H4z"/>',
+	chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+	users: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 010 7M21 20c0-2.6-1.6-4.8-4-5.6"/>',
+	more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+	spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+	file: '<path d="M6 3h8l5 5v13H6zM14 3v5h5"/>',
+	link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+	text: '<path d="M5 6h14M5 12h14M5 18h9"/>',
+	dash: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>',
+	x: '<path d="M6 6l12 12M18 6L6 18"/>',
+	pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+	cam: '<rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-3h3L15 7"/>',
+	wallet: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18"/>',
+	card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/>',
+	gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+	filter: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+	alert: '<path d="M12 3l10 18H2zM12 10v5M12 18v.01"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+const TABS = [
+	{ k: 'overview', l: 'نمای کلی', i: 'grid' },
+	{ k: 'settings', l: 'رفتار و پاسخ', i: 'sliders' },
+	{ k: 'knowledge', l: 'دانش', i: 'db' },
+	{ k: 'catalog', l: 'فروش', i: 'box' },
+	{ k: 'channels', l: 'اتصال‌ها', i: 'share' },
+	{ k: 'improve', l: 'عملکرد', i: 'bars', badge: 3 },
+	{ k: 'analytics', l: 'عملکرد › آمار', i: 'bars', outside: true }
+];
+
+const OPTS = [
+	{ id: 'a', label: 'وضعیت فعلی', short: 'فعلی', cur: true,
+		gist: 'همان چیزی که الان روی سایت است. قاعدهٔ ویندوز و موبایل با هم فرق دارد.',
+		desk: 'هدر شناور و تب‌ها می‌چسبند. چت آزمایش و فهرست بخش‌های «رفتار و پاسخ» کنار صفحه ثابت می‌مانند. ستون تنظیمات زیر نوار سفید تب‌ها می‌رود و بین دکمه‌های هدر، متن زیرین پیداست.',
+		phone: 'کل صفحه یک‌جا اسکرول می‌شود، ولی چت آزمایش باکسی ۶۴۰ پیکسلی با اسکرول خودش است. وقتی انگشت روی چت است صفحه تکان نمی‌خورد. ستون کناری ندارد، پس آنچه در ویندوز ثابت است در موبایل همراه صفحه می‌رود.',
+		plus: [], minus: ['دو رفتار متفاوت برای یک صفحه', 'محتوا از لای هدر شناور پیداست', 'اسکرول تو در تو در چت موبایل'],
+		deskPins: [['هدر شناور (شفاف)', 1], ['تب‌ها'], ['چت آزمایش'], ['فهرست بخش‌ها'], ['جستجوی فهرست‌ها']],
+		phonePins: [['هدر'], ['تب‌ها'], ['ردیف بخش‌ها و جستجو'], ['نوار پایین'], ['چت با اسکرول جدا', 1]],
+		row: ['هدر شناور، تب‌ها، چت، فهرست بخش‌ها', 'هدر، تب‌ها، ردیف بخش‌ها، نوار پایین', 'باکس ۶۴۰ پیکسلی وسط صفحه، اسکرول تو در تو', 'همیشه دیده می‌شود', '—'] },
+	{ id: 'b', label: 'یک اسکرول', n: 1,
+		gist: 'فقط هدر و تب‌ها، به‌شکل یک نوار توپر، بالا ثابت می‌مانند. بقیه همه با صفحه بالا می‌روند؛ در ویندوز و موبایل یکسان.',
+		desk: 'چت آزمایش هم‌قد صفحه است و وقتی ستون تنظیمات را پایین می‌برید، بالا می‌رود. فهرست بخش‌های «رفتار و پاسخ» و جستجوی فهرست‌ها هم با صفحه می‌روند.',
+		phone: 'چت هم‌قد فضای بین تب‌ها و نوار پایین است، پس یک‌جا کامل دیده می‌شود و فقط پیام‌هایش داخل آن می‌چرخند.',
+		plus: ['ساده‌ترین قاعده؛ دو دستگاه یک رفتار دارند', 'چیزی از لای هدر پیدا نیست', 'نوار آدرس مرورگر موبایل جمع می‌شود'],
+		minus: ['در ویندوز وقتی پایین ستون تنظیمات را عوض می‌کنید چت دیده نمی‌شود', 'در فهرست‌های بلند، جستجو بالا می‌رود'],
+		deskPins: [['هدر + تب‌ها (یک نوار)']], phonePins: [['هدر + تب‌ها (یک نوار)'], ['نوار پایین']],
+		row: ['هدر و تب‌ها', 'هدر و تب‌ها، نوار پایین', 'هم‌قد صفحه، با صفحه بالا می‌رود', 'همیشه دیده می‌شود', 'کم'] },
+	{ id: 'c', label: 'پنل‌های ثابت', n: 2,
+		gist: 'خود صفحه اسکرول نمی‌شود. هدر، سربرگ ایجنت و تب‌ها همیشه سر جایشان‌اند و هر بخش داخل قاب خودش اسکرول می‌شود؛ مثل یک اپ.',
+		desk: 'ستون تنظیمات و چت هر کدام جدا اسکرول می‌شوند و کادر نوشتن چت همیشه پایین صفحه است. در «رفتار و پاسخ» فهرست بخش‌ها ثابت است و فقط فرم کنارش می‌چرخد.',
+		phone: 'محتوا بین تب‌ها و نوار پایین اسکرول می‌شود. در «نمای کلی» چت کل این فضا را می‌گیرد و کادر نوشتنش درست بالای نوار پایین است.',
+		plus: ['هیچ‌چیز زیر هدر نمی‌رود', 'چت هیچ‌وقت تو در تو نیست', 'تب و جستجو همیشه دم دست'],
+		minus: ['سربرگ ایجنت همیشه جا می‌گیرد', 'نوار آدرس مرورگر موبایل جمع نمی‌شود', 'با باز شدن کیبورد موبایل باید ارتفاع دوباره حساب شود', 'بیشترین تغییر کد'],
+		deskPins: [['هدر'], ['سربرگ ایجنت'], ['تب‌ها'], ['فهرست بخش‌ها و جستجو'], ['کادر نوشتن چت']],
+		phonePins: [['هدر'], ['سربرگ ایجنت'], ['تب‌ها'], ['ردیف بخش‌ها و جستجو'], ['نوار پایین']],
+		row: ['همه‌چیز جز محتوای هر قاب', 'همه‌چیز جز محتوای هر قاب', 'کل فضای خالی، کادر نوشتن پایین', 'همیشه دیده می‌شود', 'زیاد'] },
+	{ id: 'd', label: 'نوار جمع‌شونده', n: 3,
+		gist: 'با اسکرول به پایین، هدر کنار می‌رود و فقط تب‌ها بالا می‌مانند. کمی که بالا بروید هدر برمی‌گردد. در موبایل نوار پایین هم همین‌طور.',
+		desk: 'چت آزمایش و فهرست بخش‌ها زیر تب‌ها ثابت می‌مانند و وقتی هدر می‌رود ۶۴ پیکسل جای بیشتری دارند.',
+		phone: 'موقع خواندن، صفحه تقریباً تمام‌قد است. چت مثل طرح ۱ هم‌قد فضای خالی است.',
+		plus: ['بیشترین جا برای محتوا', 'تب‌ها همیشه دم دست'],
+		minus: ['نوارهایی که می‌روند و می‌آیند حواس را پرت می‌کنند', 'نوار پایین موبایل پنهان می‌شود؛ قبلاً خواسته بودید همیشه بماند'],
+		deskPins: [['تب‌ها'], ['هدر فقط با اسکرول بالا'], ['چت آزمایش'], ['فهرست بخش‌ها و جستجو']],
+		phonePins: [['تب‌ها'], ['هدر و نوار پایین فقط با اسکرول بالا', 1], ['ردیف بخش‌ها و جستجو']],
+		row: ['تب‌ها؛ هدر با اسکرول بالا؛ چت', 'تب‌ها؛ هدر و نوار پایین با اسکرول بالا', 'هم‌قد صفحه، با صفحه بالا می‌رود', 'موقع پایین رفتن پنهان', 'متوسط'] },
+	{ id: 'e', label: 'نوار یکپارچه + چت تمام‌صفحه', n: 4, rec: true,
+		gist: 'هدر و تب‌ها یک نوار توپر می‌شوند تا چیزی از لایشان پیدا نباشد. در ویندوز ستون کوتاه‌تر کنار صفحه ثابت می‌ماند؛ در موبایل چت به‌جای باکس تو در تو، با یک لمس تمام‌صفحه باز می‌شود.',
+		desk: 'مثل الان، با این فرق که نوار بالا توپر است و ستون تنظیمات زیر یک نوار یکدست می‌رود. چت آزمایش و فهرست بخش‌ها ثابت می‌مانند.',
+		phone: 'کل صفحه یک اسکرول دارد. ردیف بخش‌ها و جستجو زیر تب‌ها می‌چسبند. چت یک کارت پیش‌نمایش است؛ روی آن بزنید تا تمام‌صفحه باز شود و کادر نوشتن جای نوار پایین را بگیرد.',
+		plus: ['کمترین تغییر نسبت به الان', 'هر دو مشکل فعلی حل می‌شود', 'نوار پایین موبایل همیشه می‌ماند', 'نوار آدرس موبایل جمع می‌شود'],
+		minus: ['در موبایل چت و تنظیمات هم‌زمان دیده نمی‌شوند؛ چت باید باز شود'],
+		deskPins: [['هدر + تب‌ها (توپر)'], ['چت آزمایش'], ['فهرست بخش‌ها'], ['جستجوی فهرست‌ها']],
+		phonePins: [['هدر + تب‌ها (توپر)'], ['ردیف بخش‌ها و جستجو'], ['نوار پایین']],
+		row: ['هدر و تب‌ها (توپر)، چت، فهرست بخش‌ها', 'هدر و تب‌ها، ردیف بخش‌ها، نوار پایین', 'کارت پیش‌نمایش؛ با لمس تمام‌صفحه', 'همیشه دیده می‌شود (جز وقتی چت باز است)', 'کم تا متوسط'] }
+];
+
+const state = { opt: 'e', tab: 'overview' };
+try { const s = JSON.parse(localStorage.getItem('vig-scroll-pick') || 'null'); if (s && OPTS.some(o => o.id === s.opt)) state.opt = s.opt; if (s && TABS.some(t => t.k === s.tab)) state.tab = s.tab; } catch (e) {}
+const save = () => { try { localStorage.setItem('vig-scroll-pick', JSON.stringify(state)); } catch (e) {} };
+const optName = o => o.cur ? o.label : `طرح ${P(o.n)} · ${o.label}`;
+
+/* ───── mock pieces ───── */
+const sidebar = () => `<aside class="m-side">
+	<div class="brand"><span class="av">و</span><div><b>ویجنت</b><small>پلن سازمانی</small></div></div>
+	<div class="ask">${ic('spark')}سوالی دارید؟<small>از من بپرسید</small></div>
+	<div class="grp">کار روزانه</div>
+	<div class="nav">${ic('grid')}نمای کلی</div><div class="nav">${ic('chat')}گفتگوها</div><div class="nav">${ic('users')}مشتریان</div><div class="nav">${ic('bars')}تحلیل‌ها</div>
+	<div class="grp">کسب‌وکار</div>
+	<div class="nav on">${ic('bot')}ایجنت</div><div class="nav">${ic('box')}فروش<i class="dot"></i></div><div class="nav">${ic('cam')}اینستاگرام</div><div class="nav">${ic('wallet')}درگاه پرداخت<i class="dot"></i></div>
+	<div class="grp">سایر</div>
+	<div class="nav">${ic('share')}اتصال‌ها</div><div class="nav">${ic('card')}اشتراک و اعتبار</div><div class="nav">${ic('gear')}تنظیمات</div>
+</aside>`;
+
+const header = dev => dev === 'desk'
+	? `<header class="m-hd"><div class="pill search">${ic('search')}جستجو در گفتگوها، مشتریان و سفارش‌ها<span class="k">Ctrl K</span></div>
+		<div class="hd-end"><div class="pill user"><div><b>مدیر فروشگاه</b><small>بدون تاریخ پایان · ۵۵۳ هزار تومان</small></div><span class="av">∞</span></div>
+		<span class="ibtn">${ic('shield')}</span><span class="ibtn">${ic('moon')}</span><span class="ibtn">${ic('head')}</span><span class="ibtn">${ic('bell')}</span></div></header>`
+	: `<header class="m-hd"><div class="brand"><span class="av">و</span><div><b>ویجنت</b></div></div><div class="hd-end"><span class="ibtn">${ic('search')}</span><span class="ibtn">${ic('bell')}</span></div></header>`;
+
+const sectionHead = () => `<section class="m-sh"><span class="bx">${ic('bot')}</span><div><b>ویجنت</b><span class="live">فعال</span><small>دستیار فروش و پشتیبانی سایت، اینستاگرام و تلگرام</small></div></section>`;
+
+const tabsBar = () => `<nav class="m-tb">${TABS.filter(t => !t.outside).map(t => {
+	const on = t.k === state.tab || (t.k === 'improve' && state.tab === 'analytics');
+	return `<button type="button" class="tab${on ? ' on' : ''}" data-tab="${t.k}">${ic(t.i)}${t.l}${t.badge ? `<span class="badge">${P(t.badge)}</span>` : ''}</button>`;
+}).join('')}</nav>`;
+
+const att = () => `<div class="att">${ic('dash')}<p>${P(2)} گام تا آماده شدن مانده؛ قدم بعدی: دانش</p><a>انجام بده ←</a></div>`;
+const swr = (t, s, on = true) => `<div class="swr"><div><b>${t}</b>${s ? `<small>${s}</small>` : ''}</div><span class="sw${on ? ' on' : ''}"></span></div>`;
+const seg = (label, opts, on, hint) => `<div>${label ? `<div class="seg-l">${label}</div>` : ''}<div class="seg${opts.length === 2 ? ' two' : ''}">${opts.map((o, i) => `<span class="${i === on ? 'on' : ''}">${o}</span>`).join('')}</div>${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
+
+const quickSettings = () => `<aside class="qs card">
+	<div class="qs-h"><b>تنظیمات سریع</b><small>ذخیره شد</small></div>
+	<div class="box">${swr('ایجنت برای پاسخ‌گویی فعال باشد', 'در همهٔ اتصال‌ها به مشتری جواب می‌دهد.')}</div>
+	<h4>سبک گفتگو</h4>
+	<div class="box">
+		${seg('لحن', ['رسمی', 'متعادل', 'صمیمی'], 2)}
+		<div class="bubble">«سلام! بله موجوده، کدوم رنگ رو می‌خواید؟»</div>
+		${seg('پیشنهاد قدم بعدی', ['فقط جواب', 'در صورت نیاز', 'پیشنهاد فعال'], 1, 'فقط اگر برای تمام‌شدن درخواست لازم باشد، قدم بعدی را می‌گوید.')}
+		${seg('واکنش به حال مشتری', ['فقط راه‌حل', 'کوتاه', 'گرم'], 1, 'اگر مشتری نگران یا ناراحت بود، یک جملهٔ کوتاه درکش می‌کند و بعد راه‌حل می‌دهد.')}
+	</div>
+	<h4>ویس و عکس مشتری</h4>
+	<div class="box">${swr('پاسخ‌گویی به پیام صوتی مشتری', `ویس به متن تبدیل می‌شود و جواب می‌گیرد؛ هر دقیقه ${P('2,000').replace(',', '٬')} تومان`)}${swr('خواندن عکس مشتری', 'عکس محصول یا رسید را می‌بیند و درباره‌اش جواب می‌دهد.', false)}</div>
+	<h4>ارجاع به شما</h4>
+	<div class="box">${swr('وقتی مشتری اپراتور خواست', 'گفتگو به صندوق شما می‌آید و ایجنت ساکت می‌شود.')}${seg('اگر کسی جواب نداد', ['ایجنت ادامه دهد', 'منتظر بماند'], 0)}</div>
+	<a class="more-link">همهٔ تنظیمات رفتار ${ic('chev')}</a>
+</aside>`;
+
+const qsRow = () => `<button type="button" class="qs-row card"><span class="bx">${ic('sliders')}</span><span><b>تنظیمات سریع</b><small>لحن صمیمی · قدم بعدی در صورت نیاز · ویس روشن</small></span>${ic('chev')}</button>`;
+
+const msgs = () => `
+	<div class="welcome"><span class="bx">${ic('bot')}</span><p>سلام 👋 به ویجنت خوش اومدی! من دستیار هوش مصنوعی ویجنتم و همین کار رو می‌تونم برای سایت، اینستاگرام، تلگرام و بله‌ٔ تو هم انجام بدم. هر سؤالی داری بپرس!</p>
+	<div class="sugs"><span class="sug">چه محصولاتی دارید و قیمتشان چقدر است؟</span><span class="sug">اگر جواب را ندانستی چه کار می‌کنی؟</span><span class="sug">می‌خواهم با یک اپراتور صحبت کنم.</span></div></div>
+	<div class="msg u">چه محصولاتی دارید و قیمتشان چقدر است؟</div>
+	<div class="msg b">الان مانتو کتان، شلوار پارچه‌ای و شال نخی داریم. مانتو کتان از ${P('1,280,000').replace(/,/g, '٬')} تومان شروع می‌شه. دنبال کدوم هستید؟</div>
+	<div class="msg u">مانتو کتان مشکی سایز ۴۰ دارید؟</div>
+	<div class="msg b">بله، سایز ۴۰ مشکی موجوده 🌿 می‌خواید لینک خریدش رو بفرستم؟</div>
+	<div class="msg u">ارسال به شیراز چند روز طول می‌کشه؟</div>
+	<div class="msg b">با پست پیشتاز ۲ تا ۳ روز کاری. خریدهای بالای ۲ میلیون تومان ارسال رایگان دارن.</div>
+	<div class="msg u">اگه سایز نشد می‌تونم عوض کنم؟</div>
+	<div class="msg b">بله، تا ۷ روز بعد از تحویل، اگه برچسب جدا نشده باشه، تعویض رایگانه.</div>`;
+
+const chatHead = () => `<div class="chat-h"><span class="bx">${ic('bot')}</span><div><b>آزمایش ایجنت</b><small>پیام‌های این صفحه به هیچ اتصالی فرستاده نمی‌شود</small></div><span class="ghost">${ic('pen')}گفتگوی جدید</span></div>`;
+const chat = (warn) => `<div class="chat">${chatHead()}<div class="chat-msgs" data-inner>${msgs()}</div><div class="chat-in"><span class="ph">پیامی بنویسید…</span><span class="mic">${ic('mic')}</span></div>${warn ? '<span class="warn-tag">اسکرول جدا داخل صفحه</span>' : ''}</div>`;
+const chatPreview = () => `<button type="button" class="chat chat-prev" data-open-sheet>${chatHead()}<div class="chat-msgs"><div class="msg u">مانتو کتان مشکی سایز ۴۰ دارید؟</div><div class="msg b">بله، سایز ۴۰ مشکی موجوده 🌿 می‌خواید لینک خریدش رو بفرستم؟</div></div><div class="chat-in"><span class="ph">پیامی بنویسید…</span><span class="mic">${ic('mic')}</span></div><div class="tap">برای آزمایش بزنید؛ تمام‌صفحه باز می‌شود</div></button>`;
+const chatSheet = () => `<div class="m-sheet" data-sheet><div class="sheet-h"><span>آزمایش ایجنت</span><button type="button" class="ghost" data-close-sheet>${ic('x')}بستن</button></div>${chat(false)}</div>`;
+
+const SECS = [['basics', 'تنظیمات کلی', 1], ['start', 'شروع گفتگو', 1], ['handoff', 'ارجاع به شما', 0], ['persona', 'سبک پاسخ', 1], ['scope', 'قواعد و نمونه‌ها', 1], ['fallback', 'پیام خطای فنی', 0]];
+const behaviorForm = () => `
+	<section class="card sec"><h3>تنظیمات کلی</h3>${swr('ایجنت برای پاسخ‌گویی فعال باشد', 'در همهٔ اتصال‌ها به مشتری جواب می‌دهد.')}
+		<h4>پیام صوتی و عکس مشتری</h4>${swr('پاسخ‌گویی به پیام صوتی', 'هر دقیقه ۲٬۰۰۰ تومان')}${swr('خواندن عکس مشتری', 'هر عکس ۸۰۰ تومان', false)}
+		<div><div class="seg-l">مدل هوش مصنوعی</div><div class="sel"><span>متعادل (پیشنهادی)</span>${ic('chev')}</div></div></section>
+	<section class="card sec"><h3>شروع گفتگو</h3><p class="hint">اولین چیزی که مشتری در ویجت سایت و چت لینک می‌بیند.</p>
+		<div><div class="seg-l">پیام خوش‌آمد</div><div class="ta">سلام 👋 به ویجنت خوش اومدی! من دستیار هوش مصنوعی ویجنتم. هر سؤالی داری بپرس!</div></div>
+		${seg('فرم مشتری', ['خاموش', 'اختیاری', 'اجباری'], 1, 'فرم نام و شماره می‌آید ولی مشتری می‌تواند رد شود.')}</section>
+	<section class="card sec"><h3>ارجاع به شما</h3>${swr('وقتی مشتری اپراتور خواست', 'گفتگو به صندوق شما می‌آید.')}${swr('وقتی ایجنت جواب را نداند', 'به‌جای حدس زدن، گفتگو را به شما می‌سپارد.')}${swr('خبر دادن در تلگرام', 'برای هر گفتگوی سپرده‌شده پیام می‌گیرید.', false)}
+		<div><div class="seg-l">پیام به مشتری هنگام ارجاع</div><div class="ta">همکارم تا چند دقیقهٔ دیگر جوابتان را می‌دهد.</div></div></section>
+	<section class="card sec"><h3>سبک پاسخ</h3>${seg('لحن', ['رسمی', 'متعادل', 'صمیمی'], 2)}${seg('طول پاسخ', ['کوتاه', 'متوسط', 'کامل'], 0)}
+		<div><div class="seg-l">شخصیت</div><div class="ta">مثل یک فروشندهٔ باحوصله که محصولات را خوب می‌شناسد. اسم مشتری را اگر گفت صدا بزن.</div></div></section>
+	<section class="card sec"><h3>قواعد و نمونه‌ها</h3>
+		<div class="two"><div><div class="seg-l">چه بگوید</div><div class="taglist"><span>زمان ارسال</span><span>شرایط تعویض</span><span>جدول سایز</span></div></div><div><div class="seg-l">چه نگوید</div><div class="taglist"><span>تخفیف بیشتر از ۱۰٪</span><span>قیمت رقبا</span></div></div></div>
+		<div class="qa"><b>تخفیف دارید؟</b><small>فقط کد خوش‌آمد ۱۰٪ برای خرید اول.</small></div><div class="qa"><b>حضوری هم می‌شه خرید کرد؟</b><small>نه، فقط آنلاین می‌فروشیم.</small></div><div class="qa"><b>پرداخت در محل دارید؟</b><small>فقط برای تهران.</small></div></section>
+	<section class="card sec"><h3>پیام خطای فنی</h3><p class="hint">اگر سرویس هوش مصنوعی در دسترس نباشد، این پیام فرستاده می‌شود.</p><div class="ta">الان نمی‌تونم جواب بدم؛ چند دقیقهٔ دیگه دوباره پیام بدید.</div></section>`;
+
+const tool = (ph, btn, icon) => `<div class="tool"><div class="search">${ic('search')}${ph}</div><button type="button" class="btn${icon === 'filter' ? ' sec2' : ''}">${ic(icon || 'plus')}${btn}</button></div>`;
+
+const KB = [['text', 'سؤالات متداول ارسال', 'متن و سؤال‌وجواب · ۱۴ مورد'], ['text', 'قوانین تعویض و مرجوعی', 'متن · ۳ بند'], ['link', 'صفحهٔ دربارهٔ ما', 'لینک · به‌روز می‌شود'], ['file', 'جدول سایز مانتو و شلوار', 'فایل PDF · ۲ صفحه'], ['text', 'ساعات پاسخ‌گویی', 'متن'], ['text', 'روش‌های پرداخت', 'متن · ۴ مورد'], ['file', 'راهنمای نگهداری پارچه', 'فایل PDF', 'w'], ['link', 'صفحهٔ تماس با ما', 'لینک'], ['text', 'تخفیف‌های فصل', 'متن'], ['text', 'شرایط ارسال رایگان', 'متن'], ['text', 'خرید عمده', 'متن و سؤال‌وجواب · ۶ مورد'], ['file', 'کاتالوگ پاییز', 'فایل CSV · ۴۲ ردیف', 'w'], ['link', 'وبلاگ: انتخاب سایز', 'لینک']];
+const kbList = () => `<div class="sum"><span>${P(13)} منبع</span><span>${P(11)} آماده</span><span>${P(2)} در حال پردازش</span></div>
+	<div class="list">${KB.map(k => `<div class="row"><span class="ico">${ic(k[0])}</span><div class="t"><b>${k[1]}</b><small>${k[2]}</small></div><span class="st${k[3] ? ' w' : ''}">${k[3] ? 'در حال پردازش' : 'آماده'}</span></div>`).join('')}</div>`;
+
+const PRODUCTS = [['مانتو کتان مشکی', 1280000, 12], ['مانتو کتان کرم', 1280000, 4], ['شلوار پارچه‌ای راسته', 890000, 20], ['شال نخی ساده', 320000, 35], ['شال نخی طرح‌دار', 360000, 0], ['کیف دوشی چرم', 1650000, 6], ['پیراهن لینن سفید', 990000, 9], ['جلیقه بافت', 760000, 3], ['شومیز ساتن', 840000, 11], ['دامن پلیسه', 920000, 0], ['کت تک پاییزه', 2350000, 5], ['جوراب نخی (۳ عدد)', 180000, 50]];
+const money = n => P(n.toLocaleString('en-US')).replace(/,/g, '٬');
+const catalog = () => `<section class="card sec"><h3>دسترسی ایجنت به فروشگاه</h3>
+		${swr('ایجنت محصولات را معرفی کند و قیمت بگوید', 'از روی محصولات فعال فروشگاه شما.')}${swr('قبل از جواب، موجودی را چک کند', 'محصول ناموجود را پیشنهاد نمی‌دهد.')}
+		${seg('فرستادن لینک خرید', ['هیچ‌وقت', 'اگر خواست', 'همیشه'], 1)}</section>
+	<div class="sum"><span>${P(PRODUCTS.length)} محصول فعال</span><span>همگام‌سازی: ۱۰ دقیقه پیش</span></div>
+	<div class="list">${PRODUCTS.map(p => `<div class="row"><span class="ico">${ic('box')}</span><div class="t"><b>${p[0]}</b><small>${p[2] ? `موجودی ${P(p[2])}` : 'ناموجود'}</small></div><span class="price">${money(p[1])} تومان</span><span class="sw${p[2] ? ' on' : ''}"></span></div>`).join('')}</div>`;
+
+const CH = [['ویجت سایت', 'حباب گفتگو روی سایت شما', '#111', 'و', 'on'], ['چت لینک عمومی', 'صفحهٔ گفتگو با لینک اختصاصی', '#55524c', 'چ', 'on'], ['تلگرام', 'ربات تلگرام شما', '#229ED9', 'ت', 'on'], ['اینستاگرام', 'دایرکت و کامنت‌ها', '#d62976', 'ا', 'att'], ['واتساپ', 'شمارهٔ واتساپ بیزینس', '#25D366', 'و', 'off'], ['بله', 'ربات بله', '#1f9d55', 'ب', 'off'], ['روبیکا', 'ربات روبیکا', '#7b4dd6', 'ر', 'off']];
+const stLabel = { on: ['فعال', ''], att: ['نیاز به رسیدگی', ' w'], off: ['وصل نشده', ' off'] };
+const channels = () => `<div class="cg">${CH.map(c => `<div class="card chn"><div class="chn-h"><span class="lg" style="background:${c[2]}">${c[3]}</span><div><b>${c[0]}</b></div><span class="st${stLabel[c[4]][1]}">${stLabel[c[4]][0]}</span></div><small>${c[1]}</small><button type="button" class="btn sec2">${c[4] === 'off' ? 'وصل کردن' : 'تنظیمات'}</button></div>`).join('')}</div>
+	<section class="card sec"><h3>سناریوهای اینستاگرام</h3><p class="hint">جواب خودکار به کامنت‌ها و استوری‌ها با کلمهٔ کلیدی.</p>
+		<div class="list">${['کامنت «قیمت» زیر پست‌ها', 'ریپلای استوری «موجوده؟»', 'کلمهٔ «سایز» در دایرکت'].map(s => `<div class="row"><span class="ico">${ic('cam')}</span><div class="t"><b>${s}</b><small>ارسال پیام خصوصی + جواب کامنت</small></div><span class="sw on"></span></div>`).join('')}</div></section>
+	<div class="card note">${ic('alert')}پلن شما تا ۵ اتصال هم‌زمان دارد؛ ۳ اتصال فعال است.</div>`;
+
+const SUGS = [['مشتری‌ها زیاد دربارهٔ زمان ارسال به شهرستان می‌پرسند', 'در ۲۳ گفتگو ایجنت گفت «مطمئن نیستم». یک جملهٔ دانش برایش پیشنهاد شده.'], ['قیمت شال طرح‌دار قدیمی است', 'در ۵ گفتگو قیمتی گفته شد که با فروشگاه نمی‌خواند.'], ['جواب «تخفیف دارید؟» خیلی طولانی است', 'مشتری‌ها بعد از این جواب کمتر ادامه داده‌اند.'], ['ساعت پاسخ‌گویی جمعه‌ها مشخص نیست', '۸ گفتگو به اپراتور سپرده شد.'], ['سؤال «پرداخت در محل» برای شهرستان', 'ایجنت گاهی «بله» گفته؛ در دانش فقط تهران آمده.'], ['درخواست عکس واقعی محصول', '۱۱ مشتری عکس بیشتر خواستند.'], ['اسم برند در جواب‌ها دو جور نوشته می‌شود', 'ویجنت / ویجنت‌شاپ'], ['سؤال‌های عمده‌فروشی بی‌جواب', '۴ گفتگو بی‌پاسخ ماند.']];
+const perfSwitch = () => `<div class="seg two" data-perfseg style="max-width:320px"><span class="${state.tab === 'improve' ? 'on' : ''}" data-tab="improve">پیشنهادها</span><span class="${state.tab === 'analytics' ? 'on' : ''}" data-tab="analytics">همهٔ آمار</span></div>`;
+const improve = () => `<div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+		<div class="card stat"><small>حل‌شده بدون شما</small><b>${P(78)}٪</b></div><div class="card stat"><small>سپرده به اپراتور</small><b>${P(12)}</b></div><div class="card stat"><small>بی‌پاسخ</small><b>${P(5)}</b></div></div>
+	${SUGS.map(s => `<section class="card sugc"><b>${s[0]}</b><p class="hint" style="margin:0">${s[1]}</p><span class="src">از گفتگوهای این هفته</span><div class="act"><button type="button" class="btn">افزودن به دانش</button><button type="button" class="btn sec2">رد</button></div></section>`).join('')}`;
+const bars = () => { let r = ''; for (let i = 0; i < 30; i++) { const h = 30 + ((i * 37) % 55) + (i > 18 ? 22 : 0); r += `<rect x="${i * 20 + 3}" y="${150 - h}" width="14" height="${h}" rx="3" fill="${i === 29 ? '#111' : '#c9c7c1'}"/>`; } return r; };
+const bl = rows => `<div class="bl">${rows.map(r => `<div><span>${r[0]}</span><span class="bar"><i style="width:${r[1]}%"></i></span><em>${P(r[1])}٪</em></div>`).join('')}</div>`;
+const analytics = () => `<div class="stats"><div class="card stat"><small>گفتگو</small><b>${money(1240)}</b><i>+۱۲٪</i></div><div class="card stat"><small>پیام</small><b>${money(8930)}</b></div><div class="card stat"><small>حل‌شده بدون شما</small><b>${P(78)}٪</b></div><div class="card stat"><small>میانگین زمان جواب</small><b>${P(4)} ثانیه</b></div></div>
+	<section class="card chart"><b>گفتگوها در ۳۰ روز گذشته</b><svg viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true">${bars()}</svg></section>
+	<div class="grid2"><section class="card chart"><b>سهم اتصال‌ها</b>${bl([['اینستاگرام', 46], ['ویجت سایت', 31], ['تلگرام', 17], ['چت لینک', 6]])}</section>
+	<section class="card chart"><b>پرتکرارترین سؤال‌ها</b>${bl([['قیمت و موجودی', 38], ['زمان ارسال', 24], ['تعویض و مرجوعی', 15], ['سایز', 13], ['پرداخت', 10]])}</section></div>
+	<section class="card chart"><b>ساعت‌های شلوغ</b>${bl([['۱۰ تا ۱۳', 34], ['۱۳ تا ۱۷', 21], ['۱۷ تا ۲۱', 29], ['۲۱ تا ۲۴', 16]])}</section>`;
+
+function content(dev, o, t) {
+	const desk = dev === 'desk';
+	switch (t) {
+		case 'overview':
+			if (desk) return `<div class="lead">${att()}</div><div class="body ov">${quickSettings()}<div class="ov-chat">${chat(false)}</div></div>`;
+			if (o === 'c') return `<div class="lead">${att()}${qsRow()}</div><div class="body ov-ph">${chat(false)}</div>`;
+			if (o === 'e') return `<div class="body">${att()}${chatPreview()}${qsRow()}</div>`;
+			return `<div class="body">${att()}<div class="ov-chat">${chat(o === 'a')}</div>${qsRow()}</div>`;
+		case 'settings': {
+			if (desk) return `<div class="body bh"><nav class="card snav">${SECS.map((s, i) => `<a class="${i === 0 ? 'on' : ''}">${s[1]}${s[2] ? '<i></i>' : ''}</a>`).join('')}</nav><div class="bh-form">${behaviorForm()}</div></div>`;
+			return `<div class="pin"><div class="chips">${SECS.map((s, i) => `<span class="chip${i === 0 ? ' on' : ''}">${s[1]}</span>`).join('')}</div></div><div class="body bh-form">${behaviorForm()}</div>`;
+		}
+		case 'knowledge': return `<div class="pin">${tool('جستجو در دانش…', 'افزودن دانش')}</div><div class="body">${kbList()}</div>`;
+		case 'catalog': return `<div class="body">${catalog()}</div>`;
+		case 'channels': return `<div class="body">${channels()}</div>`;
+		case 'improve': return `<div class="pin">${perfSwitch()}${tool('جستجو در پیام، نام یا شماره…', 'فیلترها', 'filter')}</div><div class="body">${improve()}</div>`;
+		case 'analytics': return `<div class="pin">${perfSwitch()}</div><div class="body">${analytics()}</div>`;
+	}
+	return '';
+}
+
+const bottomBar = () => `<nav class="m-bb"><span>${ic('home')}خانه</span><span>${ic('chat')}گفتگوها</span><span class="on">${ic('bot')}ایجنت</span><span>${ic('users')}مشتریان</span><span>${ic('more')}بیشتر</span></nav>`;
+
+function frame(dev) {
+	const o = state.opt, desk = dev === 'desk';
+	return `<div class="m ${dev} o-${o}">
+		${desk ? sidebar() : ''}
+		<div class="m-main">
+			<div class="sc">${header(dev)}${sectionHead()}${tabsBar()}<div class="m-ct">${content(dev, o, state.tab)}</div></div>
+			${!desk ? bottomBar() : ''}
+			${!desk && o === 'e' ? chatSheet() : ''}
+			${desk && o === 'a' ? '<span class="peek-tag" data-peek hidden>متن از لای هدر پیداست</span>' : ''}
+		</div>
+	</div>`;
+}
+
+/* ───── page ───── */
+const $ = id => document.getElementById(id);
+const deskScale = $('deskScale'), phoneScale = $('phoneScale');
+
+function renderControls() {
+	$('optBtns').innerHTML = OPTS.map(o => `<button type="button" class="cbtn" role="radio" aria-checked="${o.id === state.opt}" data-opt="${o.id}">${o.cur ? o.label : `<span class="n">طرح ${P(o.n)}</span>${o.label}`}${o.rec ? '<span class="rec">پیشنهاد من</span>' : ''}</button>`).join('');
+	$('tabBtns').innerHTML = TABS.map(t => `<button type="button" class="cbtn" role="radio" aria-checked="${t.k === state.tab}" data-tab="${t.k}">${t.l}</button>`).join('');
+}
+function renderDesc() {
+	const o = OPTS.find(x => x.id === state.opt);
+	$('desc').innerHTML = `<div class="desc-top"><h2>${optName(o)}</h2>${o.cur ? '<span class="tag cur">مرجع مقایسه</span>' : ''}${o.rec ? '<span class="tag">پیشنهاد من</span>' : ''}</div>
+		<p class="gist">${o.gist}</p>
+		<div class="desc-cols"><div><h3>ویندوز</h3><p>${o.desk}</p></div><div><h3>موبایل</h3><p>${o.phone}</p></div></div>
+		<div class="pc">${o.plus.length ? `<div class="plus"><h3>خوبی‌ها</h3><ul>${o.plus.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}<div class="minus"><h3>${o.cur ? 'مشکل‌ها' : 'هزینه‌ها'}</h3><ul>${o.minus.map(x => `<li>${x}</li>`).join('')}</ul></div></div>`;
+	const pins = list => '<span class="lbl">ثابت می‌ماند:</span>' + list.map(p => `<span class="p${p[1] ? ' w' : ''}">${p[0]}</span>`).join('');
+	$('deskPins').innerHTML = pins(o.deskPins);
+	$('phonePins').innerHTML = pins(o.phonePins);
+	$('cmp').innerHTML = OPTS.map(x => `<tr data-opt="${x.id}" class="${x.id === state.opt ? 'on' : ''}"><td><b>${optName(x)}</b></td>${x.row.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+	const tabL = TABS.find(t => t.k === state.tab).l;
+	$('choiceText').innerHTML = o.cur
+		? `الان <b>وضعیت فعلی</b> را می‌بینید. یکی از طرح‌های ۱ تا ۴ را انتخاب کنید.`
+		: `انتخاب: <b>${optName(o)}</b> · در حال دیدن تب «${tabL}»`;
+}
+function choiceMessage() {
+	const o = OPTS.find(x => x.id === state.opt);
+	return o.cur ? 'اسکرول صفحهٔ ایجنت همین‌طور که هست بماند.' : `اسکرول صفحهٔ ایجنت: ${optName(o)} را برای همهٔ تب‌ها، در ویندوز و موبایل، پیاده کن.`;
+}
+
+function renderFrames() {
+	deskScale.innerHTML = `<div class="win"><div class="win-bar"><span>Vigent</span><span class="url">vigent.ir/agents/…</span><span class="wc"><span>—</span><span>▢</span><span>✕</span></span></div>${frame('desk')}</div>`;
+	phoneScale.innerHTML = `<div class="bezel"><span class="notch"></span>${frame('phone')}</div>`;
+	wireFrames();
+}
+
+function wireFrames() {
+	document.querySelectorAll('.m').forEach(m => {
+		const sc = m.querySelector('.sc');
+		let last = 0;
+		const peek = m.querySelector('[data-peek]');
+		sc.addEventListener('scroll', () => {
+			const y = sc.scrollTop;
+			if (m.classList.contains('o-d')) {
+				if (y > last + 3 && y > 70) m.classList.add('hidebars');
+				else if (y < last - 3 || y < 70) m.classList.remove('hidebars');
+			}
+			if (peek) peek.hidden = y < 90;
+			last = y;
+		}, { passive: true });
+		m.querySelectorAll('.chat-msgs[data-inner]').forEach(el => { el.scrollTop = el.scrollHeight; });
+		const sheet = m.querySelector('[data-sheet]');
+		if (sheet) {
+			m.querySelector('[data-open-sheet]')?.addEventListener('click', () => { sheet.classList.add('open'); const cm = sheet.querySelector('.chat-msgs'); cm.scrollTop = cm.scrollHeight; });
+			sheet.querySelector('[data-close-sheet]').addEventListener('click', () => sheet.classList.remove('open'));
+		}
+	});
+}
+
+function render() { renderControls(); renderDesc(); renderFrames(); layout(); save(); }
+
+/* scale the two frames to the stage */
+const DW = 1366, DH = 800, PW = 414, PH = 868, GAP = 28;
+function layout() {
+	const stage = $('stage');
+	const stack = stage.clientWidth < 940;
+	stage.classList.toggle('stack', stack);
+	const w = stage.clientWidth - (stack ? 24 : 40);
+	let sd, sp;
+	if (!stack) { sd = Math.min(1, (w - GAP) / (DW + PW * DH / PH)); sp = sd * DH / PH; }
+	else { sd = w / DW; sp = Math.min(.9, w / PW); }
+	set($('deskBox'), deskScale, DW, DH, sd, stack ? w : DW * sd);
+	set($('phoneBox'), phoneScale, PW, PH, sp, PW * sp);
+	document.querySelector('.phone-col').style.width = stack ? '' : (PW * sp) + 'px';
+}
+function set(box, inner, w, h, s, bw) { inner.style.transform = `scale(${s})`; inner.style.width = w + 'px'; box.style.height = (h * s) + 'px'; box.style.width = bw + 'px'; }
+let lastW = 0;
+addEventListener('resize', () => { const w = $('stage').clientWidth; if (w !== lastW) { lastW = w; layout(); } });
+
+/* auto scroll demo */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function mainScroller(m) {
+	const cands = [...m.querySelectorAll('.sc, .body, .ov > .qs, .bh-form')];
+	let best = null, range = 0;
+	cands.forEach(el => { const cs = getComputedStyle(el); if (!/(auto|scroll)/.test(cs.overflowY)) return; const r = el.scrollHeight - el.clientHeight; if (r > range + 2) { best = el; range = r; } });
+	return best || m.querySelector('.chat-msgs');
+}
+function tween(el, to, ms) {
+	return new Promise(res => {
+		if (!el) return res();
+		if (reduce) { el.scrollTop = to; return setTimeout(res, 300); }
+		const from = el.scrollTop, t0 = performance.now();
+		const step = now => { const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; el.scrollTop = from + (to - from) * e; k < 1 ? requestAnimationFrame(step) : res(); };
+		requestAnimationFrame(step);
+	});
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+$('play').addEventListener('click', async e => {
+	const btn = e.currentTarget; btn.disabled = true;
+	const els = [...document.querySelectorAll('.m')].map(mainScroller);
+	const max = el => el ? el.scrollHeight - el.clientHeight : 0;
+	await Promise.all(els.map(el => tween(el, 0, 300)));
+	await Promise.all(els.map(el => tween(el, max(el) * .6, 1600)));
+	await wait(600);
+	await Promise.all(els.map(el => tween(el, max(el) * .45, 700)));
+	await wait(900);
+	await Promise.all(els.map(el => tween(el, max(el), 1100)));
+	await wait(700);
+	await Promise.all(els.map(el => tween(el, 0, 1200)));
+	btn.disabled = false;
+});
+
+document.addEventListener('click', e => {
+	const ob = e.target.closest('[data-opt]');
+	if (ob) { state.opt = ob.dataset.opt; render(); return; }
+	const tb = e.target.closest('[data-tab]');
+	if (tb) { state.tab = tb.dataset.tab; render(); }
+});
+$('copy').addEventListener('click', () => {
+	const txt = choiceMessage(), btn = $('copy');
+	const done = () => { btn.textContent = 'کپی شد'; setTimeout(() => btn.textContent = 'کپی متن', 1600); };
+	try {
+		navigator.clipboard.writeText(txt).then(done, () => { selectText(txt); });
+	} catch (err) { selectText(txt); }
+});
+function selectText(txt) { const p = $('choiceText'); p.textContent = txt; const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+render();
+})();
+</script>

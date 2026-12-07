@@ -1,0 +1,582 @@
+<title>باز شدن دکمه شناور</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: controls on top, one phone frame beside (desktop) or above (phone) the notes for the chosen design. Colors are the panel's own tokens. */
+:root {
+	--outer: #ebe9e4; --page: #f5f5f3; --elev: #ffffff; --muted: #ecebe7;
+	--ink: #111111; --on-ink: #ffffff; --t2: #55524c; --t3: #8a867e;
+	--line: rgba(17, 17, 17, 0.08); --gold: #f2c85b; --gold-deep: #8a6300; --frame: #1b1a18;
+	--fab-bg: #111111; --fab-img: radial-gradient(140% 160% at 100% 0%, #2f2716 0%, #111111 58%);
+	--fab-mark: #f2c85b; --fab-text: #ffffff; --fab-ring: inset 0 0 0 1px rgba(242, 200, 91, 0.26);
+	--scrim: rgba(0, 0, 0, 0.36); --wave: rgba(242, 200, 91, 0.55);
+	--font: 'Vazirmatn', 'IRANSansWeb', Tahoma, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+	--outer: #0f0e0d; --page: #171614; --elev: #201f1c; --muted: #262420;
+	--ink: #f3f1ec; --on-ink: #111111; --t2: #b3ada3; --t3: #857f76;
+	--line: rgba(255, 255, 255, 0.08); --frame: #2c2a26;
+	--fab-bg: #f3f1ec; --fab-img: none; --fab-mark: #8a6300; --fab-text: #111111; --fab-ring: none;
+	--scrim: rgba(0, 0, 0, 0.5); --wave: rgba(242, 200, 91, 0.4); color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+	--outer: #0f0e0d; --page: #171614; --elev: #201f1c; --muted: #262420;
+	--ink: #f3f1ec; --on-ink: #111111; --t2: #b3ada3; --t3: #857f76;
+	--line: rgba(255, 255, 255, 0.08); --frame: #2c2a26;
+	--fab-bg: #f3f1ec; --fab-img: none; --fab-mark: #8a6300; --fab-text: #111111; --fab-ring: none;
+	--scrim: rgba(0, 0, 0, 0.5); --wave: rgba(242, 200, 91, 0.4); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--outer); color: var(--ink); font-family: var(--font); direction: rtl; }
+button { font: inherit; color: inherit; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+.intro h1 { margin: 0 0 6px; font-size: 22px; font-weight: 800; text-wrap: balance; }
+.intro p { margin: 0; max-width: 62ch; font-size: 14px; line-height: 1.9; color: var(--t2); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.seg { display: inline-flex; padding: 3px; border-radius: 14px; background: var(--muted); gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 8px 14px; border-radius: 11px; font-size: 13.5px; font-weight: 700; color: var(--t2); cursor: pointer; transition: background-color 160ms ease, color 160ms ease; }
+.seg button[aria-pressed="true"] { background: var(--elev); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px var(--line); }
+.seg button:focus-visible, .tog:focus-visible, .replay:focus-visible { outline: 2px solid var(--gold-deep); outline-offset: 2px; }
+.tog { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 6px 2px; font-size: 13.5px; color: var(--t2); cursor: pointer; }
+.tog i { width: 34px; height: 20px; border-radius: 99px; background: var(--muted); position: relative; box-shadow: inset 0 0 0 1px var(--line); transition: background-color 160ms ease; }
+.tog i::after { content: ''; position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--elev); box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform 200ms cubic-bezier(.23,1,.32,1); }
+.tog[aria-pressed="true"] { color: var(--ink); }
+.tog[aria-pressed="true"] i { background: var(--gold-deep); }
+.tog[aria-pressed="true"] i::after { transform: translateX(-14px); }
+.replay { border: 0; background: var(--ink); color: var(--on-ink); padding: 8px 14px; border-radius: 11px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.rm-note { width: 100%; margin: 0; font-size: 12.5px; color: var(--gold-deep); }
+
+.stage { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 820px) { .stage { grid-template-columns: 360px minmax(0, 1fr); } }
+.notes { display: grid; gap: 14px; min-width: 0; }
+.card { background: var(--elev); border-radius: 18px; padding: 18px 18px 16px; box-shadow: 0 0 0 1px var(--line); }
+.card h2 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+.card .tag { font-size: 12.5px; font-weight: 700; color: var(--gold-deep); }
+.card p, .card li { font-size: 14px; line-height: 1.95; color: var(--t2); }
+.card p { margin: 8px 0 0; }
+.card ol { margin: 8px 0 0; padding-inline-start: 1.2em; }
+.card .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.card .meta span { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: var(--muted); color: var(--t2); font-variant-numeric: tabular-nums; }
+.card.now { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.card.now h3 { margin: 0; font-size: 14px; font-weight: 800; }
+
+/* ── the phone ── */
+.phone-col { display: grid; justify-items: center; gap: 10px; }
+.phone { position: relative; width: min(340px, calc(100% - 20px)); aspect-ratio: 340 / 720; border-radius: 42px; overflow: hidden; isolation: isolate; background: var(--page); box-shadow: 0 0 0 9px var(--frame), 0 30px 60px -24px rgba(0,0,0,.45); font-family: var(--font); color: var(--ink); user-select: none; -webkit-user-select: none; }
+.phone.stack { background: #000; }
+.hint { font-size: 12.5px; color: var(--t3); }
+.scr { position: absolute; inset: 0; background: var(--page); display: flex; flex-direction: column; overflow: hidden; transform-origin: 50% 0; z-index: 1; }
+.off { visibility: hidden; }
+.sb { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font-size: 13px; font-weight: 700; direction: ltr; }
+.sb b { display: inline-flex; gap: 4px; }
+.sb b i { width: 16px; height: 9px; border-radius: 3px; background: var(--ink); opacity: .85; }
+.sb b i:first-child { width: 12px; border-radius: 2px; opacity: .5; }
+.head { display: flex; align-items: center; justify-content: space-between; padding: 6px 18px 10px; }
+.head h3 { margin: 0; font-size: 21px; font-weight: 800; }
+.dot { width: 34px; height: 34px; border-radius: 50%; background: var(--muted); display: grid; place-items: center; color: var(--t2); }
+.body { padding: 0 16px; display: grid; gap: 12px; align-content: start; }
+.tile { background: var(--elev); border-radius: 18px; box-shadow: 0 0 0 1px var(--line); padding: 14px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats div { display: grid; gap: 2px; }
+.stats small { font-size: 11px; color: var(--t3); }
+.stats b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.eyebrow { font-size: 12px; font-weight: 700; color: var(--t3); margin: 4px 2px -4px; }
+.row { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.row + .row { border-top: 1px solid var(--line); }
+.av { width: 34px; height: 34px; border-radius: 12px; background: var(--muted); flex: none; }
+.row div { min-width: 0; display: grid; gap: 1px; }
+.row b { font-size: 13px; }
+.row span { font-size: 12px; color: var(--t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row em { margin-inline-start: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--t2); white-space: nowrap; }
+.tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 72px; padding: 8px 18px 18px; background: var(--elev); box-shadow: 0 -1px 0 var(--line); display: flex; justify-content: space-around; align-items: center; color: var(--t3); }
+.tabbar span { display: grid; justify-items: center; gap: 2px; font-size: 10.5px; font-weight: 700; }
+.tabbar span.on { color: var(--ink); }
+
+/* the floating buttons, as in globals.css / panel.css */
+.fab { position: absolute; right: 16px; bottom: 90px; z-index: 5; display: flex; align-items: center; height: 52px; border: 0; padding: 0; border-radius: 18px; cursor: pointer; overflow: hidden; filter: drop-shadow(0 12px 16px rgba(17,17,17,.26)); transition: transform 140ms cubic-bezier(.23,1,.32,1); -webkit-tap-highlight-color: transparent; }
+.fab:active { transform: scale(.97); }
+.fab:focus-visible { outline: 2px solid var(--gold-deep); outline-offset: 3px; }
+.fab-mark { width: 52px; height: 52px; flex: none; display: grid; place-items: center; }
+.fab-label { display: flex; flex-direction: column; justify-content: center; padding-inline: 2px 20px; white-space: nowrap; line-height: 1.25; }
+.fab-label .l1 { font-size: 13.5px; font-weight: 700; }
+.fab-label .l2 { font-size: 11px; font-weight: 500; }
+.fab-ask { background-color: var(--fab-bg); background-image: var(--fab-img); box-shadow: var(--fab-ring); color: var(--fab-text); }
+.fab-ask .fab-mark, .fab-ask .l2 { color: var(--fab-mark); }
+.fab-new { background: var(--ink); color: var(--on-ink); }
+
+/* destination: the Vigento chat */
+.chat { z-index: 20; }
+.chat.d3 { background: transparent; }
+.chat-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 12px 8px; }
+.ic { width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; color: var(--t2); cursor: pointer; }
+.ic:focus-visible { outline: 2px solid var(--gold-deep); }
+.back { color: var(--ink); }
+.ch-title { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; }
+.ch-mark { color: var(--gold-deep); display: grid; }
+.grab { position: absolute; top: 7px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 9px; background: var(--t3); opacity: 0; }
+.chat-body { padding: 8px 18px 0; display: grid; gap: 4px; align-content: start; }
+.hero-tile { display: none; width: 56px; height: 56px; border-radius: 19px; margin-bottom: 14px; place-items: center; background-color: var(--fab-bg); background-image: var(--fab-img); box-shadow: var(--fab-ring); color: var(--fab-mark); }
+.chat.d3 .hero-tile { display: grid; }
+.chat-body h2 { margin: 0; font-size: 23px; font-weight: 800; line-height: 1.6; }
+.chat-body .sub { margin: 0; font-size: 14px; color: var(--t3); }
+.sugs { margin: 14px 0 0; padding: 0; list-style: none; border-radius: 18px; background: var(--elev); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.sugs li { display: flex; align-items: center; gap: 10px; padding: 11px 12px; font-size: 13.5px; font-weight: 700; }
+.sugs li + li { border-top: 1px solid var(--line); }
+.sugs li i { width: 34px; height: 34px; border-radius: 11px; background: var(--muted); flex: none; display: grid; place-items: center; color: var(--gold-deep); font-style: normal; }
+.content { display: grid; }
+.chat.loading .content > *, .chat.loading .sugs li { opacity: 0; }
+.skel { display: none; gap: 10px; margin-top: 4px; }
+.chat.net-slow .skel { display: grid; }
+.skel i { display: block; height: 14px; border-radius: 8px; background: var(--muted); animation: pulse 1.2s ease-in-out infinite; }
+.skel i:nth-child(1) { width: 62%; height: 22px; }
+.skel i:nth-child(2) { width: 44%; }
+.skel i:nth-child(3) { height: 150px; border-radius: 18px; margin-top: 8px; }
+@keyframes pulse { 50% { opacity: .55; } }
+.composer { position: absolute; left: 12px; right: 12px; bottom: 16px; }
+.cbox { height: 52px; border-radius: 26px; background: var(--elev); box-shadow: 0 0 0 1px var(--line), 0 8px 20px -12px rgba(0,0,0,.25); display: flex; align-items: center; gap: 4px; }
+.cbox .mic { width: 40px; height: 40px; margin-right: 6px; border-radius: 50%; display: grid; place-items: center; color: var(--t2); }
+.cbox .ph { font-size: 15px; color: var(--t3); }
+
+/* destination: a create sheet (SideSheet on phones) */
+.scrim { position: absolute; inset: 0; z-index: 10; background: var(--scrim); opacity: 0; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; z-index: 22; background: var(--elev); border-radius: 26px 26px 0 0; box-shadow: 0 -10px 30px -12px rgba(0,0,0,.3); padding: 18px 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+.sheet .grab { opacity: .5; }
+.sh-head { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.sh-head b { font-size: 18px; font-weight: 800; }
+.sh-x { width: 36px; height: 36px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; cursor: pointer; }
+.sh-x svg { transform: rotate(45deg); }
+.sh-body { display: grid; gap: 12px; }
+.field { display: grid; gap: 6px; }
+.field small { font-size: 12px; font-weight: 700; color: var(--t2); }
+.field span { height: 46px; border-radius: 14px; background: var(--page); box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; padding: 0 14px; font-size: 14px; color: var(--t3); }
+.save { height: 50px; border-radius: 16px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-weight: 800; font-size: 14.5px; margin-top: 4px; }
+
+/* layers the designs add while they run */
+.ghost { position: absolute; z-index: 30; overflow: hidden; background: var(--elev); box-shadow: 0 0 0 1px var(--line), 0 10px 24px -12px rgba(0,0,0,.3); pointer-events: none; }
+.g-ink { position: absolute; inset: 0; background-color: var(--fab-bg); background-image: var(--fab-img); box-shadow: var(--fab-ring); }
+.ghost.new .g-ink { background: var(--ink); box-shadow: none; }
+.g-face { position: absolute; right: 0; top: 50%; height: 52px; margin-top: -26px; display: flex; align-items: center; color: var(--fab-text); }
+.g-face .fab-mark, .g-face .l2 { color: var(--fab-mark); }
+.ghost.new .g-face, .ghost.new .g-face .fab-mark { color: var(--on-ink); }
+.gtile { position: absolute; z-index: 30; display: grid; place-items: center; border-radius: 18px; background-color: var(--fab-bg); background-image: var(--fab-img); box-shadow: var(--fab-ring); color: var(--fab-mark); pointer-events: none; }
+.gtile.new { background: var(--ink); color: var(--on-ink); box-shadow: none; }
+.gtile svg { display: block; }
+.gspark { position: absolute; z-index: 30; width: 24px; height: 24px; display: grid; place-items: center; color: var(--gold-deep); pointer-events: none; }
+.bloom { position: absolute; z-index: 15; border-radius: 50%; background: var(--page); pointer-events: none; }
+.wave { position: absolute; z-index: 16; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, transparent 66%, var(--wave) 93%, transparent 100%); }
+@media (prefers-reduced-motion: reduce) { .skel i { animation: none; } }
+</style>
+
+<main class="wrap">
+	<div class="intro">
+		<h1>باز شدن دکمه شناور ویجنتو</h1>
+		<p>روی دکمه شناور داخل گوشی بزن تا باز شود؛ با فلش بالای صفحه ویجنتو یا ضربدر برگه برگرد. «دکمه + جدید» همان طرح را روی دکمه‌های ساختِ بخش‌های دیگر نشان می‌دهد. فونت اینجا وزیرمتن است، جای ایران‌سنس.</p>
+	</div>
+
+	<div class="controls">
+		<div class="seg" role="group" aria-label="طرح">
+			<button type="button" id="d1" data-d="1" aria-pressed="true">طرح ۱</button>
+			<button type="button" id="d2" data-d="2" aria-pressed="false">طرح ۲</button>
+			<button type="button" id="d3" data-d="3" aria-pressed="false">طرح ۳</button>
+		</div>
+		<div class="seg" role="group" aria-label="کدام دکمه">
+			<button type="button" id="mAsk" data-m="ask" aria-pressed="true">ویجنتو</button>
+			<button type="button" id="mNew" data-m="new" aria-pressed="false">دکمه + جدید</button>
+		</div>
+		<button type="button" class="tog" id="slow" aria-pressed="false"><i></i>حرکت آهسته</button>
+		<button type="button" class="tog" id="net" aria-pressed="false"><i></i>صفحه دیر برسد</button>
+		<button type="button" class="replay" id="replay">پخش خودکار</button>
+		<p class="rm-note" id="rm" hidden>گوشی تو «کاهش حرکت» را روشن کرده. اینجا برای دیدن طرح‌ها حرکت پخش می‌شود؛ در پنل برای این حالت لینک ساده می‌ماند.</p>
+	</div>
+
+	<div class="stage">
+		<div class="phone-col">
+			<div class="phone" id="phone">
+				<!-- overview -->
+				<section class="scr" id="ov">
+					<div class="sb"><span>9:41</span><b><i></i><i></i></b></div>
+					<div class="head"><h3>نمای کلی</h3><span class="dot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span></div>
+					<div class="body">
+						<div class="tile stats"><div><small>گفتگوی امروز</small><b>۲۴</b></div><div><small>منتظر پاسخ</small><b>۳</b></div><div><small>نوبت‌ها</small><b>۷</b></div></div>
+						<p class="eyebrow">آخرین گفتگوها</p>
+						<div class="tile" style="padding-block:4px">
+							<div class="row"><span class="av"></span><div><b>سارا محمدی</b><span>سلام، این مدل سایز ۳۸ هم دارید؟</span></div><em>۲ دقیقه</em></div>
+							<div class="row"><span class="av"></span><div><b>رضا کریمی</b><span>برای پنجشنبه ساعت ۵ نوبت می‌خوام</span></div><em>۱۴ دقیقه</em></div>
+							<div class="row"><span class="av"></span><div><b>نگار احمدی</b><span>ارسال به شیراز چند روز طول می‌کشه؟</span></div><em>۱ ساعت</em></div>
+						</div>
+					</div>
+					<nav class="tabbar" aria-hidden="true">
+						<span class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>نمای کلی</span>
+						<span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>گفتگوها</span>
+						<span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>محصولات</span>
+						<span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>بیشتر</span>
+					</nav>
+				</section>
+
+				<!-- products (for the + preset) -->
+				<section class="scr off" id="pr">
+					<div class="sb"><span>9:41</span><b><i></i><i></i></b></div>
+					<div class="head"><h3>محصولات</h3><span class="dot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span></div>
+					<div class="body">
+						<div class="tile" style="padding-block:4px">
+							<div class="row"><span class="av"></span><div><b>کفش رانینگ مدل آریا</b><span>۱۲ عدد در انبار</span></div><em>۲٬۴۸۰٬۰۰۰ تومان</em></div>
+							<div class="row"><span class="av"></span><div><b>کوله ضدآب ۳۰ لیتری</b><span>۵ عدد در انبار</span></div><em>۱٬۱۹۰٬۰۰۰ تومان</em></div>
+							<div class="row"><span class="av"></span><div><b>جوراب ورزشی، بسته ۳ تایی</b><span>۴۰ عدد در انبار</span></div><em>۲۹۰٬۰۰۰ تومان</em></div>
+							<div class="row"><span class="av"></span><div><b>قمقمه استیل ۷۵۰ میلی‌لیتر</b><span>تمام شده</span></div><em>۴۶۰٬۰۰۰ تومان</em></div>
+						</div>
+					</div>
+					<nav class="tabbar" aria-hidden="true">
+						<span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>نمای کلی</span>
+						<span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>گفتگوها</span>
+						<span class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>محصولات</span>
+						<span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>بیشتر</span>
+					</nav>
+				</section>
+
+				<button type="button" class="fab fab-ask" id="fabAsk" aria-label="ویجنتو، دستیار پنل">
+					<span class="fab-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>
+					<span class="fab-label"><span class="l1">از ویجنتو بپرس</span><span class="l2">ویجنتو</span></span>
+				</button>
+				<button type="button" class="fab fab-new" id="fabNew" aria-label="محصول جدید" hidden>
+					<span class="fab-mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></span>
+					<span class="fab-label"><span class="l1">محصول جدید</span></span>
+				</button>
+
+				<div class="scrim off" id="scrim"></div>
+
+				<!-- Vigento chat -->
+				<section class="scr chat off loading" id="chat">
+					<span class="grab"></span>
+					<div class="sb"><span>9:41</span><b><i></i><i></i></b></div>
+					<div class="chat-head">
+						<button type="button" class="ic back" id="back" aria-label="برگشت"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+						<span class="ch-title"><span class="ch-mark" id="chMark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg></span>ویجنتو</span>
+						<span class="ic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></span>
+					</div>
+					<div class="chat-body">
+						<span class="hero-tile" id="heroTile"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>
+						<div class="skel" id="skel" aria-hidden="true"><i></i><i></i><i></i></div>
+						<div class="content" id="content">
+							<h2>عصر بخیر</h2>
+							<p class="sub">امروز در پنل چه کمکی از دستم برمی‌آید؟</p>
+							<ul class="sugs">
+								<li><i>۳</i>سه گفتگو منتظر پاسخ است؛ خلاصه‌شان را بگو</li>
+								<li><i>↑</i>کدام محصول این هفته بیشتر فروخت؟</li>
+								<li><i>؟</i>منبع دانش ربات را چطور کامل کنم؟</li>
+							</ul>
+						</div>
+					</div>
+					<div class="composer"><div class="cbox" id="cbox"><span class="mic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg></span><span class="ph">بپرسید یا بنویسید…</span></div></div>
+				</section>
+
+				<!-- create sheet -->
+				<section class="sheet off" id="sheet" aria-label="محصول جدید">
+					<span class="grab"></span>
+					<div class="sh-head"><b>محصول جدید</b><button type="button" class="sh-x" id="sheetX" aria-label="بستن"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button></div>
+					<div class="sh-body" id="shBody">
+						<label class="field"><small>نام محصول</small><span>مثلاً کفش رانینگ مدل آریا</span></label>
+						<label class="field"><small>قیمت (تومان)</small><span>۰</span></label>
+						<label class="field"><small>موجودی</small><span>۱</span></label>
+						<span class="save">ذخیره محصول</span>
+					</div>
+				</section>
+			</div>
+			<span class="hint" id="hint">روی دکمه شناور بزن</span>
+		</div>
+
+		<div class="notes">
+			<article class="card" id="note"></article>
+			<article class="card now">
+				<h3>چرا نسخه فعلی خوب نیست</h3>
+				<p>یک لایه تمام‌صفحه از شکل دکمه باز می‌شود، از مشکی به رنگ صفحه می‌رود و تا رسیدن /vigento خالی می‌ماند (تا ۲٫۵ ثانیه)، بعد فقط محو می‌شود. سه چیز حس را خراب می‌کند: پرش رنگ تیره به روشن روی کل صفحه، یک صفحه یکدست و خالی وسط کار، و اینکه هیچ چیزی از دکمه در صفحه مقصد پیدا نمی‌شود. clip-path تمام‌صفحه هم روی گوشی هر فریم دوباره رنگ می‌شود و ممکن است تکه‌تکه شود.</p>
+			</article>
+		</div>
+	</div>
+</main>
+
+<script>
+(() => {
+	const $ = (s, r = document) => r.querySelector(s)
+	const phone = $('#phone'), ov = $('#ov'), pr = $('#pr'), chat = $('#chat'), sheet = $('#sheet'), scrim = $('#scrim')
+	const fabAsk = $('#fabAsk'), fabNew = $('#fabNew'), cbox = $('#cbox'), heroTile = $('#heroTile'), chMark = $('#chMark')
+	const EASE_SHEET = 'cubic-bezier(.32,.72,0,1)', EASE_OUT = 'cubic-bezier(.23,1,.32,1)', EASE_IN = 'cubic-bezier(.55,0,1,.45)'
+	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+	$('#rm').hidden = !reduce
+
+	let design = 1, mode = 'ask', slow = false, slowNet = false, state = 'closed'
+	let anims = [], timers = [], extras = []
+	const T = (ms) => ms * (slow ? 3 : 1)
+	const NET = 900
+
+	function rel(el) {
+		const p = phone.getBoundingClientRect(), r = el.getBoundingClientRect()
+		const x = r.left - p.left, y = r.top - p.top
+		return { x, y, w: r.width, h: r.height, cx: x + r.width / 2, cy: y + r.height / 2 }
+	}
+	function A(el, kf, o) {
+		const a = el.animate(kf, { fill: 'both', easing: o.easing || 'linear', duration: T(o.duration), delay: T(o.delay || 0) })
+		anims.push(a)
+		return a
+	}
+	const later = (ms, fn) => timers.push(setTimeout(fn, ms))
+	function layer(cls, html, styles) {
+		const d = document.createElement('div')
+		d.className = cls
+		if (html) d.innerHTML = html
+		Object.assign(d.style, styles || {})
+		phone.appendChild(d)
+		extras.push(d)
+		return d
+	}
+	const box = (r) => ({ left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' })
+	const show = (...els) => els.forEach((e) => e.classList.remove('off'))
+	const swapAt = (from, to, at) => { // hard cut between two identical-looking layers
+		A(from, [{ opacity: 1 }, { opacity: 0 }], { duration: 90, delay: at })
+		A(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 90, delay: at })
+	}
+
+	// The page "arrives": with a fast network at the design's moment, with a slow one after NET ms.
+	function arrive(at) {
+		const wait = Math.max(T(at), slowNet ? NET : 0)
+		later(wait, () => {
+			if (state === 'closing') return
+			chat.classList.remove('loading')
+			const parts = [$('h2', chat), $('.sub', chat), $('.sugs', chat), ...chat.querySelectorAll('.sugs li')]
+			if (slowNet) A($('#skel'), [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out' })
+			parts.forEach((el, i) => {
+				const lift = el.tagName === 'UL' ? 'translateY(16px)' : 'translateY(12px)'
+				const d = el.tagName === 'LI' ? 120 + (i - 3) * 50 : i * 45
+				A(el, [{ opacity: 0, transform: lift }, { opacity: 1, transform: 'none' }], { duration: 380, delay: d, easing: EASE_OUT })
+			})
+		})
+	}
+	function sheetIn(at) {
+		[...$('#shBody').children].forEach((el, i) =>
+			A(el, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: at + i * 40, easing: EASE_OUT }))
+	}
+
+	/* ── Design 1: the pill becomes the composer (or the sheet) ── */
+	function d1() {
+		const fab = mode === 'ask' ? fabAsk : fabNew
+		const f = rel(fab)
+		const to = mode === 'ask' ? rel(cbox) : rel(sheet)
+		const g = layer('ghost' + (mode === 'new' ? ' new' : ''), `<div class="g-ink"></div><div class="g-face">${fab.innerHTML}</div>`, box(to))
+		const face = $('.g-face', g), label = $('.fab-label', face), mark = $('.fab-mark', face)
+		A(fab, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 })
+		const D = 520
+		A(g, [
+			{ ...box(f), borderRadius: '18px' },
+			{ ...box(to), borderRadius: mode === 'ask' ? '26px' : '26px 26px 0 0' },
+		], { duration: D, easing: EASE_SHEET })
+		A($('.g-ink', g), [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: D, easing: 'ease-in-out' })
+		A(label, [{ opacity: 1, filter: 'blur(0px)', transform: 'none' }, { opacity: 0, filter: 'blur(3px)', transform: 'translateX(-10px)' }], { duration: 150, easing: 'ease-out' })
+		if (mode === 'ask') {
+			show(chat)
+			A(mark, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.7)' }], { duration: 200, delay: D - 200, easing: 'ease-in' })
+			A(ov, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-12px) scale(.985)' }], { duration: 320, easing: EASE_OUT })
+			A(chat, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 80, easing: 'ease-out' })
+			A($('.chat-head', chat), [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 120, easing: EASE_OUT })
+			A($('.ph', cbox), [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: D - 40, easing: EASE_OUT })
+			swapAt(g, cbox, D - 30)
+			arrive(280)
+		} else {
+			show(sheet, scrim)
+			A(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: 'ease-out' })
+			A(mark, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 120, easing: 'ease-out' })
+			A(sheet, [{ opacity: 0 }, { opacity: 0, offset: 0.999 }, { opacity: 1 }], { duration: D - 40 })
+			A(g, [{ opacity: 1 }, { opacity: 0 }], { duration: 60, delay: D })
+			sheetIn(D - 80)
+		}
+	}
+
+	/* ── Design 2: a sheet rises, the page steps back ── */
+	function d2() {
+		phone.classList.add('stack')
+		const fab = mode === 'ask' ? fabAsk : fabNew
+		const back = mode === 'ask' ? ov : pr
+		const D = 560
+		show(scrim)
+		A(fab, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(14px) scale(.92)' }], { duration: 200, easing: EASE_IN })
+		A(back, [{ transform: 'none', borderRadius: '0px' }, { transform: 'translateY(16px) scale(.92)', borderRadius: '26px' }], { duration: D, easing: EASE_SHEET })
+		A(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: D, easing: 'ease-out' })
+		if (mode === 'ask') {
+			const m0 = rel($('.fab-mark svg', fabAsk)), m1 = rel(chMark)
+			const H = phone.clientHeight
+			show(chat)
+			A(chat, [
+				{ transform: `translateY(${H}px)`, borderRadius: '26px 26px 0 0' },
+				{ transform: 'translateY(0)', borderRadius: '26px 26px 0 0', offset: 0.85 },
+				{ transform: 'translateY(0)', borderRadius: '0 0 0 0' },
+			], { duration: D, easing: EASE_SHEET })
+			A($('.grab', chat), [{ opacity: 0.5 }, { opacity: 0.5, offset: 0.7 }, { opacity: 0 }], { duration: D })
+			// the spark flies from the button to the title
+			const s = layer('gspark', $('.fab-mark', fabAsk).innerHTML, { left: (m1.cx - 12) + 'px', top: (m1.cy - 12) + 'px' })
+			const dx = m0.cx - m1.cx, dy = m0.cy - m1.cy
+			A(s, [
+				{ transform: `translate(${dx}px, ${dy}px) scale(1)` },
+				{ transform: `translate(${dx * 0.45}px, ${dy * 0.3}px) scale(1.5) rotate(-18deg)`, offset: 0.45 },
+				{ transform: 'translate(0, 0) scale(.85) rotate(0deg)' },
+			], { duration: D + 60, easing: EASE_SHEET })
+			swapAt(s, chMark, D + 40)
+			arrive(300)
+		} else {
+			show(sheet)
+			A(sheet, [{ transform: `translateY(${sheet.offsetHeight + 20}px)` }, { transform: 'translateY(0)' }], { duration: D, easing: EASE_SHEET })
+			sheetIn(180)
+		}
+	}
+
+	/* ── Design 3: fold onto the spark, bloom, the tile becomes the avatar (or the ×) ── */
+	function d3() {
+		const fab = mode === 'ask' ? fabAsk : fabNew
+		const f = rel(fab), m = rel($('.fab-mark', fab))
+		const FOLD = 200
+		A(fab, [{ clipPath: 'inset(0 0 0 0 round 18px)' }, { clipPath: `inset(0 0 0 ${f.w - 52}px round 18px)` }], { duration: FOLD, easing: EASE_OUT })
+		A($('.fab-label', fab), [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(3px)' }], { duration: 140, easing: 'ease-out' })
+		if (mode === 'ask') {
+			show(chat)
+			if (slowNet) A($('#skel'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 480, easing: 'ease-out' })
+			const P ={ w: phone.clientWidth, h: phone.clientHeight }
+			const R = Math.hypot(Math.max(m.cx, P.w - m.cx), Math.max(m.cy, P.h - m.cy))
+			const disc = { left: (m.cx - R) + 'px', top: (m.cy - R) + 'px', width: 2 * R + 'px', height: 2 * R + 'px' }
+			const bloom = layer('bloom', '', disc), wave = layer('wave', '', disc)
+			A(wave, [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(1.1)', opacity: 0 }], { duration: 640, delay: FOLD - 40, easing: 'cubic-bezier(.3,.6,.2,1)' })
+			A(bloom, [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 600, delay: FOLD, easing: 'cubic-bezier(.4,0,.2,1)' })
+			// the folded tile lifts to become the avatar above the greeting
+			const h = rel(heroTile)
+			const t = layer('gtile', $('.fab-mark', fab).innerHTML, box(h))
+			const dx = m.cx - h.cx, dy = m.cy - h.cy, k = 52 / h.w
+			A(fab, [{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: FOLD })
+			A(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: FOLD })
+			const LIFT = 620
+			A(t, [
+				{ transform: `translate(${dx}px, ${dy}px) scale(${k})`, borderRadius: '18px' },
+				{ transform: `translate(${dx * 0.12}px, ${dy * 0.3}px) scale(1.14)`, offset: 0.6 },
+				{ transform: 'none', borderRadius: '19px' },
+			], { duration: LIFT, delay: FOLD, easing: 'cubic-bezier(.3,.7,.2,1)' })
+			A($('svg', t), [
+				{ transform: 'scale(1) rotate(0deg)' },
+				{ transform: 'scale(1.3) rotate(18deg)', offset: 0.75 },
+				{ transform: 'scale(1.3) rotate(0deg)' },
+			], { duration: LIFT, delay: FOLD, easing: 'ease-in-out' })
+			swapAt(t, heroTile, FOLD + LIFT)
+			A($('.chat-head', chat), [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 480, easing: 'ease-out' })
+			A($('.composer', chat), [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 520, easing: EASE_OUT })
+			arrive(FOLD + LIFT - 160)
+		} else {
+			show(sheet, scrim)
+			const s = rel(sheet), x = rel($('#sheetX'))
+			const cx = m.cx - s.x, cy = m.cy - s.y
+			const R = Math.hypot(Math.max(cx, s.w - cx), Math.max(cy, s.h - cy))
+			A(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: FOLD - 60, easing: 'ease-out' })
+			A(sheet, [{ clipPath: `circle(0px at ${cx}px ${cy}px)` }, { clipPath: `circle(${R}px at ${cx}px ${cy}px)` }], { duration: 520, delay: FOLD - 20, easing: 'cubic-bezier(.4,0,.2,1)' })
+			// the + tile flies to the corner and turns into the ×
+			const t = layer('gtile new', $('.fab-mark', fab).innerHTML, box(x))
+			const dx = m.cx - x.cx, dy = m.cy - x.cy, k = 52 / x.w
+			A(fab, [{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: FOLD })
+			A(t, [{ opacity: 0 }, { opacity: 1 }], { duration: 1, delay: FOLD })
+			A(t, [
+				{ transform: `translate(${dx}px, ${dy}px) scale(${k})`, borderRadius: '18px' },
+				{ transform: 'none', borderRadius: '12px' },
+			], { duration: 520, delay: FOLD, easing: 'cubic-bezier(.3,.7,.2,1)' })
+			A($('svg', t), [{ transform: 'rotate(0deg)' }, { transform: 'rotate(225deg)' }], { duration: 520, delay: FOLD, easing: EASE_OUT })
+			swapAt(t, $('#sheetX'), FOLD + 520)
+			sheetIn(FOLD + 220)
+		}
+	}
+
+	function reset() {
+		timers.forEach(clearTimeout); timers = []
+		anims.forEach((a) => a.cancel()); anims = []
+		extras.forEach((e) => e.remove()); extras = []
+		phone.classList.remove('stack')
+		chat.classList.add('off', 'loading')
+		chat.classList.toggle('d3', design === 3)
+		chat.classList.toggle('net-slow', slowNet)
+		sheet.classList.add('off'); scrim.classList.add('off')
+		ov.classList.toggle('off', mode !== 'ask'); pr.classList.toggle('off', mode !== 'new')
+		fabAsk.hidden = mode !== 'ask'; fabNew.hidden = mode !== 'new'
+		state = 'closed'
+		renderNote()
+	}
+	function open() {
+		if (state !== 'closed') return
+		state = 'opening'
+		$('#hint').textContent = mode === 'ask' ? 'با فلش بالای صفحه برگرد' : 'با ضربدر یا بیرون برگه ببند'
+		;({ 1: d1, 2: d2, 3: d3 })[design]()
+		Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(() => { if (state === 'opening') state = 'open' })
+	}
+	function close() {
+		if (state !== 'opening' && state !== 'open') return
+		state = 'closing'
+		timers.forEach(clearTimeout); timers = []
+		const list = anims.slice()
+		list.forEach((a) => {
+			if (a.playState === 'finished') { a.playbackRate = -1.5; a.play() } else a.updatePlaybackRate(-1.5)
+		})
+		Promise.all(list.map((a) => a.finished.catch(() => {}))).then(() => {
+			if (state !== 'closing') return
+			reset()
+			$('#hint').textContent = 'روی دکمه شناور بزن'
+		})
+	}
+
+	fabAsk.addEventListener('click', open)
+	fabNew.addEventListener('click', open)
+	$('#back').addEventListener('click', close)
+	$('#sheetX').addEventListener('click', close)
+	scrim.addEventListener('click', close)
+
+	function press(group, attr, value) {
+		document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)))
+	}
+	document.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { design = +b.dataset.d; press(null, 'd', b.dataset.d); reset() }))
+	document.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m; press(null, 'm', b.dataset.m); reset() }))
+	$('#slow').addEventListener('click', (e) => { slow = !slow; e.currentTarget.setAttribute('aria-pressed', String(slow)); reset() })
+	$('#net').addEventListener('click', (e) => { slowNet = !slowNet; e.currentTarget.setAttribute('aria-pressed', String(slowNet)); reset() })
+	$('#replay').addEventListener('click', () => {
+		reset()
+		requestAnimationFrame(() => {
+			open()
+			later(T(1500) + (slowNet ? NET : 0), () => { if (state === 'open' || state === 'opening') close() })
+		})
+	})
+	let rt
+	window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(reset, 150) })
+
+	const NOTES = {
+		1: {
+			name: 'دکمه، نوار پیام می‌شود',
+			tag: 'پیوسته‌ترین',
+			idea: 'قرص ویجنتو در همان پایین صفحه کش می‌آید و دقیقاً کادر «بپرسید یا بنویسید…» می‌شود. کاربر می‌بیند چیزی که زد، همان جایی است که باید بنویسد. مسیر کوتاه است (پایین به پایین) و صفحه هیچ‌وقت سیاه نمی‌شود.',
+			steps: ['نوشته‌های قرص محو می‌شوند.', 'قرص به پهنای صفحه باز می‌شود و از تیره به سفید می‌رود؛ ✦ جای دکمه میکروفون می‌نشیند.', 'نمای کلی کمی بالا می‌رود و محو می‌شود، صفحه ویجنتو جایش می‌آید.', 'سلام و پیشنهادها پله‌پله بالا می‌آیند.'],
+			newer: 'روی دکمه‌های + جدید: قرص به خود برگه تبدیل می‌شود و فرم داخلش ظاهر می‌شود.',
+			meta: ['۵۲۰ms', 'منحنی sheet', 'فقط یک لایه کوچک جابه‌جا می‌شود'],
+		},
+		2: {
+			name: 'برگه از پایین',
+			tag: 'آشناترین و سبک‌ترین',
+			idea: 'رفتار آشنای iOS: نمای کلی کمی عقب می‌رود و تیره می‌شود، صفحه ویجنتو مثل برگه از پایین بالا می‌آید و ✦ از دکمه تا سرتیتر پرواز می‌کند. همه حرکت‌ها transform و opacity هستند، پس روی گوشی‌های ضعیف هم روان است.',
+			steps: ['دکمه پایین می‌رود و محو می‌شود.', 'نمای کلی کوچک و گرد می‌شود، پرده تیره رویش می‌آید.', 'برگه ویجنتو با منحنی sheet بالا می‌آید و ✦ کنار عنوانش می‌نشیند.', 'محتوا از نیمه راه شروع به آمدن می‌کند.'],
+			newer: 'روی دکمه‌های + جدید: همین برگه با همین منحنی؛ همه فرم‌های ساخت یک‌جور باز می‌شوند.',
+			meta: ['۵۶۰ms', 'منحنی sheet', 'فقط transform و opacity'],
+		},
+		3: {
+			name: 'شکوفه از ستاره',
+			tag: 'پرشخصیت‌ترین',
+			idea: 'قرص مثل وقت اسکرول روی مربع ✦ جمع می‌شود، موجی طلایی از آن پخش می‌شود و صفحه را عوض می‌کند، و خود مربع بالا می‌رود و آواتار ویجنتو بالای سلام می‌شود. این طرح یک کاشی ✦ تازه بالای سلام به صفحه ویجنتو اضافه می‌کند.',
+			steps: ['قرص روی مربع ✦ جمع می‌شود (همان حرکت اسکرول).', 'دایره‌ای به رنگ صفحه با لبه طلایی از مربع پخش می‌شود.', 'مربع بالا می‌رود، ✦ یک چرخش کوچک می‌کند و آواتار می‌شود.', 'سلام زیر آواتار بالا می‌آید، نوار پیام از پایین.'],
+			newer: 'روی دکمه‌های + جدید: برگه به شکل دایره از دکمه باز می‌شود و + می‌چرخد و دکمه × بستن برگه می‌شود.',
+			meta: ['۸۲۰ms', 'دایره با transform', 'یک عنصر تازه در صفحه ویجنتو'],
+		},
+	}
+	function renderNote() {
+		const n = NOTES[design]
+		$('#note').innerHTML = `<span class="tag">طرح ${['', '۱', '۲', '۳'][design]} · ${n.tag}</span><h2>${n.name}</h2><p>${n.idea}</p><ol>${n.steps.map((s) => `<li>${s}</li>`).join('')}</ol><p>${n.newer}</p><div class="meta">${n.meta.map((m) => `<span>${m}</span>`).join('')}</div>`
+	}
+	reset()
+})()
+</script>

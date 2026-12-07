@@ -1,0 +1,774 @@
+<title>نوارهای چسبان ویجنت</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: where every sticky bar lives today, then a control bar (design · case · stuck/top), the design's rules, two live frames (Windows 1366×768, phone 390×844) and a quick strip of all designs side by side. Mock colours are the panel's own light tokens. */
+:root {
+	--bg: #f5f5f3; --card: #ffffff; --ink: #111111; --sub: #55524c; --faint: #8a857c;
+	--line: rgba(17, 17, 17, .09); --pick: #a5761c; --pick-soft: rgba(165, 118, 28, .12);
+	--warn: #c2410c; --warn-soft: rgba(194, 65, 12, .10); --ok: #1f9d55; --stage: #e7e6e2;
+	--font: 'Vazirmatn', 'Vazir', Tahoma, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #171614; --card: #211f1c; --ink: #f3f1ec; --sub: #b3ada3; --faint: #847e74;
+		--line: rgba(255, 255, 255, .09); --pick: #e0b25a; --pick-soft: rgba(224, 178, 90, .14);
+		--warn: #ff9a6b; --warn-soft: rgba(255, 154, 107, .14); --ok: #3ccf7f; --stage: #0f0e0d;
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #171614; --card: #211f1c; --ink: #f3f1ec; --sub: #b3ada3; --faint: #847e74;
+	--line: rgba(255, 255, 255, .09); --pick: #e0b25a; --pick-soft: rgba(224, 178, 90, .14);
+	--warn: #ff9a6b; --warn-soft: rgba(255, 154, 107, .14); --ok: #3ccf7f; --stage: #0f0e0d;
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+	background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.8;
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+	padding-block: 32px 120px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.wrap { max-width: 1480px; margin: 0 auto; display: grid; gap: 30px; }
+h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.4; }
+h1 { font-size: clamp(24px, 3.4vw, 32px); font-weight: 800; }
+h2 { font-size: 20px; font-weight: 800; }
+p { margin: 0; }
+.lede { color: var(--sub); max-width: 72ch; }
+.intro { display: grid; gap: 10px; }
+.sect { display: grid; gap: 12px; }
+.sect > p { color: var(--sub); max-width: 80ch; font-size: 14px; }
+
+/* inventory */
+.tbl-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 13.5px; }
+th, td { text-align: start; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--faint); font-weight: 700; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+tbody tr[data-cs] { cursor: pointer; }
+tbody tr[data-cs]:hover td { background: var(--pick-soft); }
+tbody tr.on td { background: var(--pick-soft); }
+td code { font-size: 12px; color: var(--faint); direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.flag { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 0 9px; background: var(--warn-soft); color: var(--warn); white-space: nowrap; }
+.flag.same { background: rgba(31, 157, 85, .1); color: var(--ok); }
+.kind { font-weight: 700; white-space: nowrap; }
+
+/* controls */
+.ctrl {
+	position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+	background: color-mix(in srgb, var(--bg) 92%, transparent);
+	-webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+	border-bottom: 1px solid var(--line);
+	margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+	padding: 10px max(16px, env(safe-area-inset-left, 0px));
+	display: grid; gap: 8px;
+}
+.ctrl-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ctrl-l { font-size: 12px; font-weight: 700; color: var(--faint); width: 3.2em; flex: none; }
+.chips-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1; padding-block: 2px; }
+.chips-row::-webkit-scrollbar { display: none; }
+.cbtn {
+	font: inherit; font-size: 13.5px; font-weight: 600; color: var(--sub); white-space: nowrap;
+	background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px;
+	cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+	transition: background-color .15s, color .15s, border-color .15s;
+}
+.cbtn:hover { border-color: var(--faint); color: var(--ink); }
+.cbtn[aria-checked="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.cbtn .n { font-weight: 800; }
+.cbtn .rec { font-size: 10.5px; font-weight: 700; padding: 0 7px; border-radius: 999px; background: var(--pick-soft); color: var(--pick); }
+.cbtn[aria-checked="true"] .rec { background: var(--pick); color: #fff; }
+.play { flex: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 5px 14px; border: 1px solid var(--pick); color: var(--pick); background: var(--pick-soft); white-space: nowrap; }
+.play:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--pick); outline-offset: 2px; }
+
+/* design text */
+.desc { display: grid; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; }
+.desc-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tag { font-size: 12px; font-weight: 700; color: var(--pick); background: var(--pick-soft); border-radius: 999px; padding: 1px 10px; }
+.tag.cur { color: var(--warn); background: var(--warn-soft); }
+.gist { color: var(--sub); max-width: 85ch; }
+.desc-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; font-size: 14px; }
+.desc-cols h3 { font-size: 13px; font-weight: 800; color: var(--faint); margin-bottom: 2px; }
+.desc-cols ul { margin: 0; padding-inline-start: 1.1em; }
+.desc-cols .plus h3 { color: var(--ok); } .desc-cols .minus h3 { color: var(--warn); }
+.where { font-size: 13.5px; color: var(--sub); }
+.where b { color: var(--ink); }
+
+/* stage */
+.stage { display: flex; gap: 28px; align-items: flex-start; background: var(--stage); border-radius: 24px; padding: 20px; }
+.stage.stack { flex-direction: column; align-items: stretch; padding: 12px; gap: 20px; }
+.dev { display: grid; gap: 10px; min-width: 0; }
+.dev.desk-col { flex: 1 1 auto; }
+.dev.phone-col { flex: none; }
+.dev-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dev-head b { font-size: 14px; }
+.dev-head span { font-size: 12px; color: var(--faint); }
+.dev-box { position: relative; width: 100%; }
+.dev-scale { position: absolute; top: 0; right: 0; transform-origin: top right; }
+.stage.stack .phone-col .dev-box { margin-inline: auto; }
+.small-note { font-size: 12.5px; color: var(--faint); }
+.stage:not(.stack) .small-note { display: none; }
+
+/* quick strip */
+.quick { display: grid; gap: 14px; }
+.qgrid { display: grid; gap: 14px; }
+.qgrid.ph { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+.qgrid.dk { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.qcell { display: grid; gap: 6px; justify-items: center; background: var(--stage); border-radius: 18px; padding: 10px; }
+.qcell button { font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; }
+.qcell.on { outline: 2px solid var(--pick); outline-offset: 2px; }
+.qbox { position: relative; overflow: hidden; border-radius: 12px; }
+.qbox > div { position: absolute; top: 0; right: 0; transform-origin: top right; }
+
+/* choice bar */
+.choice {
+	position: fixed; z-index: 25; left: 0; right: 0; bottom: 0;
+	padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+	background: color-mix(in srgb, var(--card) 94%, transparent);
+	-webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+	border-top: 1px solid var(--line);
+}
+.choice-in { max-width: 1480px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.choice-in p { flex: 1; min-width: 0; font-size: 13.5px; color: var(--sub); }
+.choice-in p b { color: var(--ink); }
+.choice-in button { font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; background: var(--ink); color: var(--bg); border: 0; border-radius: 999px; padding: 8px 18px; white-space: nowrap; }
+
+/* device chrome */
+.win { width: 1366px; border-radius: 10px; overflow: hidden; box-shadow: 0 30px 60px -30px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.12); background: #fff; }
+.win-bar { direction: ltr; height: 32px; background: #dfe3e8; display: flex; align-items: center; gap: 10px; padding-left: 12px; font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; color: #333; }
+.win-bar .url { flex: 1; max-width: 560px; height: 22px; border-radius: 11px; background: #fff; display: flex; align-items: center; padding: 0 12px; color: #555; }
+.win-bar .wc { display: flex; height: 100%; margin-left: auto; }
+.win-bar .wc span { width: 44px; display: grid; place-items: center; font-size: 13px; }
+.bezel { width: 414px; padding: 12px; border-radius: 54px; background: #111; box-shadow: 0 30px 60px -30px rgba(0,0,0,.55); position: relative; }
+.bezel .notch { position: absolute; top: 20px; left: 50%; width: 96px; height: 26px; margin-left: -48px; border-radius: 99px; background: #111; z-index: 40; }
+
+/* ───────── mock panel (always light) ───────── */
+.m {
+	--bg: #f5f5f3; --card: #ffffff; --ink: #111111; --sub: #55524c; --mut: #8a857c;
+	--line: rgba(17, 17, 17, .08); --muted: #eeeeec; --ok: #1f9d55; --tb: 46px;
+	--frost: rgba(245, 245, 243, .84); --blur: saturate(1.6) blur(18px);
+	position: relative; overflow: hidden; background: var(--bg); color: var(--ink);
+	font-family: var(--font); font-size: 13px; line-height: 1.75; direction: rtl; text-align: right;
+}
+.m * { box-sizing: border-box; }
+.m p { margin: 0; }
+.m button { font: inherit; color: inherit; cursor: pointer; }
+.m.desk { --hd: 60px; --g: 32px; width: 1366px; height: 768px; display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+.m.phone { --hd: 56px; --g: 14px; width: 390px; height: 844px; border-radius: 42px; }
+.m .i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.m-main { position: relative; min-width: 0; height: 100%; }
+.sc { height: 100%; overflow-y: auto; overflow-x: hidden; padding: 0 var(--g) 28px; scrollbar-width: thin; }
+.phone .sc { padding-bottom: 100px; scrollbar-width: none; }
+.phone .sc::-webkit-scrollbar { display: none; }
+[data-sticky] { position: sticky; top: var(--t); }
+
+/* sidebar */
+.m-side { background: #fafaf9; border-inline-end: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; }
+.av { width: 36px; height: 36px; border-radius: 50%; background: #111; color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+.brand b { display: block; font-size: 15px; line-height: 1.3; }
+.brand small { color: var(--sub); font-size: 11.5px; }
+.grp { font-size: 11.5px; color: var(--mut); padding: 10px 10px 2px; }
+.nav { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 999px; color: #333; font-weight: 500; }
+.nav.on { background: #fff; box-shadow: 0 0 0 1px var(--line), 0 2px 6px -3px rgba(0,0,0,.15); font-weight: 800; }
+
+/* header (never hides) */
+.m-hd { position: sticky; top: 0; z-index: 10; height: var(--hd); margin: 0 calc(-1 * var(--g)); padding: 0 var(--g); display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); transition: background-color .2s, box-shadow .2s; }
+.pill { background: #fff; border-radius: 999px; box-shadow: 0 1px 2px rgba(17,17,17,.06), 0 0 0 1px rgba(17,17,17,.06); height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--sub); }
+.pill.search { width: 380px; }
+.pill.search .k { margin-inline-start: auto; font-size: 11px; background: var(--muted); border-radius: 6px; padding: 0 6px; direction: ltr; }
+.hd-end { display: flex; align-items: center; gap: 8px; }
+.ibtn { width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 1px 2px rgba(17,17,17,.06), 0 0 0 1px rgba(17,17,17,.06); color: #222; flex: none; }
+.planchip { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 999px; padding: 4px 12px 4px 4px; box-shadow: 0 0 0 1px rgba(17,17,17,.06); font-size: 12px; }
+.planchip .av { width: 30px; height: 30px; font-size: 12px; }
+.planchip small { color: var(--sub); }
+
+/* page head */
+.ph { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 10px 0 12px; }
+.ph h1 { font-size: 22px; font-weight: 800; margin: 0; line-height: 1.4; }
+.phone .ph h1 { font-size: 18px; }
+.ph small { display: block; color: var(--sub); font-size: 12.5px; }
+.ph .live { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--ok); margin-inline-start: 8px; font-weight: 600; }
+.ph .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.ph .bx { width: 40px; height: 40px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
+.ph .who { display: flex; align-items: center; gap: 12px; }
+.btn { height: 38px; border-radius: 99px; background: #111; color: #fff; font-weight: 800; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: 0; flex: none; }
+.btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+
+/* tabs band */
+.tb { z-index: 9; height: var(--tb); margin: 0 calc(-1 * var(--g)); padding: 0 var(--g); display: flex; gap: 6px; transition: background-color .2s, box-shadow .2s; }
+.tb .in { flex: 1; min-width: 0; height: 100%; display: flex; align-items: stretch; gap: 2px; padding-inline: 4px; border: 1px solid transparent; border-bottom-color: var(--line); overflow-x: auto; scrollbar-width: none; position: relative; transition: background-color .22s, border-color .22s, border-radius .22s, height .22s, margin .22s, box-shadow .22s; }
+.tb .in::-webkit-scrollbar { display: none; }
+.tab { display: flex; align-items: center; gap: 6px; padding: 0 11px; color: var(--sub); font-weight: 600; white-space: nowrap; position: relative; background: none; border: 0; flex: none; border-radius: 0; transition: background-color .2s, color .2s, border-radius .2s; }
+.tab .i { color: var(--mut); }
+.tab.on { color: var(--ink); font-weight: 800; }
+.tab.on .i { color: var(--ink); }
+.tab.on::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 0; height: 2px; border-radius: 2px; background: #111; }
+.badge { background: #111; color: #fff; border-radius: 99px; font-size: 10px; padding: 0 6px; line-height: 16px; font-weight: 700; }
+.tb-search { display: none; place-items: center; width: 38px; height: 38px; margin-top: 4px; border-radius: 50%; background: #111; color: #fff; border: 0; flex: none; }
+.tb-sx { display: none; }
+
+/* second rows */
+.row2 { z-index: 8; margin: 0 calc(-1 * var(--g)); padding: 8px var(--g); transition: background-color .2s, box-shadow .2s; }
+.sb .in { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 8px; display: flex; gap: 8px; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,.04); transition: background-color .22s, border-color .22s, box-shadow .22s, padding .22s, border-radius .22s, transform .22s; }
+.phone .sb .in { flex-direction: column; align-items: stretch; gap: 8px; }
+.sx { flex: 1; min-width: 0; height: 38px; border-radius: 99px; background: var(--bg); display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--mut); border: 1px solid var(--line); white-space: nowrap; overflow: hidden; transition: background-color .22s, border-color .22s; }
+.phone .sx { flex: none; }
+.fch { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+.fch::-webkit-scrollbar { display: none; }
+.fc { white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 12px; font-size: 12px; font-weight: 600; flex: none; }
+.fc.on { background: #111; color: #fff; border-color: #111; }
+.flt { display: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: #fff; flex: none; }
+.fchips .in, .days .in { border: 1px solid transparent; border-radius: 16px; padding: 6px; transition: background-color .22s, border-color .22s, box-shadow .22s, border-radius .22s, transform .22s; }
+.fchips .in { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.fchips .in::-webkit-scrollbar { display: none; }
+.days .in { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day { display: grid; justify-items: center; gap: 0; padding: 5px 0; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 11px; color: var(--sub); }
+.day b { font-size: 15px; color: var(--ink); }
+.day i { font-style: normal; font-size: 10px; }
+.day.on { background: #111; color: #fff; border-color: #111; }
+.day.on b { color: #fff; }
+
+/* content pieces */
+.cont { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+.list { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row .ico { width: 36px; height: 36px; border-radius: 10px; background: var(--muted); display: grid; place-items: center; flex: none; font-weight: 800; }
+.row .ico.r { border-radius: 50%; }
+.row .t { flex: 1; min-width: 0; }
+.row b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row small { color: var(--sub); font-size: 11.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .end { display: grid; justify-items: end; gap: 2px; flex: none; }
+.amt { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 12.5px; font-weight: 700; }
+.st { font-size: 11px; padding: 1px 9px; border-radius: 99px; background: #e8f5ee; color: #16794a; white-space: nowrap; font-weight: 700; }
+.st.w { background: #fff4dd; color: #8a5a00; }
+.st.off { background: var(--muted); color: var(--sub); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.stat small { color: var(--sub); display: block; font-size: 11.5px; }
+.stat b { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.phone .stat b { font-size: 15px; }
+.pgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pcard { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.pcard .img { aspect-ratio: 4 / 3; background: linear-gradient(135deg, #ecebe7, #dcdad4); display: grid; place-items: center; color: #b8b5ad; }
+.pcard .img .i { width: 30px; height: 30px; }
+.pcard div.t { padding: 10px 12px; }
+.pcard b { display: block; }
+.pcard small { color: var(--sub); }
+.bh { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 18px; align-items: start; }
+.side { position: sticky; top: calc(var(--hd) + var(--tb) + 14px); background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.side a { padding: 8px 12px; border-radius: 12px; font-weight: 600; color: var(--sub); }
+.side a.on { background: var(--muted); color: var(--ink); font-weight: 800; }
+.form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.sec { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.sec h3 { font-size: 14px; font-weight: 800; margin: 0; }
+.swr { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.swr > div { min-width: 0; }
+.swr b { display: block; font-size: 13px; }
+.swr small { color: var(--sub); font-size: 11.5px; display: block; }
+.sw { width: 44px; height: 26px; border-radius: 99px; background: #d9d8d4; position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+.sw.on { background: #111; }
+.sw.on::after { left: auto; right: 3px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--muted); border-radius: 99px; padding: 4px; }
+.seg span { text-align: center; padding: 6px 4px; border-radius: 99px; font-size: 12px; color: var(--sub); }
+.seg span.on { background: #fff; color: var(--ink); font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.ta { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; color: var(--sub); min-height: 64px; font-size: 12.5px; }
+.lbl { font-size: 12px; font-weight: 700; color: var(--sub); margin-bottom: 6px; }
+.msgs { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.msg { max-width: 80%; padding: 8px 12px; border-radius: 16px; font-size: 12.5px; line-height: 1.8; }
+.msg.c { align-self: flex-end; background: #fff; border: 1px solid var(--line); border-start-end-radius: 5px; }
+.msg.a { align-self: flex-start; background: #111; color: #fff; border-start-start-radius: 5px; }
+.msg.a small { display: block; color: #aaa; font-size: 10.5px; }
+.thread { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.thread .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+.thread .det { position: sticky; top: calc(var(--hd) + 14px); display: flex; flex-direction: column; gap: 10px; }
+.kv { display: flex; justify-content: space-between; font-size: 12.5px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.kv span { color: var(--sub); }
+.cmp { position: absolute; z-index: 11; left: 10px; right: 10px; bottom: 14px; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 99px; padding: 5px; box-shadow: 0 10px 26px -10px rgba(0,0,0,.3), 0 0 0 1px var(--line); }
+.cmp span { flex: 1; color: var(--mut); padding-inline-start: 12px; }
+.cmp i { width: 38px; height: 38px; border-radius: 50%; background: #111; color: #fff; display: grid; place-items: center; }
+.m-bb { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 62px; background: #fff; border-radius: 22px; box-shadow: 0 10px 26px -10px rgba(0,0,0,.3), 0 0 0 1px var(--line); display: grid; grid-template-columns: repeat(5, 1fr); z-index: 11; }
+.m-bb span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10.5px; color: var(--sub); }
+.m-bb span.on { color: #111; font-weight: 800; }
+.m-bb .i { width: 19px; height: 19px; }
+.nt { position: absolute; z-index: 12; font-size: 11px; font-weight: 800; color: #fff; background: #c2410c; border-radius: 8px; padding: 1px 8px; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 10px -4px rgba(0,0,0,.4); }
+
+/* ═══ Designs: how a bar looks once it is stuck ═══ */
+[data-last] { z-index: 9; }
+
+/* Current: desktop white strip, search scrolls away; phone frosted, chips a floating card, days and thread tabs white */
+.o-a.desk .m-hd { background: linear-gradient(to bottom, var(--bg) 45%, rgba(245, 245, 243, 0)); }
+.o-a.desk .tb[data-stuck] { background: #fff; box-shadow: 0 10px 18px -16px rgba(17, 17, 17, .3); }
+.o-a .tb[data-stuck] .in { border-bottom-color: transparent; }
+.o-a.desk .sb { position: static; }
+.o-a.phone .m-hd { background: var(--frost); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.o-a.phone [data-stuck] { background: var(--frost); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.o-a.phone .sb[data-stuck] .in { background: transparent; border-color: transparent; box-shadow: none; padding-inline: 0; }
+.o-a.phone [data-last] { box-shadow: 0 1px 0 rgba(17, 17, 17, .07), 0 10px 18px -16px rgba(17, 17, 17, .3); }
+.o-a .fchips, .o-a.phone .fchips[data-stuck] { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.o-a .fchips .in { background: #fff; border-color: var(--line); box-shadow: 0 2px 8px -4px rgba(17, 17, 17, .25); }
+.o-a .days, .o-a.phone .days[data-stuck] { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.o-a.phone .cvt[data-stuck] { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 0 var(--line); }
+
+/* 1 · one glass surface */
+.o-b .m-hd, .o-b [data-stuck] { background: var(--frost); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.o-b .tb[data-stuck] .in { border-bottom-color: transparent; }
+.o-b .sb[data-stuck] .in { background: transparent; border-color: transparent; box-shadow: none; padding-inline: 0; }
+.o-b .sb[data-stuck] .sx { background: #fff; }
+.o-b [data-last] { box-shadow: 0 1px 0 rgba(17, 17, 17, .07), 0 12px 20px -18px rgba(17, 17, 17, .35); }
+.o-b[data-scrolled]:not([data-anystuck]) .m-hd { box-shadow: 0 1px 0 rgba(17, 17, 17, .07); }
+
+/* 2 · one white surface */
+.o-c[data-scrolled] .m-hd, .o-c [data-stuck] { background: #fff; }
+.o-c .tb[data-stuck] .in { border-bottom-color: transparent; }
+.o-c .sb[data-stuck] .in { background: transparent; border-color: transparent; box-shadow: none; padding-inline: 0; }
+.o-c .sb[data-stuck] .sx { background: #f1f1ee; border-color: transparent; }
+.o-c .row2[data-stuck] .fc:not(.on), .o-c .row2[data-stuck] .day:not(.on) { background: #f6f6f4; }
+.o-c [data-last] { box-shadow: 0 1px 0 var(--line), 0 12px 20px -18px rgba(17, 17, 17, .3); }
+.o-c[data-scrolled]:not([data-anystuck]) .m-hd { box-shadow: 0 1px 0 var(--line); }
+
+/* 3 · floating card on a solid canvas band */
+.o-d [data-stuck] { background: var(--bg); }
+.o-d .tb[data-stuck] .in { height: 40px; margin-top: 6px; background: #fff; border-color: var(--line); border-radius: 16px; box-shadow: 0 10px 24px -14px rgba(17, 17, 17, .35); }
+.o-d .tb[data-stuck] .tab.on::after { bottom: 3px; }
+.o-d .row2[data-stuck] .in { background: #fff; border-color: var(--line); box-shadow: 0 10px 24px -14px rgba(17, 17, 17, .35); }
+.o-d[data-pair] .tb[data-stuck] .in { border-radius: 16px 16px 0 0; border-bottom-color: transparent; box-shadow: none; }
+.o-d[data-pair] .row2[data-stuck] .in { transform: translateY(-8px); border-radius: 0 0 16px 16px; border-top-color: var(--line); }
+.o-d[data-scrolled]:not([data-anystuck]) .m-hd { box-shadow: 0 1px 0 var(--line); }
+
+/* 4 · compact capsule: tabs become a pill, search folds into a button */
+.o-e [data-stuck] { background: var(--bg); }
+.o-e .tb[data-stuck] .in { height: 38px; margin-top: 4px; padding: 3px; background: #e9e8e4; border-color: transparent; border-radius: 99px; }
+.o-e .tb[data-stuck] .tab { border-radius: 99px; }
+.o-e .tb[data-stuck] .tab.on { background: #111; color: #fff; }
+.o-e .tb[data-stuck] .tab.on .i { color: #fff; }
+.o-e .tb[data-stuck] .tab.on .badge { background: #fff; color: #111; }
+.o-e .tb[data-stuck] .tab.on::after { display: none; }
+.o-e.c-search .sb { position: static; }
+.o-e[data-search-gone] .tb[data-stuck] .tb-search { display: grid; }
+.o-e[data-search-open] .tb[data-stuck] .tb-sx { display: flex; position: absolute; z-index: 2; inset: 4px var(--g) 4px; gap: 8px; align-items: center; }
+.o-e .tb-sx .sx { height: 38px; background: #fff; color: var(--sub); box-shadow: 0 6px 18px -10px rgba(17, 17, 17, .35); }
+.o-e .tb-sx .flt { display: grid; }
+.o-e .sb[data-stuck] .in { flex-direction: row; padding: 4px; border-radius: 99px; }
+.o-e .sb[data-stuck] .fch { display: none; }
+.o-e .sb[data-stuck] .flt { display: grid; }
+.o-e .sb[data-stuck] .btn { display: none; }
+.o-e [data-last] { box-shadow: 0 1px 0 var(--line); }
+.o-e[data-scrolled]:not([data-anystuck]) .m-hd { box-shadow: 0 1px 0 var(--line); }
+
+/* 5 · unchanged: same look stuck or not, content fades out under it */
+.o-f [data-stuck] { background: var(--bg); }
+.o-f [data-last]::after, .o-f[data-scrolled]:not([data-anystuck]) .m-hd::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(var(--bg), rgba(245, 245, 243, 0)); pointer-events: none; }
+</style>
+
+<div class="wrap" dir="rtl">
+	<header class="intro">
+		<h1>نوارهای چسبان پنل</h1>
+		<p class="lede">هر جای پنل که تب، جستجو، ردیف بخش‌های فرم یا نوار روزها موقع اسکرول بالا می‌چسبد، اول فهرست شده. بعد وضعیت فعلی و پنج طرح، هر کدام برای همهٔ این حالت‌ها در ویندوز و موبایل. در همهٔ طرح‌ها منوی بالا و نوار پایین موبایل هیچ‌وقت پنهان نمی‌شوند.</p>
+	</header>
+
+	<section class="sect">
+		<h2>کجاها چیزی می‌چسبد</h2>
+		<p>روی هر ردیف بزنید تا همان حالت پایین نشان داده شود. «ناهماهنگ» یعنی همان نوار در موبایل و ویندوز دو رفتار یا دو رنگ متفاوت دارد.</p>
+		<div class="tbl-wrap"><table>
+			<thead><tr><th>صفحه</th><th>مسیر</th><th>چه می‌چسبد</th><th>موبایل الان</th><th>ویندوز الان</th><th></th></tr></thead>
+			<tbody id="inv"></tbody>
+		</table></div>
+	</section>
+
+	<div class="ctrl">
+		<div class="ctrl-row"><span class="ctrl-l">طرح</span><div class="chips-row" id="optBtns" role="radiogroup" aria-label="طرح"></div></div>
+		<div class="ctrl-row"><span class="ctrl-l">حالت</span><div class="chips-row" id="caseBtns" role="radiogroup" aria-label="حالت"></div></div>
+		<div class="ctrl-row"><span class="ctrl-l">نمایش</span><div class="chips-row" id="posBtns" role="radiogroup" aria-label="نمایش"></div><button class="play" id="play" type="button">نمایش اسکرول</button></div>
+	</div>
+
+	<section class="desc" id="desc" aria-live="polite"></section>
+
+	<section class="stage" id="stage">
+		<div class="dev desk-col">
+			<div class="dev-head"><b>ویندوز</b><span>۱۳۶۶ × ۷۶۸</span></div>
+			<div class="dev-box" id="deskBox"><div class="dev-scale" id="deskScale"></div></div>
+			<p class="small-note">قاب ویندوز روی گوشی کوچک می‌شود؛ برای دیدن دقیقش صفحه را روی کامپیوتر باز کنید.</p>
+		</div>
+		<div class="dev phone-col">
+			<div class="dev-head"><b>موبایل</b><span>۳۹۰ × ۸۴۴</span></div>
+			<div class="dev-box" id="phoneBox"><div class="dev-scale" id="phoneScale"></div></div>
+		</div>
+	</section>
+
+	<section class="quick sect">
+		<h2 id="quickTitle">همهٔ طرح‌ها کنار هم</h2>
+		<p>همه در حالت چسبیده. داخل هر قاب هم می‌شود اسکرول کرد؛ با دکمهٔ بالای هر قاب همان طرح انتخاب می‌شود.</p>
+		<h3 style="font-size:14px;color:var(--faint)">موبایل</h3>
+		<div class="qgrid ph" id="qPhone"></div>
+		<h3 style="font-size:14px;color:var(--faint)">ویندوز (بالای صفحه)</h3>
+		<div class="qgrid dk" id="qDesk"></div>
+	</section>
+</div>
+
+<div class="choice" dir="rtl"><div class="choice-in"><p id="choiceText"></p><button type="button" id="copy">کپی متن</button></div></div>
+
+<script>
+(() => {
+document.documentElement.lang = 'fa';
+const P = s => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const money = n => P(n.toLocaleString('en-US')).replace(/,/g, '٬');
+const I = {
+	grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+	sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+	db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+	box: '<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>',
+	share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+	bars: '<path d="M6 20V11M12 20V5M18 20v-6"/>',
+	bot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.5 13v1M14.5 13v1"/>',
+	search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+	bell: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4l2-2zM10 21h4"/>',
+	moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>',
+	head: '<path d="M4 15v-3a8 8 0 0116 0v3M4 15a2 2 0 002 2h1v-5H6a2 2 0 00-2 2zM20 15a2 2 0 01-2 2h-1v-5h1a2 2 0 012 2z"/>',
+	plus: '<path d="M12 5v14M5 12h14"/>',
+	home: '<path d="M4 11l8-7 8 7v9H4z"/>',
+	chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+	users: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 010 7M21 20c0-2.6-1.6-4.8-4-5.6"/>',
+	more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+	bag: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2"/>',
+	list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+	tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>',
+	card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/>',
+	code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+	gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+	cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+	x: '<path d="M6 6l12 12M18 6L6 18"/>',
+	filter: '<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+	back: '<path d="M9 6l6 6-6 6"/>',
+	send: '<path d="M4 12l16-8-6 16-2-6z"/>',
+	wallet: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18"/>',
+	cam: '<rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/>',
+	img: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* ───── the cases ───── */
+const CASES = [
+	{ k: 'tabs', l: 'فقط تب‌ها', sample: 'درگاه پرداخت', where: 'ایجنت (۶ تب)، درگاه پرداخت، پروفایل مشتری، درخواست‌ها، ۸ بخش تب‌دار ادمین' },
+	{ k: 'search', l: 'تب‌ها + جستجو', sample: 'فروش › محصولات', where: 'محصولات، سفارش‌ها، دسته‌بندی‌ها، مشتریان و مخاطبان، بلاگ ادمین' },
+	{ k: 'searchonly', l: 'فقط جستجو', sample: 'گفتگوها', where: 'صندوق گفتگوها، جدول‌های ادمین (کاربران، ایجنت‌ها، پرداخت‌ها، گفتگوها، درگاه)، صفحهٔ یک کاربر در ادمین' },
+	{ k: 'chips', l: 'تب‌ها + بخش‌های فرم', sample: 'ایجنت › رفتار و پاسخ', where: 'ایجنت › رفتار و پاسخ، فرم محصول، فرم سناریوی اینستاگرام' },
+	{ k: 'days', l: 'تب‌ها + نوار روزها', sample: 'نوبت‌ها', where: 'نوبت‌ها' },
+	{ k: 'thread', l: 'تب‌های یک گفتگو', sample: 'یک گفتگو', where: 'صفحهٔ یک گفتگو در موبایل و تبلت' }
+];
+
+const INV = [
+	['ایجنت (همهٔ تب‌ها)', '/agents/…', 'تب‌ها', 'شیشه‌ای هم‌رنگ زمینه', 'نوار سفید لبه‌تا‌لبه', 'tabs', 1],
+	['ایجنت › رفتار و پاسخ', '/agents/…/settings', 'تب‌ها + ردیف بخش‌ها', 'ردیف بخش‌ها کارت سفید شناور؛ گوشه‌هایش متن پیداست', 'فهرست کناری چسبان', 'chips', 1],
+	['ایجنت › اتصال‌ها', '/agents/…/channels', 'تب‌های داخلی اتصال‌ها', 'نمی‌چسبد', 'نمی‌چسبد', 'tabs', 0],
+	['فروش › محصولات', '/products', 'تب‌ها + جستجو و فیلتر', 'تب و جستجو یک نوار شیشه‌ای', 'تب سفید؛ جستجو نمی‌چسبد', 'search', 1],
+	['فروش › سفارش‌ها', '/products/orders', 'تب‌ها + جستجو', 'تب و جستجو یک نوار شیشه‌ای', 'تب سفید؛ جستجو نمی‌چسبد', 'search', 1],
+	['فروش › دسته‌بندی‌ها', '/products/categories', 'تب‌ها + نوار تعداد', 'نوار شیشه‌ای', 'تب سفید؛ نوار نمی‌چسبد', 'search', 1],
+	['فروش › درخواست‌ها', '/products/requests', 'تب‌ها', 'شیشه‌ای', 'نوار سفید', 'tabs', 1],
+	['درگاه پرداخت (۴ تب)', '/payments…', 'تب‌ها', 'شیشه‌ای', 'نوار سفید', 'tabs', 1],
+	['مشتریان / مخاطبان', '/contacts', 'تب‌ها + جستجو', 'تب و جستجو یک نوار شیشه‌ای', 'تب سفید؛ جستجو نمی‌چسبد', 'search', 1],
+	['پروفایل مشتری', '/contacts/[id]', 'تب‌ها', 'شیشه‌ای', 'نوار سفید', 'tabs', 1],
+	['نوبت‌ها', '/appointments', 'تب‌ها + نوار روزهای هفته', 'تب شیشه‌ای + نوار روز سفید', 'تب سفید + نوار روز سفید', 'days', 1],
+	['گفتگوها', '/conversations', 'جستجو و فیلتر صندوق', 'کارت جستجو در نوار شیشه‌ای حل می‌شود', 'نمی‌چسبد', 'searchonly', 1],
+	['یک گفتگو', '/conversations/[id]', 'تب «گفتگو / جزئیات» (زیر ۱۰۲۴px)', 'نوار سفید با خط', 'تب ندارد؛ دو ستون کنار هم', 'thread', 1],
+	['فرم محصول', '/products/new · edit', 'ردیف بخش‌ها', 'کارت سفید شناور', 'فهرست کناری چسبان', 'chips', 1],
+	['فرم سناریوی اینستاگرام', '/instagram/new · edit', 'ردیف بخش‌ها', 'کارت سفید شناور', 'فهرست کناری چسبان', 'chips', 1],
+	['اینستاگرام و اتصال‌ها', '/instagram · /integrations', 'تب‌ها', 'نمی‌چسبد', 'نمی‌چسبد', 'tabs', 0],
+	['ادمین: ۸ بخش تب‌دار', '/admin/ai · skills · blog · usage · revenue · payments · agent-core · showcase', 'تب‌ها', 'شیشه‌ای', 'نوار سفید', 'tabs', 1],
+	['ادمین › بلاگ', '/admin/blog', 'تب‌ها + نوار جستجو', 'شیشه‌ای', 'تب سفید؛ جستجو نمی‌چسبد', 'search', 1],
+	['ادمین: جدول‌ها', '/admin/users · agents · payments · conversations · payment-gateway', 'نوار ابزار جستجو', 'شیشه‌ای', 'نمی‌چسبد', 'searchonly', 1],
+	['ادمین › یک کاربر', '/admin/users/[id]', 'تب‌های سگمنتی', 'سگمنت توپر می‌چسبد', 'نمی‌چسبد', 'searchonly', 1],
+	['تنظیمات', '/settings', 'منوی کناری', '—', 'فهرست کناری چسبان', 'chips', 0]
+];
+
+const OPTS = [
+	{ id: 'a', cur: true, label: 'وضعیت فعلی',
+		gist: 'هر نوار رنگ و رفتار خودش را دارد و موبایل و ویندوز با هم فرق دارند.',
+		desk: ['تب‌ها که می‌چسبند به یک نوار سفید لبه‌تا‌لبه تبدیل می‌شوند، با سایه.', 'جستجو و فیلترِ فهرست‌ها اصلاً نمی‌چسبد و با صفحه بالا می‌رود.', 'بالای صفحه هدر محو است و متن از لای دکمه‌ها پیداست.', 'نوار روزهای نوبت‌ها سفید می‌چسبد.'],
+		phone: ['هدر، تب و جستجو یک نوار شیشه‌ای هم‌رنگ زمینه می‌شوند.', 'ردیف بخش‌های فرم یک کارت سفید شناور است و دور گوشه‌هایش متن پیداست.', 'نوار روزها و تب‌های یک گفتگو سفیدند، نه شیشه‌ای.'],
+		minus: ['یک نوار در دو دستگاه دو رنگ دارد', 'جستجو در موبایل می‌چسبد ولی در ویندوز نه', 'چهار ظاهر مختلف برای چیزهایی که یک کار می‌کنند'] },
+	{ id: 'b', n: 1, label: 'شیشهٔ یکپارچه', rec: true,
+		gist: 'هدر و هر چیزی که زیرش می‌چسبد یک سطح شیشه‌ای هم‌رنگ زمینه می‌شوند؛ دقیقاً همان که الان در موبایل دارید، حالا در ویندوز و برای همهٔ نوارها.',
+		desk: ['تب‌ها دیگر سفید نمی‌شوند؛ هم‌رنگ زمینه با کمی تاری می‌مانند.', 'جستجو و فیلتر زیر تب‌ها می‌چسبد و قاب کارتش در نوار حل می‌شود؛ فقط خود کادر جستجو سفید می‌ماند.', 'فقط پایین‌ترین نوار یک خط نازک و سایهٔ نرم دارد.'],
+		phone: ['همان ظاهر فعلی، ولی ردیف بخش‌ها، نوار روزها و تب‌های گفتگو هم به همین سطح می‌پیوندند.'],
+		plus: ['ادامهٔ همان طرحی که قبلاً برای موبایل انتخاب کردید', 'یک قاعده برای همهٔ نوارها و هر دو دستگاه', 'هیچ لبه یا درزی بین هدر و نوارها نیست'],
+		minus: ['تاری روی کامپیوترهای ضعیف کمی هزینه دارد', 'وقتی زمینه شلوغ است، متن زیر نوار کمرنگ پیداست'] },
+	{ id: 'c', n: 2, label: 'سفید یکدست',
+		gist: 'همان سفیدیِ فعلیِ ویندوز، ولی برای همه: هدر هم با اسکرول سفید می‌شود و تب و جستجو و هر ردیف دیگر زیرش یک سطح سفید یکپارچه می‌سازند.',
+		desk: ['هدر، تب‌ها و جستجو یک نوار سفید بی‌درز می‌شوند.', 'کادر جستجو خاکستری روشن و بی‌حاشیه می‌شود تا روی سفید دیده شود.'],
+		phone: ['موبایل هم به‌جای شیشه‌ای سفید می‌شود؛ همان ظاهر ویندوز.'],
+		plus: ['تمیز و توپر؛ هیچ متنی از زیر نوار پیدا نیست', 'بدون تاری، روی همه دستگاه‌ها سبک'],
+		minus: ['تغییر رنگ هدر هنگام اسکرول کمی دیده می‌شود', 'موبایل ظاهر شیشه‌ای فعلی را از دست می‌دهد'] },
+	{ id: 'd', n: 3, label: 'کارت شناور',
+		gist: 'پشت نوارها یک باند توپر هم‌رنگ زمینه است و روی آن تب و جستجو با هم یک کارت سفید گرد با سایه می‌شوند. چیزی از لای آن پیدا نیست.',
+		desk: ['تب‌ها که می‌چسبند داخل یک کارت گرد می‌روند؛ اگر جستجو هم بچسبد، همان کارت بلندتر می‌شود.', 'هدر توپر و بدون محوشدگی است.'],
+		phone: ['همان کارت، با فاصلهٔ کم از لبه‌ها. ردیف بخش‌ها و نوار روزها هم همین کارت را دارند.'],
+		plus: ['شبیه اپ‌های امروزی؛ نوار مثل یک شیء جدا روی صفحه است', 'گوشه‌ها روی زمینهٔ توپرند، پس متنی پیدا نیست'],
+		minus: ['کمی جای بیشتری از بقیه می‌گیرد', 'لبهٔ کارت کنار لبهٔ هدر یک خط دیگر می‌سازد'] },
+	{ id: 'e', n: 4, label: 'کپسول جمع‌وجور',
+		gist: 'تب‌ها که می‌چسبند به یک کپسول کوچک با گزینهٔ مشکی تبدیل می‌شوند و جستجو در یک دکمهٔ گرد کنار آن جمع می‌شود. با زدن دکمه، جستجو روی تب‌ها باز می‌شود.',
+		desk: ['در فهرست‌ها فقط یک ردیف ۴۶ پیکسلی بالا می‌ماند؛ بیشترین جا برای محتوا.', 'در «گفتگوها» که تب ندارد، کادر جستجو کپسولی می‌شود و فیلترها در یک دکمه می‌روند.'],
+		phone: ['همان رفتار؛ در موبایل که جا کم است بیشتر به چشم می‌آید.'],
+		plus: ['کمترین ارتفاع', 'حالت چسبیده و حالت عادی کاملاً از هم پیداست'],
+		minus: ['برای جستجو یک لمس بیشتر لازم است', 'شکل تب‌ها هنگام اسکرول عوض می‌شود'] },
+	{ id: 'f', n: 5, label: 'بی‌تغییر، فقط ثابت',
+		gist: 'نوارها چسبیده یا نچسبیده یک شکل دارند: هم‌رنگ زمینه، با همان خط زیر تب و همان کارت جستجو. به‌جای سایه، محتوا زیرشان نرم محو می‌شود.',
+		desk: ['هیچ رنگی عوض نمی‌شود؛ فقط ثابت می‌ماند.', 'جستجو با همان کارت خودش زیر تب‌ها می‌چسبد.'],
+		phone: ['همان؛ بدون شیشه و بدون سفید.'],
+		plus: ['آرام‌ترین طرح؛ هیچ چیز هنگام اسکرول تغییر نمی‌کند', 'ساده‌ترین کد'],
+		minus: ['مرز نوار و محتوا کمتر مشخص است', 'کارت جستجو روی زمینه کمی سنگین دیده می‌شود'] }
+];
+
+const POS = [{ k: 'stuck', l: 'چسبیده' }, { k: 'top', l: 'بالای صفحه' }];
+const state = { opt: 'b', cs: 'search', pos: 'stuck' };
+try { const s = JSON.parse(localStorage.getItem('vig-sticky-pick') || 'null'); if (s) { if (OPTS.some(o => o.id === s.opt)) state.opt = s.opt; if (CASES.some(c => c.k === s.cs)) state.cs = s.cs; } } catch (e) {}
+const save = () => { try { localStorage.setItem('vig-sticky-pick', JSON.stringify({ opt: state.opt, cs: state.cs })); } catch (e) {} };
+const optName = o => o.cur ? o.label : `طرح ${P(o.n)} · ${o.label}`;
+
+/* ───── mock pieces ───── */
+const sidebar = cs => {
+	const on = { tabs: 'درگاه پرداخت', search: 'فروش', searchonly: 'گفتگوها', chips: 'ایجنت', days: 'نوبت‌ها', thread: 'گفتگوها' }[cs];
+	const nav = (icon, t) => `<div class="nav${t === on ? ' on' : ''}">${ic(icon)}${t}</div>`;
+	return `<aside class="m-side"><div class="brand"><span class="av">و</span><div><b>ویجنت</b><small>پلن سازمانی</small></div></div>
+		<div class="grp">کار روزانه</div>${nav('grid', 'نمای کلی')}${nav('chat', 'گفتگوها')}${nav('users', 'مشتریان')}${nav('cal', 'نوبت‌ها')}
+		<div class="grp">کسب‌وکار</div>${nav('bot', 'ایجنت')}${nav('box', 'فروش')}${nav('cam', 'اینستاگرام')}${nav('wallet', 'درگاه پرداخت')}
+		<div class="grp">سایر</div>${nav('share', 'اتصال‌ها')}${nav('gear', 'تنظیمات')}</aside>`;
+};
+const header = dev => dev === 'desk'
+	? `<header class="m-hd"><div class="pill search">${ic('search')}جستجو در گفتگوها، مشتریان و سفارش‌ها<span class="k">Ctrl K</span></div><div class="hd-end"><span class="ibtn">${ic('moon')}</span><span class="ibtn">${ic('head')}</span><span class="ibtn">${ic('bell')}</span></div></header>`
+	: `<header class="m-hd"><div class="planchip"><span class="av">و</span><div><b>ویجنت</b> <small>· پلن سازمانی</small></div></div><span class="ibtn">${ic('bell')}</span></header>`;
+
+const tabsBand = (tabs, on, withSearch, extra = '') => `<nav class="tb${extra}" data-sticky style="--t:var(--hd)"><div class="in">${tabs.map((t, i) => `<span class="tab${i === on ? ' on' : ''}">${t[1] ? ic(t[1]) : ''}${t[0]}${t[2] ? `<span class="badge">${P(t[2])}</span>` : ''}</span>`).join('')}</div>${withSearch ? `<button type="button" class="tb-search" data-sopen aria-label="جستجو">${ic('search')}</button><div class="tb-sx"><div class="sx">${ic('search')}<span>${withSearch}</span></div><span class="flt">${ic('filter')}</span><button type="button" class="flt" data-sclose aria-label="بستن">${ic('x')}</button></div>` : ''}</nav>`;
+const searchBand = (dev, ph, chips, top, btn) => `<div class="row2 sb" data-sticky style="--t:${top}"><div class="in"><div class="sx">${ic('search')}<span>${ph}</span></div><div class="fch">${chips.map((c, i) => `<span class="fc${i === 0 ? ' on' : ''}">${c}</span>`).join('')}</div><span class="flt">${ic('filter')}</span>${dev === 'desk' && btn ? `<button type="button" class="btn">${ic('plus')}${btn}</button>` : ''}</div></div>`;
+
+const head = (title, sub, dev, action, live) => `<div class="ph"><div><h1>${title}${live ? '<span class="live">زنده</span>' : ''}</h1>${sub ? `<small>${sub}</small>` : ''}</div>${dev === 'desk' && action ? `<button type="button" class="btn">${ic('plus')}${action}</button>` : ''}</div>`;
+
+const NAMES = ['مریم احمدی', 'علی رضایی', 'سارا محمدی', 'رضا کریمی', 'نگار حسینی', 'امیر قاسمی', 'زهرا موسوی', 'حسین نوری', 'فاطمه صادقی', 'محمد جعفری', 'الهام رحیمی', 'پویا عباسی', 'نازنین شریفی', 'کاوه مرادی', 'شیما طاهری', 'بهرام فرهادی', 'لیلا کاظمی', 'آرش یزدانی', 'مینا رستمی', 'یاسر اکبری', 'ترانه سلیمانی', 'سینا بهرامی', 'هانیه نیک‌نام', 'داوود ملکی'];
+const PROD = ['مانتو کتان مشکی', 'مانتو کتان کرم', 'شلوار پارچه‌ای راسته', 'شال نخی ساده', 'شال نخی طرح‌دار', 'کیف دوشی چرم', 'پیراهن لینن سفید', 'جلیقه بافت', 'شومیز ساتن', 'دامن پلیسه', 'کت تک پاییزه', 'جوراب نخی', 'کلاه بافت', 'روسری ابریشم', 'بلوز یقه‌اسکی', 'شلوار جین', 'کاپشن سبک', 'کیف پول چرم', 'هودی نخی', 'پالتو پشمی'];
+const MSG = ['سلام، این مانتو سایز ۴۰ داره؟', 'سفارشم کی می‌رسه؟', 'می‌خوام مرجوع کنم', 'قیمت شال طرح‌دار چنده؟', 'ممنون، رسید 🌸', 'کد تخفیف کار نمی‌کنه', 'ارسال به شیراز دارید؟', 'رنگ کرم موجود میشه؟'];
+
+function content(dev, cs) {
+	const desk = dev === 'desk';
+	const n2 = desk ? 'var(--hd) + var(--tb)' : 'var(--hd) + var(--tb)';
+	switch (cs) {
+		case 'tabs': {
+			const rows = NAMES.map((n, i) => { const s = i % 7 === 2 ? ['در انتظار', ' w'] : i % 9 === 5 ? ['ناموفق', ' off'] : ['پرداخت شد', '']; return `<div class="row"><span class="ico">${ic('card')}</span><div class="t"><b>سفارش #${P(1290 - i)} · ${n}</b><small>${desk ? 'سایت فروشگاه · ' : ''}${P(12 - (i % 12))} آذر، ${P(9 + (i % 12))}:${P(10 + (i * 7) % 50)}</small></div><div class="end"><span class="amt">${money(180000 + (i * 137000) % 2400000)} تومان</span><span class="st${s[1]}">${s[0]}</span></div></div>`; }).join('');
+			return head('درگاه پرداخت', 'پرداخت‌های سایت و کارت‌به‌کارت', dev) +
+				tabsBand([['پرداخت‌ها', 'list', 2], ['کارت‌ها', 'card'], ['سایت و API', 'code'], ['تنظیمات', 'gear']], 0) +
+				`<div class="cont"><div class="stats"><div class="stat"><small>امروز</small><b>${money(14250000)}</b></div><div class="stat"><small>این ماه</small><b>${money(312800000)}</b></div><div class="stat"><small>در انتظار</small><b>${P(2)}</b></div></div><div class="list">${rows}</div></div>`;
+		}
+		case 'search': {
+			const items = desk
+				? `<div class="pgrid">${PROD.map((p, i) => `<div class="pcard"><div class="img">${ic('img')}</div><div class="t"><b>${p}</b><small>${money(320000 + (i * 113000) % 2100000)} تومان · ${i % 6 === 4 ? 'ناموجود' : `موجودی ${P(3 + (i * 5) % 30)}`}</small></div></div>`).join('')}</div>`
+				: `<div class="list">${PROD.map((p, i) => `<div class="row"><span class="ico">${ic('img')}</span><div class="t"><b>${p}</b><small>${i % 6 === 4 ? 'ناموجود' : `موجودی ${P(3 + (i * 5) % 30)}`}</small></div><span class="amt">${money(320000 + (i * 113000) % 2100000)}</span></div>`).join('')}</div>`;
+			return head('فروش', '۴ سفارش منتظر رسیدگی', dev, 'افزودن محصول', true) +
+				tabsBand([['محصولات', 'box'], ['سفارش‌ها', 'bag', 4], ['دسته‌بندی‌ها', 'tag'], ['درخواست‌ها', 'chat', 3]], 0, 'جستجو در محصولات…') +
+				searchBand(dev, 'جستجو در محصولات…', ['همه ۲۰', 'فعال ۱۷', 'ناموجود ۳', 'پیش‌نویس ۲'], `calc(${n2})`, 'افزودن محصول') +
+				`<div class="cont">${items}</div>`;
+		}
+		case 'searchonly': {
+			const rows = NAMES.map((n, i) => `<div class="row"><span class="ico r">${n[0]}</span><div class="t"><b>${n}</b><small>${MSG[i % MSG.length]}</small></div><div class="end"><small>${P(1 + (i * 3) % 59)} دقیقه</small>${i % 5 === 1 ? '<span class="st w">بی‌پاسخ</span>' : i % 7 === 3 ? '<span class="st off">سپرده به شما</span>' : ''}</div></div>`).join('');
+			return head('گفتگوها', '۵ گفتگو منتظر جواب', dev) +
+				searchBand(dev, 'جستجو در پیام، نام یا شماره…', ['همه ۲۴', 'بی‌پاسخ ۵', 'سپرده به من ۳', 'اینستاگرام', 'تلگرام'], 'var(--hd)') +
+				`<div class="cont"><div class="list">${rows}</div></div>`;
+		}
+		case 'chips': {
+			const secs = ['تنظیمات کلی', 'شروع گفتگو', 'ارجاع به شما', 'سبک پاسخ', 'قواعد و نمونه‌ها', 'پیام خطای فنی'];
+			const sw = (t, s, on = true) => `<div class="swr"><div><b>${t}</b><small>${s}</small></div><span class="sw${on ? ' on' : ''}"></span></div>`;
+			const form = `<div class="form">
+				<section class="sec"><h3>تنظیمات کلی</h3>${sw('ایجنت برای پاسخ‌گویی فعال باشد', 'در همهٔ اتصال‌ها جواب می‌دهد.')}${sw('پاسخ به پیام صوتی', 'هر دقیقه ۲٬۰۰۰ تومان')}${sw('خواندن عکس مشتری', 'هر عکس ۸۰۰ تومان', false)}</section>
+				<section class="sec"><h3>شروع گفتگو</h3><div><div class="lbl">پیام خوش‌آمد</div><div class="ta">سلام 👋 به ویجنت خوش اومدی! هر سؤالی داری بپرس.</div></div><div><div class="lbl">فرم مشتری</div><div class="seg"><span>خاموش</span><span class="on">اختیاری</span><span>اجباری</span></div></div></section>
+				<section class="sec"><h3>ارجاع به شما</h3>${sw('وقتی مشتری اپراتور خواست', 'گفتگو به صندوق شما می‌آید.')}${sw('وقتی ایجنت جواب را نداند', 'به‌جای حدس زدن، به شما می‌سپارد.')}${sw('خبر در تلگرام', 'برای هر گفتگوی سپرده‌شده.', false)}</section>
+				<section class="sec"><h3>سبک پاسخ</h3><div><div class="lbl">لحن</div><div class="seg"><span>رسمی</span><span>متعادل</span><span class="on">صمیمی</span></div></div><div><div class="lbl">طول پاسخ</div><div class="seg"><span class="on">کوتاه</span><span>متوسط</span><span>کامل</span></div></div><div class="ta">مثل یک فروشندهٔ باحوصله که محصولات را خوب می‌شناسد.</div></section>
+				<section class="sec"><h3>قواعد و نمونه‌ها</h3><div class="ta">تخفیف بیشتر از ۱۰٪ نده. قیمت رقبا را نگو.</div><div class="ta">«تخفیف دارید؟» ← فقط کد خوش‌آمد ۱۰٪ برای خرید اول.</div><div class="ta">«پرداخت در محل؟» ← فقط تهران.</div></section>
+				<section class="sec"><h3>پیام خطای فنی</h3><div class="ta">الان نمی‌تونم جواب بدم؛ چند دقیقهٔ دیگه پیام بدید.</div></section></div>`;
+			const agentHead = `<div class="ph"><div class="who"><span class="bx">${ic('bot')}</span><div><h1>ویجنت<span class="live">فعال</span></h1><small>دستیار فروش و پشتیبانی</small></div></div></div>`;
+			const tabs = tabsBand([['نمای کلی', 'grid'], ['رفتار و پاسخ', 'sliders'], ['دانش', 'db'], ['فروش', 'box'], ['اتصال‌ها', 'share'], ['عملکرد', 'bars', 3]], 1);
+			if (desk) return agentHead + tabs + `<div class="cont"><div class="bh"><nav class="side">${secs.map((s, i) => `<a class="${i === 0 ? 'on' : ''}">${s}</a>`).join('')}</nav>${form}</div></div>`;
+			return agentHead + tabs + `<div class="row2 fchips" data-sticky style="--t:calc(${n2})"><div class="in">${secs.map((s, i) => `<span class="fc${i === 0 ? ' on' : ''}">${s}</span>`).join('')}</div></div><div class="cont">${form}</div>`;
+		}
+		case 'days': {
+			const dn = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'];
+			const days = dn.map((d, i) => `<span class="day${i === 2 ? ' on' : ''}">${d}<b>${P(15 + i)}</b><i>${i === 6 ? '—' : P([4, 6, 8, 3, 5, 7][i] || 2) + ' نوبت'}</i></span>`).join('');
+			const svc = ['کوتاهی مو', 'رنگ مو', 'کاشت ناخن', 'پاکسازی پوست', 'براشینگ', 'مشاوره'];
+			const rows = Array.from({ length: 18 }, (_, i) => `<div class="row"><span class="ico">${P(9 + Math.floor(i / 2))}:${i % 2 ? '۳۰' : '۰۰'}</span><div class="t"><b>${NAMES[i]}</b><small>${svc[i % svc.length]} · ${P(30 + (i % 3) * 15)} دقیقه</small></div><span class="st${i % 6 === 3 ? ' w' : ''}">${i % 6 === 3 ? 'منتظر تأیید' : 'تأییدشده'}</span></div>`).join('');
+			return head('نوبت‌ها', '۸ نوبت امروز', dev, 'نوبت جدید') +
+				tabsBand([['برنامهٔ نوبت‌ها', 'cal'], ['خدمات', 'grid', 6], ['یادآوری‌ها', 'bell']], 0) +
+				`<div class="row2 days" data-sticky style="--t:calc(${n2})"><div class="in">${days}</div></div><div class="cont"><div class="list">${rows}</div></div>`;
+		}
+		case 'thread': {
+			const msgs = Array.from({ length: 16 }, (_, i) => i % 2 === 0
+				? `<div class="msg c">${['سلام، این مانتو سایز ۴۰ داره؟', 'رنگ کرم هم هست؟', 'ارسال به شیراز چند روزه؟', 'پرداخت در محل دارید؟', 'باشه، لینک رو بفرستید', 'کد تخفیف دارم، کجا بزنم؟', 'ممنون 🌸', 'سفارش ثبت شد'][i / 2]}</div>`
+				: `<div class="msg a"><small>ایجنت</small>${['بله، سایز ۴۰ مشکی موجوده.', 'کرم فقط سایز ۳۸ و ۴۲ مونده.', 'با پست پیشتاز ۲ تا ۳ روز کاری.', 'پرداخت در محل فقط برای تهرانه.', 'این لینک خرید مانتو کتان مشکی سایز ۴۰ هست.', 'موقع پرداخت، کادر «کد تخفیف» رو می‌بینید.', 'خواهش می‌کنم!', 'عالیه، کد پیگیری براتون پیامک میشه.'][(i - 1) / 2]}</div>`).join('');
+			const th = `<div class="ph"><div class="who"><span class="bx">${ic('back')}</span><div><h1 style="font-size:17px">سارا محمدی</h1><small>اینستاگرام · ۳ دقیقه پیش</small></div></div></div>`;
+			if (desk) return th + `<div class="cont"><div class="thread"><div class="card"><div class="msgs">${msgs}</div></div><div class="det"><div class="card"><b>سارا محمدی</b><div style="height:8px"></div><div class="kv"><span>شماره</span>۰۹۱۲۰۰۰۰۰۰۰</div><div class="kv"><span>خریدها</span>${P(3)}</div><div class="kv"><span>اتصال</span>اینستاگرام</div></div><div class="card"><b>یادداشت</b><p style="color:var(--sub);font-size:12px">سایز ۴۰، رنگ تیره دوست دارد.</p></div></div></div></div>`;
+			return th + tabsBand([['گفتگو', 'chat'], ['جزئیات مشتری', 'users']], 0, false, ' cvt') + `<div class="cont"><div class="msgs">${msgs}</div></div>`;
+		}
+	}
+	return '';
+}
+const bottomBar = () => `<nav class="m-bb"><span class="on">${ic('home')}خانه</span><span>${ic('chat')}گفتگوها</span><span>${ic('bot')}ایجنت</span><span>${ic('users')}مشتریان</span><span>${ic('more')}بیشتر</span></nav>`;
+const NOTES = {
+	a: {
+		desk: { search: [['جستجو نمی‌چسبد', 'top:118px;right:280px']], searchonly: [['جستجو نمی‌چسبد', 'top:72px;right:280px']], tabs: [['نوار سفید', 'top:66px;right:300px']], chips: [['نوار سفید', 'top:66px;right:300px']], days: [['دو نوار سفید', 'top:66px;right:300px']] },
+		phone: { search: [['شیشه‌ای', 'top:66px;left:16px']], chips: [['کارت شناور؛ گوشه‌ها پیداست', 'top:156px;left:16px']], days: [['تب شیشه‌ای، روزها سفید', 'top:156px;left:16px']], thread: [['نوار سفید', 'top:66px;left:16px']], tabs: [['شیشه‌ای', 'top:66px;left:16px']] }
+	}
+};
+function frame(dev, opt, cs) {
+	const desk = dev === 'desk';
+	const notes = (NOTES[opt]?.[dev]?.[cs] || []).map(n => `<span class="nt" data-note style="${n[1]}">${n[0]}</span>`).join('');
+	return `<div class="m ${dev} o-${opt} c-${cs}">${desk ? sidebar(cs) : ''}<div class="m-main"><div class="sc">${header(dev)}${content(dev, cs)}</div>${!desk && cs !== 'thread' ? bottomBar() : ''}${!desk && cs === 'thread' ? `<div class="cmp"><span>پاسخ بنویسید…</span><i>${ic('send')}</i></div>` : ''}${notes}</div></div>`;
+}
+
+/* ───── stuck detection (same idea as ScrollFx) ───── */
+function update(m) {
+	const sc = m.querySelector('.sc');
+	const scR = sc.getBoundingClientRect();
+	const k = scR.height / sc.offsetHeight || 1;
+	let any = false, last = null, lastB = -1, count = 0;
+	m.querySelectorAll('[data-sticky]').forEach(el => {
+		const cs = getComputedStyle(el);
+		let stuck = false;
+		if (cs.position === 'sticky' && sc.scrollTop > 0) {
+			const d = (el.getBoundingClientRect().top - scR.top) / k;
+			stuck = d <= (parseFloat(cs.top) || 0) + 1;
+		}
+		el.toggleAttribute('data-stuck', stuck);
+		el.removeAttribute('data-last');
+		if (stuck) { any = true; count++; const b = el.getBoundingClientRect().bottom; if (b > lastB) { lastB = b; last = el; } }
+	});
+	if (last) last.setAttribute('data-last', '');
+	m.toggleAttribute('data-anystuck', any);
+	m.toggleAttribute('data-pair', count > 1);
+	m.toggleAttribute('data-scrolled', sc.scrollTop > 4);
+	const sb = m.querySelector('.sb'), tb = m.querySelector('.tb');
+	const gone = !!(sb && tb && getComputedStyle(sb).position !== 'sticky' && sb.getBoundingClientRect().bottom <= tb.getBoundingClientRect().bottom + 1);
+	m.toggleAttribute('data-search-gone', gone);
+	if (!gone) m.removeAttribute('data-search-open');
+	m.querySelectorAll('[data-note]').forEach(n => { n.hidden = !any && !(m.classList.contains('o-a') && sc.scrollTop > 60); });
+}
+function wire(root) {
+	root.querySelectorAll('.m').forEach(m => {
+		const sc = m.querySelector('.sc');
+		sc.addEventListener('scroll', () => update(m), { passive: true });
+		m.querySelector('[data-sopen]')?.addEventListener('click', () => m.setAttribute('data-search-open', ''));
+		m.querySelector('[data-sclose]')?.addEventListener('click', () => m.removeAttribute('data-search-open'));
+	});
+}
+const STUCK_AT = 300;
+function placeAll(root) {
+	root.querySelectorAll('.m').forEach(m => { const sc = m.querySelector('.sc'); sc.scrollTop = state.pos === 'stuck' ? STUCK_AT : 0; update(m); });
+}
+
+/* ───── page ───── */
+const $ = id => document.getElementById(id);
+function renderControls() {
+	$('optBtns').innerHTML = OPTS.map(o => `<button type="button" class="cbtn" role="radio" aria-checked="${o.id === state.opt}" data-opt="${o.id}">${o.cur ? o.label : `<span class="n">طرح ${P(o.n)}</span>${o.label}`}${o.rec ? '<span class="rec">پیشنهاد من</span>' : ''}</button>`).join('');
+	$('caseBtns').innerHTML = CASES.map(c => `<button type="button" class="cbtn" role="radio" aria-checked="${c.k === state.cs}" data-cs="${c.k}">${c.l}</button>`).join('');
+	$('posBtns').innerHTML = POS.map(p => `<button type="button" class="cbtn" role="radio" aria-checked="${p.k === state.pos}" data-pos="${p.k}">${p.l}</button>`).join('');
+}
+function renderInv() {
+	$('inv').innerHTML = INV.map(r => `<tr data-cs="${r[5]}" class="${r[5] === state.cs ? 'on' : ''}"><td><b>${r[0]}</b></td><td><code>${r[1]}</code></td><td class="kind">${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[6] ? '<span class="flag">ناهماهنگ</span>' : '<span class="flag same">یکسان</span>'}</td></tr>`).join('');
+}
+function renderDesc() {
+	const o = OPTS.find(x => x.id === state.opt), c = CASES.find(x => x.k === state.cs);
+	const ul = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
+	$('desc').innerHTML = `<div class="desc-top"><h2>${optName(o)}</h2>${o.cur ? '<span class="tag cur">مرجع مقایسه</span>' : ''}${o.rec ? '<span class="tag">پیشنهاد من</span>' : ''}</div>
+		<p class="gist">${o.gist}${o.cur ? '' : ' منوی بالا و نوار پایین موبایل همیشه سر جایشان می‌مانند.'}</p>
+		<div class="desc-cols"><div><h3>ویندوز</h3>${ul(o.desk)}</div><div><h3>موبایل</h3>${ul(o.phone)}</div></div>
+		<div class="desc-cols">${o.plus ? `<div class="plus"><h3>خوبی‌ها</h3>${ul(o.plus)}</div>` : ''}<div class="minus"><h3>${o.cur ? 'مشکل‌ها' : 'هزینه‌ها'}</h3>${ul(o.minus)}</div></div>
+		<p class="where">نمونهٔ پایین: <b>${c.sample}</b> · همین حالت در: ${c.where}</p>`;
+	$('choiceText').innerHTML = o.cur ? 'الان <b>وضعیت فعلی</b> را می‌بینید. یکی از طرح‌های ۱ تا ۵ را انتخاب کنید.' : `انتخاب: <b>${optName(o)}</b> · برای همهٔ نوارهای چسبان، موبایل و ویندوز`;
+	$('quickTitle').textContent = `همهٔ طرح‌ها کنار هم · ${c.l}`;
+}
+function renderStage() {
+	$('deskScale').innerHTML = `<div class="win"><div class="win-bar"><span>Vigent</span><span class="url">vigent.ir/…</span><span class="wc"><span>—</span><span>▢</span><span>✕</span></span></div>${frame('desk', state.opt, state.cs)}</div>`;
+	$('phoneScale').innerHTML = `<div class="bezel"><span class="notch"></span>${frame('phone', state.opt, state.cs)}</div>`;
+	wire($('stage'));
+}
+const QP = .44, QD = .42, QDH = 330;
+function renderQuick() {
+	$('qPhone').innerHTML = OPTS.map(o => `<div class="qcell${o.id === state.opt ? ' on' : ''}"><button type="button" data-opt="${o.id}">${optName(o)}</button><div class="qbox" style="width:${390 * QP}px;height:${844 * QP}px;border-radius:${42 * QP}px"><div style="transform:scale(${QP})">${frame('phone', o.id, state.cs)}</div></div></div>`).join('');
+	$('qDesk').innerHTML = OPTS.map(o => `<div class="qcell${o.id === state.opt ? ' on' : ''}"><button type="button" data-opt="${o.id}">${optName(o)}</button><div class="qbox" data-qd style="height:${QDH * QD}px;width:100%"><div>${frame('desk', o.id, state.cs)}</div></div></div>`).join('');
+	sizeQuickDesk();
+	wire($('qPhone')); wire($('qDesk'));
+}
+function sizeQuickDesk() {
+	document.querySelectorAll('[data-qd]').forEach(b => { const s = b.clientWidth / 1366; b.style.height = (QDH * s) + 'px'; b.firstElementChild.style.transform = `scale(${s})`; });
+}
+
+const DW = 1366, DH = 800, PW = 414, PH = 868, GAP = 28;
+function layout() {
+	const stage = $('stage');
+	const stack = stage.clientWidth < 940;
+	stage.classList.toggle('stack', stack);
+	const w = stage.clientWidth - (stack ? 24 : 40);
+	let sd, sp;
+	if (!stack) { sd = Math.min(1, (w - GAP) / (DW + PW * DH / PH)); sp = sd * DH / PH; }
+	else { sd = w / DW; sp = Math.min(.9, w / PW); }
+	const set = (box, inner, wd, h, s, bw) => { inner.style.transform = `scale(${s})`; inner.style.width = wd + 'px'; box.style.height = (h * s) + 'px'; box.style.width = bw + 'px'; };
+	set($('deskBox'), $('deskScale'), DW, DH, sd, stack ? w : DW * sd);
+	set($('phoneBox'), $('phoneScale'), PW, PH, sp, PW * sp);
+	document.querySelector('.phone-col').style.width = stack ? '' : (PW * sp) + 'px';
+	sizeQuickDesk();
+}
+function render(all = true) {
+	renderControls(); renderInv(); renderDesc(); renderStage();
+	if (all) renderQuick();
+	else document.querySelectorAll('.qcell').forEach(c => c.classList.toggle('on', c.querySelector('[data-opt]').dataset.opt === state.opt));
+	layout();
+	requestAnimationFrame(() => { placeAll($('stage')); if (all) { const p = state.pos; state.pos = 'stuck'; placeAll(document.querySelector('.quick')); state.pos = p; } });
+	save();
+}
+let lastW = 0;
+addEventListener('resize', () => { const w = $('stage').clientWidth; if (w !== lastW) { lastW = w; layout(); } });
+
+/* autoscroll */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tween(el, to, ms) {
+	return new Promise(res => {
+		if (reduce) { el.scrollTop = to; return setTimeout(res, 300); }
+		const from = el.scrollTop, t0 = performance.now();
+		const step = now => { const k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; el.scrollTop = from + (to - from) * e; k < 1 ? requestAnimationFrame(step) : res(); };
+		requestAnimationFrame(step);
+	});
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+$('play').addEventListener('click', async e => {
+	const btn = e.currentTarget; btn.disabled = true;
+	const els = [...$('stage').querySelectorAll('.sc')];
+	await Promise.all(els.map(el => tween(el, 0, 500)));
+	await wait(500);
+	await Promise.all(els.map(el => tween(el, STUCK_AT, 1500)));
+	await wait(900);
+	await Promise.all(els.map(el => tween(el, el.scrollHeight - el.clientHeight, 1400)));
+	await wait(700);
+	await Promise.all(els.map(el => tween(el, state.pos === 'stuck' ? STUCK_AT : 0, 1200)));
+	btn.disabled = false;
+});
+
+document.addEventListener('click', e => {
+	const t = e.target.closest('[data-opt],[data-cs],[data-pos]');
+	if (!t || t.closest('.m')) return;
+	if (t.dataset.opt) { state.opt = t.dataset.opt; render(false); }
+	else if (t.dataset.cs) { state.cs = t.dataset.cs; render(true); if (t.tagName === 'TR') $('stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
+	else if (t.dataset.pos) { state.pos = t.dataset.pos; renderControls(); placeAll($('stage')); }
+});
+$('copy').addEventListener('click', () => {
+	const o = OPTS.find(x => x.id === state.opt);
+	const txt = o.cur ? 'نوارهای چسبان همین‌طور که هست بمانند.' : `نوارهای چسبان پنل: ${optName(o)} را برای همهٔ تب‌ها، جستجوها، ردیف بخش‌های فرم، نوار روزها و تب‌های گفتگو، در موبایل و ویندوز، پیاده کن. منوی بالا و نوار پایین موبایل پنهان نشوند.`;
+	const btn = $('copy');
+	const fallback = () => { const p = $('choiceText'); p.textContent = txt; const r = document.createRange(); r.selectNodeContents(p); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+	try { navigator.clipboard.writeText(txt).then(() => { btn.textContent = 'کپی شد'; setTimeout(() => btn.textContent = 'کپی متن', 1600); }, fallback); } catch (err) { fallback(); }
+});
+
+render(true);
+})();
+</script>
