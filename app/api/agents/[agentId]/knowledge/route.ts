@@ -144,6 +144,7 @@ export async function POST(req: Request, props: Params) {
       body: buf,
       contentType: type === 'PDF' ? 'application/pdf' : 'text/csv; charset=utf-8',
     })
+    // oxlint-disable-next-line no-control-regex -- intentional
     fileName = file.name.replace(/[\u0000-\u001f\\/]/g, '_').slice(0, 255)
     fileSize = file.size
   } else {

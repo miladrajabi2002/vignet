@@ -35,6 +35,8 @@ import { PROMPT_SCOPE_RULE_LIMIT } from '@/lib/agents/prompt-config-limits'
 import { cn } from '@/lib/utils'
 import { useAgentSettings, type AgentEditable } from '@/components/agents/use-agent-settings'
 import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 const EMPTY_CONFIG: PromptConfig = {
         personality: '',
@@ -587,6 +589,7 @@ function CustomerFormField({ agentId, initial }: { agentId: string; initial: Cus
                                                         {option.label}
                                                 </button>
                                         ))}
+                                  <SegmentIndicator />
                                 </div>
                                 <p className="mt-1.5 text-xs leading-6 text-[var(--text-muted)]">
                                         {mode === 'mixed'
@@ -640,6 +643,7 @@ function FormatEditor({ config, onChange }: { config: NormalizedPromptConfig; on
                                                         {t(`length_${len}`)}
                                                 </button>
                                         ))}
+                                  <SegmentIndicator />
                                 </div>
                         </div>
                         <div className="grid gap-x-6 sm:grid-cols-2">
@@ -796,7 +800,7 @@ function QAEditor({ items, onChange }: { items: PromptQAPair[]; onChange: (items
                                                                                         <Pencil className="h-4 w-4" aria-hidden="true" />
                                                                                 </button>
                                                                         )}
-                                                                        <button type="button" onClick={() => remove(i)} aria-label={fa ? `حذف ${label}` : `Remove ${label}`} className={cn(ICON_BUTTON, 'hover:bg-red-50 hover:text-danger')}>
+                                                                        <button type="button" onClick={() => remove(i)} aria-label={fa ? `حذف ${label}` : `Remove ${label}`} className={cn(DANGER_ICON_BUTTON, 'rounded-control')}>
                                                                                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                                                                         </button>
                                                                         <Switch checked={on} onChange={(value) => update(i, { enabled: value })} aria-label={fa ? `استفاده از ${label}` : `Use ${label}`} />

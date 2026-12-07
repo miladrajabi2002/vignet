@@ -46,8 +46,8 @@ export function decodeCachedEmbedding(raw: string): number[] | null {
   }
   const bytes = Buffer.from(raw.slice(F32_PREFIX.length), 'base64')
   if (bytes.length === 0 || bytes.length % 4 !== 0) return null
-  const vec = new Array<number>(bytes.length / 4)
-  for (let i = 0; i < vec.length; i++) vec[i] = bytes.readFloatLE(i * 4)
+  const vec: number[] = []
+  for (let i = 0; i < bytes.length; i += 4) vec.push(bytes.readFloatLE(i))
   return vec
 }
 

@@ -6,26 +6,8 @@ import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import type { ChannelType, ConvStatus } from '@prisma/client'
 import {
-  AlertCircle,
-  ArrowLeft,
-  CalendarDays,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CircleCheck,
-  Clock3,
-  Filter,
-  History,
-  MessageSquare,
-  RotateCcw,
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  Trash2,
-  WandSparkles,
-  X,
-} from '@/components/ui/icons'
+  AlertCircle, ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Filter, History, MessageSquare, RotateCcw, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, WandSparkles, X } from '@/components/ui/icons'
+import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { Spinner } from '@/components/ui/spinner'
 import { FilterChips } from '@/components/ui/filter-chips'
 import { behaviorValues, draftSchema, type Draft, type ReviewResult, type Selection } from '@/lib/improvement/types'
@@ -50,6 +32,7 @@ import { channelAvatarFor } from '@/lib/crm/display'
 import { dateKeyBoundaryISOString, dateKeyInTimeZone, formatLocalizedDateTime } from '@/lib/localized-date'
 import { cn } from '@/lib/utils'
 import { StepProgress } from '@/components/ui/step-progress'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 const secondary = 'spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-white px-3 py-2 text-sm font-semibold text-[var(--text-secondary)] shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
 const field = 'input min-h-12 w-full min-w-0 text-base sm:text-sm'
@@ -306,10 +289,10 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
       <div className="flex gap-2">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">{t('جستجوی گفتگو', 'Search conversations')}</span>
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+          <SearchFieldIcon />
           <input
             type="search"
-            className={cn(field, 'ps-10', selection.search && 'pe-11')}
+            className={cn(field, 'search-field ps-9', selection.search && 'pe-11')}
             value={selection.search}
             onChange={(event) => updateSelection({ search: event.target.value })}
             placeholder={t('جستجو در پیام، نام یا شماره…', 'Search messages, names or phone…')}
@@ -329,7 +312,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
           <Filter className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">{t('فیلترها', 'Filters')}</span>
           {activeFilterCount > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-[12px] font-bold text-white">
+            <span className="num-center inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-black px-1 text-[12px] font-bold text-white">
               {number(activeFilterCount)}
             </span>
           )}
@@ -762,6 +745,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
     >
       <div className="ui-seg grid-cols-2" role="radiogroup" aria-label={t('روش انتخاب گفتگو', 'Conversation selection method')}>
           {(['latest', 'selected'] as const).map((mode) => <button type="button" role="radio" aria-checked={selection.mode === mode} className="ui-seg-tab min-h-12 px-3 text-sm font-semibold md:min-h-10" key={mode} onClick={() => updateSelection(mode === 'latest' ? { mode, search: '', channel: undefined, attention: 'all', from: undefined, to: undefined, contactId: undefined } : { mode })}>{mode === 'latest' ? t('آخرین گفتگوها', 'Latest conversations') : t('انتخاب دستی', 'Manual selection')}</button>)}
+        <SegmentIndicator />
       </div>
       {selection.mode === 'latest' && (
         <section className={`${surface} space-y-4 md:space-y-2 md:p-4`}>
@@ -935,7 +919,7 @@ function SuggestionDetail({ item: s, pricing, agentId, fa, busy, error, act, tri
     {pending ? <>
       <div className={cn('grid gap-2', primaryButton ? 'grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] sm:grid-cols-[minmax(12rem,1fr)_auto]' : 'grid-cols-1')}>
         {primaryButton}
-        <Button variant="danger" className="min-h-14 min-w-0 whitespace-normal px-2 py-2 text-xs leading-5 sm:min-h-11 sm:px-4 sm:text-sm" disabled={!!busy} onClick={async () => { if (await act({ action: 'dismiss', id: s.id, version: s.version })) onClose() }}>
+        <Button variant="danger-quiet" className="min-h-14 min-w-0 whitespace-normal px-2 py-2 text-xs leading-5 sm:min-h-11 sm:px-4 sm:text-sm" disabled={!!busy} onClick={async () => { if (await act({ action: 'dismiss', id: s.id, version: s.version })) onClose() }}>
           <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" /><span>{t('حذف پیشنهاد', 'Delete suggestion')}</span>
         </Button>
       </div>
@@ -1009,6 +993,7 @@ function AutomationDialog({ initial, pricing, fa, busy, error, act, triggerRef, 
       <div className="ui-seg grid-cols-2" role="radiogroup" aria-label={t('شیوهٔ اعمال تغییر', 'Change application mode')}>
         <button type="button" role="radio" aria-checked={!settings.autoBehavior} onClick={() => setSettings({ ...settings, autoBehavior: false })} className="ui-seg-tab min-h-12 px-2 text-xs font-bold">{t('بررسی قبل از اعمال', 'Review before applying')}</button>
         <button type="button" role="radio" aria-checked={settings.autoBehavior} onClick={() => setSettings({ ...settings, autoBehavior: true })} className="ui-seg-tab min-h-12 px-2 text-xs font-bold">{t('اعمال خودکار موارد مجاز', 'Auto-apply allowed')}</button>
+        <SegmentIndicator />
       </div>
       {settings.autoBehavior && <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-6 text-amber-900">{t(`تست خودکار هر پیشنهاد ${pricing.previewRequestCount.toLocaleString('fa-IR')} درخواست موفق (${(pricing.previewRequestCount * pricing.requestPriceIRR / 10).toLocaleString('fa-IR')} تومان) دارد.`, `Each automatic suggestion test uses ${pricing.previewRequestCount} successful requests (${(pricing.previewRequestCount * pricing.requestPriceIRR / 10).toLocaleString('en-US')} toman).`)}</p>}
       {settings.autoBehavior && <div className="space-y-2"><p className="text-xs font-semibold text-[var(--text-secondary)]">{t('تغییرهای مجاز', 'Allowed changes')}</p>{(['format.length', 'conversation.avoidRepeatedGreetings'] as const).map((path) => {

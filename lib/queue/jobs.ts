@@ -297,3 +297,22 @@ export async function dispatchImprovement(data: { runId: string }): Promise<void
     attempts: 3, backoff: { type: 'exponential', delay: 15000 },
   })
 }
+
+/**
+ * Backlog of one queue for the worker's resource watchdog: how many jobs wait
+ * and how old the oldest waiting one is. A growing inbound backlog means
+ * customers are waiting for replies (worker down, stuck or too slow).
+ */
+export async function readQueueBacklog(name: string): Promise<{ waiting: number; failed: number; oldestWaitingMs: number | null }> {
+  const q = await getQueue(name)
+  const counts = await q.getJobCounts('waiting', 'failed')
+  // asc = true → oldest first
+  const [oldest] = await q.getJobs(['waiting'], 0, 0, true)
+  return {
+    waiting: counts.waiting ?? 0,
+    failed: counts.failed ?? 0,
+    // A retried job keeps its original timestamp; processedOn (last attempt)
+    // is closer to when it re-entered the queue, so retries don't look stale.
+    oldestWaitingMs: oldest?.timestamp ? Date.now() - Math.max(oldest.timestamp, oldest.processedOn ?? 0) : null,
+  }
+}

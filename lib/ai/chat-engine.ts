@@ -743,8 +743,8 @@ async function prepareTurn(params: StartChatParams): Promise<
                 const analyzerHandoffSignal = route ? route.handoff.human || route.handoff.complaintHigh : false
                 const analyzerHumanRequest = route ? route.handoff.human : false
 
-                const productIds = [...new Set([
-                        ...chunks
+                const productIds = [...new Set(
+                        chunks
                         .map((chunk) => {
                                 const metadata = chunk.metadata
                                 if (!(metadata && typeof metadata === 'object' && 'productId' in metadata)) return null
@@ -754,7 +754,7 @@ async function prepareTurn(params: StartChatParams): Promise<
                                 return String((metadata as Record<string, unknown>).productId)
                         })
                         .filter((id): id is string => !!id),
-                ])]
+                )]
 
                 const recentAssistants = history.filter((item) => item.role === 'assistant').slice(-2)
                 // Cards the customer received in the last two replies: not

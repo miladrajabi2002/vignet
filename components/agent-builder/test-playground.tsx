@@ -376,7 +376,7 @@ export function TestPlayground({
                                 ref={scrollRef}
                                 onScroll={handleScroll}
                                 dir="ltr"
-                                className="flex-1 space-y-3 overflow-y-auto bg-[var(--bg-base)] px-3 py-4 sm:px-5 sm:py-5"
+                                className={cn('flex-1 space-y-3 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5', variant === 'screen' ? 'bg-[var(--bg-base)]' : 'bg-white')}
                         >
                                 {isIntro ? (
                                         <div className="flex min-h-full flex-col items-center justify-center gap-4 px-2 py-4 text-center motion-safe:animate-[playground-rise_0.35s_var(--ease-spatial)_both]">
@@ -454,7 +454,7 @@ export function TestPlayground({
                                                                         {showcase.text ? (
                                                                                 <ConversationBubble
                                                                                         side={isUser ? 'end' : 'start'}
-                                                                                        tone={isUser ? 'inverse' : 'light'}
+                                                                                        tone={isUser ? 'inverse' : variant === 'screen' ? 'light' : 'muted'}
                                                                                         className="max-w-full px-4"
                                                                                 >
                                                                                         {m.voice && (

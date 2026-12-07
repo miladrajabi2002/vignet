@@ -398,7 +398,7 @@ export function routeFromUnderstanding(input: RouteInput): UnderstoodRoute {
       }
       case 'order_details': {
         signals.slots = {
-          ...(signals.slots ?? {}),
+          ...signals.slots,
           ...(act.name ? { name: act.name } : {}),
           ...(act.phone ? { phone: act.phone } : {}),
           ...(act.city ? { city: act.city } : {}),

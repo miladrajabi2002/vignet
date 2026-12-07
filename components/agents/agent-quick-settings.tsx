@@ -19,6 +19,7 @@ import {
 import { useAgentSettings } from '@/components/agents/use-agent-settings'
 import { QuickSettingsSkeleton } from '@/components/dashboard/agent-detail-skeletons'
 import { cn } from '@/lib/utils'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 type Choice<T extends string> = { value: T; fa: string; en: string; hintFa?: string; hintEn?: string }
 
@@ -241,6 +242,7 @@ function Segmented<T extends string>({
             <span className="truncate">{o.label}</span>
           </button>
         ))}
+        <SegmentIndicator />
       </div>
       {hint && <p id={hintId} className="mt-1.5 px-0.5 text-[12px] leading-5 text-[var(--text-muted)]">{hint}</p>}
     </div>

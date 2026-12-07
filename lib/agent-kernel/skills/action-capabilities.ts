@@ -99,7 +99,7 @@ export function safeOrderUrl(url: string | null | undefined): string | null {
 
 const GENERIC_LINK_LABEL_RE =
   /(?:این\s*)?(?:لینک|پیوند)|اینجا|this\s+link|click\s+here|\blink\b|\bhere\b/iu
-const MARKDOWN_LINKISH_RE = /\[([^\]\n]{1,80})\](?:\(\s*([^\)\n]*)\s*\))?/giu
+const MARKDOWN_LINKISH_RE = /\[([^\]\n]{1,80})\](?:\(\s*([^)\n]*)\s*\))?/giu
 
 /**
  * Models occasionally emit a label such as `[این لینک]` without any target,

@@ -77,7 +77,7 @@ export function parseCsv(content: string, options: { batchChars?: number } = {})
     .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
   const numericLike = (value: string): boolean => {
     const ascii = asciiDigits(value).trim()
-    return /^[+\-]?[\d.,،٬]+\s*[٪%]?$/.test(ascii) && /\d/.test(ascii) && !/^0\d/.test(ascii)
+    return /^[+-]?[\d.,،٬]+\s*[٪%]?$/.test(ascii) && /\d/.test(ascii) && !/^0\d/.test(ascii)
   }
   const numberValue = (value: string): number =>
     Number(asciiDigits(value).replace(/[,،٬\s٪%]/g, ''))

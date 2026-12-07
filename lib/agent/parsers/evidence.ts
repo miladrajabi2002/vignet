@@ -85,7 +85,7 @@ export function phraseAppearsIn(phrase: string, ...texts: string[]): boolean {
  * خیابان سرو، پلاک ۱۲» rewritten with a comma less still counts).
  */
 export function tokensMostlyIn(value: string, message: string, ratio = 0.7): boolean {
-  const tokens = normalizeEvidenceText(value).split(/[\s،,.:;/\-]+/u).filter((token) => token.length >= 2)
+  const tokens = normalizeEvidenceText(value).split(/[\s،,.:;/-]+/u).filter((token) => token.length >= 2)
   if (!tokens.length) return false
   const haystack = compactEvidenceText(message)
   const found = tokens.filter((token) => haystack.includes(token.replace(/\s/g, ''))).length

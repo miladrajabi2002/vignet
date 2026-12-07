@@ -82,7 +82,7 @@ export function parseBankSms(raw: string | null | undefined): ParsedBankSms {
       continue
     }
     const value = Number.parseInt(token.replace(/,/g, ''), 10)
-    const dateLike = /^[/:\-]\d/.test(text.slice(end)) || /\d[/:\-]$/.test(text.slice(0, start)) || /^0\d/.test(token)
+    const dateLike = /^[/:-]\d/.test(text.slice(end)) || /\d[/:-]$/.test(text.slice(0, start)) || /^0\d/.test(token)
     if (dateLike || cls === 'account' || !(value >= 1000)) continue
     const sign: '+' | '-' | '' = before === '+' || after[0] === '+'
       ? '+'

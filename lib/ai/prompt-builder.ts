@@ -1314,7 +1314,7 @@ function formatFormatLayer(cfg: PromptFormatConfig, isFa: boolean): string {
  * «[لینک تأییدشده]», «[قیمت]», "[registration link]": a slot the author
  * meant to fill in. A Markdown link («[label](url)») is not a slot.
  */
-const UNFILLED_PLACEHOLDER_RE = /\[(?=[^\]\n]*\p{L})[^\[\]\n]{2,40}\](?!\()/u
+const UNFILLED_PLACEHOLDER_RE = /\[(?=[^\]\n]*\p{L})[^[\]\n]{2,40}\](?!\()/u
 
 export function hasUnfilledPlaceholder(text: string): boolean {
   return UNFILLED_PLACEHOLDER_RE.test(text)

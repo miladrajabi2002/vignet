@@ -29,6 +29,7 @@ export function normalizePersian(value: string): string {
       // (Standalone آ is a distinct Persian letter and is intentionally kept.)
       .replace(/[أإٱ]/g, 'ا')
       // Tatweel (U+0640) and Arabic diacritics carry no meaning for matching.
+      // oxlint-disable-next-line no-misleading-character-class -- intentional
       .replace(/[ـً-ٰٟ]/g, '')
       // ZWNJ/ZWJ → space (same choice as lib/ai/conversation.ts) so
       // «می‌خوام» and «می خوام» tokenize identically (U+200C/U+200D).

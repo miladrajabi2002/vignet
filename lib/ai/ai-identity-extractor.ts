@@ -140,7 +140,7 @@ export function parseAiIdentity(raw: string, sourceMessage?: string): ExtractedI
                 if (
                         candidate.length >= 2 &&
                         candidate.length <= 40 &&
-                        /^[\p{L}][\p{L}\s'’\-]*$/u.test(candidate) &&
+                        /^[\p{L}][\p{L}\s'’-]*$/u.test(candidate) &&
                         looksLikePersonName(candidate, { contextual: true }) &&
                         (!sourceMessage || quotedIn(candidate, sourceMessage))
                 ) {

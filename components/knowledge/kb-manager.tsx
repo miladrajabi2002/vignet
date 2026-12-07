@@ -23,6 +23,8 @@ import { formatDateTime } from '@/lib/format'
 import { knowledgeRequestErrorMessageKey } from '@/lib/knowledge/request-error'
 import { UploadDropzone, uploadFileWithProgress } from '@/components/ui/upload-dropzone'
 import { CreateFab } from '@/components/ui/create-fab'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 type KbStatus = 'PENDING' | 'PROCESSING' | 'READY' | 'ERROR'
 
@@ -516,7 +518,7 @@ export function KbManager({
                   <button
                     type="button"
                     onClick={() => remove(item.id)}
-                    className="spatial-press spatial-press--flat grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-[background-color,color,transform] duration-150 hover:bg-danger/10 hover:text-danger motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/60"
+                    className={DANGER_ICON_BUTTON}
                     aria-label={t('delete')}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -609,6 +611,7 @@ export function KbManager({
                   </button>
                 )
               })}
+              <SegmentIndicator />
             </div>
             <p className="mt-2 px-1 text-[12.5px] leading-6 text-[var(--text-muted)]">
               {tabs.find((tab) => tab.key === mode)?.description}

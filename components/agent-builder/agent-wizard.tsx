@@ -35,6 +35,7 @@ import { StepProgress } from '@/components/ui/step-progress'
 import { Switch } from '@/components/ui/switch'
 import { TagInput } from '@/components/ui/tag-input'
 import { AutoTextarea } from '@/components/ui/auto-textarea'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 const TOTAL = 2
 
@@ -581,6 +582,7 @@ export function AgentWizard({
                                                                                                                                 {tA(`settingsForm.length_${len}`)}
                                                                                                                         </button>
                                                                                                                 ))}
+                                                                                                          <SegmentIndicator />
                                                                                                         </div>
                                                                                                 </LayerField>
                                                                                                 {/* Layer 6 — Q&A pairs */}
@@ -616,6 +618,7 @@ export function AgentWizard({
 												{TONE_LABELS[value][locale]}
 											</button>
 										))}
+										<SegmentIndicator />
 									</div>
 								</div>
 
@@ -632,7 +635,7 @@ export function AgentWizard({
 
 							{/* The step's footer stays in view under the form it belongs to;
 							    on phones it replaces the tab bar (see FOCUS_FORM in mobile-nav). */}
-							<div data-sticky-actions="" className="ui-sticky-actions sticky z-20 [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:bottom-4">
+							<div data-sticky-actions="" data-focus-dock="" className="ui-sticky-actions sticky z-20 [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:bottom-4">
 								<div className="flex items-center gap-2 rounded-card border border-black/[0.07] bg-white p-1.5 shadow-[var(--elev-2)] sm:p-2">
 									{step === 0 && onboardingMode && backButton}
 									<p className="min-w-0 flex-1 truncate px-2 text-[12px] font-medium text-[var(--text-muted)]">
@@ -643,7 +646,7 @@ export function AgentWizard({
 										type="button"
 										onClick={() => canNext && setStep(1)}
 										disabled={!canNext}
-										className="spatial-press inline-flex min-h-11 items-center justify-center gap-1 rounded-control bg-[var(--text-primary)] px-6 text-sm font-bold text-white shadow-[var(--shadow-control)] max-sm:flex-[2]"
+										className="spatial-press inline-flex min-h-11 items-center justify-center gap-1 rounded-full bg-[var(--text-primary)] px-6 text-sm font-bold text-white shadow-[var(--shadow-control)] max-sm:flex-[2]"
 									>
 										{tc('next')}
 										<ArrowRight className="h-4 w-4 rtl:rotate-180" />
@@ -815,7 +818,7 @@ function LayerField({ n, label, children }: { n: number; label: string; children
         return (
                 <label className="block">
                         <span className="mb-2 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[var(--accent-soft)] text-[12px] font-semibold text-[var(--accent-strong)]">{faNum}</span>
+                                <span className="num-center grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[var(--accent-soft)] text-[12px] font-semibold text-[var(--accent-strong)]">{faNum}</span>
                                 {label}
                         </span>
                         {children}

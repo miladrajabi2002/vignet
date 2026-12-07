@@ -21,8 +21,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   ChevronRight,
   Copy,
@@ -35,14 +33,16 @@ import {
   X,
   type LucideIcon,
 } from '@/components/ui/icons'
+import { SearchLine } from '@/components/ui/search-field-icon'
 // The send button keeps Lucide's line glyphs, matching the shared composer.
-import { ArrowUp, Mic } from 'lucide-react'
+import { ArrowLeft as BackLeft, ArrowRight as BackRight, ArrowUp, Mic } from 'lucide-react'
 import { Spinner, LoadingBlock } from '@/components/ui/spinner'
 import { ConversationText } from '@/components/chat/conversation-bubble'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { cn } from '@/lib/utils'
 import { LOCK_PX, useHoldToRecord } from '@/components/vigento/use-hold-to-record'
 import { IconSwap } from '@/components/ui/icon-swap'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 export type VigentoLocale = 'fa' | 'en'
 
@@ -500,7 +500,7 @@ export function VigentoChat({
   const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US', { minimumIntegerDigits: 1 })
   const clock = `${nf.format(Math.floor(rec.seconds / 60))}:${new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US', { minimumIntegerDigits: 2 }).format(rec.seconds % 60)}`
   const empty = messages.length === 0 && !busy && !opening
-  const BackIcon = fa ? ArrowRight : ArrowLeft
+  const BackIcon = fa ? BackRight : BackLeft
   const join = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(t.comma)}${t.and}${xs[xs.length - 1]}`)
   const userSide = fa ? 'justify-start' : 'justify-end'
 
@@ -755,7 +755,7 @@ export function VigentoChat({
 
       <AnimatePresence>
       {historyOpen && (
-        <SideSheet title={t.history} onClose={() => setHistoryOpen(false)} closeLabel={t.dismiss}>
+        <SideSheet fit title={t.history} onClose={() => setHistoryOpen(false)} closeLabel={t.dismiss}>
           <HistoryList
             locale={locale}
             conversations={conversations}
@@ -817,8 +817,8 @@ function HistoryList({
 
   return (
     <div className="space-y-4">
-      <label className="flex h-11 items-center gap-2 rounded-xl bg-[var(--bg-muted)] px-3 text-[var(--text-muted)] focus-within:ring-2 focus-within:ring-[var(--focus-field-halo)]">
-        <Search className="size-4 shrink-0" />
+      <label className="search-box flex h-11 items-center gap-2 px-3 text-[var(--text-muted)]">
+        <SearchLine />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -848,8 +848,10 @@ function HistoryList({
                   onBlur={() => setArmed((a) => (a === c.id ? null : a))}
                   aria-label={t.delete}
                   className={cn(
-                    'me-2 grid h-9 shrink-0 place-items-center rounded-full px-2.5 text-[12px] font-bold transition-colors',
-                    armed === c.id ? 'bg-[var(--danger-soft)] text-[var(--danger-ink)]' : 'w-9 text-[var(--text-hint)] hover:bg-black/[0.05] hover:text-[var(--danger-ink)]',
+                    DANGER_ICON_BUTTON,
+                    'me-2',
+                    // Second tap confirms: the circle widens into a soft-red «sure?» pill.
+                    armed === c.id && 'w-auto px-2.5 text-[12px] font-bold bg-[var(--danger-soft)] text-[var(--danger-ink)]',
                   )}
                 >
                   {armed === c.id ? t.confirmDelete : <Trash2 className="size-4" />}
