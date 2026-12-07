@@ -133,8 +133,23 @@ const stopScheduler = startScheduler()
 
 console.log('[worker] started — listening for jobs')
 
-async function shutdown() {
-  console.log('[worker] shutting down…')
+// Prefer `node --import tsx worker/index.ts` (see package.json) over the
+// `tsx` CLI: the CLI wrapper gives the child ~60 ms to acknowledge a SIGINT
+// and SIGKILLs it otherwise, so a worker whose event loop is momentarily busy
+// dies mid-job instead of draining. (A loop frozen outright — e.g. the old
+// emoji regex — is killed either way; that was fixed at the source.)
+// Graceful close waits for active jobs; the deadline stays under pm2's
+// kill_timeout (60 s) so we exit on our own terms, not by SIGKILL.
+const SHUTDOWN_DEADLINE_MS = 50_000
+let shuttingDown = false
+async function shutdown(signal: NodeJS.Signals) {
+  if (shuttingDown) return
+  shuttingDown = true
+  console.log(`[worker] ${signal} — shutting down, waiting for active jobs…`)
+  setTimeout(() => {
+    console.error('[worker] graceful shutdown timed out — exiting with jobs still active')
+    process.exit(1)
+  }, SHUTDOWN_DEADLINE_MS).unref()
   stopScheduler()
   await Promise.all([
     improvementWorker.close(),
@@ -149,5 +164,5 @@ async function shutdown() {
   await flushSentry()
   process.exit(0)
 }
-process.on('SIGTERM', shutdown)
-process.on('SIGINT', shutdown)
+process.on('SIGTERM', () => void shutdown('SIGTERM'))
+process.on('SIGINT', () => void shutdown('SIGINT'))

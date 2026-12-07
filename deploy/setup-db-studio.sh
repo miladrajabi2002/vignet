@@ -86,7 +86,7 @@ server {
     }
 
     location @admin_login {
-        return 302 https://\$host/admin/login;
+        return 302 https://\$host/admin/database;
     }
 
     location / {

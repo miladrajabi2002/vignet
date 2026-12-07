@@ -109,7 +109,7 @@ const softDeleteExtension = Prisma.defineExtension((client) =>
             const where = (args as { where?: Record<string, unknown> }).where
             if (!where || !('deletedAt' in where)) {
               ;(args as { where?: Record<string, unknown> }).where = {
-                ...(where ?? {}),
+                ...where,
                 deletedAt: null,
               }
             }

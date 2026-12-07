@@ -372,9 +372,6 @@ if [ "${TRUST_PROXY_HEADERS:-0}" != "1" ]; then
   echo "ERROR: TRUST_PROXY_HEADERS=1 is required with the checked-in nginx proxy headers" >&2
   exit 1
 fi
-if [ -z "${ADMIN_TOTP_SECRET:-}" ]; then
-  echo "WARNING: ADMIN_TOTP_SECRET is not configured; admin MFA remains disabled" >&2
-fi
 
 zero_downtime=1
 if ! nginx_has_standby_upstream; then

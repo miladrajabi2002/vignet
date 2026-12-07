@@ -20,7 +20,7 @@
 		"start": "next start -H 127.0.0.1 -p 3003",
 		"check:production-env": "tsx scripts/check-production-env.ts",
 		"lint": "eslint app components lib proxy.ts",
-		"worker": "tsx worker/index.ts",
+		"worker": "node --import tsx worker/index.ts",
 		"test": "vitest run",
 		"test:agent-live": "tsx -r dotenv/config scripts/agent-live-smoke.ts",
 		"test:agent-eval": "AGENT_SMOKE_EXTENDED=1 tsx -r dotenv/config scripts/agent-live-smoke.ts",

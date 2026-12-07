@@ -274,7 +274,6 @@ set_env "ADMIN_OWNER_PHONE" "${ADMIN_OWNER_PHONE_INPUT}"
 ensure_secret "ADMIN_PASS" "$(openssl rand -hex 12)"
 ensure_secret "ADMIN_SESSION_SECRET" "$(openssl rand -base64 32)"
 ensure_secret "ADMIN_API_TOKEN" "$(openssl rand -hex 32)"
-ensure_secret "ADMIN_TOTP_SECRET" "$(openssl rand 20 | base32 | tr -d '=\n')"
 
 # ─── بک‌آپ شبانه‌ی دیتابیس (cron) ────────────────────────────────────────────
 echo "==> نصب زمان‌بندی بک‌آپ شبانه"

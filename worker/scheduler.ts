@@ -4,6 +4,9 @@ import { sweepImprovement } from '@/lib/improvement/automation'
 import { sweepSkills } from '@/lib/skills/sweep'
 import { getRedis } from '@/lib/redis'
 import { REDIS_ALERT_RATIO, readRedisMemoryUsage } from '@/lib/redis-memory'
+import { hostProblems, sampleHost } from '@/lib/observability/host-resources'
+import { readQueueBacklog } from '@/lib/queue/jobs'
+import { QUEUE_NAMES } from '@/lib/queue/connection'
 import { notifyOps } from '@/lib/email/resend'
 import { dispatchProductEmbed, dispatchSummary } from '@/lib/queue/jobs'
 import { MESSENGER_TYPES } from '@/lib/channels/registry'
@@ -508,6 +511,42 @@ async function runRedisMemoryCheck(): Promise<void> {
         }
 }
 
+// ─── Host resource watchdog (disk, RAM, swap, inbound backlog) ─────────────
+
+const HOST_CHECK_MS = 5 * 60_000
+const HOST_ALERT_REPEAT_SEC = 6 * 60 * 60
+const hostAlertedAt = new Map<string, number>()
+
+/**
+ * Warn before the box runs out: a full disk stops PostgreSQL and Redis writes,
+ * exhausted RAM/swap slows every reply, and a growing inbound queue means
+ * customers are already waiting. One error (ErrorLog + Sentry + ops email)
+ * per problem per 6 h.
+ */
+async function runHostResourceCheck(): Promise<void> {
+        try {
+                const sample = await sampleHost(() => readQueueBacklog(QUEUE_NAMES.inboundMessage))
+                const problems = hostProblems(sample)
+                for (const problem of problems) {
+                        let firstAlert: boolean
+                        try {
+                                firstAlert =
+                                        (await getRedis().set(`host-alert:${problem.key}`, '1', 'EX', HOST_ALERT_REPEAT_SEC, 'NX')) === 'OK'
+                        } catch {
+                                firstAlert = Date.now() - (hostAlertedAt.get(problem.key) ?? 0) >= HOST_ALERT_REPEAT_SEC * 1000
+                        }
+                        if (!firstAlert) continue
+                        hostAlertedAt.set(problem.key, Date.now())
+                        await persistLog('error', `scheduler:host:${problem.key}`, problem.message, {
+                                metadata: { disk: sample.disk, mem: sample.mem, inbound: sample.inbound },
+                        })
+                        await notifyOps(`Vigent server: ${problem.message}`, problem.message)
+                }
+        } catch (e) {
+                console.error('[scheduler] host resource check failed:', e)
+        }
+}
+
 // ─── subscription expiry reminders ──────────────────────────────────────────
 
 const SUBSCRIPTION_SWEEP_INTERVAL_MS = 6 * HOUR_MS // every 6 hours
@@ -968,6 +1007,9 @@ export function startScheduler(): () => void {
         const initialRedisMemory = setTimeout(runRedisMemoryCheck, 45_000)
         const redisMemoryInterval = setInterval(runRedisMemoryCheck, REDIS_MEMORY_CHECK_MS)
 
+        const initialHostCheck = setTimeout(runHostResourceCheck, 60_000)
+        const hostCheckInterval = setInterval(runHostResourceCheck, HOST_CHECK_MS)
+
         const initialSubExpiry = setTimeout(runSubscriptionExpirySweep, 90_000)
         const subExpiryInterval = setInterval(
                 runSubscriptionExpirySweep,
@@ -1205,6 +1247,8 @@ export function startScheduler(): () => void {
                 clearInterval(cleanupInterval)
                 clearTimeout(initialRedisMemory)
                 clearInterval(redisMemoryInterval)
+                clearTimeout(initialHostCheck)
+                clearInterval(hostCheckInterval)
                 clearTimeout(initialSubExpiry)
                 clearInterval(subExpiryInterval)
                 clearTimeout(initialTrialLifecycle)

@@ -14,6 +14,24 @@ export function observedPathname(path: string | undefined): string | undefined {
   }
 }
 
+/**
+ * Next.js rejects a malformed `Next-Router-State-Tree` request header with one
+ * of these messages (next/dist/server/app-render/parse-and-validate-flight-router-state).
+ * The header comes from the client — a tab still running an older build after a
+ * deploy, a browser extension, or a scanner replaying RSC requests — and the app
+ * never sets it, so these are client input errors, not server failures.
+ */
+const MALFORMED_ROUTER_STATE_MESSAGES = new Set([
+  'The router state header was sent but could not be parsed.',
+  'The router state header was too large.',
+  'Multiple router state headers were sent. This is not allowed.',
+])
+
+export function isMalformedRouterStateHeader(error: unknown): boolean {
+  const message = (error as { message?: unknown } | null)?.message
+  return typeof message === 'string' && MALFORMED_ROUTER_STATE_MESSAGES.has(message)
+}
+
 export async function onRequestError(
   error: unknown,
   request: { path?: string; method?: string; headers?: Record<string, string | string[] | undefined> },
@@ -50,6 +68,11 @@ export async function onRequestError(
     routePath: context.routePath,
     routeType: context.routeType,
     renderSource: context.renderSource,
+  }
+
+  if (isMalformedRouterStateHeader(error)) {
+    captureWarning('web:request-error:bad-router-state', error, { metadata })
+    return
   }
 
   if (isStreamTeardownRace || isClientDisconnect) {

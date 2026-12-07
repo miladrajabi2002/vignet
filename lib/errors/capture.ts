@@ -115,10 +115,23 @@ const STORM_MAX_ROWS = 20
 const STORM_MAX_KEYS = 1_000
 const stormCounters = new Map<string, { windowStart: number; stored: number; skipped: number }>()
 
+/**
+ * The storm key ignores per-request noise: Meta's `fbtrace_id`, its opaque
+ * `sentry_block_data` blob, and long numeric ids. Without this, every row of a
+ * provider error storm looked unique and the guard never kicked in (Dec 2026:
+ * ~2,000 identical «24h window closed» rows a day, each with its own fbtrace_id).
+ */
+export function stormFingerprint(message: string): string {
+  return message
+    .replace(/"?(fbtrace_id|sentry_block_data)\\?"?\s*:\s*\\?"[^"\\]*\\?"/g, '$1')
+    .replace(/\d{6,}/g, '#')
+    .slice(0, 300)
+}
+
 /** Returns null when the row should be skipped, else how many repeats were skipped before it. */
 function admitToStore(level: LogLevel, source: string, message: string, workspaceId: string | undefined, now: number): number | null {
   if (level !== 'error' && level !== 'warn') return 0
-  const key = `${level}\u0000${source}\u0000${workspaceId ?? ''}\u0000${message.slice(0, 300)}`
+  const key = `${level}\u0000${source}\u0000${workspaceId ?? ''}\u0000${stormFingerprint(message)}`
   const counter = stormCounters.get(key)
   if (!counter || now - counter.windowStart >= STORM_WINDOW_MS) {
     if (!counter && stormCounters.size >= STORM_MAX_KEYS) {
@@ -158,7 +171,7 @@ export async function persistLog(
   const details = errorDetails(value)
   const metadata = sanitizeMetadata(
     {
-      ...(opts?.metadata ?? {}),
+      ...opts?.metadata,
       ...(details.name ? { errorName: details.name } : {}),
       ...(value instanceof Error && value.cause ? { cause: value.cause } : {}),
     },
@@ -170,7 +183,7 @@ export async function persistLog(
 
   const skippedRepeats = admitToStore(level, source, details.message, opts?.workspaceId, Date.now())
   if (skippedRepeats === null) return
-  const storedMetadata = skippedRepeats > 0 ? { ...(metadata ?? {}), skippedRepeats } : metadata
+  const storedMetadata = skippedRepeats > 0 ? { ...metadata, skippedRepeats } : metadata
   if (level === 'error') {
     reportToSentry({
       source,

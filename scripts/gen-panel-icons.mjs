@@ -150,7 +150,7 @@ const ICONS = [
 	// Notifications, time and calendar
 	['Bell', 'bell'],
 	['BellOff', 'bell-off'],
-	['BellRing', 'bell-bing'],
+	['BellRing', '=Bell'],
 	['Clock', 'clock-circle'],
 	['Clock3', '=Clock'],
 	['History', 'history'],
