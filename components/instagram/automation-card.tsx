@@ -127,10 +127,10 @@ export function AutomationCard({
                                                                 <span
                                                                         key={snap.id}
                                                                         title={live ? 'استوری فعال' : 'استوری منقضی شده'}
-                                                                        className="relative inline-block rounded-[0.55rem] p-[2px]"
+                                                                        className="relative inline-block rounded-chip p-[2px]"
                                                                         style={live ? { background: 'linear-gradient(45deg,#f58529,#dd2a7b,#8134af)' } : { background: 'var(--border-default)' }}
                                                                 >
-                                                                        <span className="block h-[34px] w-[20px] overflow-hidden rounded-[0.45rem] bg-[var(--bg-muted)]">
+                                                                        <span className="block h-[34px] w-[20px] overflow-hidden rounded-chip bg-[var(--bg-muted)]">
                                                                                 {snap.mediaUrl ? (
                                                                                         // eslint-disable-next-line @next/next/no-img-element
                                                                                         <img
@@ -148,7 +148,7 @@ export function AutomationCard({
                                                                                 )}
                                                                         </span>
                                                                         {!live && (
-                                                                                <span className="absolute inset-x-0 bottom-0 rounded-b-[0.45rem] bg-scrim/65 px-0.5 py-px text-center text-[7px] font-bold leading-3 text-snow">
+                                                                                <span className="absolute inset-x-0 bottom-0 rounded-b-chip bg-scrim/65 px-0.5 py-px text-center text-[12px] font-bold leading-3 text-snow">
                                                                                         منقضی
                                                                                 </span>
                                                                         )}
@@ -161,7 +161,7 @@ export function AutomationCard({
                                                         <span
                                                                 key={snap.id}
                                                                 title="پست انتخاب‌شده"
-                                                                className="relative inline-block h-[34px] w-[34px] overflow-hidden rounded-[0.45rem] border border-[var(--border-subtle)] bg-[var(--bg-muted)]"
+                                                                className="relative inline-block h-[34px] w-[34px] overflow-hidden rounded-chip border border-[var(--border-subtle)] bg-[var(--bg-muted)]"
                                                         >
                                                                 {src ? (
                                                                         // eslint-disable-next-line @next/next/no-img-element

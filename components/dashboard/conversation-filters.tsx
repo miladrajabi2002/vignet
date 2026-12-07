@@ -488,7 +488,7 @@ function ChannelPicker({
                                                 ? <ChannelGlyph type={value as ChannelType} className="text-white" />
                                                 : <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                                         <span className="min-w-0 truncate">{selected?.label ?? allLabel}</span>
-                                        <ChevronDown className={cn('h-3 w-3 shrink-0 opacity-60 transition-transform duration-150', open && 'rotate-180')} aria-hidden="true" />
+                                        <ChevronDown className={cn('h-3 w-3 shrink-0 opacity-60 transition-transform duration-press', open && 'rotate-180')} aria-hidden="true" />
                                 </>
                         )}
                 />

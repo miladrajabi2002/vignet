@@ -126,7 +126,7 @@ export function ChannelBoard({
           }
           onClose={() => setOpenKey(null)}
           className={cn(
-            'md:transition-[width] md:duration-300 md:ease-out motion-reduce:transition-none',
+            'md:transition-[width] md:duration-enter md:ease-out motion-reduce:transition-none',
             open.size && SHEET_WIDTH[open.size],
           )}
         >

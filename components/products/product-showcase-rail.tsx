@@ -305,7 +305,7 @@ export function ProductShowcaseRail({
                                                         type="button"
                                                         onClick={() => setExpanded((value) => !value)}
                                                         aria-expanded={expanded}
-                                                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-black/10 bg-white/90 px-3 text-[12px] font-bold text-neutral-700 shadow-sm transition-colors duration-150 hover:border-black/25 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--showcase-accent)] focus-visible:ring-offset-1 sm:min-h-8"
+                                                        className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-black/10 bg-white/90 px-3 text-[12px] font-bold text-zinc-700 shadow-sm transition-colors duration-press hover:border-black/25 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--showcase-accent)] focus-visible:ring-offset-1 sm:min-h-8"
                                                 >
                                                         {expanded ? (
                                                                 <>
@@ -346,7 +346,7 @@ export function ProductShowcaseRail({
                                         <button
                                                 type="button"
                                                 onClick={() => setExpanded(false)}
-                                                className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-white/80 text-[12px] font-bold text-neutral-600 transition-colors duration-150 hover:border-black/25 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--showcase-accent)] focus-visible:ring-offset-1"
+                                                className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-white/80 text-[12px] font-bold text-zinc-600 transition-colors duration-press hover:border-black/25 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--showcase-accent)] focus-visible:ring-offset-1"
                                         >
                                                 <Rows3 aria-hidden="true" className="h-3.5 w-3.5" />
                                                 {isFa ? 'بستن ویترین' : 'Collapse showcase'}
@@ -424,7 +424,7 @@ function RailButton({
                         disabled={disabled}
                         aria-label={label}
                         title={label}
-                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-black/10 bg-white/90 text-neutral-700 shadow-sm transition-[opacity,border-color,background-color] duration-150 hover:border-black/25 hover:bg-white disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--showcase-accent)] focus-visible:ring-offset-1 sm:h-8 sm:w-8"
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-black/10 bg-white/90 text-zinc-700 shadow-sm transition-[opacity,border-color,background-color] duration-press hover:border-black/25 hover:bg-white disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--showcase-accent)] focus-visible:ring-offset-1 sm:h-8 sm:w-8"
                 >
                         {children}
                 </button>
@@ -451,7 +451,7 @@ function ShowcaseCard({
         return (
                 <article
                         className={cn(
-                                'group flex flex-col overflow-hidden rounded-2xl border border-black/[0.09] bg-white text-start text-neutral-900 shadow-[var(--elev-1)]',
+                                'group flex flex-col overflow-hidden rounded-2xl border border-black/[0.09] bg-white text-start text-zinc-900 shadow-[var(--elev-1)]',
                                 layout === 'rail'
                                         ? cn('shrink-0 snap-start', compact ? 'w-[13.25rem]' : 'w-[min(16rem,78vw)]')
                                         : 'min-w-0',
@@ -459,7 +459,7 @@ function ShowcaseCard({
                 >
                         <div
                                 className={cn(
-                                        'relative overflow-hidden bg-neutral-100',
+                                        'relative overflow-hidden bg-zinc-100',
                                         compact ? 'aspect-[16/10]' : 'aspect-[4/3]',
                                 )}
                         >
@@ -474,28 +474,28 @@ function ShowcaseCard({
                                                 decoding="async"
                                                 width={320}
                                                 height={240}
-                                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transform-none"
+                                                className="h-full w-full object-cover transition-transform duration-enter group-hover:scale-[1.02] motion-reduce:transform-none"
                                         />
                                 ) : (
-                                        <span className="flex h-full w-full items-center justify-center bg-neutral-100 text-neutral-300">
+                                        <span className="flex h-full w-full items-center justify-center bg-zinc-100 text-zinc-300">
                                                 <Package aria-hidden="true" className="h-8 w-8" />
                                         </span>
                                 )}
                                 {product.badge && (
-                                        <span className="absolute start-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full border border-white/70 bg-white/92 px-2.5 py-1 text-[12px] font-semibold text-neutral-700 shadow-sm">
+                                        <span className="absolute start-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full border border-white/70 bg-white/92 px-2.5 py-1 text-[12px] font-semibold text-zinc-700 shadow-sm">
                                                 {product.badge}
                                         </span>
                                 )}
                         </div>
 
                         <div className="flex flex-1 flex-col p-3.5">
-                                <h3 className="line-clamp-2 text-[13px] font-bold leading-5 text-neutral-900">
+                                <h3 className="line-clamp-2 text-[13px] font-bold leading-5 text-zinc-900">
                                         {product.name}
                                 </h3>
                                 {description && (
                                         <p
                                                 className={cn(
-                                                        'mt-1.5 text-[12px] leading-5 text-neutral-500',
+                                                        'mt-1.5 text-[12px] leading-5 text-zinc-500',
                                                         compact ? 'line-clamp-3' : 'line-clamp-2',
                                                 )}
                                         >
@@ -510,7 +510,7 @@ function ShowcaseCard({
                                                 {specs.map((spec) => (
                                                         <li
                                                                 key={spec}
-                                                                className="max-w-full truncate rounded-md bg-neutral-100 px-2 py-1 text-[12px] text-neutral-600"
+                                                                className="max-w-full truncate rounded-md bg-zinc-100 px-2 py-1 text-[12px] text-zinc-600"
                                                         >
                                                                 {spec}
                                                         </li>
@@ -522,7 +522,7 @@ function ShowcaseCard({
                                         {product.price && (
                                                 <p
                                                         className={cn(
-                                                                'mb-2 tabular-nums text-neutral-950',
+                                                                'mb-2 tabular-nums text-zinc-950',
                                                                 compact ? 'text-[13px] font-bold' : 'text-[15px] font-extrabold',
                                                         )}
                                                         dir="auto"
@@ -536,7 +536,7 @@ function ShowcaseCard({
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className={cn(
-                                                                'inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--showcase-accent)] px-3 font-bold text-[var(--showcase-on-accent)] transition-opacity duration-200 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--showcase-accent)] focus-visible:ring-offset-2',
+                                                                'inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--showcase-accent)] px-3 font-bold text-[var(--showcase-on-accent)] transition-opacity duration-press hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--showcase-accent)] focus-visible:ring-offset-2',
                                                                 compact ? 'text-xs' : 'text-[13px]',
                                                         )}
                                                 >
@@ -544,7 +544,7 @@ function ShowcaseCard({
                                                         <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
                                                 </a>
                                         ) : (
-                                                <div className="flex min-h-11 items-center text-[12px] text-neutral-400">
+                                                <div className="flex min-h-11 items-center text-[12px] text-zinc-400">
                                                         {isFa ? 'برای اطلاعات بیشتر پیام دهید' : 'Message us for details'}
                                                 </div>
                                         )}

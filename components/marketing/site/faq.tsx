@@ -68,7 +68,7 @@ export function Faq({
 									key={item.q}
 									name={group}
 									open={gi === 0 && ii === 0}
-									className="vg-details group rounded-card border border-vg-line bg-white transition-colors duration-200 open:border-black/[0.16] open:bg-[#fafaf9]"
+									className="vg-details group rounded-card border border-vg-line bg-white transition-colors duration-press open:border-black/[0.16] open:bg-[#fafaf9]"
 								>
 									<summary className="vg-press flex min-h-[60px] items-center justify-between gap-3.5 rounded-card px-4 py-3 text-start text-[15px] font-medium leading-[1.8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] lg:min-h-16 lg:px-5 lg:text-[15px]">
 										<h3 className="font-medium">{item.q}</h3>

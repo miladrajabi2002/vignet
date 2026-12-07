@@ -83,7 +83,7 @@ export function ContactPurchases({
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-600 text-white"><ShoppingBag className="size-5" aria-hidden /></span>
         <div className="min-w-0 flex-1">
           <h2 id="purchases-title" className="ui-h3">{fa ? 'خریدها' : 'Purchases'}</h2>
-          <p className="text-[12.5px] text-[var(--text-muted)]">
+          <p className="text-[13px] text-[var(--text-muted)]">
             {entries.length
               ? (fa ? `آخرین خرید ${relativeTime(entries[0].at, locale)}` : `Last purchase ${relativeTime(entries[0].at, locale)}`)
               : (fa ? 'هنوز خریدی ثبت نشده است' : 'No purchases yet')}
@@ -107,7 +107,7 @@ export function ContactPurchases({
               )}
             >
               <dt className="text-[12px] text-[var(--text-muted)]">{stat.label}</dt>
-              <dd className="mt-0.5 break-words text-[16px] font-extrabold leading-7 tabular-nums text-[var(--text-primary)]">{stat.value}</dd>
+              <dd className="mt-0.5 break-words text-[15px] font-extrabold leading-7 tabular-nums text-[var(--text-primary)]">{stat.value}</dd>
             </div>
           ))}
         </dl>
@@ -123,7 +123,7 @@ export function ContactPurchases({
                     {entry.kind === 'paid' ? <ShoppingBag className="size-[18px]" aria-hidden /> : <ClipboardList className="size-[18px]" aria-hidden />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-[13.5px] font-medium leading-6 text-[var(--text-primary)]">
+                    <span className="line-clamp-2 text-[13px] font-medium leading-6 text-[var(--text-primary)]">
                       {entry.kind === 'paid'
                         ? entry.purchase.lines.map((line) => (line.quantity > 1 ? `${nf.format(line.quantity)}× ${line.name}` : line.name)).join('، ') || (fa ? `سفارش #${displayOrderCode(entry.purchase.code)}` : `Order #${displayOrderCode(entry.purchase.code)}`)
                         : entry.order.title}
@@ -143,7 +143,7 @@ export function ContactPurchases({
                     </span>
                   </span>
                   {entry.total > 0 && (
-                    <span className="shrink-0 text-end text-[13.5px] font-bold tabular-nums text-[var(--text-primary)]">
+                    <span className="shrink-0 text-end text-[13px] font-bold tabular-nums text-[var(--text-primary)]">
                       {nf.format(Math.round(entry.total))}
                       <span className="block text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span>
                     </span>
@@ -209,7 +209,7 @@ function ManualOrderDetail({ contactId, order, locale }: { contactId: string; or
         {lines.map((line, index) => (
           <li key={index} className="flex items-start gap-3 py-2.5">
             <span className="num-center mt-0.5 grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{nf.format(line.quantity)}×</span>
-            <span className="min-w-0 flex-1 text-[13.5px] leading-6 text-[var(--text-primary)]">{line.name}</span>
+            <span className="min-w-0 flex-1 text-[13px] leading-6 text-[var(--text-primary)]">{line.name}</span>
             {line.unitPrice != null && <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">{money(line.unitPrice * line.quantity)}</span>}
           </li>
         ))}
@@ -220,7 +220,7 @@ function ManualOrderDetail({ contactId, order, locale }: { contactId: string; or
           <span className="text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{money(order.amount)}</span>
         </p>
       )}
-      {order.note && <p className="rounded-xl bg-[var(--bg-muted)] px-3 py-2 text-[12.5px] leading-6 text-[var(--text-secondary)]">{order.note}</p>}
+      {order.note && <p className="rounded-xl bg-[var(--bg-muted)] px-3 py-2 text-[13px] leading-6 text-[var(--text-secondary)]">{order.note}</p>}
       <div className="flex justify-end">
         <Button size="sm" variant="danger-quiet" onClick={() => setConfirming(true)}>
           <Trash2 className="size-4" aria-hidden />

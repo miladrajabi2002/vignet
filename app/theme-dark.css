@@ -62,7 +62,7 @@ html[data-theme='dark'] {
 	--ok-soft: rgba(74, 222, 128, 0.12);
 	--ok-ink: #86efac;
 	--warn-soft: rgba(245, 158, 11, 0.14);
-	--warn-ink: #fcd34d;
+	--warn-ink: #f2c85b;
 	--danger-soft: rgba(248, 113, 113, 0.13);
 	--danger-ink: #fca5a5;
 	--danger-tint: rgba(248, 113, 113, 0.09);

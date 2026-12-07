@@ -70,7 +70,7 @@ export function MarketingMobileMenu({
 								onClick={onClose}
 								aria-current={link.active ? 'page' : undefined}
 								className={cn(
-									'flex min-h-[3.25rem] items-center justify-between rounded-xl px-3.5 text-[17px] transition-colors duration-200 active:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]',
+									'flex min-h-[3.25rem] items-center justify-between rounded-xl px-3.5 text-[18px] transition-colors duration-press active:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]',
 									link.active ? 'font-bold' : 'font-medium text-vg-ink/80',
 								)}
 							>

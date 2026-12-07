@@ -164,7 +164,7 @@ export function ChatMock({
 
   return (
     <figure className="m-0">
-      <div className="overflow-hidden rounded-[1.375rem] border border-[var(--border-default)] bg-white shadow-[var(--elev-1)]">
+      <div className="overflow-hidden rounded-card border border-[var(--border-default)] bg-white shadow-[var(--elev-1)]">
         <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-3.5 py-3">
           {showAvatar ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -203,7 +203,7 @@ export function ChatMock({
         <div className="space-y-2 px-3 py-3.5" style={{ background: tone.tint }}>
           <p
             dir="auto"
-            className="ml-auto hidden w-fit max-w-[82%] rounded-2xl rounded-br-md px-3 py-1.5 text-[12.5px] leading-6 text-white lg:block"
+            className="ml-auto hidden w-fit max-w-[82%] rounded-2xl rounded-br-md px-3 py-1.5 text-[13px] leading-6 text-white lg:block"
             style={{ background: tone.color }}
           >
             {greeting}
@@ -211,7 +211,7 @@ export function ChatMock({
           <div className="mr-auto w-fit max-w-[88%] space-y-1.5">
             <p
               dir="auto"
-              className="line-clamp-5 whitespace-pre-line rounded-2xl rounded-bl-md bg-white px-3 py-1.5 text-[12.5px] leading-6 text-[var(--text-primary)] shadow-[var(--elev-1)]"
+              className="line-clamp-5 whitespace-pre-line rounded-2xl rounded-bl-md bg-white px-3 py-1.5 text-[13px] leading-6 text-[var(--text-primary)] shadow-[var(--elev-1)]"
             >
               {welcome}
             </p>

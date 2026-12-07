@@ -21,7 +21,7 @@ export type PublicPost = {
 export function PublicPostCard({ post, locale, featured = false }: { post: PublicPost; locale: 'fa' | 'en'; featured?: boolean }) {
 	const Arrow = locale === 'fa' ? ArrowLeft : ArrowRight
 	return (
-		<article className={`group overflow-hidden rounded-card border border-black/[0.08] bg-white shadow-[var(--elev-1)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-black/15 hover:shadow-[var(--elev-2)] ${featured ? 'grid lg:grid-cols-[1.2fr_0.8fr]' : 'flex flex-col'}`}>
+		<article className={`group overflow-hidden rounded-card border border-black/[0.08] bg-white shadow-[var(--elev-1)] transition-[transform,box-shadow,border-color] duration-press hover:-translate-y-0.5 hover:border-black/15 hover:shadow-[var(--elev-2)] ${featured ? 'grid lg:grid-cols-[1.2fr_0.8fr]' : 'flex flex-col'}`}>
 			{post.coverImage ? (
 				<Link href={`/blog/${post.slug}`} className="block min-h-52 overflow-hidden bg-black/[0.035]">
 					<BlogImage
@@ -29,7 +29,7 @@ export function PublicPostCard({ post, locale, featured = false }: { post: Publi
 						alt={post.title}
 						priority={featured}
 						sizes={featured ? '(min-width: 1280px) 740px, (min-width: 1024px) 58vw, 100vw' : '(min-width: 1280px) 400px, (min-width: 1024px) 31vw, (min-width: 640px) 48vw, 100vw'}
-						className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.025] ${featured ? 'min-h-64' : 'aspect-[16/10]'}`}
+						className={`h-full w-full object-cover transition-transform duration-sheet group-hover:scale-[1.025] ${featured ? 'min-h-64' : 'aspect-[16/10]'}`}
 					/>
 				</Link>
 			) : (

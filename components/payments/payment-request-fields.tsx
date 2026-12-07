@@ -144,7 +144,7 @@ export function ItemsEditor({ items, onChange, fa, disabled }: { items: EditorIt
 							</div>
 							<div className="inline-flex shrink-0 items-center rounded-full border border-[var(--border-default)]">
 								<button type="button" disabled={disabled || item.quantity <= 1} onClick={() => update(item.key, { quantity: item.quantity - 1 })} aria-label={fa ? 'یکی کمتر' : 'One less'} className="grid size-7 place-items-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"><Minus className="size-3.5" aria-hidden /></button>
-								<span className="min-w-5 text-center text-[12.5px] font-bold tabular-nums">{nf.format(item.quantity)}</span>
+								<span className="min-w-5 text-center text-[13px] font-bold tabular-nums">{nf.format(item.quantity)}</span>
 								<button type="button" disabled={disabled || item.quantity >= 999} onClick={() => update(item.key, { quantity: item.quantity + 1 })} aria-label={fa ? 'یکی بیشتر' : 'One more'} className="grid size-7 place-items-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"><Plus className="size-3.5" aria-hidden /></button>
 							</div>
 							<button type="button" disabled={disabled} onClick={() => remove(item.key)} aria-label={fa ? `حذف ${item.name || 'قلم'}` : `Remove ${item.name || 'line'}`} className="grid size-7 shrink-0 place-items-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"><X className="size-3.5" aria-hidden /></button>
@@ -165,8 +165,8 @@ export function ItemsEditor({ items, onChange, fa, disabled }: { items: EditorIt
 				/>
 			) : (
 				<div className="flex flex-wrap gap-1.5">
-					<button type="button" disabled={disabled || items.length >= 20} onClick={() => setSearching(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-[var(--border-strong)] px-3 text-[12.5px] font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50"><Package className="size-4" aria-hidden />{fa ? 'افزودن از محصولات' : 'Add a product'}</button>
-					<button type="button" disabled={disabled || items.length >= 20} onClick={() => add({ name: '', quantity: 1, unitPrice: null, productId: null })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-[var(--border-strong)] px-3 text-[12.5px] font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50"><PenLine className="size-4" aria-hidden />{fa ? 'قلم دستی' : 'Typed line'}</button>
+					<button type="button" disabled={disabled || items.length >= 20} onClick={() => setSearching(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-[var(--border-strong)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50"><Package className="size-4" aria-hidden />{fa ? 'افزودن از محصولات' : 'Add a product'}</button>
+					<button type="button" disabled={disabled || items.length >= 20} onClick={() => add({ name: '', quantity: 1, unitPrice: null, productId: null })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dashed border-[var(--border-strong)] px-3 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--text-primary)] disabled:opacity-50"><PenLine className="size-4" aria-hidden />{fa ? 'قلم دستی' : 'Typed line'}</button>
 				</div>
 			)}
 		</div>

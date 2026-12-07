@@ -29,18 +29,21 @@ const themedPalette = Object.fromEntries(
   ]),
 )
 
-const IRIS = {
+// The brand gold ramp (S-2). Stray violet-*/purple-* utilities resolve onto it,
+// so no class can bring a second accent hue back (B-1).
+// 600 = --signal, 700 = --signal-strong, 100 = --signal-tint, 50 = --signal-soft.
+const GOLD = {
   50: '#fffbeb',
   100: '#fef6d8',
-  200: '#d5cdff',
+  200: '#f3e7c4',
   300: '#f2c85b',
-  400: '#9685fb',
-  500: '#765ff2',
+  400: '#e3b43a',
+  500: '#d4a017',
   600: '#8a6300',
   700: '#5f4400',
-  800: '#3d27a6',
-  900: '#302080',
-  950: '#1e1452',
+  800: '#463200',
+  900: '#2f2200',
+  950: '#1f1806',
 }
 
 const config: Config = {
@@ -89,8 +92,9 @@ const config: Config = {
         // One iris for every violet/purple utility (palette option C),
         // so stray Tailwind violet-*/purple-* classes can't drift from --signal.
         // 600 = --signal, 700 = --signal-strong, 100 = --signal-tint, 50 = --signal-soft.
-        violet: IRIS,
-        purple: IRIS,
+        gold: GOLD,
+        violet: GOLD,
+        purple: GOLD,
         // Each one reads a `--vg-*` channel the public site's dark theme sets
         // (components/marketing/site/site-dark.css); unset, it is the hex beside it.
         vg: {
@@ -177,13 +181,19 @@ const config: Config = {
         'beam-slow': 'beam-pulse 7s ease-in-out infinite',
       },
       transitionTimingFunction: {
-        smooth: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        // S-4: one curve for every plain `transition` class.
+        DEFAULT: 'var(--ease-spatial)',
+        smooth: 'var(--ease-spatial)',
         // N-1: the motion table (app/globals.css) as utilities: ease-press, ease-sheet…
         press: 'var(--ease-press)',
         enter: 'var(--ease-enter)',
         sheet: 'var(--ease-sheet)',
       },
+      // S-4: three speeds. duration-press (hover, press), duration-enter
+      // (open/close), duration-sheet (sheets, page entrance). Plain
+      // `transition` takes the press speed.
       transitionDuration: {
+        DEFAULT: 'var(--motion-press)',
         press: 'var(--motion-press)',
         enter: 'var(--motion-enter)',
         sheet: 'var(--motion-sheet)',

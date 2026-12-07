@@ -5,7 +5,7 @@ import { SUPPORT_HOURS_FA } from '@/lib/marketing/contact'
 export function SupportStatusBadge({ online }: { online: boolean }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ${online
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-medium ${online
         ? 'bg-[rgba(21,128,61,0.08)] text-[var(--success)]'
         : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]'}`}
     >
@@ -17,7 +17,7 @@ export function SupportStatusBadge({ online }: { online: boolean }) {
 
 export function SupportHoursLine() {
   return (
-    <p className="flex items-center gap-1.5 text-[11.5px] text-[var(--text-muted)]">
+    <p className="flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
       <Clock aria-hidden="true" className="size-3.5 shrink-0" />
       {SUPPORT_HOURS_FA}
     </p>

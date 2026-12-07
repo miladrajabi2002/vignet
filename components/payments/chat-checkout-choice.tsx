@@ -39,8 +39,8 @@ export function ChatCheckoutChoice({ agents }: { agents: GatewayAgentRow[] }) {
 			<div className="flex items-start gap-3">
 				<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><MessageSquareMore className="size-5" aria-hidden /></span>
 				<div className="min-w-0">
-					<p className="text-[14.5px] font-bold text-[var(--text-primary)]">{fa ? 'خرید داخل گفتگو فعال شود؟' : 'Take payment inside the chat?'}</p>
-					<p className="mt-0.5 text-[12.5px] leading-6 text-[var(--text-muted)]">
+					<p className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'خرید داخل گفتگو فعال شود؟' : 'Take payment inside the chat?'}</p>
+					<p className="mt-0.5 text-[13px] leading-6 text-[var(--text-muted)]">
 						{fa
 							? 'روشن: ایجنت بعد از تأیید سفارش، کارت شما و مبلغ دقیق را در همان گفتگو می‌فرستد و واریز خودکار تأیید می‌شود. خاموش: درگاه فقط برای لینک‌های دستی و سایت‌های متصل کار می‌کند.'
 							: 'On: once the customer confirms an order, the agent sends your card and the exact amount in the chat and the transfer is confirmed automatically. Off: the gateway works only for hand-made links and connected sites.'}
@@ -51,14 +51,14 @@ export function ChatCheckoutChoice({ agents }: { agents: GatewayAgentRow[] }) {
 				{agents.map((agent) => (
 					<li key={agent.id} className="flex items-center justify-between gap-3 rounded-xl bg-[var(--bg-surface)] px-3 py-2.5">
 						<span className="min-w-0">
-							<span className="block truncate text-[13.5px] font-semibold text-[var(--text-primary)]">{agent.name}</span>
+							<span className="block truncate text-[13px] font-semibold text-[var(--text-primary)]">{agent.name}</span>
 							<span className="block text-[12px] text-[var(--text-muted)]">{on[agent.id] ? (fa ? 'خرید در گفتگو روشن است' : 'In-chat checkout is on') : (fa ? 'خرید در گفتگو خاموش است' : 'In-chat checkout is off')}</span>
 						</span>
 						<Switch checked={Boolean(on[agent.id])} pending={saving === agent.id} disabled={saving !== null} onChange={(next) => void toggle(agent.id, next)} aria-label={fa ? `خرید داخل گفتگو برای ${agent.name}` : `In-chat checkout for ${agent.name}`} />
 					</li>
 				))}
 			</ul>
-			{error ? <p role="alert" className="text-[12.5px] text-red-600">{fa ? 'ذخیره نشد؛ دوباره تلاش کنید.' : 'Not saved; try again.'}</p> : null}
+			{error ? <p role="alert" className="text-[13px] text-red-600">{fa ? 'ذخیره نشد؛ دوباره تلاش کنید.' : 'Not saved; try again.'}</p> : null}
 		</div>
 	)
 }

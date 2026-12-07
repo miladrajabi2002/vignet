@@ -48,7 +48,7 @@ export function OverviewWaiting({
   return (
     <OvCard id="waiting" label={fa ? 'منتظر شما' : 'Waiting for you'} className="flex flex-col overflow-hidden lg:p-4">
       <div className="flex items-center gap-2 px-3.5 pb-2.5 pt-3.5 lg:px-0 lg:pb-3.5 lg:pt-0">
-        <h2 className="m-0 text-[15px] font-bold leading-6 text-[var(--text-primary)] lg:text-[15.5px]">
+        <h2 className="m-0 text-[15px] font-bold leading-6 text-[var(--text-primary)] lg:text-[15px]">
           <span className="lg:hidden">{fa ? 'منتظر شما' : 'Waiting for you'}</span>
           <span className="max-lg:hidden">{fa ? 'چه چیزی منتظر من است؟' : 'What is waiting for me?'}</span>
         </h2>
@@ -66,20 +66,20 @@ export function OverviewWaiting({
                 <LiveArrivalItem itemId={row.key}>
                 <Link href={row.href} className="group flex min-h-14 items-center gap-2.5 border-t border-[var(--border-subtle)] px-3.5 py-1.5 text-[var(--text-primary)] lg:min-h-[66px] lg:px-0 lg:py-3">
                   <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full lg:hidden', DOT_TONE[row.tone])} />
-                  <span aria-hidden className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-[10px] max-lg:hidden', ICON_TONE[row.tone])}>
+                  <span aria-hidden className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-chip max-lg:hidden', ICON_TONE[row.tone])}>
                     <Icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <b className="block truncate text-[13.5px] leading-[21px] lg:leading-[22px]">{row.title}</b>
+                    <b className="block truncate text-[13px] leading-[21px] lg:leading-[22px]">{row.title}</b>
                     <span className="block truncate text-[12px] leading-[19px] text-[var(--text-muted)]">{row.detail}</span>
                   </span>
                   {row.primary ? (
-                    <span className="inline-flex min-h-[34px] shrink-0 items-center rounded-[10px] bg-black px-3 text-[12.5px] font-bold text-white group-hover:bg-black max-lg:hidden">{row.action}</span>
+                    <span className="inline-flex min-h-[34px] shrink-0 items-center rounded-chip bg-black px-3 text-[13px] font-bold text-white group-hover:bg-black max-lg:hidden">{row.action}</span>
                   ) : (
-                    <span className="shrink-0 whitespace-nowrap text-[12.5px] font-bold max-lg:hidden">{row.action} <Arrow aria-hidden className="inline h-3 w-3" /></span>
+                    <span className="shrink-0 whitespace-nowrap text-[13px] font-bold max-lg:hidden">{row.action} <Arrow aria-hidden className="inline h-3 w-3" /></span>
                   )}
                   {/* OV-B2: phones get the action's own word too («جواب»), not a bare arrow. */}
-                  <span className={cn('inline-flex min-h-10 shrink-0 items-center rounded-[10px] px-3.5 text-[12.5px] font-bold lg:hidden', row.primary ? 'bg-black text-white' : 'bg-[var(--bg-hover)] text-[var(--text-primary)]')}>
+                  <span className={cn('inline-flex min-h-10 shrink-0 items-center rounded-chip px-3.5 text-[13px] font-bold lg:hidden', row.primary ? 'bg-black text-white' : 'bg-[var(--bg-hover)] text-[var(--text-primary)]')}>
                     {row.action}
                   </span>
                 </Link>
@@ -93,7 +93,7 @@ export function OverviewWaiting({
         // One inset per card: the empty state sits on the card itself, so the
         // notifications callout below is the only filled block.
         <div className="px-3.5 pb-3.5 pt-1 lg:px-0 lg:pb-1 lg:pt-0">
-          <p className="m-0 flex items-center gap-2 text-[14px] font-bold text-[var(--text-primary)]">
+          <p className="m-0 flex items-center gap-2 text-[15px] font-bold text-[var(--text-primary)]">
             <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-[var(--ok)]" />
             {fa ? 'چیزی منتظر شما نیست.' : 'Nothing is waiting for you.'}
           </p>
@@ -107,7 +107,7 @@ export function OverviewWaiting({
       {/* With nothing waiting the empty state already says the agent has the
           rest; the strip only returns when it adds a count. */}
       {rows.length || talkingNow > 0 ? (
-      <p className="m-0 mt-auto flex min-h-10 items-center gap-2 border-t border-[var(--border-subtle)] text-[12.5px] leading-5 text-[var(--text-secondary)] max-lg:hidden">
+      <p className="m-0 mt-auto flex min-h-10 items-center gap-2 border-t border-[var(--border-subtle)] text-[13px] leading-5 text-[var(--text-secondary)] max-lg:hidden">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-[#8a6300]" />
         {talkingNow > 0
           ? (fa ? `بقیه دست ایجنت است؛ الان با ${nf.format(talkingNow)} نفر حرف می‌زند` : `The rest is with the agent; it is talking to ${talkingNow} people now`)

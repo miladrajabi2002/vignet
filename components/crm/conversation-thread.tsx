@@ -712,7 +712,7 @@ export function ConversationThread({
                                 {aiTyping && (
                                         <div className="conv-typing flex flex-col items-end gap-1" role="status" aria-live="polite">
                                                 <span className="conv-typing-dots" aria-hidden="true"><i /><i /><i /></span>
-                                                <span dir={locale === 'fa' ? 'rtl' : 'ltr'} className="inline-flex items-center gap-1 px-1 text-[11.5px] text-[var(--text-muted)]">
+                                                <span dir={locale === 'fa' ? 'rtl' : 'ltr'} className="inline-flex items-center gap-1 px-1 text-[12px] text-[var(--text-muted)]">
                                                         <Sparkles className="h-3 w-3" aria-hidden="true" />
                                                         {locale === 'fa' ? 'AI در حال نوشتن' : 'AI is writing'}
                                                 </span>
@@ -736,7 +736,7 @@ export function ConversationThread({
                                         >
                                                 {locale === 'fa' ? 'پیام جدید' : 'New messages'}
                                                 {newCount > 0 && (
-                                                        <span key={newCount} className="conv-new-count grid h-5 min-w-5 place-items-center rounded-full bg-[var(--text-primary)] px-1.5 text-[11px] text-white tabular-nums">
+                                                        <span key={newCount} className="conv-new-count grid h-5 min-w-5 place-items-center rounded-full bg-[var(--text-primary)] px-1.5 text-[12px] text-white tabular-nums">
                                                                 {new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US').format(Math.min(newCount, 99))}
                                                         </span>
                                                 )}
@@ -788,7 +788,7 @@ function MessageTime({
         return (
                 // dir="ltr": the bubble's text may be RTL, but left/right here are
                 // physical (customer left, us right), like the list itself.
-                <span dir="ltr" className={cn('flex items-center gap-1 text-[11.5px] leading-4 tabular-nums', side === 'end' ? 'justify-end' : 'justify-start', className)}>
+                <span dir="ltr" className={cn('flex items-center gap-1 text-[12px] leading-4 tabular-nums', side === 'end' ? 'justify-end' : 'justify-start', className)}>
                         <bdi dir={locale === 'fa' ? 'rtl' : 'ltr'} className={cn(dim && 'opacity-40')}>{formatDateTime(new Date(at), locale)}</bdi>
                         {ticks}
                 </span>

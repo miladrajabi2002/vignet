@@ -26,7 +26,7 @@ const PRIMARY_ITEMS = ADMIN_PRIMARY_HREFS.flatMap((href) => {
 const SHEET_ITEMS = ADMIN_NAV_GROUPS.flatMap((group) => group.items.filter((item) => !ADMIN_PRIMARY_HREFS.includes(item.href)))
 
 const BAR_ITEM = 'spatial-press group flex min-h-[3.4rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[12px] transition-colors'
-const FOOT_ITEM = 'spatial-press flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
+const FOOT_ITEM = 'spatial-press flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
 const nf = new Intl.NumberFormat('fa-IR')
 
 /**
@@ -193,7 +193,7 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
                 aria-current={active ? 'page' : undefined}
                 className={cn(BAR_ITEM, active ? 'font-bold' : 'font-medium')}
               >
-                <span className="shell-bar-icon grid h-8 w-12 place-items-center rounded-full transition-colors duration-200">
+                <span className="shell-bar-icon grid h-8 w-12 place-items-center rounded-full transition-colors duration-press">
                   <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden="true" />
                   {count > 0 && <span className="shell-bar-pip" aria-hidden="true" />}
                 </span>
@@ -211,7 +211,7 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
             data-active={moreActive ? 'true' : undefined}
             className={cn(BAR_ITEM, moreActive ? 'font-bold' : 'font-medium')}
           >
-            <span className="shell-bar-icon grid h-8 w-12 place-items-center rounded-full transition-colors duration-200">
+            <span className="shell-bar-icon grid h-8 w-12 place-items-center rounded-full transition-colors duration-press">
               <NavGlyph name="more" className="h-[1.15rem] w-[1.15rem]" />
               {sheetWaiting && <span className="shell-bar-pip" aria-hidden="true" />}
             </span>
@@ -284,18 +284,18 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
                           onClick={requestClose}
                           aria-current={active ? 'page' : undefined}
                           className={cn(
-                            'spatial-press relative flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded-[18px] px-1.5 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                            'spatial-press relative flex min-h-[5.5rem] flex-col items-center justify-center gap-2 rounded-card px-1.5 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
                             active
                               ? 'bg-[#121110] text-[#f2c85b] shadow-[var(--shadow-control)]'
                               : 'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--elev-1)] active:bg-[var(--bg-surface)]',
                           )}
                         >
                           <Icon className="h-[1.35rem] w-[1.35rem]" aria-hidden="true" />
-                          <span className={cn('line-clamp-1 max-w-full text-[12.5px] leading-4', active ? 'font-bold text-white' : 'font-medium text-[var(--text-secondary)]')}>
+                          <span className={cn('line-clamp-1 max-w-full text-[13px] leading-4', active ? 'font-bold text-white' : 'font-medium text-[var(--text-secondary)]')}>
                             {item.short}
                           </span>
                           {count > 0 && (
-                            <span className="num-center absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--signal)] px-1 text-[11.5px] font-bold leading-none tabular-nums text-white">
+                            <span className="num-center absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--signal)] px-1 text-[12px] font-bold leading-none tabular-nums text-white">
                               <span className="sr-only">{item.href === '/admin/mail' ? 'خوانده‌نشده: ' : 'در انتظار: '}</span>
                               {count > 99 ? `${nf.format(99)}+` : nf.format(count)}
                             </span>

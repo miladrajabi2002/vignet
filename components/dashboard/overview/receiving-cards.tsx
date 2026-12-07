@@ -48,7 +48,7 @@ export function ReceivingCards({ lang, cards, idle }: { lang: 'fa' | 'en'; cards
           disabled={!many}
           aria-label={fa ? 'کارت بعدی' : 'Next card'}
           title={many ? (fa ? 'کارت بعدی' : 'Next card') : undefined}
-          className="group relative block aspect-[1.586] w-full rounded-[14px] border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)] focus-visible:ring-offset-2 disabled:cursor-default"
+          className="group relative block aspect-[1.586] w-full rounded-control border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)] focus-visible:ring-offset-2 disabled:cursor-default"
         >
           {stack.map((card, index) => {
             const depth = (index - front + stack.length) % stack.length
@@ -56,7 +56,7 @@ export function ReceivingCards({ lang, cards, idle }: { lang: 'fa' | 'en'; cards
               <span
                 key={card.id}
                 aria-hidden={depth !== 0}
-                className="absolute inset-0 origin-top transition-[transform,filter] duration-[450ms] ease-[var(--ease-spatial)] motion-reduce:transition-none"
+                className="absolute inset-0 origin-top transition-[transform,filter] duration-[450ms] ease-press motion-reduce:transition-none"
                 style={{
                   transform: depth ? `translateY(-${depth * PEEK_PX}px) scale(${1 - depth * PEEK_SCALE})` : undefined,
                   filter: depth ? `brightness(${1 - depth * 0.08})` : undefined,
@@ -89,7 +89,7 @@ function InactiveCard({ lang, card }: { lang: 'fa' | 'en'; card: IdleCard | null
       <Link
         href="/payments"
         aria-label={fa ? 'فعال‌سازی درگاه پرداخت' : 'Turn on the payment gateway'}
-        className="group relative block rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)] focus-visible:ring-offset-2"
+        className="group relative block rounded-control outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)] focus-visible:ring-offset-2"
       >
         <BankCardFace
           bankKey={card?.bankKey ?? 'unknown'}
@@ -98,7 +98,7 @@ function InactiveCard({ lang, card }: { lang: 'fa' | 'en'; card: IdleCard | null
           lang={lang}
           size="sm"
           muted
-          className="transition-[filter,opacity] duration-300 group-hover:opacity-75"
+          className="transition-[filter,opacity] duration-enter group-hover:opacity-75"
         />
         <span className="absolute inset-0 grid place-items-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[12px] font-bold text-[var(--text-primary)] shadow-[0_1px_2px_rgba(17,17,17,.12),0_6px_16px_-8px_rgba(17,17,17,.4)] backdrop-blur">

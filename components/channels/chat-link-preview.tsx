@@ -123,7 +123,7 @@ export function ChatLinkPreview({
                         </div>
 
                         <div className="mx-auto w-full max-w-[300px]">
-                                <div className="relative overflow-hidden rounded-sheet border-[6px] border-neutral-800 bg-[var(--bg-muted)] shadow-xl">
+                                <div className="relative overflow-hidden rounded-sheet border-[6px] border-zinc-800 bg-[var(--bg-muted)] shadow-xl">
                                         {/* Ambient background — the same four treatments as the public page. */}
                                         {settings.background === 'dots' && (
                                                 <span
@@ -156,8 +156,8 @@ export function ChatLinkPreview({
                                                                 )}
                                                         </span>
                                                         <div className="min-w-0 flex-1">
-                                                                <div className="truncate text-xs font-bold leading-tight text-neutral-900">{name}</div>
-                                                                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-neutral-500">
+                                                                <div className="truncate text-xs font-bold leading-tight text-zinc-900">{name}</div>
+                                                                <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
                                                                         <span className={`h-1.5 w-1.5 rounded-full ${closed ? 'bg-amber-500' : 'bg-emerald-500'}`} />
                                                                         {closed
                                                                                 ? `بسته · از ${faClock(settings.openAt)} باز می‌شود`
@@ -174,7 +174,7 @@ export function ChatLinkPreview({
                                                                         <span dir="rtl" className="max-w-[82%] self-end rounded-2xl rounded-ee-md px-3 py-1.5 text-[12px]" style={{ backgroundColor: accent, color: onAccent }}>
                                                                                 {quickReplies[0] ?? 'سلام، قیمت‌ها چطوره؟'}
                                                                         </span>
-                                                                        <span dir="rtl" className="max-w-[82%] self-start rounded-2xl rounded-es-md border border-black/[0.07] bg-white px-3 py-1.5 text-[12px] text-neutral-800">
+                                                                        <span dir="rtl" className="max-w-[82%] self-start rounded-2xl rounded-es-md border border-black/[0.07] bg-white px-3 py-1.5 text-[12px] text-zinc-800">
                                                                                 سلام! خوشحال می‌شوم راهنمایی‌تان کنم. دنبال چه چیزی هستید؟
                                                                         </span>
                                                                 </div>
@@ -185,19 +185,19 @@ export function ChatLinkPreview({
                                                                         )}
                                                                         <span className={settings.coverUrl ? '-mt-7 rounded-[24px] bg-[var(--bg-surface)] p-1' : undefined}>{face(58)}</span>
                                                                         {settings.showAiBadge && (
-                                                                                <span className="mt-3 inline-flex min-h-6 items-center gap-1 rounded-full border border-black/[0.08] bg-white/85 px-2.5 text-[11px] text-neutral-600">
+                                                                                <span className="mt-3 inline-flex min-h-6 items-center gap-1 rounded-full border border-black/[0.08] bg-white/85 px-2.5 text-[11px] text-zinc-600">
                                                                                         <Sparkles className="h-2.5 w-2.5" style={{ color: accent }} />
                                                                                         پاسخ فوری با هوش مصنوعی
                                                                                 </span>
                                                                         )}
-                                                                        <div className="mt-2 text-lg font-bold tracking-tight text-neutral-900">{name}</div>
+                                                                        <div className="mt-2 text-lg font-bold tracking-tight text-zinc-900">{name}</div>
                                                                         {settings.tagline && (
-                                                                                <div className="mt-0.5 max-w-[220px] text-[12px] leading-relaxed text-neutral-500">{settings.tagline}</div>
+                                                                                <div className="mt-0.5 max-w-[220px] text-[12px] leading-relaxed text-zinc-500">{settings.tagline}</div>
                                                                         )}
                                                                         {actions.length > 0 && (
                                                                                 <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                                                                                         {actions.map((item) => (
-                                                                                                <span key={item.label} className="inline-flex items-center gap-1 rounded-lg border border-black/10 bg-white/85 px-2 py-1 text-[11px] font-semibold text-neutral-800">
+                                                                                                <span key={item.label} className="inline-flex items-center gap-1 rounded-lg border border-black/10 bg-white/85 px-2 py-1 text-[11px] font-semibold text-zinc-800">
                                                                                                         <item.icon className="h-3 w-3" />
                                                                                                         {item.label}
                                                                                                 </span>
@@ -212,28 +212,28 @@ export function ChatLinkPreview({
 
                                                                         {shown === 'lead' ? (
                                                                                 <div className="mt-4 w-full space-y-2 rounded-2xl border border-black/[0.08] bg-white p-3 text-start">
-                                                                                        <p className="text-[12px] text-neutral-700">
+                                                                                        <p className="text-[12px] text-zinc-700">
                                                                                                 {settings.leadCaptureMessage ?? 'برای شروع گفتگو، یک معرفی کوتاه بنویسید:'}
                                                                                         </p>
                                                                                         <div className="flex items-center gap-2 rounded-xl border border-black/[0.14] px-2.5 py-2">
-                                                                                                <User className="h-3 w-3 shrink-0 text-neutral-400" />
-                                                                                                <span className="text-[12px] text-neutral-400">نام شما</span>
+                                                                                                <User className="h-3 w-3 shrink-0 text-zinc-400" />
+                                                                                                <span className="text-[12px] text-zinc-400">نام شما</span>
                                                                                         </div>
                                                                                         <div className="flex items-center gap-2 rounded-xl border border-black/[0.14] px-2.5 py-2">
-                                                                                                <Phone className="h-3 w-3 shrink-0 text-neutral-400" />
-                                                                                                <span className="text-[12px] text-neutral-400">شماره موبایل</span>
+                                                                                                <Phone className="h-3 w-3 shrink-0 text-zinc-400" />
+                                                                                                <span className="text-[12px] text-zinc-400">شماره موبایل</span>
                                                                                         </div>
                                                                                         <div className="rounded-xl py-2 text-center text-[12px] font-semibold" style={{ backgroundColor: accent, color: onAccent }}>
                                                                                                 شروع گفتگو
                                                                                         </div>
                                                                                         {!settings.leadCaptureRequired && (
-                                                                                                <div className="text-center text-[11px] text-neutral-500">رد کردن و شروع گفتگو</div>
+                                                                                                <div className="text-center text-[11px] text-zinc-500">رد کردن و شروع گفتگو</div>
                                                                                         )}
                                                                                 </div>
                                                                         ) : (
                                                                                 <>
                                                                                         {welcomeMessage && (
-                                                                                                <div className="mt-4 w-full rounded-2xl rounded-es-md border border-black/[0.07] bg-white/92 px-3 py-2 text-start text-[12px] leading-6 text-neutral-800">
+                                                                                                <div className="mt-4 w-full rounded-2xl rounded-es-md border border-black/[0.07] bg-white/92 px-3 py-2 text-start text-[12px] leading-6 text-zinc-800">
                                                                                                         {welcomeMessage}
                                                                                                 </div>
                                                                                         )}
@@ -242,8 +242,8 @@ export function ChatLinkPreview({
                                                                                                         {showcase.slice(0, 3).map((product) => (
                                                                                                                 <div key={product.name} className="min-w-0 flex-1 rounded-xl border border-black/[0.07] bg-white p-1 text-start">
                                                                                                                         <img src={product.imageUrl} alt="" className="aspect-square w-full rounded-lg object-cover" />
-                                                                                                                        <div className="mt-1 truncate px-0.5 text-[10.5px] font-semibold text-neutral-800">{product.name}</div>
-                                                                                                                        <div className="truncate px-0.5 text-[10px] text-neutral-500">{product.price}</div>
+                                                                                                                        <div className="mt-1 truncate px-0.5 text-[10.5px] font-semibold text-zinc-800">{product.name}</div>
+                                                                                                                        <div className="truncate px-0.5 text-[10px] text-zinc-500">{product.price}</div>
                                                                                                                 </div>
                                                                                                         ))}
                                                                                                 </div>
@@ -251,7 +251,7 @@ export function ChatLinkPreview({
                                                                                         {quickReplies.length > 0 && (
                                                                                                 <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                                                                                                         {quickReplies.map((q, i) => (
-                                                                                                                <span key={i} className="rounded-full border border-black/10 bg-white/85 px-2.5 py-1 text-[12px] text-neutral-700">
+                                                                                                                <span key={i} className="rounded-full border border-black/10 bg-white/85 px-2.5 py-1 text-[12px] text-zinc-700">
                                                                                                                         {q}
                                                                                                                 </span>
                                                                                                         ))}
@@ -275,7 +275,7 @@ export function ChatLinkPreview({
                                                                 >
                                                                         <span
                                                                                 dir="rtl"
-                                                                                className="flex flex-1 items-center px-2 text-[12px] text-neutral-400"
+                                                                                className="flex flex-1 items-center px-2 text-[12px] text-zinc-400"
                                                                                 style={{ minHeight: COMPOSER_GEOMETRY.textareaMinHeight }}
                                                                         >
                                                                                 پیام خود را بنویسید…

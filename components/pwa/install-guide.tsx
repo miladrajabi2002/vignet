@@ -743,10 +743,10 @@ function sampleStatus({ os, browser }: Sample): GuideStatus {
 
 /* ---------- the sheet ---------- */
 
-const primaryButton = 'spatial-press inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-black px-5 text-[14.5px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:opacity-60'
+const primaryButton = 'spatial-press inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-black px-5 text-[15px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:opacity-60'
 const backButton = 'spatial-press grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-35'
-const quietLink = 'mx-auto mt-2 block rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-[var(--text-muted)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
-const option = 'spatial-press rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-black/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] aria-pressed:bg-black aria-pressed:text-white'
+const quietLink = 'mx-auto mt-2 block rounded-full px-3 py-1.5 text-[13px] font-semibold text-[var(--text-muted)] underline decoration-[var(--border-subtle)] underline-offset-4 hover:text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
+const option = 'spatial-press rounded-full px-3 py-1.5 text-[13px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-black/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] aria-pressed:bg-black aria-pressed:text-white'
 
 export function InstallGuideSheet({
   open,
@@ -940,19 +940,19 @@ export function InstallGuideSheet({
               type="button"
               aria-expanded={picking}
               onClick={() => setPicking((value) => !value)}
-              className="spatial-press inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--bg-surface)] py-1.5 pe-2.5 ps-3 text-[12.5px] font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="spatial-press inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--bg-surface)] py-1.5 pe-2.5 ps-3 text-[13px] font-semibold text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             >
               {!sample && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ok-ink,#1d7a4c)]" />}
               <span className="truncate">
                 {sample ? (fa ? 'راهنمای ' : 'Guide for ') : (fa ? 'این دستگاه · ' : 'This device · ')}
                 <bdi>{shownLabel}</bdi>
               </span>
-              <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform duration-200', picking && 'rotate-180')} aria-hidden="true" />
+              <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform duration-press', picking && 'rotate-180')} aria-hidden="true" />
             </button>
           </div>
 
           {picking && (
-            <div className="mb-3 space-y-2 rounded-[20px] bg-[var(--bg-surface)] p-2.5">
+            <div className="mb-3 space-y-2 rounded-card bg-[var(--bg-surface)] p-2.5">
               <div className="flex flex-wrap gap-1" role="group" aria-label={fa ? 'دستگاه' : 'Device'}>
                 <button type="button" className={option} aria-pressed={!sample} onClick={() => setSample(null)}>
                   {fa ? 'این دستگاه' : 'This device'}
@@ -1015,7 +1015,7 @@ export function InstallGuideSheet({
                   >
                     <span
                       className={cn(
-                        'h-1 w-full rounded-full transition-colors duration-300 group-focus-visible:ring-2 group-focus-visible:ring-[var(--focus-ring)]',
+                        'h-1 w-full rounded-full transition-colors duration-enter group-focus-visible:ring-2 group-focus-visible:ring-[var(--focus-ring)]',
                         stepIndex <= current ? 'bg-[var(--text-primary)]' : 'bg-[var(--border-subtle)]',
                       )}
                     />
@@ -1047,7 +1047,7 @@ export function InstallGuideSheet({
                 exit={{ opacity: 0, x: -slide }}
                 transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: [0.23, 1, 0.32, 1] }}
               >
-                <p className="text-[16px] font-semibold leading-8 text-[var(--text-primary)] [text-wrap:pretty]">{step.text}</p>
+                <p className="text-[15px] font-semibold leading-8 text-[var(--text-primary)] [text-wrap:pretty]">{step.text}</p>
                 {step.hint && <p className="mt-1.5 text-[13px] leading-7 text-[var(--text-muted)]">{step.hint}</p>}
               </motion.div>
             </AnimatePresence>

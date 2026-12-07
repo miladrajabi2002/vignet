@@ -127,8 +127,8 @@ export function OverviewHero(props: HeroProps) {
     <OvCard id="hero" label={view.title} className="flex flex-col p-3.5 lg:min-h-[300px] lg:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:min-h-9">
         <div className="flex min-w-0 flex-1 flex-col lg:flex-none lg:flex-row lg:items-baseline lg:gap-3">
-          <h2 className="m-0 text-[16px] font-bold leading-[26px] text-[var(--text-primary)] lg:text-[17px]">{view.title}</h2>
-          {view.subtitle ? <span className="text-[12px] text-[var(--text-muted)] lg:text-[12.5px]">{view.subtitle}</span> : null}
+          <h2 className="m-0 text-[15px] font-bold leading-[26px] text-[var(--text-primary)] lg:text-[18px]">{view.title}</h2>
+          {view.subtitle ? <span className="text-[12px] text-[var(--text-muted)] lg:text-[13px]">{view.subtitle}</span> : null}
         </div>
         {view.link ? <ArrowLink href={view.link.href} className="ms-auto max-lg:hidden">{view.link.label}</ArrowLink> : null}
         {view.cta ? (
@@ -160,8 +160,8 @@ export function OverviewHero(props: HeroProps) {
           <span className="min-w-0"><b className="text-[var(--text-primary)]">{view.empty.title}</b> · {view.empty.hint}</span>
         </p>
       ) : view.empty ? (
-        <div className="mt-3 flex flex-1 flex-col items-start justify-center gap-2 rounded-[14px] border border-dashed border-[var(--border-default)] px-4 py-6 lg:px-5">
-          <p className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{view.empty.title}</p>
+        <div className="mt-3 flex flex-1 flex-col items-start justify-center gap-2 rounded-control border border-dashed border-[var(--border-default)] px-4 py-6 lg:px-5">
+          <p className="m-0 text-[15px] font-bold text-[var(--text-primary)]">{view.empty.title}</p>
           <p className="m-0 max-w-[460px] text-[13px] leading-6 text-[var(--text-muted)]">{view.empty.hint}</p>
           {view.empty.action ? <OvButton href={view.empty.action.href} className="mt-1">{view.empty.action.label}</OvButton> : null}
         </div>
@@ -179,7 +179,7 @@ export function OverviewHero(props: HeroProps) {
 
       {view.footer || (view.link && !props.recent) || view.footerLink ? (
         <p className={cn(
-          'm-0 mt-auto flex items-center gap-2.5 pt-2.5 text-[12.5px] leading-5 text-[var(--text-muted)] max-lg:min-h-11',
+          'm-0 mt-auto flex items-center gap-2.5 pt-2.5 text-[13px] leading-5 text-[var(--text-muted)] max-lg:min-h-11',
           !view.footer && !(view.link && !props.recent) && 'max-lg:hidden',
         )}>
           <span className="min-w-0 flex-1">{view.footer}</span>
@@ -199,14 +199,14 @@ function TimeLine({ row }: { row: TimeRow }) {
       'grid min-h-[58px] grid-cols-[48px_16px_minmax(0,1fr)_auto] items-center gap-x-2 rounded-xl px-1.5 lg:min-h-11 lg:grid-cols-[52px_20px_minmax(0,1fr)_auto_92px] lg:gap-x-2.5 lg:px-2',
       row.next && 'bg-[var(--bg-base)]',
     )}>
-      <span className={cn('whitespace-nowrap text-[12.5px] font-bold leading-[17px] tabular-nums lg:text-[13px]', ink)}>
+      <span className={cn('whitespace-nowrap text-[13px] font-bold leading-[17px] tabular-nums lg:text-[13px]', ink)}>
         {row.time}
-        {row.time2 ? <span className="block text-[11px] font-medium leading-[15px] lg:text-[11.5px]">{row.time2}</span> : null}
+        {row.time2 ? <span className="block text-[12px] font-medium leading-[15px] lg:text-[12px]">{row.time2}</span> : null}
       </span>
       <span className={styles.rail}><span className={cn(styles.node, NODE[row.node])} /></span>
       <span className="min-w-0">
         <span className="flex min-w-0 items-center gap-1.5">
-          <b className={cn('min-w-0 truncate text-[13.5px] leading-[22px]', ink)}>{row.name}</b>
+          <b className={cn('min-w-0 truncate text-[13px] leading-[22px]', ink)}>{row.name}</b>
           <span className="hidden min-w-0 truncate text-[12px] text-[var(--text-muted)] lg:inline">· {row.meta}</span>
           <span className="contents lg:hidden">{chip}</span>
         </span>
@@ -221,7 +221,7 @@ function TimeLine({ row }: { row: TimeRow }) {
 }
 
 function LeadMark({ lead }: { lead: Lead }) {
-  const box = 'grid h-9 w-9 shrink-0 place-items-center rounded-[11px]'
+  const box = 'grid h-9 w-9 shrink-0 place-items-center rounded-chip'
   if (lead.kind === 'icon') {
     const Icon = lead.icon
     return <span aria-hidden className={cn(box, LEAD_TONE[lead.tone])}><Icon className="h-4 w-4" strokeWidth={2} /></span>
@@ -249,18 +249,18 @@ function LeadMark({ lead }: { lead: Lead }) {
     return (
       <span className={cn(box, 'h-10 w-10 content-center gap-0 border border-[rgba(17,17,17,.08)] bg-white leading-none')}>
         <b className="text-[15px] leading-[17px] tabular-nums text-[var(--text-primary)]">{lead.day}</b>
-        <span className="text-[10px] leading-3 text-[var(--text-muted)]">{lead.month}</span>
+        <span className="text-[12px] leading-3 text-[var(--text-muted)]">{lead.month}</span>
       </span>
     )
   }
-  return <span className={cn(box, 'h-10 w-10 border border-dashed border-[rgba(17,17,17,.14)] text-center text-[10px] leading-3 text-[var(--text-muted)]')}>{lead.text}</span>
+  return <span className={cn(box, 'h-10 w-10 border border-dashed border-[rgba(17,17,17,.14)] text-center text-[12px] leading-3 text-[var(--text-muted)]')}>{lead.text}</span>
 }
 
 function ItemLine({ row, first }: { row: ItemRow; first: boolean }) {
   const chip = row.chip ? <Chip tone={row.chip.tone} className="shrink-0">{row.chip.text}</Chip> : null
   const seats = row.seats ? (
     <span className="flex shrink-0 flex-col items-end gap-1">
-      <b className="whitespace-nowrap text-[12.5px] tabular-nums text-[var(--text-primary)]">{row.seats.text}</b>
+      <b className="whitespace-nowrap text-[13px] tabular-nums text-[var(--text-primary)]">{row.seats.text}</b>
       <span className="flex h-[5px] w-16 overflow-hidden rounded-full bg-[var(--bg-hover)] lg:h-1.5 lg:w-24">
         <span style={{ width: `${row.seats.firm}%`, background: '#111' }} />
         <span style={{ width: `${row.seats.pending}%`, background: '#d97706' }} />
@@ -275,20 +275,20 @@ function ItemLine({ row, first }: { row: ItemRow; first: boolean }) {
       <LeadMark lead={row.lead} />
       <span className="min-w-0">
         <span className="flex min-w-0 items-baseline gap-1.5">
-          <b className={cn('min-w-0 truncate text-[13.5px] leading-[22px]', row.quiet ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]')}>{row.title}</b>
-          {row.note ? <span className="shrink-0 text-[11.5px] tabular-nums text-[var(--text-muted)] max-sm:hidden" dir="ltr">{row.note}</span> : null}
-          {row.tag ? <span className="shrink-0 self-center whitespace-nowrap rounded-md bg-[var(--bg-hover)] px-1.5 text-[11px] font-medium leading-[18px] text-[var(--text-secondary)]">{row.tag}</span> : null}
+          <b className={cn('min-w-0 truncate text-[13px] leading-[22px]', row.quiet ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]')}>{row.title}</b>
+          {row.note ? <span className="shrink-0 text-[12px] tabular-nums text-[var(--text-muted)] max-sm:hidden" dir="ltr">{row.note}</span> : null}
+          {row.tag ? <span className="shrink-0 self-center whitespace-nowrap rounded-md bg-[var(--bg-hover)] px-1.5 text-[12px] font-medium leading-[18px] text-[var(--text-secondary)]">{row.tag}</span> : null}
         </span>
         <span className="flex min-w-0 items-baseline gap-1.5">
           <span className="min-w-0 truncate text-[12px] leading-[19px] text-[var(--text-muted)]">{row.sub}</span>
-          {row.code ? <span className="shrink-0 text-[11px] leading-[19px] tabular-nums text-[var(--text-muted)] opacity-80 max-sm:hidden" dir="ltr">#{row.code}</span> : null}
+          {row.code ? <span className="shrink-0 text-[12px] leading-[19px] tabular-nums text-[var(--text-muted)] opacity-80 max-sm:hidden" dir="ltr">#{row.code}</span> : null}
         </span>
       </span>
       <span className="flex items-center gap-3 lg:gap-4">
         {row.value ? (
           <span className="flex flex-col items-end text-end">
             <b className={cn('whitespace-nowrap text-[13px] leading-5 tabular-nums', row.value.soft ? 'text-[12px] font-medium text-[var(--text-muted)]' : row.quiet ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]')}>{row.value.main}</b>
-            {row.value.under ? <span className={cn('whitespace-nowrap text-[11.5px] leading-[17px]', row.value.warn ? 'font-semibold text-[var(--warn-ink)]' : 'text-[var(--text-muted)]')}>{row.value.under}</span> : null}
+            {row.value.under ? <span className={cn('whitespace-nowrap text-[12px] leading-[17px]', row.value.warn ? 'font-semibold text-[var(--warn-ink)]' : 'text-[var(--text-muted)]')}>{row.value.under}</span> : null}
           </span>
         ) : null}
         {seats}
@@ -303,13 +303,13 @@ function Divider({ row }: { row: { type: 'now' | 'section'; label: string } }) {
   if (row.type === 'now') {
     return (
       <div className="grid h-6 grid-cols-[48px_16px_minmax(0,1fr)] items-center gap-x-2 px-1.5 lg:grid-cols-[52px_20px_minmax(0,1fr)] lg:gap-x-2.5 lg:px-2">
-        <b className="whitespace-nowrap text-[11px] leading-4 text-[var(--text-primary)]">{row.label}</b>
+        <b className="whitespace-nowrap text-[12px] leading-4 text-[var(--text-primary)]">{row.label}</b>
         <span className={styles.rail}><span className={cn(styles.node, 'bg-black')} /></span>
         <span className="h-px bg-black" />
       </div>
     )
   }
-  return <p className="m-0 mt-3 pb-1 text-[11.5px] font-bold leading-5 text-[var(--text-muted)] first:mt-0 lg:px-1">{row.label}</p>
+  return <p className="m-0 mt-3 pb-1 text-[12px] font-bold leading-5 text-[var(--text-muted)] first:mt-0 lg:px-1">{row.label}</p>
 }
 
 interface View {

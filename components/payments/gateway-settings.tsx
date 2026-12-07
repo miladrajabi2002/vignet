@@ -115,7 +115,7 @@ export function GatewaySettings({
 						onChange={(next) => toggle('showHolderName', next)}
 					/>
 				</div>
-				<p className="mt-3 flex items-start gap-2 text-[12.5px] leading-6 text-[var(--text-muted)]">
+				<p className="mt-3 flex items-start gap-2 text-[13px] leading-6 text-[var(--text-muted)]">
 					<Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
 					{fa
 						? `مهلت هر پرداخت ${PAY_TTL_MINUTES.toLocaleString('fa-IR')} دقیقه است. پیامکی که تا ۲ ساعت بعد برسد هنوز همان سفارش را تأیید می‌کند.`
@@ -143,7 +143,7 @@ export function GatewaySettings({
 						onChange={toggleDmCard}
 					/>
 				</div>
-				<p className="mt-3 text-[12.5px] leading-6 text-[var(--text-muted)]">
+				<p className="mt-3 text-[13px] leading-6 text-[var(--text-muted)]">
 					{fa
 						? 'در ویجت سایت و لینک چت، کارت همیشه داخل خود گفتگو نشان داده می‌شود و مشتری از چت بیرون نمی‌رود. پرداخت در دایرکت به کارت‌به‌کارت با دست‌کم یک کارت فعال نیاز دارد.'
 						: 'In the website widget and the chat link the card always shows inside the chat, so the customer never leaves it. Payment in DMs needs card-to-card with at least one active card.'}
@@ -192,7 +192,7 @@ function MasterSwitch({ fa, on, pending, disabled, platformEnabled, setupDone, o
 		<section className={cn('spatial-surface flex flex-wrap items-center gap-4 rounded-card p-4 sm:p-5', on && 'border-emerald-200 bg-gradient-to-l from-emerald-50/80 to-white')}>
 			<span className={cn('grid size-12 shrink-0 place-items-center rounded-2xl', on ? 'bg-emerald-600 text-white' : 'bg-[var(--bg-muted)] text-[var(--text-muted)]')}><Power className="size-6" aria-hidden /></span>
 			<div className="min-w-0 flex-1 basis-60">
-				<h2 className="text-[15.5px] font-bold text-[var(--text-primary)]">
+				<h2 className="text-[15px] font-bold text-[var(--text-primary)]">
 					{!platformEnabled ? (fa ? 'درگاه پرداخت موقتاً در دسترس نیست' : 'The gateway is temporarily unavailable') : on ? (fa ? 'درگاه پرداخت روشن است' : 'The payment gateway is on') : (fa ? 'درگاه پرداخت خاموش است' : 'The payment gateway is off')}
 				</h2>
 				<p className="mt-0.5 text-[13px] leading-6 text-[var(--text-secondary)]">

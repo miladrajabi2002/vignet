@@ -264,7 +264,7 @@ export function PaidOrderTag({ locale, className }: { locale: Locale; className?
   // Artifact «پنل طلایی» · note 15: a small tag beside the row's time, so the preview keeps its width.
   return (
     <span
-      className={cn('inline-flex h-[18px] shrink-0 items-center gap-[3px] whitespace-nowrap rounded-[6px] bg-[var(--ok-soft)] px-1.5 text-[11px] font-medium text-[var(--ok-ink)]', className)}
+      className={cn('inline-flex h-[18px] shrink-0 items-center gap-[3px] whitespace-nowrap rounded-[6px] bg-[var(--ok-soft)] px-1.5 text-[12px] font-medium text-[var(--ok-ink)]', className)}
       title={locale === 'fa' ? 'مشتری پرداخت کرده؛ سفارش منتظر ارسال یا رسیدگی شماست' : 'The customer paid; the order waits for you to deliver it'}
     >
       <Package className="h-[11px] w-[11px]" aria-hidden="true" />

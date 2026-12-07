@@ -419,7 +419,7 @@ export function PhoneMock({ steps, step, platform = 'IOS', className }: { steps:
 				: <span className="absolute left-1/2 top-[12px] z-10 size-[9px] -translate-x-1/2 rounded-full bg-black ring-2 ring-[#2d2e31]" />}
 			<div dir="ltr" className={cn('relative size-full overflow-hidden font-sans text-black', ios ? 'rounded-[2rem] bg-[#f2f2f7]' : 'rounded-[1.55rem] bg-[#fdfbff]')}>
 				{steps.map((item, index) => (
-					<div key={index} className={cn('absolute inset-0 flex flex-col gap-1 pb-2 pt-1 transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none', index === step ? 'translate-x-0 opacity-100' : index < step ? 'pointer-events-none -translate-x-4 opacity-0' : 'pointer-events-none translate-x-4 opacity-0')}>
+					<div key={index} className={cn('absolute inset-0 flex flex-col gap-1 pb-2 pt-1 transition-[opacity,transform] duration-sheet ease-out motion-reduce:transition-none', index === step ? 'translate-x-0 opacity-100' : index < step ? 'pointer-events-none -translate-x-4 opacity-0' : 'pointer-events-none translate-x-4 opacity-0')}>
 						{item.screen}
 					</div>
 				))}

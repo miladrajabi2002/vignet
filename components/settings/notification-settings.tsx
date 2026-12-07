@@ -285,7 +285,7 @@ export function NotificationSettings({
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] font-semibold text-[var(--text-muted)]">{fa ? 'همین دستگاه' : 'This device'}</p>
-                <p className="truncate text-[14px] font-bold text-[var(--text-primary)]">{status ? <bdi>{deviceLabel(status.device, fa)}</bdi> : '…'}</p>
+                <p className="truncate text-[15px] font-bold text-[var(--text-primary)]">{status ? <bdi>{deviceLabel(status.device, fa)}</bdi> : '…'}</p>
               </div>
               {chip && <span className={cn('ui-chip', chip.tone)}><span className="ui-chip-dot" />{chip.label}</span>}
             </div>
@@ -307,7 +307,7 @@ export function NotificationSettings({
               </button>
             )}
             {feedback && (
-              <p role="status" className={cn('mt-3 text-[12.5px] leading-5', feedback.ok ? 'text-[var(--ok-ink)]' : 'text-red-700')}>{feedback.text}</p>
+              <p role="status" className={cn('mt-3 text-[13px] leading-5', feedback.ok ? 'text-[var(--ok-ink)]' : 'text-red-700')}>{feedback.text}</p>
             )}
           </div>
 

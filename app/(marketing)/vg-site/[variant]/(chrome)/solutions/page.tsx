@@ -199,10 +199,10 @@ export default async function SolutionsIndexPage({ params }: { params: SiteParam
 
 			{/* Hero */}
 			<section className="relative px-4 pb-11 pt-[92px] text-center lg:pb-[72px] lg:pt-[150px]">
-				<div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[470px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(199,189,240,0.3),rgba(245,245,243,0))] lg:h-[500px] lg:w-[900px]" />
+				<div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-[360px] w-[470px] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(242,200,91,0.30),rgba(245,245,243,0))] lg:h-[500px] lg:w-[900px]" />
 				<div className="relative mx-auto flex max-w-[1200px] flex-col items-center">
 					<SectionPill icon={Layers}>{copy.pill}</SectionPill>
-					<h1 className="mt-4 max-w-[900px] text-balance text-[32px] font-bold leading-[1.45] lg:mt-[18px] lg:text-[64px] lg:leading-[1.35]">
+					<h1 className="mt-4 max-w-[900px] text-balance text-[36px] font-bold leading-[1.45] lg:mt-[18px] lg:text-[64px] lg:leading-[1.35]">
 						{copy.h1}
 						<span className="block font-medium text-vg-dim">{copy.h1Tail}</span>
 					</h1>

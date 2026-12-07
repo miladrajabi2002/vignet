@@ -75,7 +75,7 @@ function InstagramAutomationScreen({ locale, step }: { locale: HomeLocale; step:
 					<span className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2.5 py-1 text-[9px] font-semibold text-white backdrop-blur"><bdi>{fa ? '۳ رنگ موجود' : '3 colors'}</bdi></span>
 				</div>
 				<div className="flex items-center gap-3 px-3 py-2">
-					<Heart className={cn('h-[22px] w-[22px] transition-colors duration-200', liked ? 'fill-[#ff3040] text-[#ff3040]' : 'text-black')} aria-hidden />
+					<Heart className={cn('h-[22px] w-[22px] transition-colors duration-press', liked ? 'fill-[#ff3040] text-[#ff3040]' : 'text-black')} aria-hidden />
 					<MessageCircle className="h-[22px] w-[22px] -scale-x-100" aria-hidden />
 					<Send className="h-[21px] w-[21px]" aria-hidden />
 					<Bookmark className="ms-auto h-[21px] w-[21px]" aria-hidden />
@@ -738,7 +738,7 @@ export function InstagramMock({ locale, inverse = true, className, active = true
 										aria-selected={selected}
 										onClick={() => setMode(id)}
 										className={cn(
-											'relative flex min-h-[58px] touch-manipulation flex-col items-center justify-center gap-1 overflow-hidden rounded-xl px-1.5 text-[11.5px] font-semibold transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9685fb]',
+											'relative flex min-h-[58px] touch-manipulation flex-col items-center justify-center gap-1 overflow-hidden rounded-xl px-1.5 text-[11.5px] font-semibold transition-[background-color,color,box-shadow,transform] duration-press active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a017]',
 											selected
 												? inverse
 													? 'bg-white text-black shadow-[0_5px_16px_rgba(0,0,0,0.24)]'
@@ -778,7 +778,7 @@ export function InstagramMock({ locale, inverse = true, className, active = true
 										aria-selected={selected}
 										onClick={() => setMode(id)}
 										className={cn(
-											'relative flex w-full touch-manipulation items-center gap-3 overflow-hidden rounded-2xl border p-3 text-start transition-[background-color,border-color,transform] duration-200 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9685fb]',
+											'relative flex w-full touch-manipulation items-center gap-3 overflow-hidden rounded-2xl border p-3 text-start transition-[background-color,border-color,transform] duration-press active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a017]',
 											selected
 												? inverse
 													? 'border-white/15 bg-white/[0.07]'
@@ -790,7 +790,7 @@ export function InstagramMock({ locale, inverse = true, className, active = true
 									>
 										<span
 											className={cn(
-												'grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-200',
+												'grid size-10 shrink-0 place-items-center rounded-xl transition-colors duration-press',
 												selected ? 'text-white' : inverse ? 'bg-white/[0.06] text-white/65' : 'bg-black/[0.05] text-black/55',
 											)}
 											style={selected ? { background: 'linear-gradient(45deg,#f58529,#dd2a7b 50%,#8134af)' } : undefined}

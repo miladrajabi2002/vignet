@@ -29,7 +29,7 @@ export function MarketingHeroPill({
 				<span>{children}</span>
 				{showArrow ? (
 					<ArrowLeft
-						className="size-3.5 transition-transform duration-300 group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5"
+						className="size-3.5 transition-transform duration-enter group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5"
 						aria-hidden
 					/>
 				) : null}

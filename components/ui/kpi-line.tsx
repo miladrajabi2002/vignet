@@ -17,8 +17,8 @@ export function KpiLine({ items, locale, className }: { items: KpiLineItem[]; lo
 		<dl className={cn('kpi-line', className)}>
 			{items.map((item) => (
 				<div key={item.label} className="flex min-w-0 flex-col-reverse px-1.5 py-2 text-center sm:px-3 sm:py-2.5">
-					<dt className="truncate text-[11.5px] text-[var(--text-muted)] sm:text-[12px]">{item.label}</dt>
-					<dd className={cn('text-[16px] font-bold leading-6 tabular-nums sm:text-lg sm:leading-7', item.tone === 'warn' ? 'text-amber-700' : 'text-[var(--text-primary)]')}>
+					<dt className="truncate text-[12px] text-[var(--text-muted)] sm:text-[12px]">{item.label}</dt>
+					<dd className={cn('text-[15px] font-bold leading-6 tabular-nums sm:text-lg sm:leading-7', item.tone === 'warn' ? 'text-amber-700' : 'text-[var(--text-primary)]')}>
 						{typeof item.value === 'number' ? nf.format(item.value) : item.value}
 					</dd>
 				</div>

@@ -288,14 +288,14 @@ export function AskVigent({ locale }: { locale: SiteLocale }) {
 						</span>
 						{t.pill}
 					</span>
-					<h2 id="ask-title" className="mt-4 text-[28px] font-bold leading-[1.4] text-vg-ink lg:text-[40px] lg:leading-[1.3]">{t.title}</h2>
-					<p className="mt-3 max-w-[34rem] text-[15px] leading-[1.95] text-vg-sub lg:text-[17px]">{t.lead}</p>
+					<h2 id="ask-title" className="mt-4 text-[28px] font-bold leading-[1.4] text-vg-ink lg:text-[36px] lg:leading-[1.3]">{t.title}</h2>
+					<p className="mt-3 max-w-[34rem] text-[15px] leading-[1.95] text-vg-sub lg:text-[18px]">{t.lead}</p>
 
 					{/* Phones: a short card that opens the sheet */}
 					<button
 						type="button"
 						onClick={() => setSheet({})}
-						className="vg-press mt-6 flex w-full items-center gap-3 rounded-[1.25rem] border border-black/[0.09] bg-white p-2 pe-4 text-start shadow-[var(--elev-1)] lg:hidden"
+						className="vg-press mt-6 flex w-full items-center gap-3 rounded-card border border-black/[0.09] bg-white p-2 pe-4 text-start shadow-[var(--elev-1)] lg:hidden"
 					>
 						{/* Mic on the reading-start side (right in Persian), like the composer */}
 						<span className="grid size-11 shrink-0 place-items-center rounded-full bg-vg-ink text-white">{chat.voice ? <Mic className="size-5" aria-hidden="true" /> : <ArrowUp className="size-5" aria-hidden="true" />}</span>
@@ -312,7 +312,7 @@ export function AskVigent({ locale }: { locale: SiteLocale }) {
 										void chat.send({ text: q })
 										if (!window.matchMedia('(min-width: 1024px)').matches) setSheet({})
 									}}
-									className="vg-press rounded-full border border-black/[0.08] bg-white px-3.5 py-2 text-start text-[14px] text-vg-ink transition-colors hover:border-vg-signal/40 lg:rounded-xl lg:px-4 lg:py-2.5 lg:text-[15px]"
+									className="vg-press rounded-full border border-black/[0.08] bg-white px-3.5 py-2 text-start text-[15px] text-vg-ink transition-colors hover:border-vg-signal/40 lg:rounded-xl lg:px-4 lg:py-2.5 lg:text-[15px]"
 								>
 									{q}
 								</button>
@@ -409,7 +409,7 @@ function ChatWindow({
 	}
 
 	return (
-		<div className="flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-black/[0.08] bg-white shadow-[var(--elev-2)]">
+		<div className="flex h-full flex-col overflow-hidden rounded-sheet border border-black/[0.08] bg-white shadow-[var(--elev-2)]">
 			<div className="flex shrink-0 items-center gap-3 border-b border-black/[0.06] px-4 py-3">
 				<span className="relative grid size-10 place-items-center rounded-full bg-vg-ink text-[15px] font-bold text-white">
 					{fa ? 'و' : 'V'}
@@ -429,7 +429,7 @@ function ChatWindow({
 			<div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#fafaf8] px-4 py-4" aria-live="polite">
 				{chat.messages.length === 0 && (
 					<div className="flex justify-end">
-						<p className="max-w-[85%] rounded-[1.25rem] rounded-ee-md bg-white px-4 py-2.5 text-[15px] leading-7 text-vg-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)]">{t.empty}</p>
+						<p className="max-w-[85%] rounded-card rounded-ee-md bg-white px-4 py-2.5 text-[15px] leading-7 text-vg-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)]">{t.empty}</p>
 					</div>
 				)}
 				{chat.messages.map((m) => (
@@ -437,7 +437,7 @@ function ChatWindow({
 					<div key={m.id} className={cn('flex', (m.role === 'user') === fa ? 'justify-start' : 'justify-end')}>
 						<div
 							className={cn(
-								'max-w-[85%] whitespace-pre-line break-words rounded-[1.25rem] px-4 py-2.5 text-[15px] leading-7',
+								'max-w-[85%] whitespace-pre-line break-words rounded-card px-4 py-2.5 text-[15px] leading-7',
 								m.role === 'user'
 									? cn('bg-vg-ink text-white', fa ? 'rounded-ss-md' : 'rounded-se-md')
 									: cn('bg-white text-vg-ink shadow-[0_1px_2px_rgba(0,0,0,0.05)]', fa ? 'rounded-ee-md' : 'rounded-es-md'),
@@ -451,7 +451,7 @@ function ChatWindow({
 				))}
 				{chat.busy && chat.messages[chat.messages.length - 1]?.role !== 'assistant' && (
 					<div className={cn('flex', fa ? 'justify-end' : 'justify-start')}>
-						<span className="inline-flex items-center gap-2 rounded-[1.25rem] bg-white px-4 py-2.5 text-[14px] text-vg-sub shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+						<span className="inline-flex items-center gap-2 rounded-card bg-white px-4 py-2.5 text-[15px] text-vg-sub shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
 							<Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
 							{chat.busy === 'voice' ? t.listening : t.thinking}
 						</span>
@@ -466,7 +466,7 @@ function ChatWindow({
 						<button type="button" onClick={() => chat.setError(null)} aria-label={t.close} className="grid size-6 place-items-center rounded-full hover:bg-black/[0.06]"><X className="size-3.5" /></button>
 					</p>
 				)}
-				<div className={cn('flex items-end gap-1 rounded-[1.5rem] border border-black/[0.09] bg-white p-1.5 focus-within:border-vg-ink/30', !fa && 'flex-row-reverse')}>
+				<div className={cn('flex items-end gap-1 rounded-sheet border border-black/[0.09] bg-white p-1.5 focus-within:border-vg-ink/30', !fa && 'flex-row-reverse')}>
 					<button
 						type="button"
 						onClick={() => {
@@ -479,7 +479,7 @@ function ChatWindow({
 						disabled={(Boolean(chat.busy) && !recording) || (!chat.voice && !typed)}
 						aria-label={recording ? t.stop : typed || !chat.voice ? t.send : t.record}
 						className={cn(
-							'relative grid size-11 shrink-0 place-items-center rounded-full transition-[background-color,color,scale] duration-200 active:scale-95 disabled:opacity-50',
+							'relative grid size-11 shrink-0 place-items-center rounded-full transition-[background-color,color,scale] duration-press active:scale-95 disabled:opacity-50',
 							recording || typed || !chat.voice ? 'bg-vg-ink text-white' : 'text-vg-ink hover:bg-black/[0.05]',
 						)}
 					>
@@ -489,10 +489,10 @@ function ChatWindow({
 						<>
 							<div className="flex h-11 min-w-0 flex-1 items-center gap-2.5 px-1.5" role="status" aria-label={t.recording}>
 								<span className="vg-rec-dot size-2.5 shrink-0 rounded-full bg-red-500" />
-								<span className="w-10 shrink-0 text-[14px] font-bold tabular-nums text-vg-ink">{clock}</span>
+								<span className="w-10 shrink-0 text-[15px] font-bold tabular-nums text-vg-ink">{clock}</span>
 								<span className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden" dir="ltr" aria-hidden>
 									{Array.from({ length: BARS }, (_, i) => (
-										<span key={i} ref={rec.barRef(i)} className="h-full w-[3px] shrink-0 origin-center rounded-full bg-vg-signal transition-transform duration-75" style={{ transform: 'scaleY(0.14)' }} />
+										<span key={i} ref={rec.barRef(i)} className="h-full w-[3px] shrink-0 origin-center rounded-full bg-vg-signal transition-transform duration-press" style={{ transform: 'scaleY(0.14)' }} />
 									))}
 								</span>
 							</div>
@@ -520,7 +520,7 @@ function ChatWindow({
 							}}
 							placeholder={t.placeholder}
 							aria-label={t.placeholder}
-							className="h-11 max-h-[132px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-[16px] leading-6 text-vg-ink outline-none placeholder:text-vg-sub/80"
+							className="h-11 max-h-[132px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-[15px] leading-6 text-vg-ink outline-none placeholder:text-vg-sub/80"
 						/>
 					)}
 				</div>
@@ -604,7 +604,7 @@ function AskSheet({ locale, chat, intent, onClose, fa }: { locale: SiteLocale; c
 	return (
 		<div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label={COPY[locale].title} dir={fa ? 'rtl' : 'ltr'}>
 			<div
-				className="absolute inset-0 bg-black/50 transition-opacity duration-300 motion-reduce:transition-none"
+				className="absolute inset-0 bg-black/50 transition-opacity duration-enter motion-reduce:transition-none"
 				style={{ opacity: shown ? Math.max(0.3, 1 - dragY / 500) : 0 }}
 				onClick={close}
 				aria-hidden

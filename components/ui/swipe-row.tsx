@@ -539,7 +539,7 @@ export function SwipeRow({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.96 }}
             transition={{ duration: 0.2, ease: EASE_OUT }}
-            className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 mx-auto flex w-max items-center gap-1 rounded-full bg-black px-2.5 py-1 text-[11px] font-bold leading-4 text-white shadow-[0_4px_14px_rgba(0,0,0,0.18)]"
+            className="pointer-events-none absolute inset-x-0 bottom-1.5 z-20 mx-auto flex w-max items-center gap-1 rounded-full bg-black px-2.5 py-1 text-[12px] font-bold leading-4 text-white shadow-[0_4px_14px_rgba(0,0,0,0.18)]"
           >
             <HintArrow className="size-3" aria-hidden="true" />
             <span dir="auto">{hintLabel ?? (english ? 'Swipe for options' : 'برای گزینه‌ها بکشید')}</span>
@@ -626,7 +626,7 @@ function Rail({
               onRun(action)
             }}
             className={cn(
-              'group relative flex h-full min-w-0 overflow-hidden p-1 text-white transition-[flex] duration-200 ease-out focus-visible:outline-none motion-reduce:transition-none',
+              'group relative flex h-full min-w-0 overflow-hidden p-1 text-white transition-[flex] duration-press ease-out focus-visible:outline-none motion-reduce:transition-none',
               // The icon stays at the screen edge while the pill stretches toward the finger.
               onLeft ? 'justify-start' : 'justify-end',
               open && 'pointer-events-auto',
@@ -636,7 +636,7 @@ function Rail({
             {/* The pill. Liquid: thins as it is pulled, then snaps off toward the edge. */}
             <motion.span
               aria-hidden="true"
-              className={cn('absolute inset-1 rounded-[1.125rem] ring-inset ring-white group-focus-visible:ring-2', TONE[action.tone ?? 'neutral'])}
+              className={cn('absolute inset-1 rounded-card ring-inset ring-white group-focus-visible:ring-2', TONE[action.tone ?? 'neutral'])}
               style={{ scaleY: gooey ? neck : 1, originX: onLeft ? 0 : 1 }}
               initial={false}
               animate={popping ? { scaleX: 0.18, opacity: 0 } : { scaleX: 1, opacity: 1 }}

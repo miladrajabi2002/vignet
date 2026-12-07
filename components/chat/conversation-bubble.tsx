@@ -9,7 +9,7 @@ const TONES: Record<ConversationBubbleTone, string> = {
 	inverse: 'bg-[var(--white)] text-[var(--bg-base)]',
 	surface: 'border border-[var(--border-default)] bg-[var(--bg-base)] text-[var(--text-primary)]',
 	muted: 'bg-[var(--bg-muted)] text-[var(--text-primary)]',
-	light: 'border border-black/[0.07] bg-white text-neutral-800 shadow-sm',
+	light: 'border border-black/[0.07] bg-white text-zinc-800 shadow-sm',
 }
 
 /** Shared bubble shell for public chat, agent testing and the operator inbox. */

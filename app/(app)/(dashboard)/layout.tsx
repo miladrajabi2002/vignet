@@ -30,7 +30,7 @@ import { PLAN_TITLE, type ShellAccount } from '@/components/dashboard/shell-plan
 import { RAIL_COOKIE, THEME_COOKIE, readFlag, readTheme } from '@/lib/dashboard/ui-prefs'
 
 export const metadata: Metadata = {
-  title: { template: '%s · پنل ویجنت', default: 'پنل ویجنت' },
+  title: { template: '%s | پنل ویجنت', default: 'پنل ویجنت' },
   robots: { index: false, follow: false, noarchive: true, nosnippet: true },
 }
 

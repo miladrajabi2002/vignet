@@ -63,7 +63,7 @@ export function ProblemPicker({ problems, labels }: { problems: ProblemView[]; l
 				<p key={`p-${active}`} className="vg-pop mt-2.5 text-[18px] leading-[1.95] text-vg-sub">{current.problem}</p>
 				<div className="my-6 h-px bg-vg-line" />
 				<div className="flex items-center gap-2 text-[13px] font-bold text-vg-ok"><span aria-hidden className="inline-flex size-[26px] items-center justify-center rounded-lg bg-[#dcfce7]"><Sparkles className="size-3.5" strokeWidth={2} /></span>{labels.answer}</div>
-				<p key={`a-${active}`} className="vg-pop mt-2.5 text-[23px] font-bold leading-[1.85] [animation-delay:60ms]">{current.answer}</p>
+				<p key={`a-${active}`} className="vg-pop mt-2.5 text-[22px] font-bold leading-[1.85] [animation-delay:60ms]">{current.answer}</p>
 				<span key={`g-${active}`} className="vg-pop mt-4 inline-flex h-8 items-center gap-1.5 self-start rounded-full bg-[#f0fdf4] px-3 text-[13px] font-medium text-[#166534] [animation-delay:120ms]"><Check aria-hidden className="size-3.5" strokeWidth={2.4} />{current.gain}</span>
 				<div className="mt-auto flex items-center justify-between rounded-card bg-vg-tint px-5 py-4">
 					<div><div className="text-[12px] text-vg-cap">{labels.related}</div><div className="text-[18px] font-bold">{current.solution}</div></div>

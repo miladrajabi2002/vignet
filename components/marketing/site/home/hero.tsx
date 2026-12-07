@@ -1,5 +1,5 @@
 import Link from '@/components/marketing/marketing-link'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { ArrowLeftRight, CalendarDays, CircleCheck, MoonStar, PackageCheck, ShoppingBag, Sparkles, UserRound } from '@/components/marketing/site/sprite-icons'
 import { cn } from '@/lib/utils'
 import { ChannelBadge, channelsFor, type ChannelId } from '../channels'
@@ -116,7 +116,7 @@ const RESULT_ICONS: { icon: IconType; tint: string; color: string }[] = [
 	{ icon: ArrowLeftRight, tint: '#fef3c7', color: '#b45309' },
 ]
 
-export function Hero({ locale }: { locale: SiteLocale }) {
+export function Hero({ locale, proof }: { locale: SiteLocale; proof?: ReactNode }) {
 	const copy = COPY[locale]
 	return (
 		// data-vg-hero: the one block allowed to keep looping on phones (MotionPauser).
@@ -143,6 +143,8 @@ export function Hero({ locale }: { locale: SiteLocale }) {
 					{copy.how}
 				</HeroAskButton>
 			</div>
+			{/* C-1: live, real numbers (HeroProof); nothing when they are still small. */}
+			{proof}
 
 			<div role="img" aria-label={copy.stageLabel} className="vg-anim relative mt-6 w-full md:mt-10 lg:mt-14">
 				<WideStage locale={locale} geo={STAGE_DESKTOP} className="hidden lg:flex" />

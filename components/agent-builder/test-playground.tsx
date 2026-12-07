@@ -380,7 +380,7 @@ export function TestPlayground({
                         >
                                 {isIntro ? (
                                         <div className="flex min-h-full flex-col items-center justify-center gap-4 px-2 py-4 text-center motion-safe:animate-[playground-rise_0.35s_var(--ease-spatial)_both]">
-                                                <span className="grid h-16 w-16 place-items-center rounded-[20px] border border-[var(--border-default)] bg-white text-[var(--text-primary)] shadow-[var(--shadow-xs)]">
+                                                <span className="grid h-16 w-16 place-items-center rounded-card border border-[var(--border-default)] bg-white text-[var(--text-primary)] shadow-[var(--shadow-xs)]">
                                                         <Bot className="h-8 w-8" aria-hidden="true" />
                                                 </span>
                                                 <p dir="auto" className="max-w-sm text-[15px] font-medium leading-7 text-[var(--text-primary)]">

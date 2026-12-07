@@ -131,7 +131,7 @@ export function LocalizedDatePicker({
         aria-expanded={open}
         onClick={() => setOpen(true)}
         className={cn(
-          'spatial-press spatial-press--surface flex min-h-11 w-full items-center gap-2 rounded-btn border border-black/[0.08] bg-white px-3 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-black/[0.14] focus-visible:border-black/20 focus-visible:shadow-[var(--elev-1)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
+          'spatial-press spatial-press--surface flex min-h-11 w-full items-center gap-2 rounded-btn border border-black/[0.08] bg-white px-3 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow,background-color] duration-press hover:border-black/[0.14] focus-visible:border-black/20 focus-visible:shadow-[var(--elev-1)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
           open && 'border-black/20 shadow-[var(--elev-1)]',
           buttonClassName,
         )}

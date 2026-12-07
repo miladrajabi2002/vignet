@@ -22,7 +22,7 @@ function Metric({ label, value, hint }: { label: string; value: string; hint?: s
   return (
     <div className="min-w-0 rounded-2xl bg-[var(--bg-surface)] px-3 py-2.5">
       <p className="text-[12px] text-[var(--text-muted)]">{label}</p>
-      <p className="mt-0.5 text-[17px] font-bold tabular-nums leading-7 text-[var(--text-primary)]">{value}</p>
+      <p className="mt-0.5 text-[18px] font-bold tabular-nums leading-7 text-[var(--text-primary)]">{value}</p>
       {hint ? <p className="text-[12px] text-[var(--text-hint)]">{hint}</p> : null}
     </div>
   )
@@ -31,7 +31,7 @@ function Metric({ label, value, hint }: { label: string; value: string; hint?: s
 function Side({ icon: Icon, title, dot, children }: { icon: typeof Globe; title: string; dot: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0 [container-type:inline-size]">
-      <h3 className="mb-2.5 flex items-center gap-2 text-[14px] font-bold text-[var(--text-primary)]">
+      <h3 className="mb-2.5 flex items-center gap-2 text-[15px] font-bold text-[var(--text-primary)]">
         <span aria-hidden className={cn('size-2.5 rounded-full', dot)} />
         <Icon className="size-4 text-[var(--text-muted)]" aria-hidden />
         {title}
@@ -64,7 +64,7 @@ export function VigentoUsagePanel({ report }: { report: VigentoUsageReport }) {
           </p>
         </div>
         <p className="text-[13px] text-[var(--text-muted)]">
-          <strong className="text-[20px] font-bold tabular-nums text-[var(--text-primary)]">{nf(total)}</strong> سؤال
+          <strong className="text-[22px] font-bold tabular-nums text-[var(--text-primary)]">{nf(total)}</strong> سؤال
         </p>
       </div>
 

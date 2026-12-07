@@ -72,24 +72,24 @@ export function ConversationRowBody({
 			</span>
 			<span className="min-w-0 flex-1">
 				<span className="flex min-w-0 items-center gap-2">
-					<span dir="auto" className={cn('cv-row-name ui-name min-w-0 truncate text-[var(--text-primary)]', size === 'sm' ? 'text-[13px]' : 'text-[14.5px]', strong ? 'font-bold' : 'font-medium')} title={who}>
+					<span dir="auto" className={cn('cv-row-name ui-name min-w-0 truncate text-[var(--text-primary)]', size === 'sm' ? 'text-[13px]' : 'text-[15px]', strong ? 'font-bold' : 'font-medium')} title={who}>
 						{who}
 					</span>
 					{handle && who !== handle && (
 						<span dir="ltr" className="hidden max-w-32 shrink truncate text-[12px] text-[var(--text-muted)] md:inline lg:hidden" title={`@${handle}`}>{`@${handle}`}</span>
 					)}
 					{typeof followers === 'number' && (
-						<FollowerCount value={followers} locale={locale} className={cn('text-[var(--text-muted)]', size === 'sm' ? 'text-[10.5px]' : 'text-[11.5px]')} />
+						<FollowerCount value={followers} locale={locale} className={cn('text-[var(--text-muted)]', size === 'sm' ? 'text-[12px]' : 'text-[12px]')} />
 					)}
 					{trailing}
 					{paid && <PaidOrderTag locale={locale} className="ms-auto" />}
-					<span title={timeTitle} className={cn(paid ? 'ms-1.5' : 'ms-auto', 'shrink-0 whitespace-nowrap tabular-nums', size === 'sm' ? 'text-[11px]' : 'text-[12px]', attention ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
+					<span title={timeTitle} className={cn(paid ? 'ms-1.5' : 'ms-auto', 'shrink-0 whitespace-nowrap tabular-nums', size === 'sm' ? 'text-[12px]' : 'text-[12px]', attention ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
 						{time}
 					</span>
 				</span>
 				<span className="mt-0.5 flex min-w-0 items-center gap-2">
 					{ticks && (
-						<svg viewBox="0 0 24 14" className={cn('h-2.5 w-[17px] shrink-0', ticks === 'seen' ? 'text-[#0a84ff]' : 'text-[var(--text-muted)]')} role="img" aria-label={ticks === 'seen' ? (locale === 'fa' ? 'دیده شد' : 'Seen') : (locale === 'fa' ? 'رسید' : 'Delivered')}>
+						<svg viewBox="0 0 24 14" className={cn('h-2.5 w-[17px] shrink-0', ticks === 'seen' ? 'text-[var(--signal)]' : 'text-[var(--text-muted)]')} role="img" aria-label={ticks === 'seen' ? (locale === 'fa' ? 'دیده شد' : 'Seen') : (locale === 'fa' ? 'رسید' : 'Delivered')}>
 							<path d="M1 7.5l4 4 9-9M9 11.5l9-9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
 						</svg>
 					)}

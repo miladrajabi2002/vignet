@@ -119,14 +119,14 @@ function ProposalCard({
 }) {
   const danger = proposal.tone === 'danger'
   return (
-    <div className={cn('rounded-[1.125rem] border bg-white p-4 shadow-[var(--shadow-xs)]', danger ? 'border-red-200' : 'border-amber-200')}>
+    <div className={cn('rounded-card border bg-white p-4 shadow-[var(--shadow-xs)]', danger ? 'border-red-200' : 'border-amber-200')}>
       <div className="flex items-start gap-3">
         <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl', danger ? 'bg-[var(--danger-soft)] text-[var(--danger-ink)]' : 'bg-[var(--warn-soft)] text-[var(--warn-ink)]')}>
           {proposal.title.includes('اعتبار') ? <CreditCard className="size-4" /> : <ShieldCheck className="size-4" />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-bold text-[var(--text-primary)]">{proposal.title}</p>
-          <p className="mt-1 text-[14px] leading-6 text-[var(--text-secondary)]">{proposal.description}</p>
+          <p className="mt-1 text-[15px] leading-6 text-[var(--text-secondary)]">{proposal.description}</p>
         </div>
       </div>
       <div className="mt-4 flex gap-2">
@@ -135,7 +135,7 @@ function ProposalCard({
           onClick={onConfirm}
           disabled={state !== 'idle' || disabled}
           className={cn(
-            'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-bold text-white transition-[background-color,opacity] disabled:opacity-60',
+            'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-bold text-white transition-[background-color,opacity] disabled:opacity-60',
             danger ? 'bg-red-600 hover:bg-red-700' : 'bg-black hover:bg-black',
           )}
         >
@@ -146,7 +146,7 @@ function ProposalCard({
           type="button"
           onClick={onCancel}
           disabled={state === 'running'}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-black/[0.09] bg-white px-4 text-[14px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-black/[0.09] bg-white px-4 text-[15px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
         >
           <X className="size-4" /> لغو
         </button>

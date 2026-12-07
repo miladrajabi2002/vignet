@@ -160,7 +160,7 @@ function TileImage({ src, alt, className }: { src: string | undefined; alt: stri
                                 onLoad={() => setLoaded(true)}
                                 onError={() => setLoaded(true)}
                                 className={cn(
-                                        'relative h-full w-full object-cover transition-opacity duration-300',
+                                        'relative h-full w-full object-cover transition-opacity duration-enter',
                                         loaded ? 'opacity-100' : 'opacity-0',
                                         className,
                                 )}
@@ -196,8 +196,8 @@ function StoryTileSkeleton({ index }: { index: number }) {
         const delay = -80 - (index % 8) * 50
         return (
                 <div aria-hidden="true" className="w-[84px] shrink-0 sm:w-[100px]">
-                        <div className="rounded-[1.25rem] p-[2.5px]" style={{ background: IG_GRADIENT_SOFT }}>
-                                <Skeleton delay={delay} className="aspect-[9/16] w-full rounded-[1.1rem]" />
+                        <div className="rounded-card p-[2.5px]" style={{ background: IG_GRADIENT_SOFT }}>
+                                <Skeleton delay={delay} className="aspect-[9/16] w-full rounded-card" />
                         </div>
                         <div className="mt-1.5 flex h-5 items-center justify-center px-0.5">
                                 <Skeleton delay={delay - 30} className="h-2.5 w-14 rounded-full" />
@@ -211,7 +211,7 @@ function StoryRing({ live, children }: { live: boolean; children: React.ReactNod
         return (
                 <div
                         className={cn(
-                                'relative rounded-[1.25rem] p-[2.5px] transition-shadow',
+                                'relative rounded-card p-[2.5px] transition-shadow',
                                 live ? 'shadow-[0_10px_30px_-14px_rgba(221,42,123,0.55)]' : '',
                         )}
                         style={live ? { background: IG_GRADIENT } : { background: 'var(--border-default)' }}
@@ -324,7 +324,7 @@ function StoryTile({
                         <StoryRing live={Boolean(remaining)}>
                                 <div
                                         className={cn(
-                                                'relative aspect-[9/16] overflow-hidden rounded-[1.1rem] bg-[var(--bg-muted)]',
+                                                'relative aspect-[9/16] overflow-hidden rounded-card bg-[var(--bg-muted)]',
                                                 !remaining && 'opacity-55 saturate-50',
                                         )}
                                 >

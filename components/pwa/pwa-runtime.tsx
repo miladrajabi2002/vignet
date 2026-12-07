@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { BellOff, BellRing, CheckCircle2, Compass, Download, Smartphone, WifiOff, type LucideIcon } from '@/components/ui/icons'
 import { InstallGuideSheet } from '@/components/pwa/install-guide'
@@ -45,6 +45,27 @@ function dismissedRecently(): boolean {
     return at > 0 && Date.now() - at < DISMISS_DAYS * 86_400_000
   } catch {
     return false
+  }
+}
+
+// D-5: a «blocked» card is shown once a week at most, answered or not. It
+// used to sit on every page until answered; the bell keeps the status after.
+const KEY_BLOCKED_SHOWN = 'vigent:push-blocked-shown'
+
+function blockedShownRecently(): boolean {
+  try {
+    const at = Number(window.localStorage.getItem(KEY_BLOCKED_SHOWN) || 0)
+    return at > 0 && Date.now() - at < DISMISS_DAYS * 86_400_000
+  } catch {
+    return false
+  }
+}
+
+function rememberBlockedShown() {
+  try {
+    window.localStorage.setItem(KEY_BLOCKED_SHOWN, String(Date.now()))
+  } catch {
+    // Private mode: shown again next visit.
   }
 }
 
@@ -125,6 +146,14 @@ export function PwaRuntime({ userId, fa }: { userId: string; fa: boolean }) {
   const router = useRouter()
   const [card, setCard] = useState<Card>(null)
   const [guideOpen, setGuideOpen] = useState(false)
+  // D-5: the «blocked» notice leaves with the page it appeared on.
+  const pathname = usePathname()
+  const pathRef = useRef(pathname)
+  useEffect(() => {
+    if (pathRef.current === pathname) return
+    pathRef.current = pathname
+    setCard((current) => (current?.kind === 'blocked' ? null : current))
+  }, [pathname])
   const guideTriggerRef = useRef<HTMLElement | null>(null)
   const guideOpenRef = useRef(false)
   useEffect(() => {
@@ -175,6 +204,10 @@ export function PwaRuntime({ userId, fa }: { userId: string; fa: boolean }) {
       }
       if (status.permission === 'granted') return
       if (dismissedRecently() || guideOpenRef.current) return
+      if (status.kind === 'blocked') {
+        if (blockedShownRecently()) return
+        rememberBlockedShown()
+      }
       setCard({ kind: status.kind, mobile: status.device.os !== 'desktop' })
     }
     const timer = window.setTimeout(() => void decide(true), 2500)

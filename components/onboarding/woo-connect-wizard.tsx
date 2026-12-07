@@ -117,7 +117,7 @@ export function WooConnectWizard({ storeUrl, onConnected }: {
         >
           <Check className="h-7 w-7" strokeWidth={3} />
         </motion.span>
-        <p className="text-[16px] font-bold text-[var(--text-primary)]">{fa ? 'فروشگاه وصل شد' : 'Your store is connected'}</p>
+        <p className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'فروشگاه وصل شد' : 'Your store is connected'}</p>
         <p className="text-[13px] text-[var(--text-muted)]">{fa ? 'محصولات و سفارش‌ها از این به بعد خودکار همگام می‌شوند.' : 'Products and orders now sync automatically.'}</p>
       </motion.div>
     )
@@ -151,11 +151,11 @@ export function WooConnectWizard({ storeUrl, onConnected }: {
       // While waiting, the card's footer button carries the spinner; a
       // second "waiting" row would only push the guide below the fold.
       status={status === 'waiting' ? <span className="hidden" /> : (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-[var(--bg-base)] px-3.5 py-3">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-[var(--bg-base)] px-3.5 py-3">
           <span className="text-[13px] text-[var(--text-secondary)]">
             {fa ? 'هنوز خبری از افزونه نرسیده. بعد از زدن «اتصال» در وردپرس، دوباره بررسی کنید.' : 'No word from the plugin yet. After pressing “Connect” in WordPress, check again.'}
           </span>
-          <button type="button" onClick={() => { pollStartRef.current = Date.now(); setStatus('waiting') }} className={cn(WOO_BTN_SECONDARY, 'min-h-9 px-3 text-[12.5px]')}>
+          <button type="button" onClick={() => { pollStartRef.current = Date.now(); setStatus('waiting') }} className={cn(WOO_BTN_SECONDARY, 'min-h-9 px-3 text-[13px]')}>
             <RefreshCw className="h-3.5 w-3.5" />
             {fa ? 'دوباره بررسی کن' : 'Check again'}
           </button>

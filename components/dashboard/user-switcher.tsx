@@ -204,7 +204,7 @@ export function UserSwitcher({
             ? <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
             : <Eye aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />}
           <span className="min-w-0 flex-1">{fa ? 'نمای کاربر عادی' : 'View as a regular user'}</span>
-          <span className="text-[11.5px] font-normal text-[var(--text-muted)]">{fa ? 'بازگشت از تنظیمات' : 'Undo in Settings'}</span>
+          <span className="text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'بازگشت از تنظیمات' : 'Undo in Settings'}</span>
         </button>
       </form>
 
@@ -339,7 +339,7 @@ export function UserSwitcher({
           />
         )}
         <span className="planchip-text flex-1">
-          <b className={cn('truncate', !compact && '!text-[12.5px] !leading-4')}>{currentName}</b>
+          <b className={cn('truncate', !compact && '!text-[13px] !leading-4')}>{currentName}</b>
           {detail ?? (
             <small className={impersonating ? '!text-amber-700' : undefined}>{subtitle}</small>
           )}

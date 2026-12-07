@@ -69,7 +69,7 @@ export default async function AdminGatewaySmsPage(props: { searchParams: Promise
                     {sms.kind ? <span className="text-[12px] text-[var(--text-muted)]">نوع: {sms.kind}</span> : null}
                     {sms.payment ? <span className="text-[12px] text-[var(--text-secondary)]">→ <span dir="ltr" className="font-mono">#{sms.payment.reference}</span> · {fa(sms.payment.baseAmount)} تومان</span> : null}
                   </div>
-                  {sms.text ? <pre dir="rtl" className="whitespace-pre-wrap rounded-control bg-[var(--bg-surface)] p-2.5 font-sans text-[12.5px] leading-6 text-[var(--text-secondary)]">{sms.text}</pre> : null}
+                  {sms.text ? <pre dir="rtl" className="whitespace-pre-wrap rounded-control bg-[var(--bg-surface)] p-2.5 font-sans text-[13px] leading-6 text-[var(--text-secondary)]">{sms.text}</pre> : null}
                   {sms.status === 'UNMATCHED' ? (
                     <GatewaySmsResolve
                       smsId={sms.id}

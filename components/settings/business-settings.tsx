@@ -326,7 +326,7 @@ export function BusinessSettings({
                           setJustSaved(null)
                         }}
                         className={cn(
-                          'relative flex min-h-[4.75rem] items-start gap-3 rounded-2xl border p-3 text-start transition-[border-color,background-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                          'relative flex min-h-[4.75rem] items-start gap-3 rounded-2xl border p-3 text-start transition-[border-color,background-color,box-shadow] duration-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
                           selected ? 'border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]' : 'border-[var(--border-default)] bg-white hover:border-[var(--border-strong)]',
                         )}
                       >

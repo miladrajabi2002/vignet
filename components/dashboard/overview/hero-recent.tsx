@@ -61,9 +61,9 @@ export function HeroRecent({ lang, items, saleLabel, saleLink }: {
         <span />
         <span aria-hidden className="mx-auto h-[9px] w-[9px] rounded-full bg-[#8a6300] shadow-[0_0_0_4px_var(--signal-soft)]" />
         <span className="flex min-w-0 items-center gap-2.5">
-        <h3 className="m-0 whitespace-nowrap text-[12.5px] font-bold text-[var(--signal-strong)]">{fa ? 'چه گذشت' : 'What happened'}</h3>
+        <h3 className="m-0 whitespace-nowrap text-[13px] font-bold text-[var(--signal-strong)]">{fa ? 'چه گذشت' : 'What happened'}</h3>
         <span aria-hidden className="h-px flex-1 border-t border-dashed border-[rgba(138,99,0,.4)]" />
-        <div role="group" aria-label={fa ? 'فیلتر رویدادها' : 'Filter events'} className="relative flex shrink-0 gap-0.5 rounded-[10px] bg-[var(--bg-hover)] p-[3px]">
+        <div role="group" aria-label={fa ? 'فیلتر رویدادها' : 'Filter events'} className="relative flex shrink-0 gap-0.5 rounded-chip bg-[var(--bg-hover)] p-[3px]">
           {filters.map((option) => (
             <button
               key={option.key}
@@ -91,7 +91,7 @@ export function HeroRecent({ lang, items, saleLabel, saleLink }: {
             >
               <span className="whitespace-nowrap pt-2.5 text-[12px] leading-4 tabular-nums text-[var(--text-muted)]">
                 {item.time}
-                {item.day !== today ? <span className="block text-[10.5px] leading-[14px]">{item.day}</span> : null}
+                {item.day !== today ? <span className="block text-[12px] leading-[14px]">{item.day}</span> : null}
               </span>
               <span className="relative flex justify-center">
                 <span aria-hidden className="absolute inset-y-0 w-px bg-[rgba(17,17,17,.1)]" />
@@ -101,12 +101,12 @@ export function HeroRecent({ lang, items, saleLabel, saleLink }: {
                 <span className="block truncate"><b>{item.who}</b> {item.text}</span>
                 {item.meta ? <span className="block truncate text-[12px] leading-[18px] text-[var(--text-muted)]">{item.meta}</span> : null}
               </span>
-              {item.action ? <span className="hidden items-center border-b border-[rgba(17,17,17,.05)] text-[12.5px] font-bold lg:flex">{item.action} {fa ? '←' : '→'}</span> : <span className="max-lg:hidden" />}
+              {item.action ? <span className="hidden items-center border-b border-[rgba(17,17,17,.05)] text-[13px] font-bold lg:flex">{item.action} {fa ? '←' : '→'}</span> : <span className="max-lg:hidden" />}
             </Link>
           ))}
         </div>
       ) : (
-        <p className="m-0 mt-1 rounded-xl bg-[var(--bg-surface)] px-3.5 py-3 text-[12.5px] text-[var(--text-muted)]">
+        <p className="m-0 mt-1 rounded-xl bg-[var(--bg-surface)] px-3.5 py-3 text-[13px] text-[var(--text-muted)]">
           {filter === 'all'
             ? (fa ? 'در سه روز اخیر اتفاقی نیفتاده.' : 'Nothing happened in the last three days.')
             : (fa ? 'در این دسته رویدادی نیست.' : 'Nothing in this category.')}

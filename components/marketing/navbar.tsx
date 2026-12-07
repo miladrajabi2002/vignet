@@ -168,7 +168,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				aria-label={copy.primaryNav}
 				data-tone={tone}
 				className={cn(
-					'vg-glass relative mx-auto grid h-[58px] max-w-[1200px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-card border px-2 transition-[background-color,border-color,box-shadow] duration-200 md:px-2.5 lg:h-16',
+					'vg-glass relative mx-auto grid h-[58px] max-w-[1200px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center rounded-card border px-2 transition-[background-color,border-color,box-shadow] duration-press md:px-2.5 lg:h-16',
 					// At rest the bar is a card on the page; once content scrolls under it, it floats.
 					scrolled ? 'border-black/10 shadow-[var(--elev-2)]' : 'border-black/[0.07] shadow-[var(--elev-1)]',
 				)}
@@ -224,7 +224,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 									href={link.href}
 									aria-current={active ? (link.id === 'solutions' ? 'page' : 'location') : undefined}
 									className={cn(
-										'vg-press relative inline-flex min-h-11 items-center rounded-xl px-2.5 text-[13px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:px-3.5 lg:text-[15px]',
+										'vg-press relative inline-flex min-h-11 items-center rounded-xl px-2.5 text-[13px] transition-colors duration-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:px-3.5 lg:text-[15px]',
 										active ? 'bg-black/[0.055] font-medium text-vg-ink' : 'vg-navlink text-vg-sub',
 									)}
 								>

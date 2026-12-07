@@ -69,7 +69,7 @@ export function SetupTopBar({ fa, step, total, onBack, backLabel, backDisabled =
         onClick={onBack}
         disabled={!onBack || backDisabled}
         aria-label={backLabel ?? (fa ? 'مرحلهٔ قبل' : 'Previous step')}
-        className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full text-[var(--text-secondary)] transition-[opacity,background-color] duration-200 hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-50', !onBack && 'invisible')}
+        className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full text-[var(--text-secondary)] transition-[opacity,background-color] duration-press hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-50', !onBack && 'invisible')}
       >
         <ChevronRight aria-hidden className="h-5 w-5 ltr:rotate-180" />
       </button>
@@ -77,7 +77,7 @@ export function SetupTopBar({ fa, step, total, onBack, backLabel, backDisabled =
         {Array.from({ length: total }, (_, index) => (
           <span key={index} className="relative h-1 flex-1 overflow-hidden rounded-full bg-[var(--bg-muted)]">
             <motion.span
-              className={cn('absolute inset-0 origin-right rounded-full transition-colors duration-300 ltr:origin-left', index === step - 1 ? 'bg-[var(--signal)]' : 'bg-[var(--text-primary)]')}
+              className={cn('absolute inset-0 origin-right rounded-full transition-colors duration-enter ltr:origin-left', index === step - 1 ? 'bg-[var(--signal)]' : 'bg-[var(--text-primary)]')}
               initial={false}
               animate={{ scaleX: index < step ? 1 : 0 }}
               transition={reduce ? { duration: 0 } : { duration: 0.55, ease: SETUP_EASE, delay: index === step - 1 ? 0.12 : 0 }}

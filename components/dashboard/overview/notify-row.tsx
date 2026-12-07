@@ -46,7 +46,7 @@ export function NotifyRow({ lang }: { lang: 'fa' | 'en' }) {
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event(OPEN_INSTALL_GUIDE_EVENT))}
-        className="spatial-press inline-flex min-h-9 shrink-0 items-center rounded-[10px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[12.5px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+        className="spatial-press inline-flex min-h-9 shrink-0 items-center rounded-chip border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[13px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
       >
         {fa ? 'روشن کردن' : 'Turn on'}
       </button>

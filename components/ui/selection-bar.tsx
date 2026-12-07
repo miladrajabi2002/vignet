@@ -151,7 +151,7 @@ export function SelectionBar({
           initial={{ ...enter, x: '-50%' }}
           animate={{ opacity: 1, y: 0, x: '-50%', transition: { duration: 0.3, ease: EASE.enter } }}
           exit={{ ...enter, x: '-50%', transition: { duration: 0.18, ease: EASE.exit } }}
-          className="fixed bottom-6 left-1/2 z-[60] flex items-center gap-1 whitespace-nowrap rounded-[18px] bg-[var(--toast-bg)] ring-1 ring-inset ring-[var(--toast-edge)] p-1.5 text-snow shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)]"
+          className="fixed bottom-6 left-1/2 z-[60] flex items-center gap-1 whitespace-nowrap rounded-card bg-[var(--toast-bg)] ring-1 ring-inset ring-[var(--toast-edge)] p-1.5 text-snow shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)]"
         >
           {clearButton}
           {count(false)}
@@ -169,7 +169,7 @@ export function SelectionBar({
           initial={enter}
           animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE.enter } }}
           exit={{ ...enter, transition: { duration: 0.18, ease: EASE.exit } }}
-          className="fixed inset-x-3 z-[60] mx-auto max-w-lg select-none rounded-[20px] bg-[var(--toast-bg)] ring-1 ring-inset ring-[var(--toast-edge)] p-1.5 text-snow shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)] [-webkit-user-select:none] [bottom:max(0.75rem,env(safe-area-inset-bottom))]"
+          className="fixed inset-x-3 z-[60] mx-auto max-w-lg select-none rounded-card bg-[var(--toast-bg)] ring-1 ring-inset ring-[var(--toast-edge)] p-1.5 text-snow shadow-[0_18px_40px_-12px_rgba(0,0,0,0.45)] [-webkit-user-select:none] [bottom:max(0.75rem,env(safe-area-inset-bottom))]"
         >
           <div className="flex items-center gap-1">
             {clearButton}
@@ -248,7 +248,7 @@ export function SelectableRow({
       data-holding={press.holding || undefined}
       data-selecting={active || undefined}
       className={cn(
-        'ui-selectable group/select relative transition-[transform,background-color] duration-150 data-[holding]:scale-[0.985] data-[holding]:duration-[420ms] data-[holding]:ease-linear data-[selected]:bg-black/[0.035]',
+        'ui-selectable group/select relative transition-[transform,background-color] duration-press data-[holding]:scale-[0.985] data-[holding]:duration-[420ms] data-[holding]:ease-linear data-[selected]:bg-black/[0.035]',
         className,
       )}
     >
@@ -290,7 +290,7 @@ export function SelectCheckbox({
         if (event.shiftKey) event.preventDefault()
       }}
       className={cn(
-        'grid shrink-0 place-items-center border-[1.5px] text-white transition-[opacity,background-color,border-color,transform] duration-150 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+        'grid shrink-0 place-items-center border-[1.5px] text-white transition-[opacity,background-color,border-color,transform] duration-press focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
         'h-6 w-6 rounded-full md:h-[18px] md:w-[18px] md:rounded-md',
         checked ? 'border-[var(--text-primary)] bg-[var(--text-primary)]' : 'border-black/30 bg-white',
         active ? 'opacity-100' : 'max-md:hidden md:opacity-0 md:group-hover/select:opacity-100',

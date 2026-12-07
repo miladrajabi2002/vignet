@@ -70,7 +70,7 @@ export function ContactAvatar({
         className={cn(
           dimensions.frame,
           // overflow + no text: a broken picture can never spill its alt text.
-          'shrink-0 overflow-hidden rounded-full border border-[var(--border-default)] bg-[var(--bg-muted)] object-cover text-[0px]',
+          'shrink-0 overflow-hidden rounded-full border border-[var(--border-default)] bg-[var(--bg-muted)] object-cover text-[12px]',
           className,
         )}
       />

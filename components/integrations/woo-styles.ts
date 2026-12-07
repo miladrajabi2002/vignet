@@ -27,8 +27,8 @@ export const WOO_BTN_GHOST = cn(BTN, 'px-3 text-[var(--text-secondary)] hover:bg
 /** The faint WooCommerce violet — the store's avatar and the tab icon only. */
 export const WOO_TINT = 'bg-[#f2edf9] text-[#7f54b3] shadow-[inset_0_0_0_1px_rgba(127,84,179,0.18)]'
 
-export const WOO_TEXT = 'text-[13.5px] leading-[1.9] text-[var(--text-secondary)]'
-export const WOO_NOTE = 'text-[12.5px] leading-[1.8] text-[var(--text-muted)]'
+export const WOO_TEXT = 'text-[13px] leading-[1.9] text-[var(--text-secondary)]'
+export const WOO_NOTE = 'text-[13px] leading-[1.8] text-[var(--text-muted)]'
 
 /** `https://www.shop.ir/` → `www.shop.ir` — the address people recognise. */
 export function storeHost(storeUrl: string): string {

@@ -574,7 +574,7 @@ function ShowcasePreview({ entries }: { entries: ShowcaseRow[] }) {
 					<SegmentIndicator />
 				</div>
 			</div>
-			<div className={cn('mx-auto overflow-hidden rounded-xl border border-black/[0.06] bg-[#fbfaf8] transition-[max-width] duration-300', device === 'mobile' ? 'max-w-[390px]' : 'max-w-full')} dir="rtl">
+			<div className={cn('mx-auto overflow-hidden rounded-xl border border-black/[0.06] bg-[#fbfaf8] transition-[max-width] duration-enter', device === 'mobile' ? 'max-w-[390px]' : 'max-w-full')} dir="rtl">
 				{visible.length >= CUSTOMER_ROW_MIN ? (
 					<CustomerRowView customers={visible} locale="fa" compact={device === 'mobile'} />
 				) : (

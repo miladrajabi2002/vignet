@@ -27,9 +27,8 @@ export async function generateMetadata(
   const title = locale === 'fa' ? page.title.fa : page.title.en
   const description = locale === 'fa' ? page.description.fa : page.description.en
   return {
-    // `absolute` bypasses the root layout's '%s — Vigent' template, which was
-    // producing '… — Vigent Docs — Vigent' on all 17 doc pages.
-    title: { absolute: `${title} — Vigent Docs` },
+    // `absolute` keeps the brand once (F-3): «عنوان | راهنمای ویجنت».
+    title: { absolute: `${title} | ${locale === 'fa' ? 'راهنمای ویجنت' : 'Vigent Docs'}` },
     description,
     alternates: siteAlternates(locale === 'en' ? 'en' : 'fa', {
       fa: `/docs/${page.slug}`,

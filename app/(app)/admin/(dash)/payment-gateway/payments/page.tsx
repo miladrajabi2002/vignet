@@ -44,7 +44,7 @@ export default async function AdminGatewayPaymentsPage(props: { searchParams: Pr
         </div>
         <EdgeFade className="max-w-full overflow-x-auto"><FilterPills options={FILTERS.map(([key, label]) => ({ label, href: href({ filter: key }), active: filter === key }))} /></EdgeFade>
       </Toolbar>
-      <p className="text-[12.5px] text-[var(--text-muted)]">{paymentCountLabel(total)}</p>
+      <p className="text-[13px] text-[var(--text-muted)]">{paymentCountLabel(total)}</p>
       {rows.length ? <AdminPaymentsTable rows={rows.slice(0, PAGE_SIZE)} showBusiness /> : <EmptyState icon={<ListChecks />}>تراکنشی پیدا نشد.</EmptyState>}
       <AdminPagination page={page} hasNext={rows.length > PAGE_SIZE} makeHref={(next) => href({ page: next })} />
     </div>

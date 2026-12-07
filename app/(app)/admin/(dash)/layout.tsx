@@ -15,7 +15,7 @@ import { ADMIN_RAIL_COOKIE, readFlag } from '@/lib/dashboard/ui-prefs'
 import { prisma } from '@/lib/prisma'
 
 export const metadata = {
-  title: 'پنل مالک | Vigent',
+  title: { absolute: 'پنل مالک | ویجنت' },
   robots: { index: false, follow: false, noarchive: true, nosnippet: true },
 }
 export const dynamic = 'force-dynamic'

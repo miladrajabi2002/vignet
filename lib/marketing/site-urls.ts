@@ -44,7 +44,8 @@ export interface AlternatePaths {
 /**
  * Metadata `alternates` for a page: a self-referencing canonical and the translated URL.
  * A page with no translation only lists itself. x-default points at the
- * English page (the one for visitors whose language matches neither).
+ * Persian page (F-2): the main market is Persian-speaking, so a visitor whose
+ * language matches neither lands on the site most of the audience uses.
  */
 export function siteAlternates(locale: Locale, paths: AlternatePaths | string) {
 	const resolved: AlternatePaths = typeof paths === 'string' ? { fa: paths, en: paths } : paths
@@ -53,7 +54,7 @@ export function siteAlternates(locale: Locale, paths: AlternatePaths | string) {
 	if (resolved.fa) languages.fa = siteHref('fa', resolved.fa)
 	if (resolved.en) languages.en = siteHref('en', resolved.en)
 	const hasPair = Boolean(resolved.fa && resolved.en)
-	if (hasPair) languages['x-default'] = siteHref('en', resolved.en!)
+	if (hasPair) languages['x-default'] = siteHref('fa', resolved.fa!)
 	return {
 		canonical: siteHref(locale, own),
 		...(hasPair ? { languages } : {}),

@@ -210,7 +210,7 @@ export function DeliveryTicks({
       title={label}
       className={cn(
         'inline-flex shrink-0',
-        seen ? (onDark ? 'text-[#7cc4ff]' : 'text-[#0a84ff]') : onDark ? 'opacity-45' : 'text-[var(--text-muted)]',
+        seen ? (onDark ? 'text-[var(--g-lite)]' : 'text-[var(--signal)]') : onDark ? 'opacity-45' : 'text-[var(--text-muted)]',
         className,
       )}
     >

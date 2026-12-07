@@ -95,11 +95,11 @@ export function PaymentGatewayForm({ initial, appUrl }: { initial: PaymentGatewa
           <p className="ui-field-label">نشانی وب‌هوک پیامک دریافتی در پنل پیامک</p>
           {webhook ? (
             <div className="mt-1.5 flex items-center gap-2 rounded-control border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 ps-3">
-              <span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{webhook}</span>
+              <span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-[13px]">{webhook}</span>
               <CopyButton value={webhook} label="کپی" copiedLabel="کپی شد" showLabel />
             </div>
           ) : <p className="mt-1.5 text-[13px] text-[var(--text-muted)]">با اولین ذخیره ساخته می‌شود.</p>}
-          <p className="mt-1.5 text-[12.5px] leading-6 text-[var(--text-muted)]">پنل باید فرستنده، گیرنده و متن را با یکی از نام‌های from / to / text (یا message) بفرستد؛ GET و POST هر دو پذیرفته می‌شوند. این نشانی مثل رمز است.</p>
+          <p className="mt-1.5 text-[13px] leading-6 text-[var(--text-muted)]">پنل باید فرستنده، گیرنده و متن را با یکی از نام‌های from / to / text (یا message) بفرستد؛ GET و POST هر دو پذیرفته می‌شوند. این نشانی مثل رمز است.</p>
           {webhook && <Button size="sm" variant="outline" className="mt-2" loading={busy === 'rotate'} disabled={busy !== null} onClick={() => save(true)}>ساخت کلید تازه</Button>}
         </div>
       </section>

@@ -136,7 +136,7 @@ export function GatewaySetup({
 				})}
 			</ol>
 			<div className="px-4 pt-4 sm:hidden">
-				<div className="flex items-center justify-between text-[12.5px]">
+				<div className="flex items-center justify-between text-[13px]">
 					<b className="text-[var(--text-primary)]">{copy.tab[at]}</b>
 					<span className="text-[var(--text-muted)]">{fa ? `قدم ${(index + 1).toLocaleString(numbers)} از ۴` : `Step ${index + 1} of 4`}</span>
 				</div>
@@ -151,7 +151,7 @@ export function GatewaySetup({
 						{fa ? `قدم ${(index + 1).toLocaleString(numbers)} از ۴` : `Step ${index + 1} of 4`} · <Clock className="size-3.5" aria-hidden />{copy.eta[at]}
 					</p>
 					<h3 className="mt-1 text-[18px] font-extrabold leading-8 text-[var(--text-primary)]">{copy.title[at]}</h3>
-					<p className="max-w-2xl text-[13.5px] leading-7 text-[var(--text-secondary)]">{copy.body[at]}</p>
+					<p className="max-w-2xl text-[13px] leading-7 text-[var(--text-secondary)]">{copy.body[at]}</p>
 				</div>
 
 				{view === 'card' && (done.card ? (
@@ -159,7 +159,7 @@ export function GatewaySetup({
 						<BankCardFace bankKey={activeCards[0].bankKey} pan={`${activeCards[0].bin.slice(0, 4)} ${activeCards[0].bin.slice(4)}•• •••• ${activeCards[0].last4}`} holder={activeCards[0].holderName} lang={fa ? 'fa' : 'en'} size="sm" />
 						<div className="grid gap-2 text-[13px]">
 							<p className="flex items-center gap-2 font-bold text-emerald-700"><Check className="size-4" aria-hidden />{fa ? `${activeCards.length.toLocaleString(numbers)} کارت فعال اضافه شده` : `${activeCards.length} active card(s) added`}</p>
-							<p className="text-[12.5px] leading-6 text-[var(--text-muted)]">{fa ? 'کارت‌های بیشتر را بعد از راه‌اندازی از بخش «کارت‌ها» اضافه کنید.' : 'Add more cards from «Cards» once setup is done.'}</p>
+							<p className="text-[13px] leading-6 text-[var(--text-muted)]">{fa ? 'کارت‌های بیشتر را بعد از راه‌اندازی از بخش «کارت‌ها» اضافه کنید.' : 'Add more cards from «Cards» once setup is done.'}</p>
 						</div>
 					</div>
 				) : <CardsManager cards={[]} />)}
@@ -180,7 +180,7 @@ export function GatewaySetup({
 
 				{view === 'test' && (done.phone || done.test
 					? <TestTransfer verified={done.test} hasCard={done.card} />
-					: <p className="text-[13.5px] text-[var(--text-muted)]">{fa ? 'اول گوشی دریافت پیامک را وصل کنید؛ واریز آزمایشی از روی پیامک همان گوشی تأیید می‌شود.' : 'Connect the SMS phone first; the test transfer is confirmed from that phone’s SMS.'}</p>)}
+					: <p className="text-[13px] text-[var(--text-muted)]">{fa ? 'اول گوشی دریافت پیامک را وصل کنید؛ واریز آزمایشی از روی پیامک همان گوشی تأیید می‌شود.' : 'Connect the SMS phone first; the test transfer is confirmed from that phone’s SMS.'}</p>)}
 
 				{view === 'switch' && (
 					<div className="grid max-w-xl gap-3">
@@ -188,8 +188,8 @@ export function GatewaySetup({
 						<div className={cn('flex items-center gap-4 rounded-2xl border p-4', done.switch ? 'border-emerald-200 bg-emerald-50' : 'border-[var(--border-default)] bg-white')}>
 							<Switch checked={done.switch} pending={switching} disabled={switching || done.switch || !done.card || !done.phone || !done.test || !platformEnabled} onChange={(next) => { if (next) void switchOn() }} aria-label={fa ? 'روشن کردن درگاه پرداخت' : 'Switch the payment gateway on'} />
 							<div className="min-w-0">
-								<p className="text-[14px] font-bold text-[var(--text-primary)]">{done.switch ? (fa ? 'درگاه روشن است' : 'The gateway is on') : (fa ? 'درگاه پرداخت خاموش است' : 'The payment gateway is off')}</p>
-								<p className="text-[12.5px] text-[var(--text-muted)]">{!platformEnabled ? (fa ? 'درگاه موقتاً از طرف ویجنت در دسترس نیست.' : 'The gateway is temporarily unavailable.') : done.card && done.phone && done.test ? (fa ? 'برای روشن کردن بزنید' : 'Tap to switch it on') : (fa ? 'اول سه قدم قبلی را کامل کنید' : 'Finish the three steps before it first')}</p>
+								<p className="text-[15px] font-bold text-[var(--text-primary)]">{done.switch ? (fa ? 'درگاه روشن است' : 'The gateway is on') : (fa ? 'درگاه پرداخت خاموش است' : 'The payment gateway is off')}</p>
+								<p className="text-[13px] text-[var(--text-muted)]">{!platformEnabled ? (fa ? 'درگاه موقتاً از طرف ویجنت در دسترس نیست.' : 'The gateway is temporarily unavailable.') : done.card && done.phone && done.test ? (fa ? 'برای روشن کردن بزنید' : 'Tap to switch it on') : (fa ? 'اول سه قدم قبلی را کامل کنید' : 'Finish the three steps before it first')}</p>
 							</div>
 						</div>
 						<ul className="grid gap-1.5 text-[13px]">
@@ -197,7 +197,7 @@ export function GatewaySetup({
 								<li key={step} className={cn('flex items-center gap-2', done[step] ? 'text-[var(--text-secondary)]' : 'text-[var(--text-muted)]')}>
 									<span className={cn('grid size-4 place-items-center rounded-full', done[step] ? 'bg-emerald-600 text-white' : 'border border-[var(--border-strong)]')}>{done[step] ? <Check className="size-2.5" strokeWidth={3.5} aria-hidden /> : null}</span>
 									{COPY[step].tab[at]}
-									{!done[step] ? <button type="button" className="ui-link text-[12.5px]" onClick={() => setView(step)}>{fa ? 'انجام بدهید' : 'Do it'}</button> : null}
+									{!done[step] ? <button type="button" className="ui-link text-[13px]" onClick={() => setView(step)}>{fa ? 'انجام بدهید' : 'Do it'}</button> : null}
 								</li>
 							))}
 						</ul>

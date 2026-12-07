@@ -27,7 +27,7 @@ export default function AnalyticsLoading() {
       />
 
       {/* KpiStrip (components/dashboard/overview/kpi-strip.tsx) */}
-      <Skeleton delay={-60} className="h-[128px] w-full rounded-[18px] sm:h-[72px] lg:h-[60px]" />
+      <Skeleton delay={-60} className="h-[128px] w-full rounded-card sm:h-[72px] lg:h-[60px]" />
 
       <div className="grid gap-2.5 lg:grid-cols-[1.7fr_1fr]">
         <section className={CARD} aria-hidden="true">

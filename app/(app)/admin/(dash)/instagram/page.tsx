@@ -96,7 +96,7 @@ export default async function AdminInstagramPage() {
         <ol className="space-y-1.5">
           {INSTAGRAM_TESTER_STEPS.map((step, index) => (
             <li key={step.en} className="flex items-start gap-3 rounded-control bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] leading-6 text-[var(--text-secondary)]">
-              <span className="num-center mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#111] text-[11px] font-bold text-white">{fa(index + 1)}</span>
+              <span className="num-center mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[#111] text-[12px] font-bold text-white">{fa(index + 1)}</span>
               <span className="min-w-0 flex-1">{step.fa}</span>
             </li>
           ))}

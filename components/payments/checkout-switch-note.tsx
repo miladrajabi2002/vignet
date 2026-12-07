@@ -77,7 +77,7 @@ export function CheckoutSwitchNote({ host, initial, className }: { host: string;
     <div
       role="status"
       className={cn(
-        'flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] leading-6',
+        'flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] leading-6',
         tone === 'ok' && 'text-emerald-800',
         tone === 'warn' && 'text-amber-900',
         tone === 'muted' && 'text-[var(--text-secondary)]',

@@ -293,7 +293,7 @@ function EmptyState({ fa, onConnect }: { fa: boolean; onConnect: () => void }) {
         <section className={cn(WOO_CARD, 'grid gap-5 p-5 sm:p-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-center md:gap-8')}>
             <div>
                 <StoreAvatar />
-                <h2 className="mt-3.5 text-[17px] font-bold leading-relaxed text-[var(--text-primary)] [text-wrap:balance]">
+                <h2 className="mt-3.5 text-[18px] font-bold leading-relaxed text-[var(--text-primary)] [text-wrap:balance]">
                     {fa ? 'فروشگاه ووکامرس‌تان را وصل کنید' : 'Connect your WooCommerce store'}
                 </h2>
                 <p className={cn(WOO_TEXT, 'mt-1 max-w-md')}>
@@ -320,7 +320,7 @@ function EmptyState({ fa, onConnect }: { fa: boolean; onConnect: () => void }) {
                 </div>
             </div>
             <div className="rounded-2xl bg-[var(--bg-base)] p-4">
-                <p className="mb-3 text-[12.5px] font-bold text-[var(--text-muted)]">{fa ? 'سه قدم تا اتصال' : 'Three steps to connect'}</p>
+                <p className="mb-3 text-[13px] font-bold text-[var(--text-muted)]">{fa ? 'سه قدم تا اتصال' : 'Three steps to connect'}</p>
                 <WooStepsPreview fa={fa} />
             </div>
         </section>
@@ -370,8 +370,8 @@ function AddSiteForm({
         <form onSubmit={submit} noValidate className={cn(WOO_CARD, 'max-w-xl p-5 sm:p-6')}>
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <p className="text-[12.5px] font-bold text-[var(--text-muted)]">{fa ? 'قدم ۱ از ۳' : 'Step 1 of 3'}</p>
-                    <h2 className="text-[16px] font-bold leading-relaxed text-[var(--text-primary)]">{fa ? 'آدرس فروشگاه' : 'Store address'}</h2>
+                    <p className="text-[13px] font-bold text-[var(--text-muted)]">{fa ? 'قدم ۱ از ۳' : 'Step 1 of 3'}</p>
+                    <h2 className="text-[15px] font-bold leading-relaxed text-[var(--text-primary)]">{fa ? 'آدرس فروشگاه' : 'Store address'}</h2>
                 </div>
                 <button
                     type="button"
@@ -456,7 +456,7 @@ function IntegrationCard({
             <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
                 <StoreAvatar storeUrl={integration.storeUrl} />
                 <div className="min-w-0 flex-1">
-                    <p dir="ltr" className="truncate text-start text-[16px] font-extrabold leading-7 text-[var(--text-primary)] rtl:text-right" title={integration.storeUrl}>
+                    <p dir="ltr" className="truncate text-start text-[15px] font-extrabold leading-7 text-[var(--text-primary)] rtl:text-right" title={integration.storeUrl}>
                         {storeHost(integration.storeUrl)}
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -468,7 +468,7 @@ function IntegrationCard({
                             {status.label}
                         </StatusChip>
                         {isPluginConfigured && integration.active && integration.lastSyncAt && (
-                            <span suppressHydrationWarning className="text-[12.5px] text-[var(--text-muted)]">
+                            <span suppressHydrationWarning className="text-[13px] text-[var(--text-muted)]">
                                 {fa ? `همگام‌سازی خودکار · ${relativeTime(integration.lastSyncAt, fa)}` : `Auto sync · ${relativeTime(integration.lastSyncAt, fa)}`}
                             </span>
                         )}
@@ -560,23 +560,23 @@ function SyncErrorCard({
     const friendly = friendlySyncError(message, fa)
     return (
         <div role="alert" className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-2xl bg-[var(--danger-soft)] p-3.5 sm:p-4">
-            <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-white text-[var(--danger-ink)]">
+            <span className="grid h-8 w-8 place-items-center rounded-chip bg-white text-[var(--danger-ink)]">
                 <AlertCircle className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-                <p className="text-[13.5px] font-bold leading-7 text-[var(--text-primary)]">{fa ? 'آخرین همگام‌سازی انجام نشد' : 'The last sync did not complete'}</p>
+                <p className="text-[13px] font-bold leading-7 text-[var(--text-primary)]">{fa ? 'آخرین همگام‌سازی انجام نشد' : 'The last sync did not complete'}</p>
                 <p className="text-[13px] leading-7 text-[var(--text-secondary)]">
                     {friendly ?? (fa ? 'سایت به درخواست همگام‌سازی جواب درستی نداد.' : 'The site did not answer the sync request properly.')}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                     {onRetry && (
-                        <button type="button" onClick={onRetry} disabled={retrying} className={cn(WOO_BTN_SECONDARY, 'min-h-9 px-3 text-[12.5px]')}>
+                        <button type="button" onClick={onRetry} disabled={retrying} className={cn(WOO_BTN_SECONDARY, 'min-h-9 px-3 text-[13px]')}>
                             {retrying ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
                             {fa ? 'دوباره امتحان کن' : 'Try again'}
                         </button>
                     )}
                     <details className="group min-w-0 open:basis-full">
-                        <summary className={cn(WOO_BTN_GHOST, 'min-h-9 cursor-pointer list-none px-2.5 text-[12.5px] [&::-webkit-details-marker]:hidden')}>
+                        <summary className={cn(WOO_BTN_GHOST, 'min-h-9 cursor-pointer list-none px-2.5 text-[13px] [&::-webkit-details-marker]:hidden')}>
                             {fa ? 'جزئیات فنی' : 'Technical details'}
                         </summary>
                         <p dir="ltr" className="mt-1 break-words rounded-xl bg-white/70 px-3 py-2 text-left font-mono text-[12px] leading-6 text-[var(--text-secondary)]">{message}</p>

@@ -139,13 +139,13 @@ export function WooPluginSetup({
     const current = !progress.downloaded ? 0 : !progress.installed ? 1 : 2
     const state = (index: number): StepState => (index < current ? 'done' : index === current ? 'current' : 'next')
     const markDownloaded = () => update({ downloaded: true })
-    const quietLink = 'inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--text-primary)]'
+    const quietLink = 'inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--text-primary)]'
 
     return (
         <div className={cn('flex flex-col', hideHeading ? 'gap-3' : 'gap-4', className)}>
             <div className={cn('flex flex-wrap items-center justify-between gap-2', hideHeading && 'hidden')}>
-                <p className="text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'سه قدم تا اتصال' : 'Three steps to connect'}</p>
-                <Link href="/docs/woocommerce" className={cn(WOO_BTN_GHOST, 'min-h-9 px-2.5 text-[12.5px]')}>
+                <p className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'سه قدم تا اتصال' : 'Three steps to connect'}</p>
+                <Link href="/docs/woocommerce" className={cn(WOO_BTN_GHOST, 'min-h-9 px-2.5 text-[13px]')}>
                     <BookOpen className="h-3.5 w-3.5" />
                     {fa ? 'راهنمای کامل' : 'Full guide'}
                 </Link>
@@ -269,7 +269,7 @@ function SetupStep({
             )}
             <span
                 className={cn(
-                    'num-center grid h-7 w-7 place-items-center rounded-full text-[12.5px] font-extrabold tabular-nums',
+                    'num-center grid h-7 w-7 place-items-center rounded-full text-[13px] font-extrabold tabular-nums',
                     state === 'done' && 'bg-[var(--ok)] text-white',
                     state === 'current' && 'bg-[var(--text-primary)] text-white shadow-[0_0_0_4px_rgba(17,17,17,0.08)]',
                     state === 'next' && 'bg-white text-[var(--text-muted)] shadow-[inset_0_0_0_1.5px_var(--border-default)]',
@@ -279,7 +279,7 @@ function SetupStep({
                 <span className="sr-only">{state === 'done' ? (fa ? ' (انجام شد)' : ' (done)') : ''}</span>
             </span>
             <div className={cn('min-w-0', state === 'next' && 'opacity-70')}>
-                <p className="pt-0.5 text-[14px] font-bold leading-7 text-[var(--text-primary)]">{title}</p>
+                <p className="pt-0.5 text-[15px] font-bold leading-7 text-[var(--text-primary)]">{title}</p>
                 {state === 'current' ? (
                     <div className="mt-2 rounded-2xl bg-[var(--bg-base)] p-3.5">
                         <p className={cn(WOO_NOTE, 'text-[13px] text-[var(--text-secondary)]')}>{desc}</p>

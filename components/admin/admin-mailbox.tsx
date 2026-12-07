@@ -185,7 +185,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
         <section aria-label="فهرست ایمیل‌ها" className="flex min-w-0 flex-col overflow-hidden rounded-card border border-black/[0.07] bg-white md:w-[22rem] md:shrink-0 md:rounded-none md:border-0 md:border-e md:border-[var(--border-subtle)] lg:w-[25rem]">
           <div className="flex items-center gap-2 px-4 pb-2 pt-4">
             <div className="min-w-0 flex-1">
-              <h1 className="text-[17px] font-bold text-[var(--text-primary)]">ایمیل</h1>
+              <h1 className="text-[18px] font-bold text-[var(--text-primary)]">ایمیل</h1>
               <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                 {unread ? `${unread.toLocaleString('fa-IR')} پیام خوانده‌نشده` : 'همهٔ پیام‌ها خوانده شده‌اند'}
               </p>
@@ -244,7 +244,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="جست‌وجو در فرستنده، موضوع و متن"
                 aria-label="جست‌وجو در ایمیل‌ها"
-                className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)] md:text-[14px]"
+                className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)] md:text-[15px]"
               />
               {query && (
                 <button type="button" onClick={() => setQuery('')} aria-label="پاک کردن جست‌وجو" className="grid size-7 place-items-center rounded-full hover:bg-black/[0.06]">
@@ -276,7 +276,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
-                        <bdi className={cn('min-w-0 flex-1 truncate text-[14px]', isUnread ? 'font-bold text-[var(--text-primary)]' : 'font-semibold text-[var(--text-secondary)]')}>
+                        <bdi className={cn('min-w-0 flex-1 truncate text-[15px]', isUnread ? 'font-bold text-[var(--text-primary)]' : 'font-semibold text-[var(--text-secondary)]')}>
                           {folder === 'out' && <span className="font-normal text-[var(--text-muted)]">به </span>}
                           {who.name}
                         </bdi>
@@ -303,7 +303,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
                 <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--bg-muted)] text-[var(--text-muted)]">
                   {query ? <Search className="size-5" /> : folder === 'in' ? <Inbox className="size-5" /> : <Send className="size-5" />}
                 </span>
-                <p className="mt-3 text-[14px] font-bold text-[var(--text-primary)]">
+                <p className="mt-3 text-[15px] font-bold text-[var(--text-primary)]">
                   {query ? 'چیزی پیدا نشد' : folder === 'in' ? 'صندوق ورودی خالی است' : 'هنوز ایمیلی نفرستاده‌اید'}
                 </p>
                 <p className="mt-1 text-[13px] text-[var(--text-muted)]">
@@ -336,7 +336,7 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
                 <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-[var(--bg-muted)] text-[var(--text-muted)]">
                   <Mail className="size-6" />
                 </span>
-                <p className="mt-3 text-[14px] font-semibold text-[var(--text-muted)]">یک ایمیل را برای خواندن انتخاب کنید.</p>
+                <p className="mt-3 text-[15px] font-semibold text-[var(--text-muted)]">یک ایمیل را برای خواندن انتخاب کنید.</p>
               </div>
             </div>
           )}
@@ -396,14 +396,14 @@ function MailReader({
 
       <div className="admin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto max-w-3xl px-4 py-5 md:px-8 md:py-7">
-          <h2 className="break-words text-[20px] font-bold leading-8 text-[var(--text-primary)]" dir="auto">{item.subject}</h2>
+          <h2 className="break-words text-[22px] font-bold leading-8 text-[var(--text-primary)]" dir="auto">{item.subject}</h2>
           <div className="mt-4 flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-bold text-white" style={{ background: toneOf(sender.address) }} aria-hidden="true">
               {initialOf(sender.name)}
             </span>
             <div className="min-w-0 flex-1 text-[13px]">
               <p className="flex flex-wrap items-baseline gap-x-2">
-                <bdi className="text-[14px] font-bold text-[var(--text-primary)]">{sender.name}</bdi>
+                <bdi className="text-[15px] font-bold text-[var(--text-primary)]">{sender.name}</bdi>
                 <bdi dir="ltr" className="text-[var(--text-muted)]">{sender.address}</bdi>
               </p>
               <p className="mt-0.5 text-[var(--text-muted)]">
@@ -459,7 +459,7 @@ function MailReader({
                 <Reply className="size-3.5" /> پاسخ شما
                 {item.repliedAt && <span className="font-normal text-emerald-800/70">· {faFull.format(new Date(item.repliedAt))}</span>}
               </p>
-              <p className="mt-2 whitespace-pre-wrap text-[14px] leading-7 text-emerald-950/80" dir="auto">{item.replyText}</p>
+              <p className="mt-2 whitespace-pre-wrap text-[15px] leading-7 text-emerald-950/80" dir="auto">{item.replyText}</p>
             </div>
           )}
         </div>
@@ -598,7 +598,7 @@ function ReplyBox({
             dir="auto"
             placeholder="پاسخ را بنویسید…"
             aria-label="متن پاسخ"
-            className="block max-h-56 min-h-14 w-full resize-none bg-transparent px-2.5 py-2 text-[16px] leading-7 outline-none placeholder:text-[var(--text-hint)] md:text-[15px]"
+            className="block max-h-56 min-h-14 w-full resize-none bg-transparent px-2.5 py-2 text-[15px] leading-7 outline-none placeholder:text-[var(--text-hint)] md:text-[15px]"
           />
           {files.length > 0 && (
             <ul className="flex flex-wrap gap-1.5 px-1.5 pb-1.5">

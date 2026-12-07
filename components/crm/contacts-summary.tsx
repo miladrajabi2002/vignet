@@ -77,7 +77,7 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 						<span key={ball.key} className="grid shrink-0 place-items-center rounded-full text-center leading-tight" style={{ width: sizes[index], height: sizes[index], background: ball.tone, color: ball.ink }}>
 							<span>
 								<b className="block text-[12px] font-bold tabular-nums">{nf.format(stats.stages[ball.key])}</b>
-								{sizes[index] >= 56 && <small className="block text-[10.5px] opacity-75">{ball.label}</small>}
+								{sizes[index] >= 56 && <small className="block text-[12px] opacity-75">{ball.label}</small>}
 							</span>
 						</span>
 					))}
@@ -91,11 +91,11 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 				<Link href="/contacts" className="ct-sum-card ct-sum-mini ui-card-hover">
 					<span className="text-[13px] text-[var(--text-secondary)]">{fa ? 'جدید این ماه' : 'New this month'}</span>
 					<span className="flex items-center gap-2">
-						<b className="text-[24px] font-bold tabular-nums text-[var(--text-primary)]">{nf.format(stats.newMonth)}</b>
+						<b className="text-[22px] font-bold tabular-nums text-[var(--text-primary)]">{nf.format(stats.newMonth)}</b>
 						<span className="flex-1" />
 						<span className="flex">
 							{stats.faces.slice(0, 3).map((face, index) => (
-								<span key={face.id} className="grid h-7 w-7 place-items-center overflow-hidden rounded-full text-[11px] font-bold text-[#2a2418] ring-2 ring-[var(--bg-elevated)]" style={{ marginInlineStart: index ? -8 : 0, background: TINTS[index] }}>
+								<span key={face.id} className="grid h-7 w-7 place-items-center overflow-hidden rounded-full text-[12px] font-bold text-[#2a2418] ring-2 ring-[var(--bg-elevated)]" style={{ marginInlineStart: index ? -8 : 0, background: TINTS[index] }}>
 									{face.src ? <ContactAvatar src={face.src} alt="" size="sm" className="!h-full !w-full !border-0" /> : face.name.trim().slice(0, 1)}
 								</span>
 							))}
@@ -105,7 +105,7 @@ export function ContactsSummary({ stats, fa }: { stats: ContactsStats; fa: boole
 				<Link href="/conversations?status=HANDED_OFF" className="ct-sum-card ct-sum-mini ui-card-hover">
 					<span className="text-[13px] text-[var(--text-secondary)]">{fa ? 'منتظر پاسخ شما' : 'Waiting for you'}</span>
 					<span className="flex items-center gap-2">
-						<b className="text-[24px] font-bold tabular-nums text-[var(--text-primary)]">{nf.format(stats.waiting)}</b>
+						<b className="text-[22px] font-bold tabular-nums text-[var(--text-primary)]">{nf.format(stats.waiting)}</b>
 						<span className="flex-1" />
 						{stats.waiting > 0 && <span className="ui-chip ui-chip-warn">{fa ? 'گفتگوی سپرده‌شده' : 'handed to you'}</span>}
 					</span>

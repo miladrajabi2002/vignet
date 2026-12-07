@@ -100,7 +100,7 @@ function accountUrl(type: MessengerKind, username: string): string {
 }
 
 const INPUT =
-  'w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm text-[var(--text-primary)] outline-none transition-shadow focus:border-[var(--border-strong)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)]'
+  'w-full rounded-xl border border-[var(--border-default)] bg-white px-3 text-sm text-[var(--text-primary)] outline-none transition-shadow focus:border-[var(--border-strong)] focus:shadow-[0_0_0_3px_rgba(138,99,0,0.22)]'
 
 /**
  * Behavior settings for a connected messenger channel. Currently: the
@@ -577,7 +577,7 @@ export function MessengerChannel({
                   >
                     {t('reconnect')}
                     <ChevronDown
-                      className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${reconnectOpen ? 'rotate-180' : ''}`}
+                      className={`h-4 w-4 transition-transform duration-press motion-reduce:transition-none ${reconnectOpen ? 'rotate-180' : ''}`}
                     />
                   </button>
                 </div>

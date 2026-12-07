@@ -375,7 +375,7 @@ export function InstagramAutomationManager({
                                                         aria-selected={selected}
                                                         aria-controls={`scenario-panel-${key}`}
                                                         onClick={() => selectTab(key)}
-                                                        className={`ui-seg-tab min-h-11 gap-1.5 rounded-full px-2 text-[14px] md:min-h-12 md:gap-2 md:text-[15px] ${selected ? 'font-bold' : 'font-medium'}`}
+                                                        className={`ui-seg-tab min-h-11 gap-1.5 rounded-full px-2 text-[15px] md:min-h-12 md:gap-2 md:text-[15px] ${selected ? 'font-bold' : 'font-medium'}`}
                                                 >
                                                         <span className="truncate">{t(labelKey)}</span>
                                                         {total > 0 && <span className="ui-tab-count">{total.toLocaleString(numLocale)}</span>}
@@ -555,16 +555,16 @@ function SettingsStatusButton({
                         </span>
                         <span className="min-w-0 flex-1">
                                 <span className="block text-[12px] leading-5 text-[var(--text-muted)]">{heading}</span>
-                                <span className="block truncate text-[14px] font-bold leading-6 text-[var(--text-primary)]">{t(REPLY_POLICY_LABEL_KEY[policy])}</span>
+                                <span className="block truncate text-[15px] font-bold leading-6 text-[var(--text-primary)]">{t(REPLY_POLICY_LABEL_KEY[policy])}</span>
                                 {extras.length > 0 && (
                                         <span className="mt-1 flex flex-wrap gap-1.5">
                                                 {extras.map((item) => (
-                                                        <span key={item} className="rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[11.5px] font-medium leading-5 text-[var(--text-secondary)]">{item}</span>
+                                                        <span key={item} className="rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[12px] font-medium leading-5 text-[var(--text-secondary)]">{item}</span>
                                                 ))}
                                         </span>
                                 )}
                         </span>
-                        <span className="flex shrink-0 items-center gap-0.5 text-[12.5px] font-semibold text-[var(--text-secondary)]">
+                        <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-semibold text-[var(--text-secondary)]">
                                 {fa ? 'تغییر' : 'Change'}
                                 <Chevron className="h-4 w-4" aria-hidden="true" />
                         </span>

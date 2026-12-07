@@ -295,12 +295,12 @@ export function DashboardCompletionChecklist({
         <details className="group/done border-t border-[var(--border-subtle)]">
           {/* One short line that never wraps: the explanation lives inside the
               panel, so on a phone the row does not break into three lines. */}
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 whitespace-nowrap px-4 text-[12.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:px-5 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 whitespace-nowrap px-4 text-[13px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] sm:px-5 [&::-webkit-details-marker]:hidden">
             <span aria-hidden className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-50 text-emerald-600">
               <Check className="h-3 w-3" strokeWidth={2.8} />
             </span>
             <span>{fa ? `انجام‌شده (${finished.length.toLocaleString('fa-IR')})` : `Done (${finished.length})`}</span>
-            <ChevronDown aria-hidden className="ms-auto h-4 w-4 shrink-0 transition-transform duration-200 group-open/done:rotate-180 motion-reduce:transition-none" />
+            <ChevronDown aria-hidden className="ms-auto h-4 w-4 shrink-0 transition-transform duration-press group-open/done:rotate-180 motion-reduce:transition-none" />
           </summary>
           <p className="m-0 px-4 pb-2 text-[12px] leading-5 text-[var(--text-hint)] sm:px-5">
             {fa ? 'کارهایی که در راه‌اندازی اولیه انجام دادید تیک خورده‌اند' : 'what you did during setup is ticked'}
@@ -341,7 +341,7 @@ export function DashboardCompletionChecklist({
             </span>
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13.5px] font-bold text-[var(--text-primary)]">
+            <span className="block truncate text-[13px] font-bold text-[var(--text-primary)]">
               {next ? (fa ? `کار بعدی: ${next.title}` : `Next: ${next.title}`) : (fa ? 'راه‌اندازی' : 'Setup')}
             </span>
             <span className="block text-[12px] tabular-nums text-[var(--text-muted)]">

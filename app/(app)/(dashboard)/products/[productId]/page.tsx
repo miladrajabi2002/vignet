@@ -88,7 +88,7 @@ export default async function ProductDetailPage(
   const card = 'spatial-surface rounded-card p-4 sm:p-5'
   const cardTitle = 'text-[15px] font-medium text-[var(--text-primary)]'
   const rows = 'mt-3 divide-y divide-[var(--border-subtle)]'
-  const row = 'flex items-center justify-between gap-3 py-2.5 text-[13.5px]'
+  const row = 'flex items-center justify-between gap-3 py-2.5 text-[13px]'
   const pill = 'inline-flex h-[26px] items-center gap-1.5 rounded-full bg-[var(--bg-muted)] px-2.5 text-xs font-medium text-[var(--text-secondary)]'
 
   return (
@@ -107,7 +107,7 @@ export default async function ProductDetailPage(
 
       {/* Summary */}
       <header className="flex items-center gap-3.5">
-        <div className="h-[76px] w-[76px] shrink-0 overflow-hidden rounded-[18px] bg-[var(--bg-muted)] md:h-[60px] md:w-[60px] md:rounded-2xl">
+        <div className="h-[76px] w-[76px] shrink-0 overflow-hidden rounded-card bg-[var(--bg-muted)] md:h-[60px] md:w-[60px] md:rounded-2xl">
           {product.images[0] ? (
             <ProductImage src={product.images[0]} alt="" width={160} height={160} decoding="async" className="h-full w-full object-cover" />
           ) : (
@@ -295,7 +295,7 @@ export default async function ProductDetailPage(
                 {product.active ? L('فعال', 'Active') : t('detail.inactive')}
               </span>
             </div>
-            <p className="mt-2 text-[12.5px] leading-6 text-[var(--text-muted)]">
+            <p className="mt-2 text-[13px] leading-6 text-[var(--text-muted)]">
               {product.active ? L('ایجنت‌ها این محصول را در گفتگو به مشتری پیشنهاد می‌دهند.', 'Agents offer this product in chats.') : L('ایجنت‌ها این محصول را پیشنهاد نمی‌دهند.', 'Agents do not offer this product.')}
             </p>
             <h3 className="mt-3 border-t border-[var(--border-subtle)] pt-3 text-[13px] text-[var(--text-muted)]">{t('detail.knownByAgents')}</h3>

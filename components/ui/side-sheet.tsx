@@ -210,7 +210,7 @@ export function SideSheet({
         tabIndex={-1}
         className={cn(
           'fixed flex flex-col bg-white shadow-[var(--elev-2)] outline-none',
-          'inset-x-0 bottom-0 rounded-t-[14px]',
+          'inset-x-0 bottom-0 rounded-t-control',
           // Over another sheet it rises a little lower, so the one behind
           // (stepping back to 94%) keeps its top edge in view: two sheets.
           fit

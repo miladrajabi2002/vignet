@@ -4,7 +4,11 @@ import { Check, InstagramGlyph, Sparkles } from '@/components/marketing/site/spr
 import { ShieldCheck } from 'lucide-react'
 import { getEffectivePlanDefs, isUnlimitedPlanLimit, PAID_PLANS, type PaidPlan } from '@/lib/billing/plans'
 import { cn } from '@/lib/utils'
-import { planPriceLabel } from '@/lib/marketing/prices'
+import { planPriceLabel, replyPriceUsd } from '@/lib/marketing/prices'
+import { discountedReplyPriceIRR } from '@/lib/billing/credit-estimates'
+import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
+import { DEFAULT_MODEL } from '@/lib/ai/models'
+import { CreditCalculator, type CalcPlan } from './credit-calculator'
 import { Container, SIGNUP_HREF, SectionHead, btnDark, btnGhost, type SiteLocale } from '../ui'
 import { PlanLimits, PlanTabs, type PlanView } from './plan-tabs'
 
@@ -67,7 +71,7 @@ const COPY = {
 
 export async function Pricing({ locale }: { locale: SiteLocale }) {
 	const c = COPY[locale]
-	const [t, defs] = await Promise.all([getTranslations('marketing.pricing'), getEffectivePlanDefs()])
+	const [t, defs, commercial] = await Promise.all([getTranslations('marketing.pricing'), getEffectivePlanDefs(), getPlatformCommercialConfig()])
 	const number = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
 	const plans: PlanView[] = PAID_PLANS.map((plan) => {
 		const def = defs[plan]
@@ -96,6 +100,16 @@ export async function Pricing({ locale }: { locale: SiteLocale }) {
 		}
 	})
 
+	// C-4: the calculator multiplies these server prices; toman on vigent.ir, dollars on vigent.me.
+	const baseReplyIRR = commercial.replyPricesIRR[DEFAULT_MODEL]
+	const calcPlans: CalcPlan[] = PAID_PLANS.map((plan) => {
+		const def = defs[plan]
+		const replyIRR = discountedReplyPriceIRR(baseReplyIRR, def.replyDiscountBps)
+		return locale === 'fa'
+			? { id: plan, name: t(`plans.${PLAN_KEY[plan]}.name`), price: def.priceIRR / 10, reply: replyIRR / 10 }
+			: { id: plan, name: t(`plans.${PLAN_KEY[plan]}.name`), price: def.priceUSD, reply: replyPriceUsd(replyIRR, defs.PRO) }
+	})
+
 	return (
 		<section id="pricing" aria-labelledby="pricing-title" className="vg-cv scroll-mt-24 pt-14 md:pt-20 lg:border-y lg:border-black/[0.06] lg:bg-white lg:py-[120px]">
 			<Container>
@@ -109,7 +123,7 @@ export async function Pricing({ locale }: { locale: SiteLocale }) {
 					className="vg-rv"
 				/>
 
-				<div className="vg-rv mt-4 flex flex-col items-center gap-1.5 rounded-card border border-[rgba(138, 99, 0,0.2)] bg-vg-tint px-4 py-[18px] text-center lg:mt-9 lg:flex-row lg:justify-between lg:gap-4 lg:px-7 lg:py-[22px] lg:text-start">
+				<div className="vg-rv mt-4 flex flex-col items-center gap-1.5 rounded-card border border-[rgba(138,99,0,0.2)] bg-vg-tint px-4 py-[18px] text-center lg:mt-9 lg:flex-row lg:justify-between lg:gap-4 lg:px-7 lg:py-[22px] lg:text-start">
 					<div className="flex flex-col items-center gap-1.5 lg:flex-row lg:gap-4">
 						<span aria-hidden className="inline-flex size-10 items-center justify-center rounded-xl bg-vg-signal text-white lg:size-12 lg:rounded-control"><Sparkles className="size-[19px] lg:size-[22px]" strokeWidth={1.8} /></span>
 						<div>
@@ -149,6 +163,8 @@ export async function Pricing({ locale }: { locale: SiteLocale }) {
 						</article>
 					))}
 				</div>
+
+				<CreditCalculator plans={calcPlans} locale={locale} defaultPlan="PRO" />
 
 				<p className="vg-rv mx-auto mt-4 flex max-w-[860px] items-start justify-center gap-2 px-2 text-center text-[13px] leading-[1.9] text-vg-sub lg:mt-6 lg:text-[15px]">
 					<Check aria-hidden className="mt-[5px] size-4 shrink-0 text-vg-ok" strokeWidth={2.2} />

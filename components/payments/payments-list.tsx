@@ -157,7 +157,7 @@ function CopyLinkButton({ url, compact }: { url: string; compact?: boolean }) {
 				event.stopPropagation()
 				if (await copyText(url)) { setDone(true); window.setTimeout(() => setDone(false), 1500) }
 			}}
-			className={cn('inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]', done ? 'border-transparent bg-emerald-50 text-emerald-700' : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:border-[var(--border-hover)]', compact && 'size-9 justify-center px-0')}
+			className={cn('inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]', done ? 'border-transparent bg-emerald-50 text-emerald-700' : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:border-[var(--border-hover)]', compact && 'size-9 justify-center px-0')}
 		>
 			{done ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
 			{compact ? <span className="sr-only">{label}</span> : label}
@@ -171,7 +171,7 @@ function DecisionButtons({ row, size = 'row', onDone }: { row: PaymentRowData; s
 	const { busy, armed, error, run } = usePaymentAction(row.id, onDone)
 	const review = row.status === 'CLAIMED'
 	const big = size === 'sheet'
-	const base = cn('inline-flex items-center justify-center gap-1.5 rounded-full border font-bold transition-[background-color,border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60', big ? 'min-h-12 rounded-2xl px-4 text-[14px]' : 'min-h-9 px-3 text-[12.5px]')
+	const base = cn('inline-flex items-center justify-center gap-1.5 rounded-full border font-bold transition-[background-color,border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60', big ? 'min-h-12 rounded-2xl px-4 text-[15px]' : 'min-h-9 px-3 text-[13px]')
 	const confirmArmed = armed === 'confirm'
 	const stopArmed = armed === 'cancel' || armed === 'reject'
 	const stop: Action = review ? 'reject' : 'cancel'
@@ -204,11 +204,11 @@ function LateConfirm({ row, onDone }: { row: PaymentRowData; onDone?: () => void
 		: row.source === 'API' ? (fa ? 'سایت خبر پرداخت موفق را می‌گیرد' : 'the site is told it was paid') : null
 	return (
 		<div className="grid gap-2">
-			<p className="text-[12.5px] leading-6 text-[var(--text-secondary)]">
+			<p className="text-[13px] leading-6 text-[var(--text-secondary)]">
 				{fa ? `${why}؛ اگر پولش به حسابتان آمده، تأییدش کنید` : `${why}; if the money reached your account, confirm it`}
 				{follows ? (fa ? ` — ${follows} و همه‌چیز مثل یک پرداخت موفق پیش می‌رود.` : ` — ${follows} and it goes on like any paid one.`) : (fa ? '.' : '.')}
 			</p>
-			<button type="button" disabled={busy !== null} onClick={() => run('confirm')} className={cn('inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border px-4 text-[14px] font-bold transition-[background-color,border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60', confirmArmed ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100')}>
+			<button type="button" disabled={busy !== null} onClick={() => run('confirm')} className={cn('inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border px-4 text-[15px] font-bold transition-[background-color,border-color,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60', confirmArmed ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-100')}>
 				<Check className="size-4" strokeWidth={2.6} aria-hidden />
 				{busy === 'confirm' ? '…' : confirmArmed ? (fa ? 'بله، واریز رسیده؛ تأیید شود' : 'Yes, it arrived; confirm') : (fa ? 'واریز رسیده، تأیید دستی' : 'It arrived, confirm by hand')}
 			</button>
@@ -218,7 +218,7 @@ function LateConfirm({ row, onDone }: { row: PaymentRowData; onDone?: () => void
 				<Link
 					href={`/payments?again=${row.baseAmount}&desc=${encodeURIComponent(row.title)}`}
 					onClick={onDone}
-					className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-[var(--border-default)] px-4 text-[13.5px] font-bold text-[var(--text-primary)] hover:border-[var(--border-hover)]"
+					className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-[var(--border-default)] px-4 text-[13px] font-bold text-[var(--text-primary)] hover:border-[var(--border-hover)]"
 				>
 					{fa ? 'ساخت لینک تازه با همین مبلغ' : 'New link for the same amount'}
 				</Link>
@@ -277,7 +277,7 @@ function DeletePaymentButton({ row, variant, onDone }: { row: PaymentRowData; va
 					'inline-flex items-center justify-center gap-1.5 border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
 					variant === 'icon'
 						? cn(DANGER_ICON_BUTTON, 'border-[var(--border-default)] bg-white hover:border-[var(--danger-border)]')
-						: cn('min-h-11 w-full rounded-2xl px-4 text-[13.5px]', DANGER_QUIET_TONE),
+						: cn('min-h-11 w-full rounded-2xl px-4 text-[13px]', DANGER_QUIET_TONE),
 				)}
 			>
 				<Trash2 className="size-4" aria-hidden />
@@ -343,7 +343,7 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 				<div className="grid justify-items-center gap-1.5 rounded-2xl bg-[var(--bg-surface)] px-4 py-5 text-center">
 					<PaymentStatusChip status={row.status} confirmedBy={row.confirmedBy} />
 					<p className="text-[28px] font-extrabold tabular-nums leading-10 text-[var(--text-primary)]">{num(row.baseAmount)} <span className="text-[13px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span></p>
-					<p className="text-[12.5px] text-[var(--text-muted)]">
+					<p className="text-[13px] text-[var(--text-muted)]">
 						{fa ? 'واریز دقیق' : 'Exact transfer'} <span className="font-bold tabular-nums text-[var(--text-secondary)]">{num(row.payAmount)}</span> · {fa ? 'به کارت' : 'to'} <span dir="ltr" className="font-mono">••{row.last4}</span>
 						{row.payAmount > row.baseAmount ? (
 							<span className="mt-0.5 block text-[12px]">
@@ -355,14 +355,14 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 						{row.status === 'PENDING' && minutes > 0 ? <> · {fa ? `${num(minutes)} دقیقه مانده` : `${minutes} min left`}</> : null}
 					</p>
 					{row.partialAmount ? (
-						<p className="text-[12.5px] text-amber-800">
+						<p className="text-[13px] text-amber-800">
 							{row.status === 'PAID'
 								? (fa ? `در دو مرحله رسید: اول ${num(row.partialAmount)} تومان، بعد بقیه` : `Arrived in two parts: ${num(row.partialAmount)} Toman first, then the rest`)
 								: (fa ? `${num(row.partialAmount)} تومان رسیده؛ بقیه از مشتری خواسته شده` : `${num(row.partialAmount)} Toman received; the customer was asked for the rest`)}
 						</p>
 					) : null}
 					{row.overpaidAmount ? (
-						<p className="text-[12.5px] text-amber-800">{fa ? `مشتری ${num(row.overpaidAmount)} تومان بیشتر واریز کرده؛ برگردانید یا در خرید بعدی حساب کنید.` : `The customer sent ${num(row.overpaidAmount)} Toman more; return it or count it toward the next purchase.`}</p>
+						<p className="text-[13px] text-amber-800">{fa ? `مشتری ${num(row.overpaidAmount)} تومان بیشتر واریز کرده؛ برگردانید یا در خرید بعدی حساب کنید.` : `The customer sent ${num(row.overpaidAmount)} Toman more; return it or count it toward the next purchase.`}</p>
 					) : null}
 					<StoreOrderChip order={row.storeOrder} />
 				</div>
@@ -376,10 +376,10 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 								<ChannelAvatarMark type={row.conversation.channel} />
 							</span>
 							<span className="min-w-0">
-								<b className="block truncate text-[13.5px] text-[var(--text-primary)]">{row.conversation.name}</b>
+								<b className="block truncate text-[13px] text-[var(--text-primary)]">{row.conversation.name}</b>
 								<span className="block truncate text-[12px] text-[var(--text-muted)]">{row.conversation.lastMessage ? `«${row.conversation.lastMessage}»` : channelLabel(row.conversation.channel, fa ? 'fa' : 'en')}</span>
 							</span>
-							<span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"><MessageSquareText className="size-4" aria-hidden />{fa ? 'باز کردن' : 'Open'}</span>
+							<span className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]"><MessageSquareText className="size-4" aria-hidden />{fa ? 'باز کردن' : 'Open'}</span>
 						</Link>
 						{row.customerBlocked != null ? <CustomerCardPaySwitch paymentId={row.id} blocked={row.customerBlocked} /> : null}
 					</div>
@@ -466,7 +466,7 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 								<span className="row-span-2 md:row-span-1"><BankMark bankKey={row.bankKey} size={36} /></span>
 								<div className="min-w-0">
 									<p className="flex min-w-0 items-center gap-2">
-										<span className="truncate text-[13.5px] font-bold text-[var(--text-primary)]">{row.title}</span>
+										<span className="truncate text-[13px] font-bold text-[var(--text-primary)]">{row.title}</span>
 										<span dir="ltr" className="hidden shrink-0 font-mono text-[12px] text-[var(--text-muted)] sm:inline">#{displayOrderCode(row.reference)}</span>
 									</p>
 									<p className="mt-0.5 hidden min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)] md:flex">
@@ -475,7 +475,7 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 									</p>
 								</div>
 								<div className="text-end md:text-start">
-									<p className="whitespace-nowrap text-[14px] font-bold tabular-nums text-[var(--text-primary)]">{num(row.baseAmount)} <span className="text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span></p>
+									<p className="whitespace-nowrap text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{num(row.baseAmount)} <span className="text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span></p>
 									<p className="hidden truncate text-[12px] text-[var(--text-muted)] md:block">{fa ? 'واریز دقیق' : 'Exact'} <span className="tabular-nums">{num(row.payAmount)}</span> · <span dir="ltr" className="font-mono">••{row.last4}</span></p>
 								</div>
 								{/* Phones: status and where it came from on the second line, a chevron at the end. */}
@@ -494,7 +494,7 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 										</>
 									) : (
 										<>
-											<span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3.5 text-[12.5px] font-medium text-[var(--text-secondary)]"><ReceiptText className="size-4" aria-hidden />{fa ? 'جزئیات' : 'Details'}</span>
+											<span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3.5 text-[13px] font-medium text-[var(--text-secondary)]"><ReceiptText className="size-4" aria-hidden />{fa ? 'جزئیات' : 'Details'}</span>
 											<DeletePaymentButton row={row} variant="icon" onDone={() => { if (openId === row.id) setOpenId(null) }} />
 										</>
 									)}

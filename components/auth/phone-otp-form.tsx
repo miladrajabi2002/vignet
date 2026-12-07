@@ -112,7 +112,7 @@ const AuthPanel = forwardRef<HTMLDivElement, { turn: number; complete: boolean; 
   },
 )
 
-const fieldClass = 'w-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--text-hint)] hover:border-[var(--border-hover)] focus:border-[var(--focus-field)] focus:bg-[var(--bg-elevated)] focus:shadow-[0_0_0_3px_var(--focus-field-halo)]'
+const fieldClass = 'w-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-press placeholder:text-[var(--text-hint)] hover:border-[var(--border-hover)] focus:border-[var(--focus-field)] focus:bg-[var(--bg-elevated)] focus:shadow-[0_0_0_3px_var(--focus-field-halo)]'
 const buttonClass = 'marketing-pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 text-sm font-medium text-[var(--on-ink)] hover:bg-[var(--accent-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-busy:disabled:opacity-100'
 const headingClass = 'text-start text-[1.625rem] font-bold leading-tight tracking-tight text-[var(--text-primary)] lg:text-2xl'
 const labelClass = 'mb-2 block text-sm font-medium text-[var(--text-secondary)]'
@@ -414,6 +414,9 @@ export function PhoneOtpForm({
   const turn = reduce ? 0 : (locale === 'fa' ? -1 : 1) * direction
   const [measureRef, contentHeight] = useMeasuredHeight<HTMLDivElement>()
   const localDigits = (value: string) => locale === 'fa' ? value.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]) : value
+  // L-2: the number reads «۰۹۱۲ ۳۴۵ ۶۷۸۹» while it is typed; state keeps bare
+  // English digits, so sending and validation see exactly what they did before.
+  const groupPhone = (digits: string) => /^09\d*$/.test(digits) ? [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7)].filter(Boolean).join(' ') : digits
   const changeContactButton = (
     <button
       type="button"
@@ -490,10 +493,10 @@ export function PhoneOtpForm({
                   autoCapitalize="none"
                   spellCheck={false}
                   readOnly={busy}
-                  value={contact}
-                  onChange={(event) => setContact(byEmail ? event.target.value : toEnglishDigits(event.target.value))}
+                  value={byEmail ? contact : localDigits(groupPhone(contact))}
+                  onChange={(event) => setContact(byEmail ? event.target.value : toEnglishDigits(event.target.value).replace(/[^\d+]/g, ''))}
                   placeholder={byEmail ? t('emailPlaceholder') : t('phonePlaceholder')}
-                  className={`${fieldClass} rounded-full px-5 py-3 text-center font-mono text-lg ${byEmail ? 'tracking-normal' : 'tracking-wider'}`}
+                  className={`${fieldClass} rounded-full px-5 py-3 text-center text-lg ${byEmail ? 'font-mono tracking-normal' : 'tabular-nums tracking-wide'}`}
                 />
               </AuthItem>
               {errorText && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} role="alert" className="mt-3 text-sm text-danger">{errorText}</motion.p>}

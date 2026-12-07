@@ -31,7 +31,7 @@ const Player = dynamic(
         },
         {
                 ssr: false,
-                loading: () => <Skeleton className="aspect-[393/852] w-full rounded-[2.4rem]" />,
+                loading: () => <Skeleton className="aspect-[393/852] w-full rounded-sheet" />,
         },
 )
 

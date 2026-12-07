@@ -221,8 +221,8 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
                 <span className={cn('hidden size-8 shrink-0 place-items-center rounded-xl sm:grid', tile.tint)}><Icon className="size-4" aria-hidden /></span>
               </div>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-1 sm:mt-2">
-                <span className="text-[18px] font-extrabold tabular-nums leading-7 text-[var(--text-primary)] sm:text-[26px] sm:leading-9">{tile.value}</span>
-                {tile.unit ? <span className="text-[12px] text-[var(--text-muted)] sm:text-[12.5px]">{tile.unit}</span> : null}
+                <span className="text-[18px] font-extrabold tabular-nums leading-7 text-[var(--text-primary)] sm:text-[28px] sm:leading-9">{tile.value}</span>
+                {tile.unit ? <span className="text-[12px] text-[var(--text-muted)] sm:text-[13px]">{tile.unit}</span> : null}
               </p>
               {tile.bar != null ? (
                 <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]"><span className="block h-full rounded-full bg-[#8a6300]" style={{ width: `${tile.bar}%` }} /></span>
@@ -247,14 +247,14 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
                 </span>
               ))}
             </span>
-            <ChevronDown className="size-4 shrink-0 text-[var(--text-muted)] transition-transform duration-200 group-open:rotate-180" aria-hidden />
+            <ChevronDown className="size-4 shrink-0 text-[var(--text-muted)] transition-transform duration-press group-open:rotate-180" aria-hidden />
             <span className="sr-only">{fa ? 'نمایش همهٔ آمار' : 'Show all numbers'}</span>
           </summary>
           <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-subtle)] p-2">
             {tiles.map((tile) => (
               <div key={tile.label} className="min-w-0 rounded-xl bg-[var(--bg-muted)] px-3 py-2.5">
                 <p className="truncate text-[12px] text-[var(--text-muted)]">{tile.label}</p>
-                <p className="mt-0.5 truncate text-[16px] font-extrabold tabular-nums text-[var(--text-primary)]">{tile.value}{tile.unit ? <span className="ms-1 text-[12px] font-normal text-[var(--text-muted)]">{tile.unit}</span> : null}</p>
+                <p className="mt-0.5 truncate text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{tile.value}{tile.unit ? <span className="ms-1 text-[12px] font-normal text-[var(--text-muted)]">{tile.unit}</span> : null}</p>
               </div>
             ))}
           </div>
@@ -337,7 +337,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
         <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-5">
           <h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'پرداخت‌ها' : 'Payments'}</h2>
           <div className="flex items-center gap-2">
-            {rest.length ? <span className="text-[12.5px] tabular-nums text-[var(--text-muted)]">{fa ? `${rest.length.toLocaleString(numbers)} پرداخت` : `${rest.length} payments`}</span> : null}
+            {rest.length ? <span className="text-[13px] tabular-nums text-[var(--text-muted)]">{fa ? `${rest.length.toLocaleString(numbers)} پرداخت` : `${rest.length} payments`}</span> : null}
             {all.length ? (
               <BulkDeleteMenu
                 endpoint="/api/payments/bulk"

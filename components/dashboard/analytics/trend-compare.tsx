@@ -105,13 +105,13 @@ export function TrendCompare({
 			{shown !== null && (
 				<div
 					dir={fa ? 'rtl' : 'ltr'}
-					className="pointer-events-none absolute top-0 z-10 min-w-[9.5rem] rounded-[14px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 text-[12px] shadow-[var(--elev-2)]"
+					className="pointer-events-none absolute top-0 z-10 min-w-[9.5rem] rounded-control border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 text-[12px] shadow-[var(--elev-2)]"
 					style={{ left: `clamp(0%, calc(${tipLeft}% - 4.75rem), calc(100% - 9.5rem))` }}
 				>
 					<b className="block text-[13px] text-[var(--text-primary)]">{labels[shown]}</b>
-					<div className="mt-1.5 flex items-center gap-2"><i className="h-[30px] w-[3px] rounded-[2px] bg-[var(--chart)]" /><span><span className="block text-[var(--text-muted)]">{fa ? 'این بازه' : 'This period'}</span><b className="text-[13.5px] text-[var(--text-primary)]">{nf.format(current[shown])} {fa ? 'گفتگو' : 'chats'}</b></span></div>
+					<div className="mt-1.5 flex items-center gap-2"><i className="h-[30px] w-[3px] rounded-[2px] bg-[var(--chart)]" /><span><span className="block text-[var(--text-muted)]">{fa ? 'این بازه' : 'This period'}</span><b className="text-[13px] text-[var(--text-primary)]">{nf.format(current[shown])} {fa ? 'گفتگو' : 'chats'}</b></span></div>
 					{prevAligned[shown] !== undefined && (
-						<div className="mt-1.5 flex items-center gap-2"><i className="h-[30px] w-[3px] rounded-[2px] bg-[var(--border-hover)]" /><span><span className="block text-[var(--text-muted)]">{fa ? 'بازهٔ قبل' : 'Period before'}</span><b className="text-[13.5px] text-[var(--text-primary)]">{nf.format(prevAligned[shown])} {fa ? 'گفتگو' : 'chats'}</b></span></div>
+						<div className="mt-1.5 flex items-center gap-2"><i className="h-[30px] w-[3px] rounded-[2px] bg-[var(--border-hover)]" /><span><span className="block text-[var(--text-muted)]">{fa ? 'بازهٔ قبل' : 'Period before'}</span><b className="text-[13px] text-[var(--text-primary)]">{nf.format(prevAligned[shown])} {fa ? 'گفتگو' : 'chats'}</b></span></div>
 					)}
 				</div>
 			)}

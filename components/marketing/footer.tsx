@@ -114,7 +114,7 @@ function NavLinks({ links }: { links: readonly { href: string; label: string; de
 			{links.map((link, i) => (
 				<li key={link.href} className={link.desktop ? 'hidden lg:block' : 'flex items-center gap-x-2.5'}>
 					{i > 0 && !link.desktop ? <span aria-hidden className="text-black/20 lg:hidden">·</span> : null}
-					<Link href={link.href} className="vg-flink inline-flex min-h-10 items-center text-vg-sub transition-colors duration-200 lg:min-h-0">{link.label}</Link>
+					<Link href={link.href} className="vg-flink inline-flex min-h-10 items-center text-vg-sub transition-colors duration-press lg:min-h-0">{link.label}</Link>
 				</li>
 			))}
 		</ul>
@@ -205,7 +205,7 @@ function EnglishFooter() {
 
 				{/* The legal identity a reviewer looks for: name, number and office
 				    exactly as Companies House lists them. */}
-				<address className="mt-5 flex flex-col items-center gap-1 rounded-card border border-vg-line bg-white px-4 py-4 text-[12.5px] not-italic leading-6 text-vg-sub lg:mt-7 lg:flex-row lg:justify-between lg:gap-6 lg:px-6 lg:text-[13px]">
+				<address className="mt-5 flex flex-col items-center gap-1 rounded-card border border-vg-line bg-white px-4 py-4 text-[13px] not-italic leading-6 text-vg-sub lg:mt-7 lg:flex-row lg:justify-between lg:gap-6 lg:px-6 lg:text-[13px]">
 					<span className="flex flex-col items-center gap-x-2 lg:flex-row">
 						<b className="font-semibold text-vg-ink">{COMPANY_NAME}</b>
 						<span className="hidden text-black/20 lg:inline" aria-hidden>·</span>

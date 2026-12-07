@@ -97,7 +97,7 @@ export const SaveButton = forwardRef<HTMLButtonElement, SaveButtonProps>(functio
       disabled={disabled || state !== 'idle' || dirty === false}
       aria-busy={state === 'saving' || undefined}
       className={cn(
-        'ui-save spatial-press inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-[background-color,border-color,box-shadow] duration-200',
+        'ui-save spatial-press inline-flex items-center justify-center gap-2 rounded-control font-semibold transition-[background-color,border-color,box-shadow] duration-press',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed',
         VARIANTS[variant],
         SIZES[size],

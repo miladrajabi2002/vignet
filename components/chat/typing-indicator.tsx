@@ -28,7 +28,7 @@ export function TypingIndicator({
         'chat-typing-indicator flex w-fit max-w-[min(85%,20rem)] items-center gap-2.5 rounded-3xl rounded-ss-lg border px-3.5 py-3 shadow-sm',
         variant === 'app'
           ? 'border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-muted)]'
-          : 'border-black/[0.07] bg-white text-neutral-500',
+          : 'border-black/[0.07] bg-white text-zinc-500',
         className,
       )}
       style={style}

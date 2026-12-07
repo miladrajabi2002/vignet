@@ -124,7 +124,7 @@ export function Connections({
       href: broken ? `/agents/${broken.agentId}/channels` : connectHref,
       mark: (
         <span
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-[9px]"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-chip"
           style={state === 'off' ? { background: '#f0f0ee', color: '#8f8a84' } : { background: tone.tint, color: tone.color }}
         >
           <Icon className={cn('h-3.5 w-3.5', state === 'off' && FULL_COLOUR_MARKS.has(type) && 'opacity-[.55] grayscale')} />
@@ -151,7 +151,7 @@ export function Connections({
               : (fa ? `${nf.format(woo.products)} محصول` : `${woo.products} products`),
       href: '/store',
       wide: true,
-      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', woo ? 'bg-[var(--signal-soft)] text-[var(--signal)]' : 'bg-[var(--bg-hover)] text-[#8f8a84]')}><ShoppingBag className="h-3.5 w-3.5" /></span>,
+      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-chip', woo ? 'bg-[var(--signal-soft)] text-[var(--signal)]' : 'bg-[var(--bg-hover)] text-[#8f8a84]')}><ShoppingBag className="h-3.5 w-3.5" /></span>,
     })
   }
 
@@ -172,7 +172,7 @@ export function Connections({
           : `${countText}${lastSms ? (fa ? `آخرین پیامک ${ago(lastSms, now, lang)}` : `Last SMS ${ago(lastSms, now, lang)}`) : ''}`,
       href: phones.length ? '/payments/devices' : '/payments',
       wide: true,
-      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-[9px]', phones.length ? 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' : 'bg-[var(--bg-hover)] text-[#8f8a84]')}><Smartphone className="h-3.5 w-3.5" /></span>,
+      mark: <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-chip', phones.length ? 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' : 'bg-[var(--bg-hover)] text-[#8f8a84]')}><Smartphone className="h-3.5 w-3.5" /></span>,
     })
   }
 
@@ -184,7 +184,7 @@ export function Connections({
   return (
     <OvCard label={fa ? 'اتصالات' : 'Connections'} className="flex h-full flex-col p-3.5 lg:p-4">
       <div className="flex items-center gap-2">
-        <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'اتصالات' : 'Connections'}</h2>
+        <h2 className="m-0 text-[15px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'اتصالات' : 'Connections'}</h2>
         <Chip tone="ok">{fa ? `${nf.format(connected)} از ${nf.format(tiles.length)} وصل` : `${connected} of ${tiles.length} on`}</Chip>
         {broken ? <Chip tone="bad">{fa ? `${nf.format(broken)} نیاز به اقدام` : `${broken} need action`}</Chip> : null}
         <ArrowLink href="/integrations" className="ms-auto max-lg:min-h-11">{fa ? 'همه' : 'All'}</ArrowLink>
@@ -206,7 +206,7 @@ export function Connections({
               />
             ))}
           </div>
-          <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[11.5px] text-[var(--text-secondary)]">
+          <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-[12px] text-[var(--text-secondary)]">
             {shareRows.slice(0, 3).map((row, index) => (
               <span key={row.type} className="inline-flex items-center gap-1.5">
                 <i className="h-2 w-2 rounded-[2.5px]" style={{ background: SHARE_FILL[index] }} />
@@ -224,15 +224,15 @@ export function Connections({
             key={tile.key}
             href={tile.href}
             className={cn(
-              'flex min-h-[54px] min-w-0 items-center gap-2 rounded-[14px] border px-2 py-2 text-[var(--text-primary)] hover:border-[rgba(17,17,17,.22)] lg:min-h-[52px] lg:gap-2.5 lg:px-2.5',
+              'flex min-h-[54px] min-w-0 items-center gap-2 rounded-control border px-2 py-2 text-[var(--text-primary)] hover:border-[rgba(17,17,17,.22)] lg:min-h-[52px] lg:gap-2.5 lg:px-2.5',
               tile.wide && 'col-span-2',
               TILE[tile.state],
             )}
           >
             {tile.mark}
             <span className="min-w-0 flex-1">
-              <b className="block truncate text-[12.5px] leading-[18px] lg:text-[13px] lg:leading-[19px]">{tile.name}</b>
-              <span className={cn('block truncate text-[11px] leading-4 lg:text-[11.5px] lg:leading-[17px]', DETAIL[tile.state])}>{tile.detail}</span>
+              <b className="block truncate text-[13px] leading-[18px] lg:text-[13px] lg:leading-[19px]">{tile.name}</b>
+              <span className={cn('block truncate text-[12px] leading-4 lg:text-[12px] lg:leading-[17px]', DETAIL[tile.state])}>{tile.detail}</span>
             </span>
             <span aria-hidden className={cn('box-border h-2 w-2 shrink-0 rounded-full', DOT[tile.state])} />
           </Link>

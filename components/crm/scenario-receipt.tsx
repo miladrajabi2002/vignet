@@ -201,7 +201,7 @@ export function ScenarioReceiptView({
 			})}
 			{productRail && !railPlaced && <div className="flex w-full max-w-full justify-end">{productRail}</div>}
 			{/* Our side: the time sits at the right edge with the ticks outermost. */}
-			<span dir="ltr" className="flex items-center gap-1 px-1 text-[11.5px] leading-4 tabular-nums text-[var(--text-muted)]">
+			<span dir="ltr" className="flex items-center gap-1 px-1 text-[12px] leading-4 tabular-nums text-[var(--text-muted)]">
 				<bdi dir={locale === 'fa' ? 'rtl' : 'ltr'}>{dateLabel}</bdi>
 				{status}
 			</span>

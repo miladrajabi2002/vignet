@@ -77,7 +77,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           BUTTON_SIZES[size],
           className,
           // The label stays in place (it sets the width) but fades under the spinner.
-          '[&>*:not([data-button-spinner])]:transition-opacity [&>*:not([data-button-spinner])]:duration-150',
+          '[&>*:not([data-button-spinner])]:transition-opacity [&>*:not([data-button-spinner])]:duration-press',
           spinning && '!text-transparent [&>:not([data-button-spinner])]:opacity-0',
         )}
         {...rest}
@@ -87,7 +87,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           data-button-spinner
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute inset-0 grid place-items-center text-[color:var(--btn-fg)] transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]',
+            'pointer-events-none absolute inset-0 grid place-items-center text-[color:var(--btn-fg)] transition-[opacity,transform] duration-press ease-press',
             spinning ? 'scale-100 opacity-100' : 'scale-90 opacity-0',
           )}
         >

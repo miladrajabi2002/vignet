@@ -28,7 +28,7 @@ export const MOD: Record<ModKey, { color: string; tint: string; icon: LucideIcon
 	store: { color: '#7f54b3', tint: '#f4effa', icon: ShoppingBag },
 	bookings: { color: '#0f766e', tint: '#e3f4f1', icon: CalendarDays },
 	courses: { color: '#c2410c', tint: '#fff1e7', icon: GraduationCap },
-	pay: { color: '#b8860b', tint: '#fdf5df', icon: CreditCard },
+	pay: { color: '#8a6300', tint: '#fdf5df', icon: CreditCard },
 }
 export const modVars = (key: ModKey) => ({ '--ls-c': MOD[key].color, '--ls-t': MOD[key].tint }) as CSSProperties
 
@@ -233,7 +233,7 @@ export const PayPanel = forwardRef<PanelHandle, {
 			<>
 				<Head mod="pay" title={fa ? 'درگاه پرداخت' : 'Payment gateway'} end={<Review count={gateway.review} fa={fa} fmt={fmt} />} />
 				<div className={narrow ? 'flex flex-col items-center gap-3.5 text-center' : 'ls-w2'}>
-					<Link href="/payments/cards" className="flex aspect-[1.586] flex-col items-center justify-center gap-1.5 rounded-[20px] border border-dashed border-[var(--signal-border)] bg-[var(--signal-soft)] px-6 text-center text-[13px] font-bold text-[var(--signal-strong)]" style={{ width: tile }}>
+					<Link href="/payments/cards" className="flex aspect-[1.586] flex-col items-center justify-center gap-1.5 rounded-card border border-dashed border-[var(--signal-border)] bg-[var(--signal-soft)] px-6 text-center text-[13px] font-bold text-[var(--signal-strong)]" style={{ width: tile }}>
 						<Plus className="h-5 w-5" />
 						{fa ? 'کارت فعالی نیست' : 'No active card'}
 					</Link>

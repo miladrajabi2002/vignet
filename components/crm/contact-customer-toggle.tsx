@@ -64,8 +64,8 @@ export function ContactCustomerToggle({
     <section className="rounded-card border border-amber-200 bg-amber-50/70 p-4 sm:p-5" aria-labelledby="audience-title">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-[12rem] flex-1">
-          <h2 id="audience-title" className="text-[14px] font-semibold text-[var(--text-primary)]">{t('detail.audienceTitle')}</h2>
-          <p className="mt-1 text-[12.5px] leading-6 text-[var(--text-secondary)]">{t('detail.audienceHint')}</p>
+          <h2 id="audience-title" className="text-[15px] font-semibold text-[var(--text-primary)]">{t('detail.audienceTitle')}</h2>
+          <p className="mt-1 text-[13px] leading-6 text-[var(--text-secondary)]">{t('detail.audienceHint')}</p>
         </div>
         <button
           type="button"
@@ -77,7 +77,7 @@ export function ContactCustomerToggle({
           {t('detail.markCustomer')}
         </button>
       </div>
-      {error && <p role="alert" className="mt-3 text-[12.5px] text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-[13px] text-red-700">{error}</p>}
     </section>
   )
 }

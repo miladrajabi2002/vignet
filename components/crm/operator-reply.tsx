@@ -38,7 +38,7 @@ const MAX_PRODUCTS = 10
 
 /** The tools inside the field: one 36px square each, 32px wide on a phone. */
 const TOOL =
-  'op-tool relative inline-flex h-9 w-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-[12.5px] font-medium transition-colors sm:w-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-35'
+  'op-tool relative inline-flex h-9 w-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-[13px] font-medium transition-colors sm:w-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-35'
 const TOOL_IDLE = 'text-[var(--text-muted)] hover:enabled:bg-[var(--bg-hover)] hover:enabled:text-[var(--text-primary)]'
 const TOOL_LOCKED = 'text-[var(--text-hint)] hover:text-[var(--text-muted)]'
 const TOOL_ON = {
@@ -704,7 +704,7 @@ export function OperatorReply({
               type="button"
               onClick={() => void sendPayment()}
               disabled={busy || !payValue}
-              className="spatial-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 text-[14px] font-bold text-white disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+              className="spatial-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 text-[15px] font-bold text-white disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CreditCard className="h-4 w-4" aria-hidden="true" />}
               {payValue
@@ -733,7 +733,7 @@ export function OperatorReply({
       </MobileBottomSheet>
 
       {lockShown && (
-        <div id={`composer-lock-${conversationId}`} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-[12.5px] leading-6 text-[var(--text-secondary)]">
+        <div id={`composer-lock-${conversationId}`} role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2.5 text-[13px] leading-6 text-[var(--text-secondary)]">
           <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
           <span className="min-w-0 flex-1">{LOCK_COPY[lockShown][fa ? 'fa' : 'en']}</span>
           <Link href={LOCK_COPY[lockShown].href} className="inline-flex min-h-8 shrink-0 items-center rounded-full bg-[var(--text-primary)] px-3 text-[12px] font-bold text-white">{LOCK_COPY[lockShown].cta[fa ? 0 : 1]}</Link>

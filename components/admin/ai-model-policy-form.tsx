@@ -194,7 +194,7 @@ export function AiModelPolicyForm({
               <div
                 key={model.alias}
                 className={cn(
-                  'rounded-control border p-3.5 transition-[border-color,background-color] duration-200',
+                  'rounded-control border p-3.5 transition-[border-color,background-color] duration-press',
                   enabled ? 'border-transparent bg-[var(--bg-surface)]' : 'border-dashed border-[var(--border-default)] bg-white',
                 )}
               >

@@ -151,7 +151,7 @@ describe('marketing homepage UX contracts', () => {
 		// vigent.me through the shared helper (canonical + hreflang).
 		expect(page).toContain("siteAlternates(locale, '/')")
 		const urls = read('lib/marketing/site-urls.ts')
-		expect(urls).toContain("languages['x-default'] = siteHref('en', resolved.en!)")
+		expect(urls).toContain("languages['x-default'] = siteHref('fa', resolved.fa!)")
 		// The Organization node (logo included) is shared by both domains.
 		const organization = read('lib/seo/organization.ts')
 		expect(page).toContain('organizationJsonLd(locale)')

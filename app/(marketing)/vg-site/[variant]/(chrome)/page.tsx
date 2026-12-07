@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { Hero } from '@/components/marketing/site/home/hero'
+import { HeroProof } from '@/components/marketing/site/home/hero-proof'
 import { AskVigent } from '@/components/marketing/site/home/ask-vigent'
 import { CustomerRow } from '@/components/marketing/site/home/customer-row'
 import { Capabilities } from '@/components/marketing/site/home/capabilities'
@@ -168,7 +169,7 @@ export default async function HomePage({ params }: { params: SiteParams }) {
                                 type="application/ld+json"
                                 dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }}
                         />
-                        <Hero locale={locale} />
+                        <Hero locale={locale} proof={<HeroProof locale={locale} />} />
                         {/* H-9: shown only with three or more consenting customers. */}
                         <CustomerRow locale={locale} />
                         <AskVigent locale={locale} />

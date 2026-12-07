@@ -68,12 +68,12 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <Link href="/admin/payment-gateway/businesses" className="ui-link text-[12.5px]">→ همهٔ کسب‌وکارها</Link>
+          <Link href="/admin/payment-gateway/businesses" className="ui-link text-[13px]">→ همهٔ کسب‌وکارها</Link>
           <h2 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-extrabold text-[var(--text-primary)]">
             {workspace.name}
             <Badge tone={STATE_BADGE[state].tone}>{STATE_BADGE[state].label}</Badge>
           </h2>
-          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">{PLAN_FA[workspace.plan] ?? workspace.plan} · مالک {workspace.owner?.name ?? '—'} <span dir="ltr">{workspace.owner?.phone ?? ''}</span></p>
+          <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{PLAN_FA[workspace.plan] ?? workspace.plan} · مالک {workspace.owner?.name ?? '—'} <span dir="ltr">{workspace.owner?.phone ?? ''}</span></p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={`/admin/workspaces/${workspace.id}`} className={buttonClass('secondary', 'sm', 'min-h-10 px-3.5 text-[13px]')}>پروفایل کسب‌وکار<ExternalLink className="size-3.5" aria-hidden /></Link>
@@ -106,7 +106,7 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
               {cards.map((card) => (
                 <li key={card.id} className="space-y-2">
                   <BankCardFace bankKey={card.bankKey} pan={`${card.bin.slice(0, 4)} ${card.bin.slice(4)}•• •••• ${card.last4}`} holder={card.holderName} lang="fa" size="sm" muted={!card.active} />
-                  <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                  <div className="flex items-center justify-between gap-2 text-[13px]">
                     <span className="text-[var(--text-secondary)]">{bankByKey(card.bankKey).fa} · امروز {toman(received.get(card.id) ?? 0)}{card.dailyCap ? ` از ${toman(card.dailyCap)}` : ''}</span>
                     <GatewayActiveToggle kind="cards" id={card.id} active={card.active} label={`کارت ••${card.last4} در چرخه`} />
                   </div>
@@ -123,7 +123,7 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
               <summary className="cursor-pointer text-[13px] font-bold text-[var(--text-secondary)]">کارت‌های حذف‌شده · {fa(deletedCards.length)}</summary>
               <ul className="mt-2 divide-y divide-[var(--border-subtle)]">
                 {deletedCards.map((card) => (
-                  <li key={card.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[12.5px]">
+                  <li key={card.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-[13px]">
                     <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]"><BankMark bankKey={card.bankKey} size={20} /><span dir="ltr" className="font-mono">…{card.last4}</span></span>
                     <span className="text-[var(--text-secondary)]">{bankByKey(card.bankKey).fa}{card.holderName ? ` · ${card.holderName}` : ''}</span>
                     <span className="ms-auto text-[var(--text-muted)]">{fa(card._count.payments)} پرداخت · حذف {card.deletedAt ? fmtDate(card.deletedAt) : '—'}</span>
@@ -142,7 +142,7 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-secondary)]"><Smartphone className="size-4.5" aria-hidden /></span>
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-[var(--text-primary)]">{device.name} <span className="text-[12px] font-normal text-[var(--text-muted)]">· {device.platform === 'IOS' ? 'آیفون' : 'اندروید'} · {device.method === 'URL' ? 'لینک' : 'پیامک'}</span></p>
-                    <p className="text-[12.5px] text-[var(--text-secondary)]">
+                    <p className="text-[13px] text-[var(--text-secondary)]">
                       {device.phone ? <span dir="ltr">{device.phone}</span> : 'بدون شماره'} · آخرین پیامک {ago(device.lastSmsAt)} · {fa(device._count.messages)} پیامک
                     </p>
                     <div className="mt-1 flex flex-wrap gap-1">
@@ -198,7 +198,7 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
                   <b className="tabular-nums">{row.amount != null ? toman(row.amount) : 'مبلغ خوانده نشد'}</b>
                   <span className="ms-auto text-[12px] text-[var(--text-muted)]">{fmtDate(row.receivedAt)}</span>
                 </div>
-                <pre dir="rtl" className="whitespace-pre-wrap rounded-control bg-[var(--bg-surface)] p-2 font-sans text-[12.5px] leading-6 text-[var(--text-secondary)]">{row.text}</pre>
+                <pre dir="rtl" className="whitespace-pre-wrap rounded-control bg-[var(--bg-surface)] p-2 font-sans text-[13px] leading-6 text-[var(--text-secondary)]">{row.text}</pre>
                 <GatewaySmsResolve smsId={row.id} suggestions={suggestions[index].map((payment) => ({ id: payment.id, label: `#${payment.reference} · ${fa(payment.payAmount)} تومان${payment.customerName ? ` · ${payment.customerName}` : ''}` }))} />
               </li>
             ))}
@@ -214,7 +214,7 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
         {sms.length ? (
           <ul className="grid gap-2.5 md:grid-cols-2">
             {sms.map((row) => (
-              <li key={row.id} className="rounded-2xl border border-[var(--border-subtle)] p-3 text-[12.5px]">
+              <li key={row.id} className="rounded-2xl border border-[var(--border-subtle)] p-3 text-[13px]">
                 <div className="mb-1.5 flex flex-wrap items-center gap-2">
                   <Badge tone={row.status === 'MATCHED' ? 'success' : row.status === 'UNMATCHED' ? 'warning' : 'muted'}>{row.status === 'MATCHED' ? 'تطبیق خودکار' : row.status === 'UNMATCHED' ? 'بی‌سفارش' : row.status === 'RESOLVED' ? 'رسیدگی‌شده' : 'نادیده'}</Badge>
                   {row.amount != null ? <span className="tabular-nums">{toman(row.amount)}</span> : null}

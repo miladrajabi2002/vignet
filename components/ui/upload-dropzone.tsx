@@ -238,7 +238,7 @@ export function UploadDropzone<T = unknown>({
         }}
         data-drag-over={dragOver ? '' : undefined}
         className={cn(
-          'ui-dropzone flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors duration-150',
+          'ui-dropzone flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors duration-press',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2',
           dragOver
             ? 'border-[var(--text-primary)] bg-[var(--text-primary)]/[0.045]'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { LoaderCircle } from '@/components/ui/icons'
+import AdminDashLoading from './loading'
 import { enterAdminFromDashboard } from '@/app/actions/impersonation'
 
 const ATTEMPT_KEY = 'vigent:admin-auto-enter'
@@ -39,10 +39,21 @@ export function AdminAutoEnter() {
       .catch(() => window.location.replace('/overview'))
   }, [])
 
+  // A-2: the console's own outline (dark rail + dashboard skeleton) while the
+  // cookie is minted, instead of a blank page with one line of text.
   return (
-    <div dir="rtl" className="flex min-h-dvh items-center justify-center gap-2 bg-[var(--bg-base)] font-fa text-[14px] text-[var(--text-muted)]">
-      <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
-      در حال ورود به پنل مدیریت…
+    <div dir="rtl" className="flex min-h-dvh bg-[var(--bg-base)] font-fa">
+      <span className="sr-only" role="status">در حال ورود به پنل مدیریت…</span>
+      <div aria-hidden className="hidden w-[248px] shrink-0 flex-col gap-2 bg-[#121110] p-4 lg:flex">
+        <div className="mb-4 h-10 rounded-control bg-white/[0.06]" />
+        <div className="mb-3 h-11 rounded-control bg-[#d4a017]/25" />
+        {Array.from({ length: 9 }, (_, i) => (
+          <div key={i} className="h-8 rounded-chip bg-white/[0.05]" />
+        ))}
+      </div>
+      <div className="min-w-0 flex-1 px-4 pt-6 md:px-8">
+        <AdminDashLoading />
+      </div>
     </div>
   )
 }

@@ -76,7 +76,7 @@ export function BackButton({
       title={iconOnly ? label : undefined}
       className={cn(
         'spatial-press spatial-press--flat group/back inline-flex shrink-0 items-center rounded-full text-[13px] font-semibold text-[var(--text-secondary)]',
-        'transition-[color,transform] duration-150 hover:text-[var(--text-primary)]',
+        'transition-[color,transform] duration-press hover:text-[var(--text-primary)]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-base)]',
         iconOnly ? 'h-10 w-10 justify-center' : 'min-h-10 gap-2 pe-2',
         className,
@@ -86,7 +86,7 @@ export function BackButton({
         className={cn(
           'grid shrink-0 place-items-center rounded-full border border-black/[0.08] bg-white text-[var(--text-primary)]',
           'shadow-[var(--elev-1)]',
-          'transition-[background-color,border-color,color,box-shadow] duration-150',
+          'transition-[background-color,border-color,color,box-shadow] duration-press',
           'group-hover/back:border-[var(--text-primary)] group-hover/back:bg-[var(--text-primary)] group-hover/back:text-white',
           iconOnly ? 'h-10 w-10' : 'h-8 w-8',
         )}
@@ -94,7 +94,7 @@ export function BackButton({
         <Glyph
           aria-hidden="true"
           className={cn(
-            'shrink-0 transition-transform duration-150 rtl:rotate-180',
+            'shrink-0 transition-transform duration-press rtl:rotate-180',
             iconOnly ? 'h-[1.15rem] w-[1.15rem]' : 'h-4 w-4',
             'ltr:group-hover/back:-translate-x-0.5 rtl:group-hover/back:translate-x-0.5',
           )}

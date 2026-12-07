@@ -106,15 +106,15 @@ export function TrendCard({
   return (
     <OvCard label={fa ? 'روند گفتگوها' : 'Chat trend'} className="p-3.5 lg:px-5 lg:py-[18px]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'روند گفتگوها' : 'Chat trend'}</h2>
-        <div role="group" aria-label={fa ? 'بازهٔ نمودار' : 'Chart range'} className="relative flex gap-0.5 rounded-[10px] bg-[var(--bg-hover)] p-[3px] max-lg:ms-auto">
+        <h2 className="m-0 text-[15px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'روند گفتگوها' : 'Chat trend'}</h2>
+        <div role="group" aria-label={fa ? 'بازهٔ نمودار' : 'Chart range'} className="relative flex gap-0.5 rounded-chip bg-[var(--bg-hover)] p-[3px] max-lg:ms-auto">
           {([15, 30] as const).map((value) => (
             <button
               key={value}
               type="button"
               aria-pressed={range === value}
               onClick={() => switchRange(value)}
-              className="min-h-9 rounded-lg border-0 bg-transparent px-3 text-[12.5px] font-bold text-[var(--text-secondary)] aria-pressed:bg-white aria-pressed:text-[var(--text-primary)] aria-pressed:shadow-[0_1px_2px_rgba(0,0,0,.06)] lg:min-h-0 lg:px-2.5 lg:py-[3px] lg:text-[12px]"
+              className="min-h-9 rounded-lg border-0 bg-transparent px-3 text-[13px] font-bold text-[var(--text-secondary)] aria-pressed:bg-white aria-pressed:text-[var(--text-primary)] aria-pressed:shadow-[0_1px_2px_rgba(0,0,0,.06)] lg:min-h-0 lg:px-2.5 lg:py-[3px] lg:text-[12px]"
             >
               {fa ? `${nf.format(value)} روز` : `${value} days`}
             </button>
@@ -123,14 +123,14 @@ export function TrendCard({
         </div>
         <ArrowLink href="/analytics" className="ms-auto max-lg:hidden">{fa ? 'گزارش کامل' : 'Full report'}</ArrowLink>
       </div>
-      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] text-[var(--text-muted)] lg:mt-2.5 lg:text-[12.5px]">
+      <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] text-[var(--text-muted)] lg:mt-2.5 lg:text-[13px]">
         <span>{fa ? 'جمع' : 'Total'} <b className="text-[var(--text-primary)]">{nf.format(total)}</b> {fa ? 'گفتگو' : 'chats'}</span>
         <span className="max-lg:hidden">{fa ? 'میانگین روزانه' : 'Daily average'} <b className="text-[var(--text-primary)]">{avgFormat.format(total / Math.max(1, n))}</b></span>
         <span>{fa ? 'امروز تا الان' : 'Today so far'} <b className="text-[var(--text-primary)]">{nf.format(values[n - 1] ?? 0)}</b></span>
       </div>
 
       {empty ? (
-        <div className="mt-5 grid h-[140px] place-items-center rounded-[14px] border border-dashed border-[var(--border-default)] text-center text-[13px] text-[var(--text-muted)] lg:h-[190px]">
+        <div className="mt-5 grid h-[140px] place-items-center rounded-control border border-dashed border-[var(--border-default)] text-center text-[13px] text-[var(--text-muted)] lg:h-[190px]">
           {fa ? 'با اولین گفتگو، روند همین‌جا رسم می‌شود.' : 'The trend is drawn here from the first chat.'}
         </div>
       ) : (
@@ -165,7 +165,7 @@ export function TrendCard({
             {shown.map((mark) => (
               <span key={mark.index + mark.label} aria-hidden>
                 <span className="absolute bottom-2.5 top-[-22px] w-0 border-l border-dashed" style={{ left: `${mark.left}%`, borderColor: mark.color }} />
-                <span className="absolute top-[-30px] grid h-[18px] w-[18px] -translate-x-1/2 place-items-center rounded-full text-[11px] font-bold text-white" style={{ left: `${mark.left}%`, background: mark.color }}>{mark.num}</span>
+                <span className="absolute top-[-30px] grid h-[18px] w-[18px] -translate-x-1/2 place-items-center rounded-full text-[12px] font-bold text-white" style={{ left: `${mark.left}%`, background: mark.color }}>{mark.num}</span>
               </span>
             ))}
             <span aria-hidden className="absolute h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--signal)] bg-white shadow-[0_0_0_4px_var(--signal-tint)]" style={{ left: '100%', top: `${(Y(values[n - 1] ?? 0) / 180) * 100}%` }} />
@@ -176,17 +176,17 @@ export function TrendCard({
                 <span
                   role="status"
                   dir={fa ? 'rtl' : 'ltr'}
-                  className="pointer-events-none absolute z-10 flex min-w-[96px] flex-col whitespace-nowrap rounded-[10px] bg-black px-2.5 py-1.5 text-white shadow-[0_6px_18px_rgba(0,0,0,.16)]"
+                  className="pointer-events-none absolute z-10 flex min-w-[96px] flex-col whitespace-nowrap rounded-chip bg-black px-2.5 py-1.5 text-white shadow-[0_6px_18px_rgba(0,0,0,.16)]"
                   style={{ left: `${tip.left}%`, top: `${tip.top}%`, transform: `translate(${tip.shift}, ${tip.below ? '14px' : 'calc(-100% - 14px)'})` }}
                 >
-                  <span className="text-[11px] leading-4 text-white/65">{tip.day}</span>
+                  <span className="text-[12px] leading-4 text-white/65">{tip.day}</span>
                   <b className="text-[13px] leading-5 tabular-nums">{tip.count}</b>
-                  {tip.mark ? <span className="text-[11px] leading-4 text-[#86efac]">{tip.mark}</span> : null}
+                  {tip.mark ? <span className="text-[12px] leading-4 text-[#86efac]">{tip.mark}</span> : null}
                 </span>
               </>
             ) : null}
           </div>
-          <div dir="ltr" className="mt-2 flex justify-between text-[11px] text-[var(--text-muted)] lg:text-[11.5px]">
+          <div dir="ltr" className="mt-2 flex justify-between text-[12px] text-[var(--text-muted)] lg:text-[12px]">
             {tickIdx.map((index, i) => (
               <span key={i} className={i === 1 || i === 3 ? 'max-lg:hidden' : undefined}>{i === 4 ? (fa ? 'امروز' : 'Today') : days[index]}</span>
             ))}
@@ -194,10 +194,10 @@ export function TrendCard({
         </>
       )}
       {shown.length ? (
-        <div className="mt-2.5 flex flex-col gap-1.5 border-t border-[rgba(17,17,17,.055)] pt-2.5 text-[12px] lg:mt-3 lg:flex-row lg:flex-wrap lg:gap-x-[18px] lg:gap-y-2 lg:pt-3 lg:text-[12.5px]">
+        <div className="mt-2.5 flex flex-col gap-1.5 border-t border-[rgba(17,17,17,.055)] pt-2.5 text-[12px] lg:mt-3 lg:flex-row lg:flex-wrap lg:gap-x-[18px] lg:gap-y-2 lg:pt-3 lg:text-[13px]">
           {shown.map((mark) => (
             <span key={mark.index + mark.label} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: mark.color }}>{mark.num}</span>
+              <span aria-hidden className="grid h-[18px] w-[18px] place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: mark.color }}>{mark.num}</span>
               <span className="text-[var(--text-muted)]">{mark.date}</span>
               <b>{mark.label}</b>
             </span>

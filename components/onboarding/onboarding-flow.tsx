@@ -488,7 +488,7 @@ function ChoiceCard({ selected, onSelect, children, icon, className, name }: {
   return (
     <label
       className={cn(
-        'spatial-press spatial-press--flat group relative flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] font-semibold transition-[background-color,border-color,box-shadow,transform] duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--focus-ring)] has-[:focus-visible]:ring-offset-2 [&_svg]:transition-[color,opacity] [&_svg]:duration-200 [@media(max-height:700px)]:min-h-10 lg:min-h-[3.25rem] lg:px-4 lg:text-sm lg:[@media(max-height:820px)]:min-h-11',
+        'spatial-press spatial-press--flat group relative flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] font-semibold transition-[background-color,border-color,box-shadow,transform] duration-press has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--focus-ring)] has-[:focus-visible]:ring-offset-2 [&_svg]:transition-[color,opacity] [&_svg]:duration-press [@media(max-height:700px)]:min-h-10 lg:min-h-[3.25rem] lg:px-4 lg:text-sm lg:[@media(max-height:820px)]:min-h-11',
         selected
           ? 'border-[var(--setup-accent-border)] bg-[var(--setup-accent)] text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--setup-accent-border)] [&_svg]:text-[var(--setup-accent-ink)] [&_svg]:!opacity-100'
           : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-surface)]',
@@ -678,7 +678,7 @@ function BusinessStep({ fa, initialType, initialProfile, initialChannel, instagr
             }}
             aria-invalid={nameInvalid}
             aria-describedby={nameInvalid ? 'business-name-error' : undefined}
-            className={cn('input min-h-12 rounded-full text-[16px] lg:min-h-[3.25rem] lg:text-[15px]', nameInvalid && 'border-[var(--danger-ink)] focus:border-[var(--danger-ink)]')}
+            className={cn('input min-h-12 rounded-full text-[15px] lg:min-h-[3.25rem] lg:text-[15px]', nameInvalid && 'border-[var(--danger-ink)] focus:border-[var(--danger-ink)]')}
             placeholder={fa ? 'مثلاً گلدان‌سرا' : 'e.g. Pot House'}
             autoComplete="organization"
             maxLength={80}
@@ -956,7 +956,7 @@ function SiteStep({ fa, initialUrl, siteChangeUsed, onWooConnected, onDone }: {
       const to = getVerticalPack(state.typeChange.to)
       const from = getVerticalPack(state.typeChange.from)
       extra = (
-        <motion.span initial={reduce ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[14px] border border-[var(--signal-border)] bg-[var(--signal-soft)] px-2.5 py-1.5 text-[12px] leading-5 text-[var(--signal-strong)]">
+        <motion.span initial={reduce ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-control border border-[var(--signal-border)] bg-[var(--signal-soft)] px-2.5 py-1.5 text-[12px] leading-5 text-[var(--signal-strong)]">
           <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {undo === 'done'
             ? (fa ? `نوع «${from.titleFa}» ماند.` : `Kept “${from.titleEn ?? from.titleFa}”.`)
@@ -1026,7 +1026,7 @@ function SiteStep({ fa, initialUrl, siteChangeUsed, onWooConnected, onDone }: {
             </button>
             {/* The plugin is required: no button to press here. The step moves on by
                 itself once the plugin connects, so the wait shows as a live state. */}
-            <span role="status" className="ms-auto inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full border border-[var(--signal-border)] bg-[var(--signal-soft)] px-4 text-[13.5px] font-bold text-[var(--signal-strong)]">
+            <span role="status" className="ms-auto inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full border border-[var(--signal-border)] bg-[var(--signal-soft)] px-4 text-[13px] font-bold text-[var(--signal-strong)]">
               <span aria-hidden className="relative flex h-2 w-2 text-[var(--signal)]">
                 <span className="ui-live-ring" />
                 <span className="relative h-2 w-2 rounded-full bg-[var(--signal)]" />
@@ -1110,7 +1110,7 @@ function SiteStep({ fa, initialUrl, siteChangeUsed, onWooConnected, onDone }: {
                 if (error) setError('')
               }}
               placeholder="mystore.ir"
-              className="min-w-0 flex-1 bg-transparent px-3 text-[16px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)] lg:text-[17px]"
+              className="min-w-0 flex-1 bg-transparent px-3 text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)] lg:text-[18px]"
             />
             <span className="flex w-10 items-center justify-center text-[var(--text-hint)]">
               <AnimatePresence mode="popLayout" initial={false}>
@@ -1301,7 +1301,7 @@ function InstagramStep({ fa, connected, access, initialHandle, onSubmit, onDone 
             initial={reduce ? false : { rotate: -8, scale: 0.9 }}
             animate={{ rotate: 0, scale: 1 }}
             transition={{ ...SETTLE, delay: 0.1 }}
-            className="mb-3 grid h-10 w-10 place-items-center rounded-[13px] bg-[var(--text-primary)] text-[var(--on-ink)] [@media(max-height:700px)]:mb-2 lg:mb-4 lg:h-11 lg:w-11 lg:rounded-[14px]"
+            className="mb-3 grid h-10 w-10 place-items-center rounded-control bg-[var(--text-primary)] text-[var(--on-ink)] [@media(max-height:700px)]:mb-2 lg:mb-4 lg:h-11 lg:w-11 lg:rounded-control"
           >
             <InstagramGlyph className="h-5 w-5" />
           </motion.span>
@@ -1313,7 +1313,7 @@ function InstagramStep({ fa, connected, access, initialHandle, onSubmit, onDone 
         <Item className="mx-auto mt-4 max-w-sm [@media(max-height:700px)]:mt-3 lg:mt-6">
           <label htmlFor="setup-instagram" className="sr-only">{fa ? 'نام کاربری پیج' : 'Page username'}</label>
           <div dir="ltr" className={cn('flex min-h-12 items-stretch overflow-hidden rounded-full border bg-[var(--bg-elevated)] transition-[border-color,box-shadow] focus-within:border-[var(--focus-field)] focus-within:shadow-[0_0_0_3px_var(--focus-field-halo)] lg:min-h-[3.25rem]', error ? 'border-[var(--danger-ink)]' : 'border-[var(--border-default)]')}>
-            <span className="flex items-center ps-4 text-[16px] font-semibold text-[var(--text-muted)]">@</span>
+            <span className="flex items-center ps-4 text-[15px] font-semibold text-[var(--text-muted)]">@</span>
             <input
               id="setup-instagram"
               value={handle}
@@ -1328,14 +1328,14 @@ function InstagramStep({ fa, connected, access, initialHandle, onSubmit, onDone 
               maxLength={80}
               placeholder="mypage"
               aria-invalid={Boolean(error)}
-              className="min-w-0 flex-1 bg-transparent px-1.5 text-[16px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
+              className="min-w-0 flex-1 bg-transparent px-1.5 text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
             />
           </div>
           {error && <ErrorLine>{error}</ErrorLine>}
         </Item>
         <Item className="mx-auto mt-4 max-w-sm space-y-1.5 [@media(max-height:700px)]:hidden lg:mt-6">
           {benefits.map(({ icon: Icon, ...copy }) => (
-            <div key={copy.en} className="flex items-center gap-3 rounded-[14px] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--text-primary)]">
+            <div key={copy.en} className="flex items-center gap-3 rounded-control bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] font-semibold text-[var(--text-primary)]">
               <Icon className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
               {fa ? copy.fa : copy.en}
             </div>
@@ -1375,7 +1375,7 @@ function OptionPill({ selected, onToggle, children, role }: { selected: boolean;
       aria-checked={selected}
       onClick={onToggle}
       className={cn(
-        'spatial-press spatial-press--flat inline-flex min-h-10 max-w-full items-center rounded-full border px-3.5 py-1.5 text-start text-[13px] font-semibold leading-5 transition-[background-color,border-color,box-shadow,transform] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 lg:min-h-11 lg:px-4 lg:text-sm',
+        'spatial-press spatial-press--flat inline-flex min-h-10 max-w-full items-center rounded-full border px-3.5 py-1.5 text-start text-[13px] font-semibold leading-5 transition-[background-color,border-color,box-shadow,transform] duration-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 lg:min-h-11 lg:px-4 lg:text-sm',
         selected
           ? 'border-[var(--setup-accent-border)] bg-[var(--setup-accent)] text-[var(--text-primary)] shadow-[inset_0_0_0_1px_var(--setup-accent-border)]'
           : 'border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-hover)] hover:bg-[var(--bg-surface)]',
@@ -1572,7 +1572,7 @@ function AboutStep({ fa, type, businessName, fromSource, initialAnswers, onDone 
                       placeholder={fa ? question.placeholderFa : question.placeholderEn}
                       aria-invalid={invalid}
                       aria-describedby={invalid ? errorId : undefined}
-                      className={cn('input block min-h-[5.5rem] resize-none rounded-[18px] py-3 text-[16px] leading-7 [@media(max-height:700px)]:min-h-[4.75rem] lg:text-[15px]', invalid && 'border-[var(--danger-ink)] focus:border-[var(--danger-ink)]')}
+                      className={cn('input block min-h-[5.5rem] resize-none rounded-card py-3 text-[15px] leading-7 [@media(max-height:700px)]:min-h-[4.75rem] lg:text-[15px]', invalid && 'border-[var(--danger-ink)] focus:border-[var(--danger-ink)]')}
                     />
                   ) : (
                     <input
@@ -1584,7 +1584,7 @@ function AboutStep({ fa, type, businessName, fromSource, initialAnswers, onDone 
                       aria-invalid={invalid}
                       aria-describedby={invalid ? errorId : undefined}
                       enterKeyHint="next"
-                      className={cn('input min-h-12 rounded-full text-[16px] lg:min-h-[3.25rem] lg:text-[15px]', invalid && 'border-[var(--danger-ink)] focus:border-[var(--danger-ink)]')}
+                      className={cn('input min-h-12 rounded-full text-[15px] lg:min-h-[3.25rem] lg:text-[15px]', invalid && 'border-[var(--danger-ink)] focus:border-[var(--danger-ink)]')}
                     />
                   )}
                   {invalid && <p id={errorId} role="alert" className="mt-1.5 text-[13px] font-medium text-[var(--danger-ink)]">{fa ? INTAKE_ERROR[question.kind].fa : INTAKE_ERROR[question.kind].en}</p>}
@@ -1903,12 +1903,12 @@ function ChannelStep({ fa, agentId, instagramFirst, instagramConnected, instagra
     )
   }
 
-  const tile = 'flex items-center gap-3 rounded-[18px] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-start lg:flex-col lg:items-stretch lg:gap-1 lg:p-3.5 lg:[@media(max-height:700px)]:p-3'
+  const tile = 'flex items-center gap-3 rounded-card border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-start lg:flex-col lg:items-stretch lg:gap-1 lg:p-3.5 lg:[@media(max-height:700px)]:p-3'
   const rowBtn = 'spatial-press inline-flex min-h-9 shrink-0 lg:min-h-10 items-center justify-center gap-1.5 rounded-full px-3 text-[12px] font-semibold disabled:cursor-wait lg:mt-2 lg:w-full lg:[@media(max-height:700px)]:mt-1.5 lg:[@media(max-height:700px)]:min-h-9'
   const dark = 'bg-[var(--text-primary)] text-[var(--on-ink)] hover:bg-[rgba(var(--ink-rgb),0.85)]'
   const light = 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
   const recommendedBadge = (
-    <span className="rounded-full bg-[rgba(var(--ink-rgb),0.06)] px-1.5 text-[11px] font-semibold leading-4 text-[var(--text-secondary)]">
+    <span className="rounded-full bg-[rgba(var(--ink-rgb),0.06)] px-1.5 text-[12px] font-semibold leading-4 text-[var(--text-secondary)]">
       {fa ? 'پیشنهادی' : 'Recommended'}
     </span>
   )
@@ -1922,7 +1922,7 @@ function ChannelStep({ fa, agentId, instagramFirst, instagramConnected, instagra
     <div className="flex min-h-0 flex-1 flex-col">
       <SetupScroll>
         {successBanner && (
-          <Item className="mx-auto mb-3 flex max-w-md items-center justify-center gap-2.5 rounded-[18px] bg-[var(--ok-soft)] px-4 py-2.5 text-[var(--ok-ink)]">
+          <Item className="mx-auto mb-3 flex max-w-md items-center justify-center gap-2.5 rounded-card bg-[var(--ok-soft)] px-4 py-2.5 text-[var(--ok-ink)]">
             <Check className="h-4 w-4" strokeWidth={3} />
             <p className="text-[13px] font-semibold">{successBanner}</p>
           </Item>
@@ -2000,7 +2000,7 @@ function SlotNote({ fa, type, singleSlot, replaces }: { fa: boolean; type: Panel
   if (replaces) {
     const current = channelName(replaces.type, fa)
     return (
-      <div role="note" className="mt-3 flex items-start gap-2.5 rounded-[14px] border border-[rgba(245,158,11,0.22)] bg-[var(--warn-soft)] px-3.5 py-2.5 text-[12px] leading-6 text-[var(--warn-ink)] lg:[@media(max-height:820px)]:py-2 lg:[@media(max-height:820px)]:leading-5">
+      <div role="note" className="mt-3 flex items-start gap-2.5 rounded-control border border-[rgba(245,158,11,0.22)] bg-[var(--warn-soft)] px-3.5 py-2.5 text-[12px] leading-6 text-[var(--warn-ink)] lg:[@media(max-height:820px)]:py-2 lg:[@media(max-height:820px)]:leading-5">
         <CircleAlert className="mt-1 h-4 w-4 shrink-0 lg:[@media(max-height:820px)]:mt-0.5" aria-hidden />
         <span>{replaces.type === 'CHAT_LINK'
           ? (fa
@@ -2014,7 +2014,7 @@ function SlotNote({ fa, type, singleSlot, replaces }: { fa: boolean; type: Panel
   }
   if (!singleSlot) return null
   return (
-    <div role="note" className="mt-3 flex items-start gap-2.5 rounded-[14px] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12px] leading-6 text-[var(--text-secondary)] lg:[@media(max-height:820px)]:py-2 lg:[@media(max-height:820px)]:leading-5">
+    <div role="note" className="mt-3 flex items-start gap-2.5 rounded-control bg-[var(--bg-surface)] px-3.5 py-2.5 text-[12px] leading-6 text-[var(--text-secondary)] lg:[@media(max-height:820px)]:py-2 lg:[@media(max-height:820px)]:leading-5">
       <CircleAlert className="mt-1 h-4 w-4 shrink-0 lg:[@media(max-height:820px)]:mt-0.5 text-[var(--text-muted)]" aria-hidden />
       <span>{fa
         ? `در پلن آزمایشی فقط یک اتصال دارید؛ با وصل کردن ${name} ظرفیت پر می‌شود.`
@@ -2087,8 +2087,8 @@ function StepRows({ fa, rows }: { fa: boolean; rows: ReactNode[] }) {
   return (
     <ol className="space-y-1.5">
       {rows.map((row, index) => (
-        <li key={index} className="flex items-start gap-3 rounded-[14px] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] leading-6 text-[var(--text-secondary)] lg:[@media(max-height:820px)]:py-2">
-          <span className="num-center mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-[11px] font-bold text-[var(--on-ink)]">{n(index + 1, fa)}</span>
+        <li key={index} className="flex items-start gap-3 rounded-control bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] leading-6 text-[var(--text-secondary)] lg:[@media(max-height:820px)]:py-2">
+          <span className="num-center mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-[12px] font-bold text-[var(--on-ink)]">{n(index + 1, fa)}</span>
           <span className="min-w-0 flex-1">{row}</span>
         </li>
       ))}
@@ -2096,7 +2096,7 @@ function StepRows({ fa, rows }: { fa: boolean; rows: ReactNode[] }) {
   )
 }
 
-const markClass = '!h-10 !w-10 !rounded-[13px] lg:!h-11 lg:!w-11 lg:!rounded-[14px]'
+const markClass = '!h-10 !w-10 !rounded-control lg:!h-11 lg:!w-11 lg:!rounded-control'
 
 /** Chat link: pick the address, then the page is live. */
 function ChatLinkPanel({ fa, agentId, singleSlot, replaces, freeSlot, onBack, base, hints, onConnected }: PanelProps & {
@@ -2152,7 +2152,7 @@ function ChatLinkPanel({ fa, agentId, singleSlot, replaces, freeSlot, onBack, ba
     >
       <label htmlFor="setup-chat-slug" className="mb-2 block text-[12px] font-semibold text-[var(--text-muted)]">{fa ? 'آدرس لینک' : 'Link address'}</label>
       <div dir="ltr" className={cn('flex min-h-12 items-stretch overflow-hidden rounded-full border bg-[var(--bg-elevated)] transition-[border-color,box-shadow] focus-within:border-[var(--focus-field)] focus-within:shadow-[0_0_0_3px_var(--focus-field-halo)]', error ? 'border-[var(--danger-ink)]' : 'border-[var(--border-default)]')}>
-        <span className="flex max-w-[55%] items-center truncate ps-3.5 text-[14px] text-[var(--text-muted)]">{host}</span>
+        <span className="flex max-w-[55%] items-center truncate ps-3.5 text-[15px] text-[var(--text-muted)]">{host}</span>
         <input
           id="setup-chat-slug"
           value={slug}
@@ -2165,7 +2165,7 @@ function ChatLinkPanel({ fa, agentId, singleSlot, replaces, freeSlot, onBack, ba
           spellCheck={false}
           maxLength={32}
           aria-invalid={Boolean(error)}
-          className="min-w-0 flex-1 bg-transparent px-0.5 text-[16px] font-semibold text-[var(--text-primary)] outline-none"
+          className="min-w-0 flex-1 bg-transparent px-0.5 text-[15px] font-semibold text-[var(--text-primary)] outline-none"
         />
       </div>
       <p className="mt-1.5 text-[12px] leading-5 text-[var(--text-hint)]">{fa ? 'حروف کوچک انگلیسی، عدد و خط تیره. بعداً هم قابل تغییر است.' : 'Lowercase letters, digits and hyphens. You can change it later.'}</p>
@@ -2301,7 +2301,7 @@ function BotPanel({ fa, agentId, kind, singleSlot, replaces, freeSlot, onBack, o
         spellCheck={false}
         placeholder="123456789:AA…"
         aria-invalid={Boolean(error)}
-        className={cn('min-h-12 w-full rounded-full border bg-[var(--bg-elevated)] px-4 font-mono text-[14px] text-[var(--text-primary)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--text-hint)] focus:border-[var(--focus-field)] focus:shadow-[0_0_0_3px_var(--focus-field-halo)]', error ? 'border-[var(--danger-ink)]' : 'border-[var(--border-default)]')}
+        className={cn('min-h-12 w-full rounded-full border bg-[var(--bg-elevated)] px-4 font-mono text-[15px] text-[var(--text-primary)] outline-none transition-[border-color,box-shadow] placeholder:text-[var(--text-hint)] focus:border-[var(--focus-field)] focus:shadow-[0_0_0_3px_var(--focus-field-halo)]', error ? 'border-[var(--danger-ink)]' : 'border-[var(--border-default)]')}
       />
       {error && <ErrorLine>{error}</ErrorLine>}
       <SlotNote fa={fa} type={kind} singleSlot={singleSlot} replaces={replaces} />
@@ -2386,7 +2386,7 @@ function InstagramConnectPanel({ fa, agentId, singleSlot, replaces, freeSlot, on
   const beforeList = (
     <ul className="space-y-1.5">
       {before.map(({ icon: Icon, ...copy }, index) => (
-        <li key={index} className="flex items-start gap-3 rounded-[14px] bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] leading-6 text-[var(--text-secondary)] lg:[@media(max-height:820px)]:py-2">
+        <li key={index} className="flex items-start gap-3 rounded-control bg-[var(--bg-surface)] px-3.5 py-2.5 text-[13px] leading-6 text-[var(--text-secondary)] lg:[@media(max-height:820px)]:py-2">
           <Icon className="mt-1 h-4 w-4 shrink-0 text-[#dd2a7b]" aria-hidden />
           <span className="min-w-0 flex-1">{fa ? copy.fa : copy.en}</span>
         </li>
@@ -2398,7 +2398,7 @@ function InstagramConnectPanel({ fa, agentId, singleSlot, replaces, freeSlot, on
     <PanelFrame
       fa={fa}
       mark={(
-        <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-[#fff] lg:h-11 lg:w-11 lg:rounded-[14px]">
+        <span className="grid h-10 w-10 place-items-center rounded-control bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-[#fff] lg:h-11 lg:w-11 lg:rounded-control">
           <InstagramGlyph className="h-5 w-5" />
         </span>
       )}
@@ -2461,7 +2461,7 @@ function InstagramAccessPanel({ fa, access, editing, onEdit, onBack, onSubmit }:
   const [error, setError] = useState('')
   const clean = cleanInstagramHandle(handle)
   const mark = (
-    <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-[#fff] lg:h-11 lg:w-11 lg:rounded-[14px]">
+    <span className="grid h-10 w-10 place-items-center rounded-control bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-[#fff] lg:h-11 lg:w-11 lg:rounded-control">
       <InstagramGlyph className="h-5 w-5" />
     </span>
   )
@@ -2510,7 +2510,7 @@ function InstagramAccessPanel({ fa, access, editing, onEdit, onBack, onSubmit }:
     >
       <label htmlFor="setup-instagram-access" className="sr-only">{fa ? 'نام کاربری پیج' : 'Page username'}</label>
       <div dir="ltr" className={cn('flex min-h-12 items-stretch overflow-hidden rounded-full border bg-[var(--bg-elevated)] transition-[border-color,box-shadow] focus-within:border-[var(--focus-field)] focus-within:shadow-[0_0_0_3px_var(--focus-field-halo)] lg:min-h-[3.25rem]', error ? 'border-[var(--danger-ink)]' : 'border-[var(--border-default)]')}>
-        <span className="flex items-center ps-4 text-[16px] font-semibold text-[var(--text-muted)]">@</span>
+        <span className="flex items-center ps-4 text-[15px] font-semibold text-[var(--text-muted)]">@</span>
         <input
           id="setup-instagram-access"
           data-step-focus
@@ -2526,7 +2526,7 @@ function InstagramAccessPanel({ fa, access, editing, onEdit, onBack, onSubmit }:
           maxLength={80}
           placeholder="mypage"
           aria-invalid={Boolean(error)}
-          className="min-w-0 flex-1 bg-transparent px-1.5 text-[16px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
+          className="min-w-0 flex-1 bg-transparent px-1.5 text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
         />
       </div>
       {error && <ErrorLine>{error}</ErrorLine>}
@@ -2601,7 +2601,7 @@ function ConnectedView({ fa, connection, widgetBase, limitReached, finishing, su
     <div className="flex min-h-0 flex-1 flex-col">
       <SetupScroll>
         {successBanner && (
-          <Item className="mx-auto mb-3 flex max-w-md items-center justify-center gap-2.5 rounded-[18px] bg-[var(--ok-soft)] px-4 py-2.5 text-[var(--ok-ink)]">
+          <Item className="mx-auto mb-3 flex max-w-md items-center justify-center gap-2.5 rounded-card bg-[var(--ok-soft)] px-4 py-2.5 text-[var(--ok-ink)]">
             <Check className="h-4 w-4" strokeWidth={3} />
             <p className="text-[13px] font-semibold">{successBanner}</p>
           </Item>
@@ -2622,7 +2622,7 @@ function ConnectedView({ fa, connection, widgetBase, limitReached, finishing, su
           )}
         />
         <Item className="mx-auto mt-4 max-w-md lg:mt-5 lg:max-w-xl lg:[@media(max-height:820px)]:mt-4">
-          <div className="flex items-center gap-3 rounded-[18px] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3 lg:p-3.5">
+          <div className="flex items-center gap-3 rounded-card border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3 lg:p-3.5">
             {isInstagram && connection.avatarUrl && !avatarFailed ? (
               // eslint-disable-next-line @next/next/no-img-element -- Instagram's CDN, short-lived signed URL
               <img
@@ -2665,7 +2665,7 @@ function ConnectedView({ fa, connection, widgetBase, limitReached, finishing, su
             )}
           </div>
           {snippet && (
-            <div className="mt-2 rounded-[18px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
+            <div className="mt-2 rounded-card border border-[var(--border-default)] bg-[var(--bg-surface)] p-3">
               <code dir="ltr" className="block select-all break-all text-start font-mono text-[12px] leading-5 text-[var(--text-primary)]">{snippet}</code>
               <div className="mt-2 flex items-center justify-between gap-2">
                 <p className="text-[12px] leading-5 text-[var(--text-hint)]">{fa ? 'وردپرس: با افزونه‌ای مثل WPCode در فوتر بگذارید.' : 'WordPress: add it to the footer with a plugin such as WPCode.'}</p>
@@ -2676,7 +2676,7 @@ function ConnectedView({ fa, connection, widgetBase, limitReached, finishing, su
         </Item>
         {connection.warning && (
           <Item className="mx-auto mt-3 max-w-md lg:max-w-xl">
-            <div role="note" className="flex items-start gap-2.5 rounded-[14px] border border-[rgba(245,158,11,0.22)] bg-[var(--warn-soft)] px-3.5 py-2.5 text-[12px] leading-6 text-[var(--warn-ink)]">
+            <div role="note" className="flex items-start gap-2.5 rounded-control border border-[rgba(245,158,11,0.22)] bg-[var(--warn-soft)] px-3.5 py-2.5 text-[12px] leading-6 text-[var(--warn-ink)]">
               <CircleAlert className="mt-1 h-4 w-4 shrink-0" aria-hidden />
               <span>{connection.warning}</span>
             </div>

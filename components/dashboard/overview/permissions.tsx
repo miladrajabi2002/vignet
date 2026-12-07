@@ -85,7 +85,7 @@ export function Permissions({ lang, items, agentId, agentHref }: { lang: 'fa' | 
   return (
     <OvCard label={fa ? 'دسترسی‌های ایجنت' : 'Agent permissions'} className="flex h-full flex-col overflow-hidden lg:px-[18px] lg:py-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 pb-2.5 pt-3.5 lg:p-0">
-        <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'دسترسی‌های ایجنت' : 'Agent permissions'}</h2>
+        <h2 className="m-0 text-[15px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'دسترسی‌های ایجنت' : 'Agent permissions'}</h2>
         <Chip tone="neutral">{chip}</Chip>
         {off.length ? <Chip tone="warn" className="max-lg:hidden">{fa ? `${nf.format(off.length)} لازم و خاموش` : `${off.length} needed, off`}</Chip> : null}
         <ArrowLink href={agentHref} className="ms-auto max-lg:hidden">{fa ? 'تنظیم ایجنت' : 'Agent settings'}</ArrowLink>
@@ -104,7 +104,7 @@ export function Permissions({ lang, items, agentId, agentHref }: { lang: 'fa' | 
         {off.map((item) => renderRow(item))}
         {other.length ? (
           <details className="group border-t border-[rgba(17,17,17,.055)]">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 text-[12.5px] font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3.5 text-[13px] font-bold text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] [&::-webkit-details-marker]:hidden">
               <span className="min-w-0 flex-1">
                 <span className="group-open:hidden">
                   {off.length
@@ -140,7 +140,7 @@ function PermissionRow({ item, lang, boxed, disabled, pending, onChange }: {
         'flex items-center gap-3 text-[var(--text-primary)]',
         boxed
           ? cn(
-            'min-w-0 rounded-[14px] border px-3 py-2',
+            'min-w-0 rounded-control border px-3 py-2',
             warn ? 'border-[#f2d79a] bg-[var(--signal-soft)]' : 'border-[var(--border-subtle)] bg-white',
           )
           : cn('min-h-14 border-t border-[rgba(17,17,17,.055)] px-3.5 py-2', warn && 'bg-[var(--signal-soft)]'),

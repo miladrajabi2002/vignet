@@ -150,7 +150,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 	]
 
 	const rangeLinks: Array<[Range, string]> = [[7, fa ? 'هفته' : 'Week'], [30, fa ? 'ماه' : 'Month'], [90, fa ? 'فصل' : 'Quarter']]
-	const card = 'rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-[14px] shadow-[var(--elev-1)]'
+	const card = 'rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-[14px] shadow-[var(--elev-1)]'
 
 	return (
 		<div className="mx-auto flex max-w-none flex-col gap-2.5">
@@ -162,7 +162,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 					<>
 						<nav aria-label={fa ? 'بازهٔ زمانی' : 'Period'} className="ui-seg grid-flow-col">
 							{rangeLinks.map(([value, label]) => (
-								<Link key={value} href={value === 30 ? '/analytics' : `/analytics?days=${value}`} scroll={false} aria-current={DAYS === value ? 'page' : undefined} className="ui-seg-tab min-h-8 px-3.5 text-[12.5px]">{label}</Link>
+								<Link key={value} href={value === 30 ? '/analytics' : `/analytics?days=${value}`} scroll={false} aria-current={DAYS === value ? 'page' : undefined} className="ui-seg-tab min-h-8 px-3.5 text-[13px]">{label}</Link>
 							))}
 							<SegmentIndicator />
 						</nav>
@@ -175,7 +175,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 			<div className="grid gap-2.5 lg:grid-cols-[1.7fr_1fr]">
 				<section className={card}>
 					<div className="flex flex-wrap items-center gap-2">
-						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'گفتگوها' : 'Conversations'}</h2>
+						<h2 className="m-0 text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'گفتگوها' : 'Conversations'}</h2>
 						<span className="ms-auto flex gap-3 text-[12px] text-[var(--text-muted)]">
 							<span className="flex items-center gap-1.5"><i className="h-[2.5px] w-3 rounded-sm bg-[var(--chart)]" />{fa ? 'این بازه' : 'This period'}</span>
 							<span className="flex items-center gap-1.5"><i className="w-3 border-t-[1.5px] border-dashed border-[var(--text-muted)]" />{fa ? 'بازهٔ قبل' : 'Period before'}</span>
@@ -184,14 +184,14 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 					<div className="mb-1 mt-1.5 flex flex-wrap items-center gap-2.5">
 						<b className="text-[28px] font-bold tabular-nums text-[var(--text-primary)]">{nf.format(total)}</b>
 						{delta !== null && <span className={delta < 0 ? 'ui-chip ui-chip-danger' : 'ui-chip ui-chip-signal'} dir="ltr">{delta > 0 ? '+' : delta < 0 ? '−' : ''}{pct(Math.abs(delta))}</span>}
-						<span className="text-[12.5px] text-[var(--text-muted)]">{fa ? `در برابر ${nf.format(prevTotal)} در بازهٔ قبل` : `vs ${prevTotal} the period before`}</span>
+						<span className="text-[13px] text-[var(--text-muted)]">{fa ? `در برابر ${nf.format(prevTotal)} در بازهٔ قبل` : `vs ${prevTotal} the period before`}</span>
 					</div>
 					<TrendCompare current={current} previous={previous} labels={labels} fa={fa} />
 				</section>
 
 				<section className={card}>
 					<div className="flex items-center gap-2">
-						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'از پیام تا پرداخت' : 'From message to payment'}</h2>
+						<h2 className="m-0 text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'از پیام تا پرداخت' : 'From message to payment'}</h2>
 						{funnelPaidPct !== null && <span className="ui-chip ui-chip-signal ms-auto">{fa ? `${pct(funnelPaidPct)} پرداخت کردند` : `${pct(funnelPaidPct)} paid`}</span>}
 					</div>
 					<div className="mt-4 space-y-3">
@@ -199,7 +199,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 							const width = total > 0 ? Math.max(4, Math.round((step.value / total) * 100)) : 0
 							return (
 								<div key={step.label}>
-									<div className="flex items-center justify-between text-[12.5px]">
+									<div className="flex items-center justify-between text-[13px]">
 										<span className="text-[var(--text-secondary)]">{step.label}</span>
 										<b className="tabular-nums text-[var(--text-primary)]">{nf.format(step.value)}{index > 0 && total > 0 ? <span className="ms-1.5 font-normal text-[var(--text-muted)]">{pct(Math.round((step.value / total) * 100))}</span> : null}</b>
 									</div>
@@ -217,7 +217,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 			<div className="grid gap-2.5 lg:grid-cols-[1.45fr_1fr_1fr]">
 				<section className={card}>
 					<div className="flex flex-wrap items-center gap-2">
-						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'ساعت‌های شلوغ' : 'Busy hours'}</h2>
+						<h2 className="m-0 text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'ساعت‌های شلوغ' : 'Busy hours'}</h2>
 						{peak.n > 0 && <span className="text-[12px] text-[var(--text-muted)]">{fa ? 'شلوغ‌ترین: ' : 'Busiest: '}<b className="text-[var(--text-primary)]">{days[peak.d]} {nf.format(peak.h)}:{fa ? '۰۰' : '00'}</b></span>}
 					</div>
 					<div className="mt-3.5 grid gap-1" dir="ltr" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
@@ -230,7 +230,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 							/>
 						)))}
 					</div>
-					<div className="mt-2 flex justify-between text-[11.5px] text-[var(--text-muted)]">
+					<div className="mt-2 flex justify-between text-[12px] text-[var(--text-muted)]">
 						<span>{fa ? 'شنبه تا جمعه · ساعت ۰ تا ۲۳' : 'Saturday to Friday · 0 to 23'}</span>
 						<span className="flex items-center gap-1">{fa ? 'کم' : 'Few'}{[0.2, 0.45, 0.7, 1].map((alpha) => <i key={alpha} className="h-2 w-2 rounded-full" style={{ background: `rgba(212, 160, 23, ${alpha})` }} />)}{fa ? 'زیاد' : 'Many'}</span>
 					</div>
@@ -238,7 +238,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
 				<section className={card}>
 					<div className="flex items-center gap-2">
-						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'رضایت مشتری' : 'Customer satisfaction'}</h2>
+						<h2 className="m-0 text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'رضایت مشتری' : 'Customer satisfaction'}</h2>
 						<span className="ms-auto text-[12px] text-[var(--text-muted)]">{fa ? `${nf.format(scored)} گفتگو` : `${scored} chats`}</span>
 					</div>
 					{scored ? (
@@ -247,7 +247,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 								const share = Math.round((bands[band] / scored) * 100)
 								return (
 									<div key={band} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
-										<span className="text-[11.5px] tabular-nums text-[var(--text-muted)]">{pct(share)}</span>
+										<span className="text-[12px] tabular-nums text-[var(--text-muted)]">{pct(share)}</span>
 										<i className="block w-full rounded-lg" style={{ height: `${Math.max(3, share * 0.9)}%`, background: band === 4 ? 'var(--chart)' : 'var(--bg-muted)' }} />
 										<span className="flex items-center gap-0.5 text-[12px] tabular-nums text-[var(--text-primary)]">{nf.format(band + 1)}<Star className="h-3 w-3" aria-hidden="true" /></span>
 									</div>
@@ -257,12 +257,12 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 					) : (
 						<p className="mt-6 text-center text-[13px] leading-6 text-[var(--text-muted)]">{fa ? 'رضایت از خودِ گفتگوها خوانده می‌شود؛ با اولین گفتگوها همین‌جا دیده می‌شود.' : 'Satisfaction is read from the chats themselves; it appears here with the first ones.'}</p>
 					)}
-					<p className="mb-0 mt-2 text-[11.5px] text-[var(--text-hint)]">{fa ? 'از لحن و نتیجهٔ گفتگو؛ از مشتری نظرسنجی نمی‌شود.' : 'From the tone and outcome of each chat; customers are never surveyed.'}</p>
+					<p className="mb-0 mt-2 text-[12px] text-[var(--text-hint)]">{fa ? 'از لحن و نتیجهٔ گفتگو؛ از مشتری نظرسنجی نمی‌شود.' : 'From the tone and outcome of each chat; customers are never surveyed.'}</p>
 				</section>
 
 				<section className={card}>
 					<div className="flex items-center gap-2">
-						<h2 className="m-0 text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'سؤال‌های بی‌جواب' : 'Unanswered questions'}</h2>
+						<h2 className="m-0 text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'سؤال‌های بی‌جواب' : 'Unanswered questions'}</h2>
 						<span className="ui-chip ui-chip-neutral">{nf.format(asked.length)}</span>
 					</div>
 					{asked.length ? (
@@ -270,7 +270,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 							{asked.slice(0, 4).map(([question, count]) => (
 								<li key={question} className="flex items-center gap-3 py-2">
 									<b dir="auto" className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--text-primary)]" title={question}>{question}</b>
-									{count > 1 && <span className="text-[11.5px] text-[var(--text-muted)]">×{nf.format(count)}</span>}
+									{count > 1 && <span className="text-[12px] text-[var(--text-muted)]">×{nf.format(count)}</span>}
 									<Link href={teachHref} className="ui-link whitespace-nowrap text-[12px] font-bold">{fa ? 'یاد بده' : 'Teach'}</Link>
 								</li>
 							))}

@@ -75,7 +75,7 @@ function Progress({ stage, sub }: { stage: number; sub?: string }) {
 	const numbers = fa ? 'fa-IR' : 'en-US'
 	return (
 		<div className="grid gap-2">
-			<p className="text-[12.5px] text-[var(--text-muted)]">
+			<p className="text-[13px] text-[var(--text-muted)]">
 				{fa ? `مرحلهٔ ${(stage + 1).toLocaleString(numbers)} از ${STAGES.length.toLocaleString(numbers)}` : `Stage ${stage + 1} of ${STAGES.length}`}
 				{' · '}<b className="text-[var(--text-primary)]">{STAGES[stage][at]}</b>
 				{sub ? <span> ({sub})</span> : null}
@@ -83,7 +83,7 @@ function Progress({ stage, sub }: { stage: number; sub?: string }) {
 			<ol aria-hidden className="grid gap-1" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
 				{STAGES.map((label, index) => (
 					<li key={label[1]} className="grid gap-1">
-						<span className={cn('h-1 rounded-full transition-colors duration-300', index <= stage ? 'bg-[var(--text-primary)]' : 'bg-[var(--bg-muted)]')} />
+						<span className={cn('h-1 rounded-full transition-colors duration-enter', index <= stage ? 'bg-[var(--text-primary)]' : 'bg-[var(--bg-muted)]')} />
 						<span className={cn('hidden truncate text-[12px] md:block', index === stage ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-hint)]')}>{label[at]}</span>
 					</li>
 				))}
@@ -107,7 +107,7 @@ export function StepFooter({ back, next, hint }: { back?: { label: string; onCli
 				) : <span />}
 				{next ?? null}
 			</div>
-			{hint ? <p className="flex items-center gap-1.5 text-[12.5px] text-[var(--text-muted)] sm:justify-end"><Lock className="size-3.5 shrink-0" aria-hidden />{hint}</p> : null}
+			{hint ? <p className="flex items-center gap-1.5 text-[13px] text-[var(--text-muted)] sm:justify-end"><Lock className="size-3.5 shrink-0" aria-hidden />{hint}</p> : null}
 		</div>
 	)
 }
@@ -137,19 +137,19 @@ function Choice<T extends string>({ value, onChange, options, label }: { value: 
 						disabled={option.disabled}
 						onClick={() => onChange(option.value)}
 						className={cn(
-							'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl border-[1.5px] bg-white p-3.5 text-start transition-[border-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4',
+							'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl border-[1.5px] bg-white p-3.5 text-start transition-[border-color,box-shadow,transform] duration-press disabled:cursor-not-allowed disabled:opacity-50 sm:p-4',
 							selected ? 'border-[#8a6300] shadow-[0_0_0_4px_#fffbeb]' : 'border-[var(--border-default)] enabled:hover:border-[var(--border-hover)] enabled:hover:shadow-[var(--elev-2)]',
 						)}
 					>
 						<span className={cn('row-span-2 grid size-11 place-items-center rounded-xl', selected ? 'bg-[var(--signal-soft)] text-[var(--signal)]' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}><Icon className="size-5" aria-hidden /></span>
 						<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-							<span className="text-[14.5px] font-bold text-[var(--text-primary)]">{option.title}</span>
+							<span className="text-[15px] font-bold text-[var(--text-primary)]">{option.title}</span>
 							{option.recommended && !option.disabled ? <span className="rounded-full bg-[var(--signal-soft)] px-2 text-[12px] font-bold leading-5 text-[var(--signal)]">{fa ? 'پیشنهادی' : 'Recommended'}</span> : null}
 						</span>
 						<span aria-hidden className={cn('row-span-2 grid size-5 place-items-center rounded-full border-[1.5px] transition-colors', selected ? 'border-[#8a6300] bg-[#8a6300]' : 'border-[var(--border-strong)]')}>
 							{selected ? <span className="size-2 rounded-full bg-white" /> : null}
 						</span>
-						<span className="text-[12.5px] leading-6 text-[var(--text-secondary)]">{option.body}</span>
+						<span className="text-[13px] leading-6 text-[var(--text-secondary)]">{option.body}</span>
 					</button>
 				)
 			})}
@@ -329,7 +329,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 									id="pay-sms-sample"
 									dir="rtl"
 									rows={5}
-									className="block w-full resize-none bg-transparent px-3.5 pb-14 pt-3 font-mono text-[13.5px] leading-7 text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
+									className="block w-full resize-none bg-transparent px-3.5 pb-14 pt-3 font-mono text-[13px] leading-7 text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
 									value={sample}
 									disabled={reading}
 									onChange={(event) => { setSample(event.target.value); setError(null) }}
@@ -349,7 +349,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 							</div>
 						</div>
 						{error ? <p role="alert" className="flex items-start gap-2 text-[13px] leading-6 text-red-600"><AlertTriangle className="mt-1 size-4 shrink-0" aria-hidden />{error}</p> : null}
-						{!error && keyword && !sample.trim() ? <p className="text-[12.5px] leading-6 text-[var(--text-muted)]">{fa ? 'پیامک تازه‌ای لازم نیست؛ با «بعدی» همان متن ثابت قبلی می‌ماند.' : 'No new message needed; «Next» keeps the fixed text from before.'}</p> : null}
+						{!error && keyword && !sample.trim() ? <p className="text-[13px] leading-6 text-[var(--text-muted)]">{fa ? 'پیامک تازه‌ای لازم نیست؛ با «بعدی» همان متن ثابت قبلی می‌ماند.' : 'No new message needed; «Next» keeps the fixed text from before.'}</p> : null}
 					</Question>
 				)}
 				{question === 2 && (
@@ -375,7 +375,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 								inputMode="tel"
 								autoComplete="tel"
 								autoFocus
-								className="input pr-12 font-mono text-[17px] tracking-wider"
+								className="input pr-12 font-mono text-[18px] tracking-wider"
 								placeholder="0912 123 4567"
 								value={phone}
 								onChange={(event) => setPhone(event.target.value)}
@@ -384,7 +384,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 							/>
 							{validPhone ? <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center"><span className="grid size-6 place-items-center rounded-full bg-emerald-600 text-white"><Check className="size-3.5" strokeWidth={3} aria-hidden /></span><span className="sr-only">{fa ? 'شماره درست است' : 'The number is valid'}</span></span> : null}
 						</label>
-						{phone && !validPhone ? <p className="text-[12.5px] text-[var(--text-muted)]">{fa ? 'مثل 09121234567' : 'Like 09121234567'}</p> : null}
+						{phone && !validPhone ? <p className="text-[13px] text-[var(--text-muted)]">{fa ? 'مثل 09121234567' : 'Like 09121234567'}</p> : null}
 						{error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
 					</Question>
 				)}
@@ -452,7 +452,7 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 	else if (inSetup && exits?.next) next = <NextButton label={exits.next.label} onClick={exits.next.onClick} />
 	// The phone is proved: nothing to go back to; the setup ends where it started, in Settings.
 	const done = page === testPage && Boolean(device.verifiedAt)
-	if (done) next = <Link href="/payments/settings" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-5 text-[14px] font-bold text-white"><Settings2 className="size-4" aria-hidden />{fa ? 'رفتن به تنظیمات' : 'Go to settings'}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></Link>
+	if (done) next = <Link href="/payments/settings" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-5 text-[15px] font-bold text-white"><Settings2 className="size-4" aria-hidden />{fa ? 'رفتن به تنظیمات' : 'Go to settings'}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></Link>
 
 	return (
 		<section className="spatial-surface grid gap-5 rounded-card p-4 sm:p-6">
@@ -461,8 +461,8 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 			{page === testPage ? (
 				<div className="grid gap-3">
 					<div>
-						<h3 className="text-[17px] font-extrabold leading-8 text-[var(--text-primary)]">{fa ? 'یک واریز آزمایشی' : 'One test transfer'}</h3>
-						<p className="text-[13.5px] leading-7 text-[var(--text-secondary)]">{fa ? 'گوشی وقتی وصل حساب می‌شود که پیامک یک واریز واقعی از آن به ویجنت برسد.' : 'The phone counts as connected once a real deposit’s SMS reaches Vigent from it.'}</p>
+						<h3 className="text-[18px] font-extrabold leading-8 text-[var(--text-primary)]">{fa ? 'یک واریز آزمایشی' : 'One test transfer'}</h3>
+						<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'گوشی وقتی وصل حساب می‌شود که پیامک یک واریز واقعی از آن به ویجنت برسد.' : 'The phone counts as connected once a real deposit’s SMS reaches Vigent from it.'}</p>
 					</div>
 					<TestTransfer verified={Boolean(device.verifiedAt)} hasCard={hasCard} />
 					{device.verifiedAt ? <ChatCheckoutChoice agents={agents} /> : null}
@@ -477,8 +477,8 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 							{device.phone ? <> · <span dir="ltr" className="font-mono">{displayPhone(device.phone)}</span></> : null}
 						</p>
 						<div>
-							<h3 className="text-[17px] font-extrabold leading-8 text-[var(--text-primary)]">{current.title}</h3>
-							<p className="text-[13.5px] leading-7 text-[var(--text-secondary)]">{current.body}</p>
+							<h3 className="text-[18px] font-extrabold leading-8 text-[var(--text-primary)]">{current.title}</h3>
+							<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{current.body}</p>
 						</div>
 
 						{current.link ? (
@@ -488,7 +488,7 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 								) : <Apple className="size-5" aria-hidden />}
 								<span className="grid leading-tight">
 									<span className="text-[12px] opacity-70">{current.link.store === 'play' ? 'GET IT ON' : 'Download on the'}</span>
-									<b className="text-[13.5px]">{current.link.store === 'play' ? 'Google Play' : 'App Store'}</b>
+									<b className="text-[13px]">{current.link.store === 'play' ? 'Google Play' : 'App Store'}</b>
 								</span>
 								<Download className="ms-1 size-4 opacity-70" aria-hidden />
 								<span className="sr-only">{current.link.label}</span>
@@ -497,9 +497,9 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 
 						{current.tips?.length ? (
 							<div className="grid gap-2 rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3.5">
-								<p className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-900"><Lightbulb className="size-4" aria-hidden />{fa ? 'اگر پیامک نرسید' : 'If messages do not arrive'}</p>
+								<p className="flex items-center gap-1.5 text-[13px] font-bold text-amber-900"><Lightbulb className="size-4" aria-hidden />{fa ? 'اگر پیامک نرسید' : 'If messages do not arrive'}</p>
 								<ul className="grid gap-1.5">
-									{current.tips.map((tip) => <li key={tip} className="flex items-start gap-2 text-[12.5px] leading-6 text-[var(--text-secondary)]"><span aria-hidden className="mt-2.5 size-1 shrink-0 rounded-full bg-amber-600" />{tip}</li>)}
+									{current.tips.map((tip) => <li key={tip} className="flex items-start gap-2 text-[13px] leading-6 text-[var(--text-secondary)]"><span aria-hidden className="mt-2.5 size-1 shrink-0 rounded-full bg-amber-600" />{tip}</li>)}
 								</ul>
 							</div>
 						) : null}
@@ -523,7 +523,7 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 								ltr
 								copy={device.method === 'SMS' ? (fa ? 'کپی شماره' : 'Copy number') : (fa ? 'کپی نشانی' : 'Copy address')}
 								note={device.method === 'URL' ? (fa ? 'این نشانی مثل رمز است؛ آن را برای کسی نفرستید. اگر اپ پیامک را داخل خود لینک می‌گذارد، ?text= را آخرش اضافه کنید.' : 'This address works like a password; do not share it. If your app puts the message inside the link, add ?text= at the end.') : null}
-								after={device.method === 'URL' && !inSetup ? <button type="button" disabled={busy !== null} onClick={rotate} className="ui-link inline-flex w-fit items-center gap-1 text-[12.5px]"><RefreshCw className={cn('size-3.5', busy === 'rotate' && 'animate-spin')} aria-hidden />{fa ? 'ساخت نشانی تازه (نشانی قبلی از کار می‌افتد)' : 'New address (the old one stops working)'}</button> : null}
+								after={device.method === 'URL' && !inSetup ? <button type="button" disabled={busy !== null} onClick={rotate} className="ui-link inline-flex w-fit items-center gap-1 text-[13px]"><RefreshCw className={cn('size-3.5', busy === 'rotate' && 'animate-spin')} aria-hidden />{fa ? 'ساخت نشانی تازه (نشانی قبلی از کار می‌افتد)' : 'New address (the old one stops working)'}</button> : null}
 							/>
 						) : <p className="text-[13px] text-amber-800">{fa ? 'سامانهٔ پیامکی ویجنت هنوز فعال نشده؛ روش «با اینترنت» را انتخاب کنید.' : 'Vigent’s SMS line is not active yet; use «over the internet».'}</p>)}
 					</div>
@@ -580,7 +580,7 @@ function AndroidAlternatives({ method, keyword, destination }: { method: Method;
 	const [open, setOpen] = useState<string | null>(null)
 	return (
 		<div className="grid gap-2.5">
-			<p className="flex items-center gap-3 text-[12.5px] font-medium text-[var(--text-muted)] before:h-px before:flex-1 before:bg-[var(--border-default)] after:h-px after:flex-1 after:bg-[var(--border-default)]">{fa ? 'کار نکرد؟ یکی از این‌ها را امتحان کنید' : 'Did not work? Try one of these'}</p>
+			<p className="flex items-center gap-3 text-[13px] font-medium text-[var(--text-muted)] before:h-px before:flex-1 before:bg-[var(--border-default)] after:h-px after:flex-1 after:bg-[var(--border-default)]">{fa ? 'کار نکرد؟ یکی از این‌ها را امتحان کنید' : 'Did not work? Try one of these'}</p>
 			<ul className="grid gap-2">
 				{ANDROID_ALTERNATIVES.map((app) => {
 					const fits = app.methods.includes(method)
@@ -589,7 +589,7 @@ function AndroidAlternatives({ method, keyword, destination }: { method: Method;
 						<li key={app.key} className={cn('grid gap-2 rounded-2xl border border-[var(--border-default)] bg-white p-3', !fits && 'opacity-60')}>
 							<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 								<div className="min-w-0 flex-1">
-									<p className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-bold text-[var(--text-primary)]">
+									<p className="flex flex-wrap items-center gap-1.5 text-[13px] font-bold text-[var(--text-primary)]">
 										<span dir="ltr">{app.name}</span>
 										{app.methods.map((value) => <span key={value} className="rounded-full bg-[var(--bg-muted)] px-2 text-[12px] font-medium leading-5 text-[var(--text-secondary)]">{value === 'SMS' ? (fa ? 'پیامکی' : 'SMS') : (fa ? 'اینترنتی' : 'Internet')}</span>)}
 									</p>
@@ -599,13 +599,13 @@ function AndroidAlternatives({ method, keyword, destination }: { method: Method;
 								</div>
 								<div className="flex items-center gap-1.5">
 									{fits && destination ? <Button type="button" size="sm" variant="ghost" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : app.key)}>{fa ? 'طرز تنظیم' : 'How to set up'}<ChevronDown className={cn('size-4 transition-transform', expanded && 'rotate-180')} aria-hidden /></Button> : null}
-									<a href={app.play} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3.5 text-[12.5px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)]"><Download className="size-3.5" aria-hidden />Google Play</a>
+									<a href={app.play} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3.5 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)]"><Download className="size-3.5" aria-hidden />Google Play</a>
 								</div>
 							</div>
 							{expanded && destination ? (
 								<ol className="grid gap-1.5 rounded-xl bg-[var(--bg-surface)] p-3">
 									{alternativeRecipe(app.key, method, keyword, destination, fa).map((line, index) => (
-										<li key={index} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2 text-[12.5px] leading-7 text-[var(--text-secondary)]">
+										<li key={index} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2 text-[13px] leading-7 text-[var(--text-secondary)]">
 											<span className="num-center mt-1 grid size-5 place-items-center rounded-full border border-[var(--border-default)] bg-white text-[12px] font-bold text-[var(--text-primary)]">{(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}</span>
 											<span className="min-w-0 break-words">{line}</span>
 										</li>
@@ -624,13 +624,13 @@ function CopyBox({ label, value, copy, ltr, note, info, after }: { label: string
 	const fa = useLocale() !== 'en'
 	return (
 		<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
-			<span className="text-[12.5px] font-medium text-[var(--text-muted)]">{label}</span>
+			<span className="text-[13px] font-medium text-[var(--text-muted)]">{label}</span>
 			<div className="flex min-w-0 items-center gap-2 rounded-control border-[1.5px] border-[#8a6300]/40 bg-[#f7f5ff] p-2 ps-3.5">
-				<bdi dir={ltr ? 'ltr' : 'auto'} className={cn('min-w-0 flex-1 font-mono font-bold text-[var(--text-primary)]', ltr ? 'truncate text-[14px]' : 'break-all text-[18px]')}>{value}</bdi>
+				<bdi dir={ltr ? 'ltr' : 'auto'} className={cn('min-w-0 flex-1 font-mono font-bold text-[var(--text-primary)]', ltr ? 'truncate text-[15px]' : 'break-all text-[18px]')}>{value}</bdi>
 				<CopyButton value={value} label={copy} copiedLabel={fa ? 'کپی شد' : 'Copied'} showLabel />
 			</div>
-			{info ? <p className="flex items-start gap-1.5 text-[12.5px] leading-6 text-[var(--text-secondary)]"><MessageSquareText className="mt-1 size-3.5 shrink-0 text-[var(--signal)]" aria-hidden />{info}</p> : null}
-			{note ? <p className="flex items-start gap-1.5 text-[12.5px] leading-6 text-[var(--text-muted)]"><AlertTriangle className="mt-1 size-3.5 shrink-0 text-amber-600" aria-hidden />{note}</p> : null}
+			{info ? <p className="flex items-start gap-1.5 text-[13px] leading-6 text-[var(--text-secondary)]"><MessageSquareText className="mt-1 size-3.5 shrink-0 text-[var(--signal)]" aria-hidden />{info}</p> : null}
+			{note ? <p className="flex items-start gap-1.5 text-[13px] leading-6 text-[var(--text-muted)]"><AlertTriangle className="mt-1 size-3.5 shrink-0 text-amber-600" aria-hidden />{note}</p> : null}
 			{after}
 		</div>
 	)
@@ -668,13 +668,13 @@ export function TestTransfer({ verified, hasCard }: { verified: boolean; hasCard
 	}
 
 	if (verified) {
-		return <p className="flex max-w-2xl items-center gap-2 rounded-control bg-emerald-50 p-3.5 text-[13.5px] font-medium text-emerald-800"><CheckCircle2 className="size-5 shrink-0" aria-hidden />{fa ? 'واریز آزمایشی از روی پیامک گوشی شما تأیید شد؛ اتصال برقرار است.' : 'The test transfer was confirmed from your phone’s SMS; the connection works.'}</p>
+		return <p className="flex max-w-2xl items-center gap-2 rounded-control bg-emerald-50 p-3.5 text-[13px] font-medium text-emerald-800"><CheckCircle2 className="size-5 shrink-0" aria-hidden />{fa ? 'واریز آزمایشی از روی پیامک گوشی شما تأیید شد؛ اتصال برقرار است.' : 'The test transfer was confirmed from your phone’s SMS; the connection works.'}</p>
 	}
 	// The test pays into a card: with none (removed since), adding one comes first, right here.
 	if (!hasCard) {
 		return (
 			<div className="grid gap-3">
-				<p className="flex max-w-2xl items-start gap-2 rounded-control border border-amber-200 bg-amber-50 p-3.5 text-[13.5px] leading-7 text-amber-900">
+				<p className="flex max-w-2xl items-start gap-2 rounded-control border border-amber-200 bg-amber-50 p-3.5 text-[13px] leading-7 text-amber-900">
 					<CreditCard className="mt-1 size-4 shrink-0" aria-hidden />
 					{fa ? 'کارت فعالی ندارید. اول کارت مقصد را اضافه کنید؛ بعد از افزودن، ساخت تراکنش آزمایشی همین‌جا باز می‌شود.' : 'You have no active card. Add the destination card first; the test transaction opens right here once it is added.'}
 				</p>
@@ -690,7 +690,7 @@ export function TestTransfer({ verified, hasCard }: { verified: boolean; hasCard
 			<div className="grid content-start gap-4">
 				<ol className="grid gap-2.5">
 					{rows.map((row, index) => (
-						<li key={row} className="flex items-start gap-3 text-[13.5px] leading-7 text-[var(--text-secondary)]">
+						<li key={row} className="flex items-start gap-3 text-[13px] leading-7 text-[var(--text-secondary)]">
 							<span className={cn('num-center mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold', test && index === 0 ? 'bg-emerald-600 text-white' : 'bg-[var(--bg-muted)] text-[var(--text-primary)]')}>
 								{test && index === 0 ? <CheckCircle2 className="size-3.5" aria-hidden /> : (index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}
 							</span>
@@ -715,7 +715,7 @@ export function TestTransfer({ verified, hasCard }: { verified: boolean; hasCard
 					<CardPayCardView card={test} accent="#111111" onAccent="#ffffff" canClaim={false} unit="rial" onStatus={(status) => { if (status === 'PAID') router.refresh() }} />
 				</div>
 			) : (
-				<div aria-hidden className="hidden rounded-3xl border border-dashed border-[var(--border-default)] p-6 text-center text-[12.5px] leading-6 text-[var(--text-hint)] md:grid md:min-h-[14rem] md:place-items-center">
+				<div aria-hidden className="hidden rounded-3xl border border-dashed border-[var(--border-default)] p-6 text-center text-[13px] leading-6 text-[var(--text-hint)] md:grid md:min-h-[14rem] md:place-items-center">
 					{fa ? 'کارت و مبلغ دقیق، بعد از ساخت تراکنش این‌جا می‌آید.' : 'The card and the exact amount appear here once the transaction is made.'}
 				</div>
 			)}
@@ -747,10 +747,10 @@ export function PhoneCard({ device, line, missedSince = 0 }: {
 			<section className="spatial-surface flex flex-wrap items-center gap-4 rounded-card p-4 sm:p-5">
 				<span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-700"><Smartphone className="size-6" aria-hidden /></span>
 				<div className="min-w-0 flex-1 basis-56">
-					<h2 className="text-[15.5px] font-bold text-[var(--text-primary)]">{fa ? 'گوشی دریافت پیامک وصل نیست' : 'No SMS phone is connected'}</h2>
+					<h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'گوشی دریافت پیامک وصل نیست' : 'No SMS phone is connected'}</h2>
 					<p className="mt-0.5 text-[13px] leading-6 text-[var(--text-secondary)]">{fa ? 'تا وصل شدنش، پرداخت‌ها برای تأیید دستی به شما می‌رسند.' : 'Until one is, payments come to you to confirm by hand.'}</p>
 				</div>
-				<Link href="/payments/devices" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 text-[13.5px] font-bold text-white">{fa ? 'وصل کردن گوشی' : 'Connect a phone'}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></Link>
+				<Link href="/payments/devices" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-4 text-[13px] font-bold text-white">{fa ? 'وصل کردن گوشی' : 'Connect a phone'}<ArrowLeft className="size-4 ltr:rotate-180" aria-hidden /></Link>
 			</section>
 		)
 	}
@@ -796,7 +796,7 @@ export function PhoneCard({ device, line, missedSince = 0 }: {
 				</span>
 				<div className="min-w-0 flex-1 basis-48">
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-						<h2 className="text-[15.5px] font-bold text-[var(--text-primary)]">{fa ? 'گوشی دریافت پیامک' : 'SMS phone'}</h2>
+						<h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'گوشی دریافت پیامک' : 'SMS phone'}</h2>
 						<StatusChip tone={state.tone} dot>{state.text}</StatusChip>
 					</div>
 					<p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
@@ -820,15 +820,15 @@ export function PhoneCard({ device, line, missedSince = 0 }: {
 				{facts.map((fact) => (
 					<div key={fact.label} className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3 last:border-b-0 sm:block sm:border-b-0 sm:px-5">
 						<dt className="text-[12px] text-[var(--text-muted)]">{fact.label}</dt>
-						<dd className="truncate text-[13.5px] font-semibold text-[var(--text-primary)] sm:mt-0.5">{fact.value}</dd>
+						<dd className="truncate text-[13px] font-semibold text-[var(--text-primary)] sm:mt-0.5">{fact.value}</dd>
 					</div>
 				))}
 			</dl>
 			{confirming && (
 				<div className="grid gap-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
 					<div>
-						<p className="text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'راه‌اندازی دوبارهٔ گوشی دریافت پیامک' : 'Set up the SMS phone again'}</p>
-						<p className="mt-1 text-[12.5px] leading-6 text-[var(--text-muted)]">{fa ? 'برای گوشی تازه (اندروید یا آیفون)، سیم‌کارت تازه یا روش ارسال دیگر. همان سؤال‌ها با پاسخ‌های فعلی باز می‌شود و با یک واریز آزمایشی تمام می‌شود؛ تا آن موقع پرداخت‌ها برای تأیید دستی به شما می‌رسند.' : 'For a new phone (Android or iPhone), a new SIM or the other delivery. The same questions open with the current answers and finish with one test transfer; until then payments come to you to confirm by hand.'}</p>
+						<p className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'راه‌اندازی دوبارهٔ گوشی دریافت پیامک' : 'Set up the SMS phone again'}</p>
+						<p className="mt-1 text-[13px] leading-6 text-[var(--text-muted)]">{fa ? 'برای گوشی تازه (اندروید یا آیفون)، سیم‌کارت تازه یا روش ارسال دیگر. همان سؤال‌ها با پاسخ‌های فعلی باز می‌شود و با یک واریز آزمایشی تمام می‌شود؛ تا آن موقع پرداخت‌ها برای تأیید دستی به شما می‌رسند.' : 'For a new phone (Android or iPhone), a new SIM or the other delivery. The same questions open with the current answers and finish with one test transfer; until then payments come to you to confirm by hand.'}</p>
 					</div>
 					<div className="flex flex-wrap gap-2">
 						<Button loading={busy} onClick={replace}><RotateCcw className="size-4" aria-hidden />{fa ? 'شروع دوبارهٔ راه‌اندازی' : 'Start again'}</Button>

@@ -272,11 +272,11 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						>
 							<span className="flex shrink-0 items-center gap-2">
 								<span className="vg-rec-dot size-2.5 rounded-full bg-red-500" />
-								<span className="w-10 text-[14px] font-bold tabular-nums text-[var(--text-primary)]">{clock}</span>
+								<span className="w-10 text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{clock}</span>
 							</span>
 							<span
 								dir="auto"
-								className="flex min-w-0 flex-1 items-center justify-center gap-1 text-[14px] font-semibold text-[var(--text-muted)]"
+								className="flex min-w-0 flex-1 items-center justify-center gap-1 text-[15px] font-semibold text-[var(--text-muted)]"
 								style={{ translate: `${drag.x * drag.dir * 0.55}px 0`, opacity: 1 - hold.cancelP * 0.9 }}
 							>
 								<ChevronRight className={cn('size-4 shrink-0', drag.dir < 0 && 'rotate-180')} />
@@ -297,13 +297,13 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 							</button>
 							<div role="status" aria-label={voice.recordingLabel} className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-1">
 								<span className="vg-rec-dot size-2.5 shrink-0 rounded-full bg-red-500" />
-								<span className="w-9 shrink-0 text-[14px] font-bold tabular-nums text-[var(--text-primary)]">{clock}</span>
+								<span className="w-9 shrink-0 text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{clock}</span>
 								<span className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden" aria-hidden>
 									{Array.from({ length: VOICE_BARS }, (_, i) => (
 										<span
 											key={i}
 											ref={rec.barRef(i)}
-											className="h-full w-[3px] shrink-0 origin-center rounded-full bg-[var(--signal)] transition-transform duration-75"
+											className="h-full w-[3px] shrink-0 origin-center rounded-full bg-[var(--signal)] transition-transform duration-press"
 											style={{ transform: 'scaleY(0.14)' }}
 										/>
 									))}
@@ -315,7 +315,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						<div
 							role="status"
 							dir="auto"
-							className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-2 text-[14px] text-[var(--text-secondary)]"
+							className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-2 text-[15px] text-[var(--text-secondary)]"
 						>
 							<Spinner size={16} className="text-[var(--signal)]" />
 							<span className="vg-slide-hint truncate font-semibold">{voice.transcribingLabel}</span>
@@ -353,7 +353,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						className={cn(
 							// 16px is intentional: anything smaller makes iOS Safari zoom
 							// the page when the field takes focus.
-							'min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-[16px] leading-6',
+							'min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-6',
 							'text-[var(--text-primary)] placeholder:text-[color:color-mix(in_srgb,var(--text-secondary)_70%,transparent)]',
 							'outline-none [scrollbar-width:thin]',
 							textareaClassName,
@@ -383,7 +383,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						{holding ? (
 							<span
 								aria-hidden
-								className="absolute -inset-2 -z-10 rounded-full bg-[var(--signal)]/25 transition-[scale] duration-100 ease-out"
+								className="absolute -inset-2 -z-10 rounded-full bg-[var(--signal)]/25 transition-[scale] duration-press ease-out"
 								style={{ scale: 'calc(0.9 + var(--lvl, 0) * 0.7)' }}
 							/>
 						) : (
@@ -449,7 +449,7 @@ export function SendButton({
 			className={cn(
 				// Empty → faint; the first character brings it to full strength and the
 				// arrow lifts 2px into place (180ms, ease-out), the same on every surface.
-				'grid shrink-0 place-items-center rounded-full transition-[transform,background-color,opacity] duration-200 ease-out',
+				'grid shrink-0 place-items-center rounded-full transition-[transform,background-color,opacity] duration-press ease-out',
 				'bg-[var(--accent-strong)] text-white',
 				'hover:enabled:bg-black active:enabled:scale-[0.96]',
 				'disabled:cursor-not-allowed disabled:opacity-30',
@@ -460,7 +460,7 @@ export function SendButton({
 			style={{ width: size, height: size, ...style }}
 		>
 			{children}
-			<span className={cn('grid place-items-center transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none', disabled && !busy && mode === 'send' && 'translate-y-[2px]')}>
+			<span className={cn('grid place-items-center transition-transform duration-press ease-press motion-reduce:transition-none', disabled && !busy && mode === 'send' && 'translate-y-[2px]')}>
 			{/* Arrow and spinner share one cell and swap through a deep scale, so
 			    the button never changes shape while a reply is in flight. */}
 			<IconSwap

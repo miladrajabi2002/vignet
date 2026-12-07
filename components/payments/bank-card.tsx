@@ -37,8 +37,8 @@ export function BankCardFace({
 		<div
 			dir={lang === 'en' ? 'ltr' : 'rtl'}
 			className={cn(
-				'relative aspect-[1.586] w-full overflow-hidden text-white transition-[filter,opacity] duration-300',
-				small ? 'rounded-[14px]' : 'rounded-[20px]',
+				'relative aspect-[1.586] w-full overflow-hidden text-white transition-[filter,opacity] duration-enter',
+				small ? 'rounded-control' : 'rounded-card',
 				muted && 'opacity-60 grayscale',
 				className,
 			)}
@@ -107,7 +107,7 @@ function CardChip() {
 		<span
 			aria-hidden
 			className="relative block shrink-0"
-			style={{ width: '11.5cqi', height: '9cqi', borderRadius: '2cqi', background: 'linear-gradient(140deg, #fff3a8, #f5c518 45%, #e9b10d 70%, #ffe27a)', boxShadow: 'inset 0 0 0 1px rgba(150,105,0,.35), 0 1px 2px rgba(0,0,0,.2)' }}
+			style={{ width: '11.5cqi', height: '9cqi', borderRadius: '2cqi', background: 'linear-gradient(140deg, #fff3a8, #d4a017 45%, #e9b10d 70%, #ffe27a)', boxShadow: 'inset 0 0 0 1px rgba(150,105,0,.35), 0 1px 2px rgba(0,0,0,.2)' }}
 		>
 			<span className="absolute" style={{ inset: '22% 24%', borderRadius: '1.2cqi', background: 'linear-gradient(140deg, #f7d64a, #dca90c)', boxShadow: 'inset 0 0 0 1px rgba(150,105,0,.3)' }} />
 		</span>
@@ -129,7 +129,7 @@ export function BankMark({ bankKey, size = 28, className }: { bankKey: string; s
 		return (
 			<span
 				aria-hidden
-				className={cn('inline-flex shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white', className)}
+				className={cn('inline-flex shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white', className)}
 				style={{ width: size, height: size, background: bank.colors[1] }}
 			>
 				{shortBankName(bank.fa).slice(0, 1)}

@@ -132,7 +132,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 				<div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:gap-8">
 					<div className="mx-auto grid w-full max-w-[23rem] content-start gap-3 lg:mx-0">
 						{preview}
-						<ul className="hidden gap-2.5 rounded-2xl bg-[var(--bg-surface)] p-3.5 text-[12.5px] leading-6 text-[var(--text-secondary)] lg:grid">{promises}</ul>
+						<ul className="hidden gap-2.5 rounded-2xl bg-[var(--bg-surface)] p-3.5 text-[13px] leading-6 text-[var(--text-secondary)] lg:grid">{promises}</ul>
 					</div>
 					<div className="grid content-start gap-4">
 						{fields}
@@ -151,7 +151,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="min-w-0">
 					<h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'کارت‌های مقصد' : 'Destination cards'}</h2>
-					<p className="text-[12.5px] text-[var(--text-muted)]">{fa ? `${cards.filter((card) => card.active).length.toLocaleString(numbers)} کارت فعال از ${cards.length.toLocaleString(numbers)}` : `${cards.filter((card) => card.active).length} of ${cards.length} active`}</p>
+					<p className="text-[13px] text-[var(--text-muted)]">{fa ? `${cards.filter((card) => card.active).length.toLocaleString(numbers)} کارت فعال از ${cards.length.toLocaleString(numbers)}` : `${cards.filter((card) => card.active).length} of ${cards.length} active`}</p>
 				</div>
 				<Button onClick={() => setOpen(true)} className="max-md:hidden"><Plus className="size-4" aria-hidden />{fa ? 'افزودن کارت' : 'Add a card'}</Button>
 				<CreateFab label={fa ? 'افزودن کارت' : 'Add a card'} onClick={() => setOpen(true)} />
@@ -212,7 +212,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 					<form id="pay-card-new" onSubmit={add} className="grid gap-5">
 						<div className="mx-auto w-full max-w-[22rem]">{preview}</div>
 						{fields}
-						<ul className="grid gap-2.5 rounded-2xl bg-[var(--bg-surface)] p-3.5 text-[12.5px] leading-6 text-[var(--text-secondary)]">{promises}</ul>
+						<ul className="grid gap-2.5 rounded-2xl bg-[var(--bg-surface)] p-3.5 text-[13px] leading-6 text-[var(--text-secondary)]">{promises}</ul>
 					</form>
 				</SideSheet>
 			)}

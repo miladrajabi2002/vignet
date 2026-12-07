@@ -129,7 +129,7 @@ export function IgStatusBar({
                         dir="ltr"
                         aria-hidden
                         className={cn(
-                                'z-30 flex shrink-0 items-center justify-between font-semibold transition-colors duration-300',
+                                'z-30 flex shrink-0 items-center justify-between font-semibold transition-colors duration-enter',
                                 overlay ? 'absolute inset-x-0 top-0' : 'relative',
                                 dark ? 'text-white' : 'text-black',
                                 overlay ? 'bg-transparent' : dark ? 'bg-black' : 'bg-white',

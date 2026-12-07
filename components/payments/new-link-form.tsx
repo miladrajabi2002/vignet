@@ -159,7 +159,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 								<div className="grid gap-2">
 									<div className="flex items-center gap-3 rounded-2xl border border-[var(--border-default)] p-2.5"><RecipientRow recipient={made.recipient} fa={fa} /></div>
 									{made.delivery === 'failed'
-										? <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[12.5px] leading-6 text-amber-900"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{fa ? 'پرداخت ساخته شد ولی پیام به کانال نرسید؛ لینک زیر را دستی بفرستید.' : 'The payment was created but the channel did not take the message; send the link below yourself.'}</p>
+										? <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[13px] leading-6 text-amber-900"><AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />{fa ? 'پرداخت ساخته شد ولی پیام به کانال نرسید؛ لینک زیر را دستی بفرستید.' : 'The payment was created but the channel did not take the message; send the link below yourself.'}</p>
 										: <p className="flex items-center gap-2 text-[13px] text-emerald-700"><CheckCircle2 className="size-4" aria-hidden />{fa ? 'کارت پرداخت در گفتگو فرستاده شد؛ با واریز، به مشتری هم خبر می‌دهیم.' : 'The payment card was sent in the conversation; the customer hears when it lands.'}</p>}
 									<Link href={`/conversations/${made.recipient.conversationId}`} className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3.5 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)]"><MessageSquareText className="size-4" aria-hidden />{fa ? 'دیدن گفتگو' : 'Open the conversation'}</Link>
 								</div>
@@ -167,14 +167,14 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 							<div className="grid grid-cols-1 gap-1.5">
 								<span className="ui-field-label">{made.recipient ? (fa ? 'لینک صفحهٔ پرداخت' : 'Payment page link') : (fa ? 'لینک را برای مشتری بفرستید' : 'Send this link to the customer')}</span>
 								<div className="flex items-center gap-2 rounded-control border-[1.5px] border-[var(--border-default)] bg-[var(--bg-surface)] p-2 ps-3">
-									<span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-[12.5px] sm:text-[13px]">{made.url}</span>
+									<span dir="ltr" className="min-w-0 flex-1 truncate font-mono text-[13px] sm:text-[13px]">{made.url}</span>
 									<CopyButton value={made.url} label={fa ? 'کپی لینک' : 'Copy link'} copiedLabel={fa ? 'کپی شد' : 'Copied'} showLabel />
 								</div>
 							</div>
 							{typeof navigator !== 'undefined' && 'share' in navigator ? (
 								<Button variant="outline" size="sm" className="w-fit" onClick={share}><Share2 className="size-4" aria-hidden />{fa ? 'اشتراک‌گذاری' : 'Share'}</Button>
 							) : null}
-							<p className="text-[12.5px] leading-6 text-[var(--text-muted)]">{fa ? 'مشتری کارت و مبلغ دقیق را می‌بیند و واریزش از روی پیامک بانک خودکار تأیید می‌شود. لینک ۲۰ دقیقه باز است.' : 'The customer sees the card and the exact amount, and the transfer is confirmed from the bank SMS. The link stays open for 20 minutes.'}</p>
+							<p className="text-[13px] leading-6 text-[var(--text-muted)]">{fa ? 'مشتری کارت و مبلغ دقیق را می‌بیند و واریزش از روی پیامک بانک خودکار تأیید می‌شود. لینک ۲۰ دقیقه باز است.' : 'The customer sees the card and the exact amount, and the transfer is confirmed from the bank SMS. The link stays open for 20 minutes.'}</p>
 						</div>
 					) : (
 						<form id="pay-new-link" onSubmit={submit} className="grid gap-4">

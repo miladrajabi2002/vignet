@@ -85,22 +85,25 @@ const NAV_GROUP: Record<DashboardModuleKey, DashboardNavGroup> = {
 	payments: 'business',
 	store: 'business',
 	agents: 'business',
-	integrations: 'account',
+	// D-1: connecting channels is part of setting the agent up, so «اتصال‌ها»
+	// sits under «ایجنت» in «کسب‌وکار», not with the plan and settings.
+	integrations: 'business',
 	billing: 'account',
 	settings: 'account',
 }
 
 const GROUP_ORDER: DashboardNavGroup[] = ['daily', 'business', 'account']
 
-// The agent is what the business runs on, so it heads «کسب‌وکار».
-const GROUP_LEAD: Partial<Record<DashboardNavGroup, DashboardModuleKey>> = { business: 'agents' }
+// The agent is what the business runs on, so it heads «کسب‌وکار», and its
+// connections come right after it.
+const GROUP_LEAD: Partial<Record<DashboardNavGroup, DashboardModuleKey[]>> = { business: ['agents', 'integrations'] }
 
 export function groupDashboardNav<T extends { key: DashboardModuleKey }>(items: readonly T[]) {
 	return GROUP_ORDER
 		.map((group) => {
 			const rows = items.filter((item) => NAV_GROUP[item.key] === group)
-			const lead = rows.find((item) => item.key === GROUP_LEAD[group])
-			return { group, items: lead ? [lead, ...rows.filter((item) => item !== lead)] : rows }
+			const leads = (GROUP_LEAD[group] ?? []).flatMap((key) => rows.filter((item) => item.key === key))
+			return { group, items: [...leads, ...rows.filter((item) => !leads.includes(item))] }
 		})
 		.filter((section) => section.items.length > 0)
 }

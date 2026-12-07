@@ -34,11 +34,11 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 					<details key={purchase.id} className="group rounded-card border border-emerald-300 bg-emerald-50">
 						<summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
 							<PartyPopper className="size-[18px] shrink-0 text-emerald-700" aria-hidden />
-							<span className="text-[14px] font-bold text-emerald-900">{fa ? 'خرید موفق' : 'Paid order'}</span>
+							<span className="text-[15px] font-bold text-emerald-900">{fa ? 'خرید موفق' : 'Paid order'}</span>
 							<span dir="ltr" className="font-mono text-[13px] font-bold text-emerald-900">#{displayOrderCode(purchase.code)}</span>
 							<span className="text-[13px] font-bold text-emerald-900">{money(purchase.total)}</span>
 							<span className="min-w-0 flex-1 truncate text-[13px] text-emerald-800">· {lines}</span>
-							<span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-emerald-800">{fa ? 'جزئیات' : 'Details'}<ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /></span>
+							<span className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald-800">{fa ? 'جزئیات' : 'Details'}<ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /></span>
 						</summary>
 						<div className="grid gap-3 border-t border-emerald-200 p-3">
 							<p className="flex items-start gap-2 text-[13px] leading-6 text-emerald-900">
@@ -72,7 +72,7 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 			) : (
 				<section key={payment.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-card border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
 					<Hourglass className="size-4 shrink-0 text-amber-700" aria-hidden />
-					<p className="min-w-0 flex-1 text-[13.5px] leading-7 text-amber-900">
+					<p className="min-w-0 flex-1 text-[13px] leading-7 text-amber-900">
 						{fa ? 'در انتظار واریز' : 'Waiting for the transfer'} <span dir="ltr" className="font-mono font-bold">#{displayOrderCode(payment.reference)}</span> · {money(payment.payAmount)} {fa ? 'به کارت' : 'to card'} <span dir="ltr" className="font-mono">…{payment.card.last4}</span>{fa ? '. با رسیدن پیامک بانک خودکار تأیید می‌شود.' : '. It confirms by itself when the bank SMS arrives.'}
 					</p>
 					<PaymentActions paymentId={payment.id} mode="pending" compact />
@@ -99,10 +99,10 @@ export async function PaymentReviewStrip({ workspaceId, locale }: { workspaceId:
 	// connected site has no chat, so the list goes to the orders page instead.
 	const paidHref = paidWaitingInChats === paidWaiting ? '/conversations?sales=PAID' : '/products/orders?status=processing'
 	const paidLine = paidWaiting > 0 ? (
-		<Link href={paidHref} className="flex min-h-11 items-center gap-2 rounded-card border border-emerald-300 bg-emerald-50 px-3.5 text-[13.5px] font-semibold text-emerald-900 hover:border-emerald-400">
+		<Link href={paidHref} className="flex min-h-11 items-center gap-2 rounded-card border border-emerald-300 bg-emerald-50 px-3.5 text-[13px] font-semibold text-emerald-900 hover:border-emerald-400">
 			<PartyPopper className="size-4 shrink-0 text-emerald-700" aria-hidden />
 			{fa ? `${paidWaiting.toLocaleString('fa-IR')} خرید موفق منتظر ارسال یا رسیدگی شماست` : `${paidWaiting} paid order${paidWaiting === 1 ? '' : 's'} waiting for you to deliver`}
-			<span className="ms-auto text-[12.5px] font-medium text-emerald-700">{fa ? 'نمایش' : 'Show'}</span>
+			<span className="ms-auto text-[13px] font-medium text-emerald-700">{fa ? 'نمایش' : 'Show'}</span>
 		</Link>
 	) : null
 	if (!payments.length) return paidLine

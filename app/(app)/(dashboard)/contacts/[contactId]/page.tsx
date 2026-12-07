@@ -245,7 +245,7 @@ export default async function ContactDetailPage(
             className="bg-[color:color-mix(in_srgb,var(--text-primary)_5%,transparent)] text-[var(--text-primary)]"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="flex flex-wrap items-center gap-2 text-[20px] font-bold leading-8 tracking-tight text-[var(--text-primary)] sm:text-[22px] sm:leading-9">
+            <h1 className="flex flex-wrap items-center gap-2 text-[22px] font-bold leading-8 tracking-tight text-[var(--text-primary)] sm:text-[22px] sm:leading-9">
               {who}
               <SourceTagBadges tags={contact.tags} />
             </h1>
@@ -348,7 +348,7 @@ export default async function ContactDetailPage(
               {contact.conversations.length > HISTORY_SHOWN && (
                 // A long history stays folded so the page does not run on past it on a phone.
                 <details className="group">
-                  <summary className="mt-1 flex min-h-10 cursor-pointer list-none items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[12.5px] font-medium text-[var(--text-secondary)] hover:bg-black/[0.035] group-open:hidden [&::-webkit-details-marker]:hidden">
+                  <summary className="mt-1 flex min-h-10 cursor-pointer list-none items-center justify-center rounded-xl border border-[var(--border-subtle)] text-[13px] font-medium text-[var(--text-secondary)] hover:bg-black/[0.035] group-open:hidden [&::-webkit-details-marker]:hidden">
                     {locale === 'fa'
                       ? `نمایش ${nf.format(contact.conversations.length - HISTORY_SHOWN)} گفتگوی دیگر`
                       : `Show ${contact.conversations.length - HISTORY_SHOWN} more`}

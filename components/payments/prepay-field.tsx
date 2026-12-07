@@ -61,7 +61,7 @@ export function PrepayField({
 				<span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--bg-muted)] text-[var(--text-primary)]"><WalletCards className="size-4.5" aria-hidden /></span>
 				<div className="min-w-0">
 					<p className="text-sm font-bold text-[var(--text-primary)]">{fa ? 'پیش‌پرداخت با درگاه پرداخت' : 'Advance payment via the gateway'}</p>
-					<p className="text-[12.5px] leading-6 text-[var(--text-secondary)]">
+					<p className="text-[13px] leading-6 text-[var(--text-secondary)]">
 						{kind === 'booking'
 							? (fa ? 'ایجنت بعد از ثبت نوبت، کارت و مبلغ دقیق را در همان گفتگو می‌فرستد. نوبت تا رسیدن واریز نگه داشته می‌شود و خودکار قطعی می‌شود.' : 'After booking, the agent sends the card and exact amount in the chat. The time is held until the transfer arrives, then confirmed automatically.')
 							: (fa ? 'ایجنت بعد از ثبت‌نام، کارت و مبلغ دقیق را در همان گفتگو می‌فرستد. جا تا رسیدن واریز نگه داشته می‌شود و خودکار قطعی می‌شود.' : 'After sign-up, the agent sends the card and exact amount in the chat. The seat is held until the transfer arrives, then confirmed automatically.')}
@@ -103,9 +103,9 @@ export function PrepayField({
 					<NumberField value={value} onChange={(raw) => onChange({ mode, value: String(Math.min(100, Number(raw || 0)) || '') })} unit="٪" persian={fa} className="min-h-9 w-28" ariaLabel={fa ? 'درصد پیش‌پرداخت' : 'Advance payment percent'} />
 				</div>
 			) : null}
-			<p className={cn('text-[12.5px] leading-6', active ? 'text-[var(--text-primary)]' : 'text-[var(--text-tertiary,var(--text-secondary))]')}>{hint}</p>
+			<p className={cn('text-[13px] leading-6', active ? 'text-[var(--text-primary)]' : 'text-[var(--text-tertiary,var(--text-secondary))]')}>{hint}</p>
 			{notReady ? (
-				<p className="rounded-control bg-amber-50 px-3 py-2 text-[12.5px] leading-6 text-amber-900">
+				<p className="rounded-control bg-amber-50 px-3 py-2 text-[13px] leading-6 text-amber-900">
 					{fa ? 'درگاه پرداخت هنوز آماده نیست؛ تا وقتی روشن نشود، ' : 'The payment gateway is not ready; until it is, '}
 					{kind === 'booking' ? (fa ? 'نوبت‌ها مثل قبل بدون پیش‌پرداخت ثبت می‌شوند.' : 'bookings are made without payment as before.') : (fa ? 'ثبت‌نام‌ها مثل قبل منتظر تأیید شما می‌مانند.' : 'sign-ups wait for your confirmation as before.')}{' '}
 					<Link href="/payments" className="font-bold underline underline-offset-4">{fa ? 'راه‌اندازی درگاه' : 'Set up the gateway'}</Link>

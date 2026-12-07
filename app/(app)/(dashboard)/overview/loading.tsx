@@ -14,7 +14,7 @@ export default function OverviewLoading() {
 
       {/* OverviewHeader (.pageh) */}
       <div className="pageh mb-0" aria-hidden="true">
-        <Skeleton className="h-10 w-10 shrink-0 rounded-[13px] sm:h-11 sm:w-11 sm:rounded-[14px]" />
+        <Skeleton className="h-10 w-10 shrink-0 rounded-control sm:h-11 sm:w-11 sm:rounded-control" />
         <div className="pageh-main">
           <div className="flex h-[29px] items-center sm:h-[35px]">
             <Skeleton className="h-6 w-40 rounded-lg sm:h-7" />
@@ -38,7 +38,7 @@ export default function OverviewLoading() {
         </div>
       </section>
 
-      <Skeleton delay={-200} className="h-[72px] w-full rounded-[18px] max-lg:order-3 lg:h-[60px]" />
+      <Skeleton delay={-200} className="h-[72px] w-full rounded-card max-lg:order-3 lg:h-[60px]" />
 
       <OverviewLowerSkeleton delay={-240} className="max-lg:order-4" />
     </div>

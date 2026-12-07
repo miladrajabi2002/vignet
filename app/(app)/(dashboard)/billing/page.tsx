@@ -238,7 +238,7 @@ export default async function BillingPage(
               <p className="text-xl font-bold text-[var(--text-primary)] sm:text-2xl">{t(PLAN_KEY[plan] ?? 'planTrial')}</p>
               <StatusPill tone={planStatus.tone}>{planStatus.label}</StatusPill>
             </div>
-            <p className="mt-0.5 text-[12.5px] text-[var(--text-secondary)]">
+            <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
               {periodEnd && openEnded
                 ? (locale === 'fa' ? 'بدون تاریخ پایان' : 'No end date')
                 : periodEnd

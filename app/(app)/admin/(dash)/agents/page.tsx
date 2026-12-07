@@ -77,7 +77,7 @@ export default async function AdminAgentsPage({ searchParams }: { searchParams: 
             const trend = trends.get(agent.id)?.series ?? Array.from({ length: 7 }, () => 0)
             return (
               <Link key={agent.id} href={`/admin/agents/${agent.id}`} className="group rounded-card outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2">
-                <Card className="h-full space-y-4 transition-[border-color,box-shadow] duration-200 group-hover:border-[var(--border-hover)] group-hover:shadow-[var(--elev-2)]">
+                <Card className="h-full space-y-4 transition-[border-color,box-shadow] duration-press group-hover:border-[var(--border-hover)] group-hover:shadow-[var(--elev-2)]">
                   <div className="flex items-start gap-3">
                     <div className="grid h-11 w-11 shrink-0 place-items-center rounded-control bg-[#111] text-white">
                       <Bot className="h-5 w-5" />

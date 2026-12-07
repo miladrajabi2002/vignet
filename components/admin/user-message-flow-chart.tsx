@@ -86,7 +86,7 @@ function FlowTooltip({ active, payload, label }: { active?: boolean; payload?: {
   return (
     <div
       dir="rtl"
-      className="min-w-[10.5rem] rounded-[10px] border border-[rgba(17,17,17,0.09)] bg-white px-3 py-2 text-[12px]"
+      className="min-w-[10.5rem] rounded-chip border border-[rgba(17,17,17,0.09)] bg-white px-3 py-2 text-[12px]"
       style={{ boxShadow: '0 4px 8px -2px rgba(17, 17, 17, 0.05), 0 16px 32px -8px rgba(17, 17, 17, 0.12)' }}
     >
       <p className="mb-1 font-medium text-[#6f6a64]">ساعت {label}</p>

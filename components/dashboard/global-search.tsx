@@ -161,7 +161,7 @@ function SearchPalette({ fa, onClose }: { fa: boolean; onClose: () => void }) {
 	return createPortal(
 		<div className="fixed inset-0 z-[120] flex items-start justify-center px-3 pt-[12vh]" onKeyDown={onKeyDown}>
 			<button type="button" tabIndex={-1} aria-label={fa ? 'بستن' : 'Close'} onClick={onClose} className="absolute inset-0 cursor-default bg-scrim/30 backdrop-blur-[2px] motion-safe:animate-[fadeIn_.12s_var(--ease-spatial)_both]" />
-			<div role="dialog" aria-modal="true" aria-label={fa ? 'جستجو' : 'Search'} dir={fa ? 'rtl' : 'ltr'} className="relative w-full max-w-[36rem] overflow-hidden rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-[var(--elev-2)] motion-safe:animate-[fadeIn_.12s_var(--ease-spatial)_both]">
+			<div role="dialog" aria-modal="true" aria-label={fa ? 'جستجو' : 'Search'} dir={fa ? 'rtl' : 'ltr'} className="relative w-full max-w-[36rem] overflow-hidden rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-[var(--elev-2)] motion-safe:animate-[fadeIn_.12s_var(--ease-spatial)_both]">
 				<div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-4">
 					{loading ? <Loader2 className="h-[18px] w-[18px] shrink-0 animate-spin text-[var(--text-muted)] motion-reduce:animate-none" aria-hidden="true" /> : <SearchLine className="h-[18px] w-[18px] text-[var(--text-muted)]" />}
 					<input
@@ -200,11 +200,11 @@ function SearchPalette({ fa, onClose }: { fa: boolean; onClose: () => void }) {
 								aria-selected={index === active}
 								onMouseMove={() => setActive(index)}
 								onClick={() => go(row)}
-								className={cn('flex min-h-12 w-full items-center gap-3 rounded-[14px] px-3 text-start transition-colors', index === active ? 'bg-[var(--bg-hover)]' : '')}
+								className={cn('flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-start transition-colors', index === active ? 'bg-[var(--bg-hover)]' : '')}
 							>
 								{row.icon}
 								<span className="min-w-0 flex-1">
-									<span dir="auto" className="ui-name block truncate text-[13.5px] font-bold text-[var(--text-primary)]">{row.title}</span>
+									<span dir="auto" className="ui-name block truncate text-[13px] font-bold text-[var(--text-primary)]">{row.title}</span>
 									{row.sub && <span dir="auto" className="block truncate text-[12px] text-[var(--text-muted)]">{row.sub}</span>}
 								</span>
 								{index === active && <ArrowLeft className="h-4 w-4 shrink-0 text-[var(--text-muted)] ltr:rotate-180" aria-hidden="true" />}

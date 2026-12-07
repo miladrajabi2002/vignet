@@ -101,7 +101,7 @@ export function AdminMailCompose({
             type="submit"
             form="admin-mail-compose"
             disabled={sending || !ready}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#111] px-5 text-[14px] font-bold text-white transition-opacity disabled:opacity-40"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#111] px-5 text-[15px] font-bold text-white transition-opacity disabled:opacity-40"
           >
             {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
             {sending ? 'در حال ارسال…' : 'ارسال'}
@@ -137,18 +137,18 @@ export function AdminMailCompose({
 
         <div>
           <label htmlFor="mail-to" className="ui-field-label">به</label>
-          <input id="mail-to" required dir="ltr" inputMode="email" autoComplete="email" value={to} onChange={(event) => setTo(event.target.value)} placeholder="name@example.com" className="input text-[16px] md:text-sm" />
+          <input id="mail-to" required dir="ltr" inputMode="email" autoComplete="email" value={to} onChange={(event) => setTo(event.target.value)} placeholder="name@example.com" className="input text-[15px] md:text-sm" />
           <p className="mt-1 text-[12px] text-[var(--text-hint)]">چند گیرنده را با کاما جدا کنید.</p>
         </div>
 
         <div>
           <label htmlFor="mail-subject" className="ui-field-label">موضوع</label>
-          <input id="mail-subject" required dir="auto" maxLength={240} value={subject} onChange={(event) => setSubject(event.target.value)} className="input text-[16px] md:text-sm" />
+          <input id="mail-subject" required dir="auto" maxLength={240} value={subject} onChange={(event) => setSubject(event.target.value)} className="input text-[15px] md:text-sm" />
         </div>
 
         <div>
           <label htmlFor="mail-text" className="ui-field-label">متن</label>
-          <textarea id="mail-text" required dir="auto" rows={10} maxLength={50_000} value={text} onChange={(event) => setText(event.target.value)} className="input min-h-56 resize-y text-[16px] leading-7 md:text-sm" />
+          <textarea id="mail-text" required dir="auto" rows={10} maxLength={50_000} value={text} onChange={(event) => setText(event.target.value)} className="input min-h-56 resize-y text-[15px] leading-7 md:text-sm" />
         </div>
 
         <div>

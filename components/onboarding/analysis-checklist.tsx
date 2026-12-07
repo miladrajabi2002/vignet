@@ -37,7 +37,7 @@ export function AnalysisChecklist({ rows, className }: { rows: ChecklistRow[]; c
           )}
           <StatusMark status={row.status} />
           <span className="min-w-0 flex-1 pt-0.5 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-baseline lg:gap-x-4">
-            <span className={cn('block text-[14px] font-semibold leading-6 transition-colors duration-300', row.status === 'waiting' ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]')}>
+            <span className={cn('block text-[15px] font-semibold leading-6 transition-colors duration-enter', row.status === 'waiting' ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]')}>
               {row.label}
               <span className="sr-only">{row.status === 'done' ? ' — انجام شد' : row.status === 'running' ? ' — در حال انجام' : ''}</span>
             </span>

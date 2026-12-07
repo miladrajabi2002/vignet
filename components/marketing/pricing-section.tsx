@@ -102,7 +102,7 @@ export async function PricingSection() {
                                                 >
                                                         <summary className="flex min-h-[4.5rem] cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] [&::-webkit-details-marker]:hidden sm:min-h-20 sm:px-5 sm:py-4">
                                                                 <MobilePlanHeader view={view} suffix={t('tomanPerMonth')} />
-                                                                <span className="grid size-9 shrink-0 place-items-center rounded-full border border-black/10 bg-black/[0.025] transition-transform duration-200 group-open:rotate-180"><ChevronDown className="size-4" aria-hidden /></span>
+                                                                <span className="grid size-9 shrink-0 place-items-center rounded-full border border-black/10 bg-black/[0.025] transition-transform duration-press group-open:rotate-180"><ChevronDown className="size-4" aria-hidden /></span>
                                                         </summary>
                                                         <div className="border-t border-[var(--border-subtle)] px-4 pb-4 pt-3 sm:px-5 sm:pb-5 sm:pt-4"><MobilePlanDetails view={view} /></div>
                                                 </details>

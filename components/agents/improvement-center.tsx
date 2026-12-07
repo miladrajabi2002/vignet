@@ -391,7 +391,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
           <article
             key={conversation.id}
             className={cn(
-              'spatial-surface overflow-hidden rounded-card transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none',
+              'spatial-surface overflow-hidden rounded-card transition-[border-color,box-shadow] duration-press motion-reduce:transition-none',
               checked && 'border-black/25 shadow-[var(--elev-1)]',
             )}
           >
@@ -445,7 +445,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
   const automationEnabled = Boolean(data?.settings.daily || data?.settings.autoBehavior)
   const estimateInsufficient = Boolean(estimate && data && estimate.estimatedCreditIRR > data.creditBalanceIRR)
   const liveEstimatePanel = (
-    <section className={cn(surface, 'space-y-3 transition-[border-color,background-color] duration-200 motion-reduce:transition-none md:space-y-2 md:p-3.5', estimateInsufficient && 'border border-amber-200 bg-amber-50/50')} aria-live="polite" aria-busy={estimateLoading}>
+    <section className={cn(surface, 'space-y-3 transition-[border-color,background-color] duration-press motion-reduce:transition-none md:space-y-2 md:p-3.5', estimateInsufficient && 'border border-amber-200 bg-amber-50/50')} aria-live="polite" aria-busy={estimateLoading}>
       <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><span className={cn('relative h-2.5 w-2.5 rounded-full text-amber-500', estimateLoading ? 'bg-amber-500' : estimate ? 'bg-emerald-500' : 'bg-black/20')} aria-hidden="true">{estimateLoading && <span className="ui-live-ring" />}</span><h3 className="text-sm font-bold">{t('برآورد زندهٔ تحلیل', 'Live analysis estimate')}</h3></div>{estimate && !estimateLoading && <span className="text-[12px] font-semibold text-[var(--text-muted)]">{t('به‌روز است', 'Up to date')}</span>}</div>
       {estimateLoading ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="status"><span className="sr-only">{t('در حال به‌روزرسانی برآورد مصرف', 'Updating usage estimate')}</span>{Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} delay={index * 60} className={cn('h-[4.5rem] rounded-xl', index === 2 && 'col-span-2 sm:col-span-1')} />)}</div> : estimate ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3"><LiveMetric label={t('گفتگو', 'Conversations')} value={number(estimate.count)} /><LiveMetric label={t('درخواست AI', 'AI requests')} value={number(estimate.requestCount)} /><LiveMetric className="col-span-2 sm:col-span-1" label={t('حداکثر مبلغ برآوردی', 'Maximum estimated cost')} value={`${number(estimate.estimatedCreditIRR / 10)} ${t('تومان', 'toman')}`} /></div> : <div className="flex items-start gap-2 rounded-xl bg-black/[0.035] p-3 text-xs leading-6 text-[var(--text-secondary)]"><AlertCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" /><p>{estimateError || t('برای دیدن مبلغ، حداقل یک گفتگو انتخاب کنید.', 'Select at least one conversation to see the cost.')}</p></div>}
       {estimateInsufficient && <p className="text-xs font-semibold leading-6 text-amber-900">{t('اعتبار فعلی کافی نیست.', 'Current credit is insufficient.')} <Link className="underline underline-offset-4" href="/billing">{t('افزایش اعتبار', 'Add credit')}</Link></p>}
@@ -575,7 +575,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
             type="button"
             aria-busy={isTesting || undefined}
             className={cn(
-              'spatial-surface spatial-press block w-full overflow-hidden rounded-card p-4 text-start transition-[border-color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-reduce:transition-none sm:p-5',
+              'spatial-surface spatial-press block w-full overflow-hidden rounded-card p-4 text-start transition-[border-color,box-shadow] duration-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-reduce:transition-none sm:p-5',
               isTesting && 'border-black/25 shadow-[var(--elev-1)]',
               tested && testedBetter && 'border-emerald-200/90',
               tested && !testedBetter && 'border-amber-200/90',
@@ -699,7 +699,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
         <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] [&::-webkit-details-marker]:hidden sm:px-5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-black/[0.045] text-[var(--text-secondary)]"><Clock3 className="h-4 w-4" aria-hidden="true" /></span>
           <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{t('گزارش‌های تحلیل', 'Analysis reports')}</span><span className="mt-0.5 block text-xs leading-5 text-[var(--text-muted)]">{t(`${number(data.runTotal)} نوبت تحلیل؛ برای دیدن جزئیات باز کنید.`, `${number(data.runTotal)} analysis runs; open to view details.`)}</span></span>
-          <ChevronLeft className="h-4 w-4 shrink-0 -rotate-90 text-[var(--text-muted)] transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none ltr:rotate-90 ltr:group-open:-rotate-90" aria-hidden="true" />
+          <ChevronLeft className="h-4 w-4 shrink-0 -rotate-90 text-[var(--text-muted)] transition-transform duration-press group-open:rotate-90 motion-reduce:transition-none ltr:rotate-90 ltr:group-open:-rotate-90" aria-hidden="true" />
         </summary>
         <div className="space-y-3 border-t border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_45%,transparent)] p-3 sm:p-4">
           {data.runs.map((run) => (
@@ -761,7 +761,7 @@ export function ImprovementCenter({ agentId }: { agentId: string }) {
             formatValue={number}
             ticks={[10, 500]}
           />
-          <div className="grid grid-cols-4 gap-2">{[25, 50, 100, 200].map((count) => <button key={count} type="button" className={cn('spatial-press spatial-press--flat min-h-11 rounded-btn border px-1 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-[var(--ease-spatial)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-reduce:transition-none md:min-h-9', selection.count === count ? 'border-black bg-black text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]')} onClick={() => updateSelection({ count })}>{number(count)}</button>)}</div>
+          <div className="grid grid-cols-4 gap-2">{[25, 50, 100, 200].map((count) => <button key={count} type="button" className={cn('spatial-press spatial-press--flat min-h-11 rounded-btn border px-1 text-sm font-semibold transition-[color,background-color,border-color,transform] duration-press ease-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-reduce:transition-none md:min-h-9', selection.count === count ? 'border-black bg-black text-white' : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]')} onClick={() => updateSelection({ count })}>{number(count)}</button>)}</div>
         </section>
       )}
       {selection.mode === 'latest' && liveEstimatePanel}
@@ -833,7 +833,7 @@ function LiveMetric({ label, value, className }: { label: string; value: string;
 }
 
 function FilterChip({ label, onRemove, fa }: { label: string; onRemove: () => void; fa: boolean }) {
-  return <button type="button" onClick={onRemove} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-white px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138, 99, 0,0.22)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+  return <button type="button" onClick={onRemove} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-white px-2.5 text-[12px] font-semibold text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus:border-[var(--text-primary)] focus:shadow-[0_0_0_3px_rgba(138,99,0,0.22)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
     <span>{label}</span><X className="h-3 w-3" aria-hidden="true" /><span className="sr-only">{fa ? 'حذف فیلتر' : 'Remove filter'}</span>
   </button>
 }

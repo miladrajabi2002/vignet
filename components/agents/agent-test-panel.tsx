@@ -151,7 +151,7 @@ function PhoneCard({
 							key={prompt}
 							type="button"
 							onClick={() => onOpen(prompt)}
-							className="spatial-press min-h-9 max-w-full truncate rounded-full border border-[var(--border-default)] bg-white px-3 text-[12.5px] font-semibold text-[var(--text-primary)]"
+							className="spatial-press min-h-9 max-w-full truncate rounded-full border border-[var(--border-default)] bg-white px-3 text-[13px] font-semibold text-[var(--text-primary)]"
 						>
 							{prompt}
 						</button>

@@ -126,8 +126,8 @@ export function SettingsMobileTabs({
                 <button type="button" onClick={() => openSection(key)} className="flex min-h-[4.25rem] w-full items-center gap-3 px-4 py-2.5 text-start transition-colors active:bg-[var(--bg-hover)]">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><Icon className="h-[1.05rem] w-[1.05rem]" aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14.5px] font-semibold text-[var(--text-primary)]">{labels[key]}</span>
-                    <span className="mt-0.5 block truncate text-[12.5px] text-[var(--text-muted)]">{SUMMARY[key]}</span>
+                    <span className="block text-[15px] font-semibold text-[var(--text-primary)]">{labels[key]}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-[var(--text-muted)]">{SUMMARY[key]}</span>
                   </span>
                   <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--text-hint)] ltr:rotate-180" aria-hidden="true" />
                 </button>
@@ -139,7 +139,7 @@ export function SettingsMobileTabs({
             <li>
               <Link href="/billing" className="flex min-h-14 items-center gap-3 px-4 transition-colors active:bg-[var(--bg-hover)]">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><CreditCard className="h-[1.05rem] w-[1.05rem]" aria-hidden="true" /></span>
-                <span className="min-w-0 flex-1 text-[14.5px] font-semibold text-[var(--text-primary)]">{fa ? 'اشتراک و اعتبار' : 'Plan and credit'}</span>
+                <span className="min-w-0 flex-1 text-[15px] font-semibold text-[var(--text-primary)]">{fa ? 'اشتراک و اعتبار' : 'Plan and credit'}</span>
                 <ChevronLeft className="h-4 w-4 shrink-0 text-[var(--text-hint)] ltr:rotate-180" aria-hidden="true" />
               </Link>
             </li>
@@ -147,7 +147,7 @@ export function SettingsMobileTabs({
               <form action={async () => window.location.assign(await logout())} data-vigent-logout="">
                 <button type="submit" className="flex min-h-14 w-full items-center gap-3 px-4 text-start text-danger transition-colors active:bg-[var(--bg-hover)]">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-50"><LogOut className="h-[1.05rem] w-[1.05rem] rtl:rotate-180" aria-hidden="true" /></span>
-                  <span className="text-[14.5px] font-semibold">{fa ? 'خروج از حساب' : 'Sign out'}</span>
+                  <span className="text-[15px] font-semibold">{fa ? 'خروج از حساب' : 'Sign out'}</span>
                 </button>
               </form>
             </li>
@@ -165,7 +165,7 @@ export function SettingsMobileTabs({
           >
             <BackChevron className="h-4 w-4 rotate-180 ltr:rotate-0" aria-hidden="true" />
           </button>
-          <h2 className="text-[16px] font-bold text-[var(--text-primary)]">{labels[active]}</h2>
+          <h2 className="text-[15px] font-bold text-[var(--text-primary)]">{labels[active]}</h2>
         </div>
       )}
 
@@ -217,7 +217,7 @@ function UserViewExit({ fa, className }: { fa: boolean; className?: string }) {
       <button type="submit" className="spatial-press flex min-h-14 w-full items-center gap-3 rounded-card border border-amber-300/70 bg-amber-50 px-4 text-start text-amber-950 transition-colors active:bg-amber-100">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/70"><EyeOff className="h-[1.05rem] w-[1.05rem]" aria-hidden="true" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold">{fa ? 'بازگشت به نمای مدیر' : 'Back to owner view'}</span>
+          <span className="block text-[15px] font-semibold">{fa ? 'بازگشت به نمای مدیر' : 'Back to owner view'}</span>
           <span className="mt-0.5 block truncate text-[12px] text-amber-800/80">{fa ? 'سوییچر و ادمین برمی‌گردند' : 'Brings back the switcher and admin'}</span>
         </span>
       </button>

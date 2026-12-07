@@ -90,11 +90,11 @@ export function InstagramTesterSteps({ fa, className, compact = false }: { fa: b
         <li
           key={step.en}
           className={cn(
-            'flex items-start gap-3 rounded-[14px] bg-[var(--bg-surface)] text-[13px] leading-6 text-[var(--text-secondary)]',
+            'flex items-start gap-3 rounded-control bg-[var(--bg-surface)] text-[13px] leading-6 text-[var(--text-secondary)]',
             compact ? 'px-3 py-2' : 'px-3.5 py-2.5',
           )}
         >
-          <span className="num-center mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-[11px] font-bold text-[var(--on-ink)]">
+          <span className="num-center mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-[12px] font-bold text-[var(--on-ink)]">
             {(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}
           </span>
           {/* The menu names stay in English: that is how Instagram shows them. */}
@@ -308,7 +308,7 @@ function UsernameForm({ fa, initial, needsCorrection, onSubmit, onCancel }: {
           error ? 'border-red-500' : 'border-[var(--border-default)]',
         )}
       >
-        <span className="flex items-center ps-4 text-[16px] font-semibold text-[var(--text-muted)]">@</span>
+        <span className="flex items-center ps-4 text-[15px] font-semibold text-[var(--text-muted)]">@</span>
         <input
           id="ig-access-username"
           value={value}
@@ -323,7 +323,7 @@ function UsernameForm({ fa, initial, needsCorrection, onSubmit, onCancel }: {
           maxLength={80}
           placeholder="mypage"
           aria-invalid={Boolean(error)}
-          className="min-w-0 flex-1 bg-transparent px-1.5 text-[16px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
+          className="min-w-0 flex-1 bg-transparent px-1.5 text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
         />
       </div>
       {error && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{error}</p>}

@@ -50,7 +50,7 @@ export {
 export function StoreAvatar({ storeUrl, className }: { storeUrl?: string; className?: string }) {
     const letter = storeUrl ? storeHost(storeUrl).replace(/^www\./i, '').charAt(0).toUpperCase() : ''
     return (
-        <span aria-hidden className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-[17px] font-extrabold', WOO_TINT, className)}>
+        <span aria-hidden className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-control text-[18px] font-extrabold', WOO_TINT, className)}>
             {letter || <Store className="h-5 w-5" />}
         </span>
     )
@@ -165,7 +165,7 @@ export function StoreUrlField({
                     onChange={(e) => set(e.target.value)}
                     onFocus={onFocus}
                     placeholder="example.com"
-                    className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[14px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)] focus-visible:outline-none"
+                    className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)] focus-visible:outline-none"
                     autoFocus={autoFocus}
                 />
                 {canPaste && !shown && (
@@ -173,7 +173,7 @@ export function StoreUrlField({
                         type="button"
                         dir={fa ? 'rtl' : 'ltr'}
                         onClick={paste}
-                        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-[var(--bg-base)] px-2.5 text-[12px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-chip bg-[var(--bg-base)] px-2.5 text-[12px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     >
                         <ClipboardPaste className="h-3.5 w-3.5" />
                         {fa ? 'چسباندن' : 'Paste'}
@@ -181,12 +181,12 @@ export function StoreUrlField({
                 )}
             </div>
             {error ? (
-                <p role="alert" className="mt-2 flex items-center gap-1.5 text-[12.5px] font-medium text-[var(--danger-ink)]">
+                <p role="alert" className="mt-2 flex items-center gap-1.5 text-[13px] font-medium text-[var(--danger-ink)]">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     {error}
                 </p>
             ) : valid ? (
-                <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--ok)]">
+                <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ok)]">
                     <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} />
                     {fa ? 'آدرس درست است' : 'The address looks right'}
                 </p>
@@ -280,7 +280,7 @@ export function StoreStats({
                     <dd
                         suppressHydrationWarning
                         className={cn(
-                            'truncate text-[19px] font-extrabold leading-snug tabular-nums text-[var(--text-primary)]',
+                            'truncate text-[18px] font-extrabold leading-snug tabular-nums text-[var(--text-primary)]',
                             tile.tone === 'ok' && 'text-[var(--ok)]',
                             tile.tone === 'danger' && 'text-[var(--danger-ink)]',
                         )}
@@ -341,11 +341,11 @@ export function StoreLinks({
                     href={href}
                     className="group flex min-h-[3.25rem] min-w-0 items-center gap-3 px-3.5 py-3 transition-[transform,box-shadow,background-color] hover:bg-[var(--bg-hover)] sm:rounded-2xl sm:bg-white sm:shadow-[0_0_0_1px_var(--border-default)] sm:hover:bg-white sm:hover:shadow-[0_0_0_1px_var(--border-hover),0_8px_18px_-10px_rgba(17,17,17,0.25)] motion-reduce:transform-none"
                 >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--bg-base)] text-[var(--text-primary)]">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-chip bg-[var(--bg-base)] text-[var(--text-primary)]">
                         <Icon className="h-[18px] w-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] font-bold leading-6 text-[var(--text-primary)]">{title}</span>
+                        <span className="block truncate text-[13px] font-bold leading-6 text-[var(--text-primary)]">{title}</span>
                         <span suppressHydrationWarning className="block truncate text-[12px] text-[var(--text-muted)]">{hint}</span>
                     </span>
                     <ChevronLeft aria-hidden className="h-4 w-4 shrink-0 text-[var(--text-hint)] transition-transform group-hover:-translate-x-0.5 ltr:rotate-180 ltr:group-hover:translate-x-0.5" />
@@ -461,7 +461,7 @@ export function SyncTimeline({
     return (
         <section aria-label={fa ? 'تغییرات از سایت' : 'Changes from the site'}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[14px] font-bold text-[var(--text-primary)]">
+                <h3 className="text-[15px] font-bold text-[var(--text-primary)]">
                     {fa ? 'تغییرات از سایت' : 'Changes from the site'}
                     <span className="ms-2 text-[12px] font-medium text-[var(--text-muted)]">{fa ? '۳ روز اخیر' : 'last 3 days'}</span>
                 </h3>
@@ -500,7 +500,7 @@ export function SyncTimeline({
                                         <div className="min-w-0 flex-1">
                                             <p className="text-[13px] leading-7 text-[var(--text-primary)]">{logLabel(log, fa)}</p>
                                             {isFailure && (friendly || log.message) && (
-                                                <p title={log.message ?? undefined} className="line-clamp-2 text-[12.5px] leading-6 text-[var(--danger-ink)]">
+                                                <p title={log.message ?? undefined} className="line-clamp-2 text-[13px] leading-6 text-[var(--danger-ink)]">
                                                     {friendly ?? log.message}
                                                 </p>
                                             )}
@@ -509,7 +509,7 @@ export function SyncTimeline({
                                                     type="button"
                                                     onClick={onRetry}
                                                     disabled={retrying}
-                                                    className={cn(WOO_BTN_SECONDARY, 'mt-1.5 min-h-9 px-3 text-[12.5px] sm:min-h-8')}
+                                                    className={cn(WOO_BTN_SECONDARY, 'mt-1.5 min-h-9 px-3 text-[13px] sm:min-h-8')}
                                                 >
                                                     {fa ? 'دوباره امتحان کن' : 'Try again'}
                                                 </button>
@@ -534,7 +534,7 @@ export function SyncTimeline({
                     type="button"
                     onClick={() => setExpanded((value) => !value)}
                     aria-expanded={expanded}
-                    className="mt-1 inline-flex min-h-10 items-center text-[12.5px] font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--text-primary)]"
+                    className="mt-1 inline-flex min-h-10 items-center text-[13px] font-semibold text-[var(--text-secondary)] underline decoration-[var(--border-strong)] underline-offset-4 hover:text-[var(--text-primary)]"
                 >
                     {expanded ? (fa ? 'نمایش کمتر' : 'Show less') : (fa ? `نمایش ${num(hiddenCount)} مورد بیشتر` : `Show ${num(hiddenCount)} more`)}
                 </button>

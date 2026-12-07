@@ -359,7 +359,7 @@ function confetti(root: HTMLElement, hold: HTMLElement) {
 	const ox = (card.left + card.width / 2 - box.left) / scale
 	const oy = (card.top + card.height * 0.42 - box.top) / scale
 	const spread = (card.width / scale) * 0.42
-	const colors = ['#16b37d', '#0e9a69', '#f5c518', 'var(--bank-l)', '#38bdf8', '#a78bfa']
+	const colors = ['#16b37d', '#0e9a69', '#d4a017', 'var(--bank-l)', '#38bdf8', '#a78bfa']
 	const bank = getComputedStyle(root).getPropertyValue('--bank-l').trim() || UNKNOWN_BANK.colors[1]
 	const pieces = Array.from({ length: 120 }, (_, index) => {
 		const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3

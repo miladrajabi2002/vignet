@@ -619,7 +619,7 @@ function NotificationBellInner({ variant }: { variant: 'bar' | 'phone' }) {
 									onPointerUp={onSheetPointerUp}
 									dragTransition={{ bounceStiffness: SHEET_SNAP.stiffness, bounceDamping: SHEET_SNAP.damping }}
 									{...sheetMotion}
-									className="fixed inset-x-2 z-[99] flex max-h-[min(86dvh,44rem)] flex-col overflow-hidden rounded-sheet border border-white/80 bg-[var(--bg-base)] shadow-[0_-10px_40px_-12px_rgba(17,17,17,0.35)] outline-none [bottom:max(0.5rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-auto sm:end-5 sm:top-[4.25rem] sm:max-h-[min(40rem,calc(100dvh-5.5rem))] sm:w-[26.5rem] sm:rounded-[24px] sm:border-black/[0.08] sm:bg-white sm:shadow-[0_24px_64px_-24px_rgba(17,17,17,0.35),0_2px_6px_rgba(17,17,17,0.05)]"
+									className="fixed inset-x-2 z-[99] flex max-h-[min(86dvh,44rem)] flex-col overflow-hidden rounded-sheet border border-white/80 bg-[var(--bg-base)] shadow-[0_-10px_40px_-12px_rgba(17,17,17,0.35)] outline-none [bottom:max(0.5rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-auto sm:end-5 sm:top-[4.25rem] sm:max-h-[min(40rem,calc(100dvh-5.5rem))] sm:w-[26.5rem] sm:rounded-sheet sm:border-black/[0.08] sm:bg-white sm:shadow-[0_24px_64px_-24px_rgba(17,17,17,0.35),0_2px_6px_rgba(17,17,17,0.05)]"
 								>
 									<header
 										onPointerDown={startSheetDrag}
@@ -696,7 +696,7 @@ function NotificationBellInner({ variant }: { variant: 'bar' | 'phone' }) {
 									<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 [scrollbar-width:thin] sm:px-2 sm:pb-2 sm:pt-1">
 										{(pushState === 'default' || pushState === 'needs-install') && (
 											<div className="ui-callout mb-3 mt-1 max-sm:ui-callout-raised sm:mx-1 sm:mt-2">
-												<span className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-black text-white">
+												<span className="grid h-9 w-9 shrink-0 place-items-center rounded-chip bg-black text-white">
 													<BellRing className="h-4 w-4" aria-hidden="true" />
 												</span>
 												<p className="min-w-0 flex-1 text-[13px] leading-5 text-[var(--text-secondary)]">{t(pushState === 'needs-install' ? 'enableIosHint' : 'enableBrowserHint')}</p>
@@ -805,14 +805,14 @@ function NotificationRow({
 	// The panel's minute clock re-renders rows, so "۲ دقیقه پیش" stays honest.
 	const relative = smartTime(item.createdAt, locale)
 	const rowClass = cn(
-		'flex w-full min-w-0 items-start gap-3 py-3 pe-12 ps-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:rounded-[14px]',
+		'flex w-full min-w-0 items-start gap-3 py-3 pe-12 ps-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] sm:rounded-control',
 		// Unread rows stay white: the gold dot and the bold title mark them. A
 		// full gold fill turned the whole panel yellow when everything was unread.
 		'hover:bg-black/[0.03]',
 	)
 	const content = (
 		<>
-			<span className={cn('relative mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ring-1 ring-inset', meta.tone)}>
+			<span className={cn('relative mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-control ring-1 ring-inset', meta.tone)}>
 				<Icon className="h-[1.05rem] w-[1.05rem]" />
 			</span>
 			<span className="min-w-0 flex-1">

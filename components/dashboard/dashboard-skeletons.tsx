@@ -47,7 +47,7 @@ export function DashboardHeaderSkeleton({
         <div className="flex min-w-0 items-center gap-3 sm:min-w-[min(100%,17rem)] sm:flex-1 sm:gap-3.5">
           {back && <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-full" />}
           {back && <span aria-hidden className="hidden h-8 w-px shrink-0 bg-black/[0.08] sm:block" />}
-          <Skeleton delay={delay} className={cn('h-10 w-10 shrink-0 rounded-[13px] sm:h-11 sm:w-11 sm:rounded-control', back && 'max-sm:hidden')} />
+          <Skeleton delay={delay} className={cn('h-10 w-10 shrink-0 rounded-control sm:h-11 sm:w-11 sm:rounded-control', back && 'max-sm:hidden')} />
           <div className="min-w-0">
             {/* The title line: 20px / 24px type at line-height 1.45. */}
             <div className="flex h-[29px] items-center sm:h-[35px]">
@@ -338,7 +338,7 @@ export function SectionHeadSkeleton({
   return (
     <div aria-hidden="true">
       <div className="pageh tabbed">
-        <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-[13px] sm:h-11 sm:w-11 sm:rounded-[14px]" />
+        <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-control sm:h-11 sm:w-11 sm:rounded-control" />
         <div className="pageh-main">
           <div className="flex h-[29px] items-center sm:h-[35px]">
             <Skeleton delay={delay} className="h-6 w-28 rounded-lg sm:h-7" />
@@ -464,7 +464,7 @@ export function OverviewLowerSkeleton({ delay = 0, className }: { delay?: number
     <div aria-hidden className={cn('flex flex-col gap-3.5 lg:gap-4', className)}>
       <div className="flex flex-col gap-3.5 lg:flex-row lg:gap-4">
         <div className="mx-auto w-[300px] max-w-full shrink-0 lg:mx-0 lg:flex lg:flex-col lg:justify-center">
-          <Skeleton delay={delay} className="aspect-[1.586] w-full rounded-[14px]" />
+          <Skeleton delay={delay} className="aspect-[1.586] w-full rounded-control" />
           <div className="mt-2 flex items-center justify-between gap-3 px-1">
             <Skeleton delay={delay - 60} className="h-3 w-28 rounded-full" />
             <Skeleton delay={delay - 60} className="h-3 w-12 rounded-full" />

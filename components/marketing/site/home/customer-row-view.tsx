@@ -37,7 +37,7 @@ export function CustomerRowView({ customers, locale, compact = false }: { custom
                   <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f3f1ee] text-[13px] font-bold text-[#47423d]">{customer.name.trim().charAt(0)}</span>
                 )}
                 <span className="min-w-0">
-                  <span className="block truncate text-[14px] font-bold text-[#111]">{customer.name}</span>
+                  <span className="block truncate text-[15px] font-bold text-[#111]">{customer.name}</span>
                   {customer.metricValue ? (
                     <span className="block truncate text-[12px] text-[#6f6a64]"><bdi className="font-bold text-[#111]">{customer.metricValue}</bdi> {customer.metricLabel}</span>
                   ) : customer.handle ? (

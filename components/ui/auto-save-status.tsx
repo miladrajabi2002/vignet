@@ -68,7 +68,7 @@ export function AutoSaveStatus({
     <span
       data-auto-save={visual}
       className={cn(
-        'inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium leading-5 transition-colors duration-200',
+        'inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium leading-5 transition-colors duration-press',
         tone[visual],
         className,
       )}

@@ -12,7 +12,7 @@ const InstagramDemo = dynamic(
 function DemoSkeleton() {
         return (
                 <div className="grid min-h-[30rem] items-center justify-center gap-4 md:min-h-[45rem] md:grid-cols-[minmax(300px,370px)_minmax(210px,250px)] md:gap-7" aria-hidden>
-                        <div className="marketing-demo-skeleton mx-auto aspect-[393/852] w-full max-w-[260px] rounded-[46px] border border-white/10 bg-white/[0.035] sm:max-w-[320px]" />
+                        <div className="marketing-demo-skeleton mx-auto aspect-[393/852] w-full max-w-[260px] rounded-sheet border border-white/10 bg-white/[0.035] sm:max-w-[320px]" />
                         {/* Same footprint as the phone scenario tabs + caption, so the swap does not shift. */}
                         <div className="md:hidden">
                                 <div className="marketing-demo-skeleton h-[68px] rounded-2xl bg-white/[0.035]" />

@@ -38,7 +38,7 @@ export function GoalPicker({
               aria-pressed={active}
               onClick={() => toggle(goal.key)}
               className={cn(
-                'flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-start transition-[border-color,box-shadow] duration-150',
+                'flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2 text-start transition-[border-color,box-shadow] duration-press',
                 active
                   ? 'border-[var(--signal)] bg-[var(--signal-soft)]'
                   : 'border-[var(--border-default)] bg-white hover:border-black/25',

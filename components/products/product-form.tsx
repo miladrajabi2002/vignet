@@ -284,13 +284,13 @@ export function ProductForm({
 
   const card = 'spatial-surface rounded-card p-4 sm:p-5'
   const cardTitle = 'text-[15px] font-medium text-[var(--text-primary)]'
-  const cardHint = 'mt-1 text-[12.5px] leading-6 text-[var(--text-muted)]'
+  const cardHint = 'mt-1 text-[13px] leading-6 text-[var(--text-muted)]'
 
   return (
     <div className="space-y-4">
       {mode === 'edit' && (
         <div className="flex items-center gap-3.5">
-          <div className="h-[76px] w-[76px] shrink-0 overflow-hidden rounded-[18px] bg-[var(--bg-muted)] md:h-[60px] md:w-[60px] md:rounded-2xl">
+          <div className="h-[76px] w-[76px] shrink-0 overflow-hidden rounded-card bg-[var(--bg-muted)] md:h-[60px] md:w-[60px] md:rounded-2xl">
             {form.images[0] ? <ProductImage src={form.images[0]} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center text-[var(--text-muted)]"><ImageOff className="h-5 w-5" aria-hidden="true" /></span>}
           </div>
           <div className="min-w-0">
@@ -752,7 +752,7 @@ export function ProductForm({
       >
         <div className="flex items-center gap-2 md:rounded-2xl md:border md:border-black/[0.07] md:bg-white md:p-2 md:ps-4 md:shadow-[var(--elev-2)]">
           {mode === 'edit' && changedLabels.length > 0 ? (
-            <div className="min-w-0 flex-1 px-2 text-[12.5px] leading-5 md:px-0 md:leading-6">
+            <div className="min-w-0 flex-1 px-2 text-[13px] leading-5 md:px-0 md:leading-6">
               <span className="inline-flex items-center gap-1.5 font-medium text-amber-700">
                 <span className="h-[7px] w-[7px] rounded-full bg-amber-600" aria-hidden="true" />
                 {num(changedLabels.length)} {L('تغییر ذخیره نشده', 'unsaved changes')}
@@ -760,9 +760,9 @@ export function ProductForm({
               <span className="block truncate text-[var(--text-muted)]">{changedLabels.join('، ')}</span>
             </div>
           ) : mode === 'edit' ? (
-            <p className="hidden min-w-0 flex-1 truncate text-[12.5px] text-[var(--text-muted)] md:block">{L('همه تغییرات ذخیره شده', 'All changes saved')}</p>
+            <p className="hidden min-w-0 flex-1 truncate text-[13px] text-[var(--text-muted)] md:block">{L('همه تغییرات ذخیره شده', 'All changes saved')}</p>
           ) : (
-            <p className="hidden min-w-0 flex-1 truncate text-[12.5px] text-[var(--text-muted)] md:block">
+            <p className="hidden min-w-0 flex-1 truncate text-[13px] text-[var(--text-muted)] md:block">
               {form.name.trim() ? L('آماده افزودن', 'Ready to add') : L('برای افزودن، نام محصول را بنویسید', 'Name the product to add it')}
             </p>
           )}
@@ -825,12 +825,12 @@ function SheetSection({
         aria-haspopup="dialog"
         className="spatial-surface flex min-h-16 w-full items-center gap-3 rounded-card px-4 py-3 text-start md:hidden"
       >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--bg-muted)] text-[var(--text-secondary)]">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-chip bg-[var(--bg-muted)] text-[var(--text-secondary)]">
           <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-medium text-[var(--text-primary)]">{title}</span>
-          <span dir={summaryLtr ? 'ltr' : undefined} className={cn('mt-0.5 block truncate text-[12.5px] text-[var(--text-muted)]', summaryLtr && 'text-end')}>{summary}</span>
+          <span dir={summaryLtr ? 'ltr' : undefined} className={cn('mt-0.5 block truncate text-[13px] text-[var(--text-muted)]', summaryLtr && 'text-end')}>{summary}</span>
         </span>
         <ChevronUp className="h-[18px] w-[18px] shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
       </button>
@@ -854,7 +854,7 @@ function SheetSection({
 
       <section className="spatial-surface hidden rounded-card p-5 md:block" aria-label={title}>
         <h2 className="text-[15px] font-medium text-[var(--text-primary)]">{title}</h2>
-        {hint && <p className="mb-3 mt-1 text-[12.5px] leading-6 text-[var(--text-muted)]">{hint}</p>}
+        {hint && <p className="mb-3 mt-1 text-[13px] leading-6 text-[var(--text-muted)]">{hint}</p>}
         <div className={hint ? undefined : 'mt-3'}>{children}</div>
       </section>
     </div>

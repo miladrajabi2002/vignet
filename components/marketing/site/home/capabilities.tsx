@@ -111,7 +111,7 @@ function BentoCard({ id, icon: Icon, span, tone, locale }: (typeof BENTO)[number
 				<span aria-hidden className={cn('inline-flex shrink-0 items-center justify-center', lead ? 'size-11 rounded-control bg-vg-ink text-white' : tone === 'dark' ? 'size-9 rounded-xl bg-white/10 text-white' : 'size-9 rounded-xl bg-vg-bg text-vg-signal')}>
 					<Icon className={lead ? 'size-5' : 'size-[18px]'} strokeWidth={1.8} />
 				</span>
-				<h3 className="flex flex-wrap items-center gap-2 text-[20px] font-bold leading-[1.55]">
+				<h3 className="flex flex-wrap items-center gap-2 text-[22px] font-bold leading-[1.55]">
 					{f.t}
 					{f.badge ? <span className="rounded-full bg-vg-signal px-2 py-[3px] text-[12px] font-normal leading-normal text-white">{f.badge}</span> : null}
 				</h3>

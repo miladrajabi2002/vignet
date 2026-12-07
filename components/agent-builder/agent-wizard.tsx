@@ -466,7 +466,7 @@ export function AgentWizard({
 													role="radio"
 													aria-checked={selected}
 													onClick={() => selectRole(role)}
-													className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-[border-color,box-shadow] duration-150 ${
+													className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start transition-[border-color,box-shadow] duration-press ${
 														selected
 															? 'border-[var(--signal)] bg-[var(--signal-soft)]'
 															: 'border-[var(--border-default)] bg-white hover:border-black/25'

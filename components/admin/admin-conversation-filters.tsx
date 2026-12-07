@@ -240,7 +240,7 @@ export function AdminConversationFilters({
           }
           aria-pressed={activeStatus === 'HANDED_OFF'}
           className={cn(
-            'inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-3 text-xs font-semibold transition-[background-color,border-color,color] duration-150',
+            'inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-3 text-xs font-semibold transition-[background-color,border-color,color] duration-press',
             activeStatus === 'HANDED_OFF'
               ? 'border-amber-400 bg-amber-400 text-black'
               : 'border-amber-400/25 bg-amber-400/[0.08] text-amber-700 hover:bg-amber-400/[0.14]',

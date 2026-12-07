@@ -53,7 +53,7 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 					<li key={index} className="flex items-start gap-3 py-2.5 first:pt-0">
 						<span className="num-center mt-0.5 grid h-6 min-w-7 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{nf.format(line.quantity)}×</span>
 						<span className="min-w-0 flex-1">
-							<span className="block break-words text-[13.5px] font-medium leading-6 text-[var(--text-primary)]">{line.name}</span>
+							<span className="block break-words text-[13px] font-medium leading-6 text-[var(--text-primary)]">{line.name}</span>
 							{line.variant || (line.unitPrice != null && line.quantity > 1) ? (
 								<span className="block text-[12px] text-[var(--text-muted)]">
 									{[line.variant, line.unitPrice != null && line.quantity > 1 ? `${fa ? 'هر عدد' : 'each'} ${money(line.unitPrice)}` : null].filter(Boolean).join(' · ')}
@@ -70,10 +70,10 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 				{purchase.shipping ? (<><dt className="text-[var(--text-muted)]">{purchase.shipping.label || (fa ? 'ارسال' : 'Shipping')}</dt><dd className="tabular-nums text-[var(--text-secondary)]">{purchase.shipping.cost ? money(purchase.shipping.cost) : (fa ? 'رایگان' : 'Free')}</dd></>) : null}
 				{purchase.discount ? (<><dt className="text-[var(--text-muted)]">{fa ? 'تخفیف' : 'Discount'}</dt><dd className="tabular-nums text-emerald-700">−{money(purchase.discount)}</dd></>) : null}
 				<dt className="font-bold text-[var(--text-primary)]">{fa ? 'مبلغ پرداخت‌شده' : 'Paid'}</dt>
-				<dd className="text-[15.5px] font-extrabold tabular-nums text-[var(--text-primary)]">{money(purchase.total)}</dd>
+				<dd className="text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{money(purchase.total)}</dd>
 			</dl>
 
-			<dl className="grid gap-2 rounded-xl bg-[var(--bg-muted)] p-3 text-[12.5px] leading-6">
+			<dl className="grid gap-2 rounded-xl bg-[var(--bg-muted)] p-3 text-[13px] leading-6">
 				{facts.map((fact) => (
 					<div key={fact.label} className="flex items-start gap-2.5">
 						<span className="grid h-6 w-4 shrink-0 place-items-center text-[var(--text-muted)]">{fact.icon}</span>
@@ -109,7 +109,7 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 					<ShoppingBag className="size-[18px]" aria-hidden />
 				</span>
 				<div className="min-w-0 flex-1">
-					<p className="flex min-w-0 items-baseline gap-1.5 text-[14.5px] font-bold text-[var(--text-primary)]">
+					<p className="flex min-w-0 items-baseline gap-1.5 text-[15px] font-bold text-[var(--text-primary)]">
 						<span className="shrink-0">{fa ? 'سفارش' : 'Order'}</span>
 						<span dir="ltr" className="truncate font-mono" title={purchase.code}>#{displayOrderCode(purchase.code)}</span>
 					</p>

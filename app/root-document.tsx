@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import localFont from 'next/font/local'
+import { preload } from 'react-dom'
 import { NextIntlClientProvider } from 'next-intl'
 import { Providers } from '@/components/providers'
 import { dirForLocale, type Locale } from '@/lib/locale'
@@ -63,7 +64,8 @@ export function rootMetadata(requestLocale: string): Metadata {
         metadataBase: new URL(SITE_ORIGIN),
         title: {
                         default: copy.title,
-                template: '%s — Vigent',
+                // F-3: every title reads «موضوع | ویجنت» (English: «Topic | Vigent»).
+                template: locale === 'fa' ? '%s | ویجنت' : '%s | Vigent',
         },
                 description: copy.description,
         applicationName: 'Vigent',
@@ -99,6 +101,13 @@ export function rootMetadata(requestLocale: string): Metadata {
 }
 
 export function RootDocument({ locale, children, head }: { locale: Locale; children: ReactNode; head?: ReactNode }) {
+        // F-4: the two faces every Persian page paints first (body text and the
+        // bold headline) start downloading with the HTML, so the title does not
+        // jump from the fallback font.
+        if (locale === 'fa') {
+                preload('/fonts/IRANSansWeb.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
+                preload('/fonts/IRANSansWeb_Bold.woff2', { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' })
+        }
         return (
                 <html
                         lang={locale}

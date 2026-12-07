@@ -26,7 +26,7 @@ describe('two domains', () => {
 	it('gives each language its own canonical on vigent.me', () => {
 		expect(siteAlternates('fa', '/pricing')).toEqual({
 			canonical: 'https://vigent.me/pricing',
-			languages: { fa: 'https://vigent.me/pricing', en: 'https://vigent.me/en/pricing', 'x-default': 'https://vigent.me/en/pricing' },
+			languages: { fa: 'https://vigent.me/pricing', en: 'https://vigent.me/en/pricing', 'x-default': 'https://vigent.me/pricing' },
 		})
 		expect(siteAlternates('en', '/').canonical).toBe('https://vigent.me/en')
 		expect(siteHref('fa', '/')).toBe('https://vigent.me')

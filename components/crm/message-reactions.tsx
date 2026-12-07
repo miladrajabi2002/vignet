@@ -130,7 +130,7 @@ export function MessageReactions({
                                         </motion.span>
                                 ))}
                                 {total > 1 && (
-                                        <span className="ps-0.5 pe-[1px] text-[11.5px] font-semibold tabular-nums text-[var(--text-secondary)]">
+                                        <span className="ps-0.5 pe-[1px] text-[12px] font-semibold tabular-nums text-[var(--text-secondary)]">
                                                 {total.toLocaleString(fa ? 'fa-IR' : 'en-US')}
                                         </span>
                                 )}

@@ -75,7 +75,7 @@ html[data-theme] {
 		border-radius: 999px;
 		background: var(--notif-strong);
 		color: #fff;
-		font-size: 11px;
+		font-size: 12px;
 		font-weight: 700;
 		box-shadow: 0 0 0 2px var(--bg-base);
 	}
@@ -121,7 +121,7 @@ html[data-theme] {
 		border-radius: 999px;
 		background: var(--notif-strong);
 		color: #fff;
-		font-size: 11px;
+		font-size: 12px;
 		font-weight: 700;
 		box-shadow: 0 0 0 2px var(--bg-base);
 	}
@@ -133,7 +133,7 @@ html[data-theme] {
 		display: grid;
 		place-items: center;
 		flex: none;
-		font-size: 10.5px;
+		font-size: 12px;
 		font-weight: 700;
 		color: var(--text-primary);
 		font-variant-numeric: tabular-nums;
@@ -188,7 +188,7 @@ html[data-theme] {
 	/* The Vigent symbol sits a hair low so the sparkle doesn't crowd the rim. */
 	.rail-mark svg { width: 62%; height: 62%; translate: 0 1px; }
 	.rail-ws-text { min-width: 0; flex: 1; transition: opacity var(--motion-press) var(--ease-spatial) 90ms; }
-	.rail-ws-text b { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.rail-ws-text b { display: block; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.rail-ws-text small { display: block; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.rail-toggle {
 		display: grid;
@@ -252,7 +252,7 @@ html[data-theme] {
 		padding-inline: 0.625rem;
 		border-radius: 1.0625rem;
 		color: var(--text-secondary);
-		font-size: 13.5px;
+		font-size: 13px;
 		transition:
 			background-color 160ms ease,
 			color 160ms ease,
@@ -315,7 +315,7 @@ html[data-theme] {
 		border-radius: 0.625rem;
 		background: var(--text-primary);
 		color: var(--on-ink);
-		font-size: 12.5px;
+		font-size: 13px;
 		font-weight: 600;
 		line-height: 1.5;
 		white-space: nowrap;
@@ -349,7 +349,7 @@ html[data-theme] {
 		border-radius: 999px;
 		background: var(--signal);
 		color: #fff;
-		font-size: 11.5px;
+		font-size: 12px;
 		font-weight: 700;
 		font-style: normal;
 		max-width: 3rem;
@@ -361,7 +361,7 @@ html[data-theme] {
 	.rail-count.quiet { background: rgba(var(--ink-rgb), 0.07); color: var(--text-secondary); font-weight: 600; }
 	html[data-theme='dark'] .rail-count.quiet { color: var(--text-secondary); }
 	.rail-live { margin-inline-start: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16); }
-	.rail-new { margin-inline-start: auto; max-width: 5rem; overflow: hidden; white-space: nowrap; border-radius: 999px; background: var(--text-primary); color: var(--on-ink); padding: 1px 8px; font-size: 11.5px; font-weight: 700; transition: opacity var(--motion-press) var(--ease-spatial) 90ms, max-width var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial); }
+	.rail-new { margin-inline-start: auto; max-width: 5rem; overflow: hidden; white-space: nowrap; border-radius: 999px; background: var(--text-primary); color: var(--on-ink); padding: 1px 8px; font-size: 12px; font-weight: 700; transition: opacity var(--motion-press) var(--ease-spatial) 90ms, max-width var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial); }
 	.rail-foot {
 		display: flex;
 		align-items: center;
@@ -537,7 +537,7 @@ html[data-theme] {
 	.topbar-search span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.kbd {
 		font-family: var(--font-mono), ui-monospace, monospace;
-		font-size: 10.5px;
+		font-size: 12px;
 		padding: 1px 5px;
 		border-radius: 5px;
 		background: rgba(var(--ink-rgb), 0.055);
@@ -577,7 +577,7 @@ html[data-theme] {
 	}
 	.planchip:active { transform: scale(0.97); }
 	.planchip b { display: block; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--text-primary); white-space: nowrap; }
-	.planchip small { display: block; font-size: 11.5px; line-height: 1.35; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.planchip small { display: block; font-size: 12px; line-height: 1.35; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.planchip .planchip-text { min-width: 0; }
 
 	/* ── One page header everywhere: no card, on the canvas ───────────── */
@@ -627,18 +627,18 @@ html[data-theme] {
 	.pageh-ttl--inline { flex-wrap: nowrap; gap: 0.25rem; }
 	.pageh-ttl--inline > h1 { flex: 0 1 auto; }
 	.pageh-ttl--inline > :not(h1) { flex: none; }
-	.pageh h1 { margin: 0; font-size: 24px; line-height: 1.45; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); min-width: 0; overflow-wrap: anywhere; }
+	.pageh h1 { margin: 0; font-size: 22px; line-height: 1.45; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); min-width: 0; overflow-wrap: anywhere; }
 	.pageh-sub { margin: 0.125rem 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.75; }
 	.pageh-sub .acc, .pageh-sub b { color: var(--text-primary); font-weight: 700; }
-	.pageh-up { display: inline-block; font-size: 12.5px; color: var(--text-muted); margin-bottom: -2px; }
+	.pageh-up { display: inline-block; font-size: 13px; color: var(--text-muted); margin-bottom: -2px; }
 	.pageh-up:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
 	.pageh-acts { margin-inline-start: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem; }
 	@media (max-width: 639px) {
 		.pageh { flex-wrap: wrap; gap: 0.75rem; padding-bottom: 0.875rem; margin-bottom: 0.875rem; }
 		.pageh-tile { width: 2.5rem; height: 2.5rem; border-radius: 13px; }
 		.pageh-tile svg { width: 18px; height: 18px; }
-		.pageh h1 { font-size: 20px; }
-		.pageh-sub { font-size: 12.5px; }
+		.pageh h1 { font-size: 22px; }
+		.pageh-sub { font-size: 13px; }
 		.pageh-acts:not(.pageh-acts-stack) { gap: 0.5rem; }
 		.pageh-acts-stack { order: 9; width: 100%; justify-content: stretch; }
 		.pageh-acts-stack > :last-child { flex: 1; justify-content: center; }
@@ -705,12 +705,12 @@ html[data-theme] {
 	html[data-theme] .dashboard-page-header::after { background: linear-gradient(90deg, transparent, var(--border-default) 12%, var(--border-default) 88%, transparent); }
 	html[data-theme] .dashboard-page-header .page-header-icon { width: 2.75rem; height: 2.75rem; border-radius: 14px; }
 	html[data-theme] .dashboard-page-header .page-header-icon svg { width: 20px; height: 20px; }
-	html[data-theme] .dashboard-page-header .page-header-title { font-size: 24px; line-height: 1.45; }
+	html[data-theme] .dashboard-page-header .page-header-title { font-size: 22px; line-height: 1.45; }
 	@media (max-width: 639px) {
 		html[data-theme] .dashboard-page-header { padding-bottom: 0.875rem; }
 		html[data-theme] .dashboard-page-header .page-header-icon { width: 2.5rem; height: 2.5rem; border-radius: 13px; }
 		html[data-theme] .dashboard-page-header .page-header-icon svg { width: 18px; height: 18px; }
-		html[data-theme] .dashboard-page-header .page-header-title { font-size: 20px; }
+		html[data-theme] .dashboard-page-header .page-header-title { font-size: 22px; }
 	}
 	/* The section tabs' own hairline closes a tabbed head. */
 	.pageh.tabbed + .section-tabs,
@@ -862,9 +862,9 @@ html[data-theme] {
 			height: 1.125rem;
 			padding-inline: 0.3rem;
 			border-radius: 999px;
-			background: var(--signal, #b8860b);
+			background: var(--signal, #8a6300);
 			color: #fff;
-			font-size: 11px;
+			font-size: 12px;
 			font-weight: 700;
 		}
 		/* Live status and the background analysis run quietly, as on desktop. */
@@ -892,9 +892,9 @@ html[data-theme] {
 		.cv-mlist > *:has(.cv-glab) + *::before { display: none; }
 		.cv-mlist .cv-glab { padding: 0.75rem 1rem 0.125rem; }
 		.cv-mlist article > a { min-height: 0; padding: 0.6875rem 1rem; }
-		.cv-mlist .cv-row-av > :first-child { width: 2.875rem; height: 2.875rem; font-size: 16px; }
+		.cv-mlist .cv-row-av > :first-child { width: 2.875rem; height: 2.875rem; font-size: 15px; }
 		.cv-mlist .cv-row-name { font-size: 15px; }
-		.cv-mlist .cv-row-pv { font-size: 13.5px; }
+		.cv-mlist .cv-row-pv { font-size: 13px; }
 
 		/* Customers on phones read like the conversations inbox above: no
 		   outer card, the search and stage row on the page colour, then the
@@ -952,7 +952,7 @@ html[data-theme] {
 			position: relative;
 		}
 		.cv-inbox-head { display: flex; align-items: center; gap: 0.375rem; padding-block: 0.875rem 0.625rem; padding-inline: 0.875rem 0.625rem; }
-		.cv-inbox-head h1 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; color: var(--text-primary); }
+		.cv-inbox-head h1 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; letter-spacing: -0.01em; color: var(--text-primary); }
 		.cv-wait { display: inline-flex; align-items: center; gap: 0.3125rem; font-size: 12px; font-weight: 500; color: var(--warn-ink); }
 		.cv-wait i { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
 		.cv-wait:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -1287,7 +1287,7 @@ html[data-theme] {
 	.ov-today-num b { display: block; font-size: 36px; line-height: 1.15; font-weight: 700; }
 	.ov-today-num small { display: block; margin-top: 2px; font-size: 12px; opacity: 0.72; white-space: nowrap; }
 	html[dir='ltr'] .ov-today-faces { inset-inline-end: 0.75rem; }
-	@media (max-width: 1023px) { .ov-today { height: 10.5rem; } .ov-today-num b { font-size: 42px; } }
+	@media (max-width: 1023px) { .ov-today { height: 10.5rem; } .ov-today-num b { font-size: 48px; } }
 	@media (prefers-reduced-motion: reduce) { .ov-bub { transition: none; } }
 }
 
@@ -1297,7 +1297,7 @@ html[data-theme] {
 	@media (min-width: 1024px) { .ct-sum { grid-template-columns: 1.55fr 1fr 0.9fr; } }
 	@media (max-width: 1023px) { .ct-sum > :not(.ct-sum-hero) { display: none; } }
 	/* «گفتگوهای امروز» on a quiet day */
-	.ov-today-quiet { position: absolute; inset-inline: 1.25rem; top: 50%; display: flex; align-items: center; gap: 0.75rem; transform: translateY(-50%); font-size: 13.5px; color: var(--g-tint-tx); opacity: 0.85; }
+	.ov-today-quiet { position: absolute; inset-inline: 1.25rem; top: 50%; display: flex; align-items: center; gap: 0.75rem; transform: translateY(-50%); font-size: 13px; color: var(--g-tint-tx); opacity: 0.85; }
 	.ov-today-quiet-ring { position: relative; display: block; width: 2.5rem; height: 2.5rem; flex: none; }
 	.ov-today-quiet-ring i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.5; animation: ov-quiet 3s ease-out infinite; }
 	.ov-today-quiet-ring i:nth-child(2) { animation-delay: 1s; }
@@ -1356,7 +1356,7 @@ html[data-theme] {
 	@keyframes ask-line-in {
 		from { opacity: 0; transform: translateY(0.9rem); filter: blur(3px); }
 	}
-	.ask-fab-name { font-size: 11px; font-weight: 500; color: var(--g-lite); opacity: 0.9; letter-spacing: 0.01em; }
+	.ask-fab-name { font-size: 12px; font-weight: 500; color: var(--g-lite); opacity: 0.9; letter-spacing: 0.01em; }
 	html[data-theme='dark'] .ask-fab-name { color: var(--g-deep); }
 	@media (prefers-reduced-motion: reduce) {
 		.ask-fab-spark, .ask-fab-surface::after, .ask-fab-line { animation: none; }
@@ -1402,7 +1402,7 @@ html[data-theme] {
 		right: 4rem;
 		top: 50%;
 		translate: 0 -50%;
-		font-size: 16px;
+		font-size: 15px;
 		white-space: nowrap;
 		color: color-mix(in srgb, var(--text-secondary) 70%, transparent);
 	}
@@ -1535,7 +1535,7 @@ html[data-theme] :is(.page-header-actions, .section-head-actions) :is(a, button)
 		border-radius: 999px;
 		padding: 0 0.4375rem;
 		color: var(--signal);
-		font-size: 10.5px;
+		font-size: 12px;
 		font-weight: 700;
 		line-height: 1.5;
 		letter-spacing: 0.04em;
@@ -1656,9 +1656,9 @@ html[data-theme] :is(.page-header-actions, .section-head-actions) :is(a, button)
 
 	/* Phone header: the console's mark and the open page's name. */
 	.mhead-title { display: flex; min-width: 0; align-items: center; gap: 0.625rem; }
-	.mhead-title .rail-mark { width: 2rem; height: 2rem; font-size: 14px; background: #121110; color: #f2c85b; }
+	.mhead-title .rail-mark { width: 2rem; height: 2rem; font-size: 15px; background: #121110; color: #f2c85b; }
 	.mhead-title b { display: block; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-	.mhead-title small { display: block; font-size: 11.5px; line-height: 1.35; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.mhead-title small { display: block; font-size: 12px; line-height: 1.35; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.shell-qbtn.gold { background: var(--signal-soft); color: var(--signal-strong); }
 
 	/* Phone bar: the user panel's bar, in ink; the open tab's icon is gold. */

@@ -40,13 +40,13 @@ export function SearchFieldIcon({ loading = false, className }: { loading?: bool
       <span className="relative h-4 w-4">
         <SearchLine
           className={cn(
-            'absolute inset-0 h-4 w-4 transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none',
+            'absolute inset-0 h-4 w-4 transition-[opacity,transform] duration-press ease-out motion-reduce:transition-none',
             loading ? 'scale-75 opacity-0 delay-150' : 'scale-100 opacity-100',
           )}
         />
         <span
           className={cn(
-            'absolute inset-0.5 transition-opacity duration-200 ease-out motion-reduce:transition-none',
+            'absolute inset-0.5 transition-opacity duration-press ease-out motion-reduce:transition-none',
             loading ? 'opacity-100 delay-150' : 'opacity-0',
           )}
         >

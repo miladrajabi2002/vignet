@@ -16,7 +16,7 @@ export const revalidate = 300
 
 const COPY = {
         fa: {
-                title: 'بلاگ ویجنت — هوش مصنوعی، فروش و پشتیبانی',
+                title: 'بلاگ: هوش مصنوعی، فروش و پشتیبانی',
                 description:
                         'مقاله‌ها و راهنماهای کاربردی درباره ایجنت‌های هوش مصنوعی فارسی، اتوماسیون فروش و پشتیبانی، CRM و ارتباط با مشتری در اینستاگرام و تلگرام.',
                 pill: 'بلاگ',
@@ -26,7 +26,7 @@ const COPY = {
                 followSub: 'جدیدترین مقالات در اینستاگرام و تلگرام',
         },
         en: {
-                title: 'Vigent Blog — AI for Sales and Customer Support',
+                title: 'Blog: AI for Sales and Customer Support',
                 description:
                         'Practical articles and guides on AI agents, sales and support automation, CRM and customer conversations on Instagram, Telegram and your website.',
                 pill: 'Blog',

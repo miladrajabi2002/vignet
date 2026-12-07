@@ -4,7 +4,7 @@
  *
  * Generates a ready-to-paste image-generation prompt (Grok Image /
  * Midjourney / DALL-E) in one of the fixed accent palettes below, including
- * the Vigent bilingual wordmark, vigent.ir URL and the 1536×1024 spec.
+ * the VIGENT wordmark, vigent.ir URL and the 1536×1024 spec.
  */
 
 export interface PosterColor {
@@ -19,8 +19,9 @@ export interface PosterColor {
 }
 
 // ── Poster color variants ───────────────────────────────────────────
-// Put the Vigent palettes first. Keep the existing keys for callers that
-// refer to a palette by key.
+// B-2: brand palettes only (ink with dark gold, light gold or white), so every
+// cover looks like the site. Violet, coral, blue, green and amber are gone.
+// Keep the existing keys for callers that refer to a palette by key.
 export const POSTER_COLORS: PosterColor[] = [
   {
     key: 'iris',
@@ -49,46 +50,6 @@ export const POSTER_COLORS: PosterColor[] = [
     moodEn: 'monochrome; announcements and product news',
     brand: true,
   },
-  {
-    key: 'violet',
-    labelFa: 'بنفش عمیق',
-    labelEn: 'Deep Violet',
-    hex: '#3D27A6',
-    moodFa: 'تحلیلی، مقایسه، گزارش',
-    moodEn: 'analysis, comparison, report',
-  },
-  {
-    key: 'coral',
-    labelFa: 'مرجانی',
-    labelEn: 'Coral',
-    hex: '#FB7185',
-    moodFa: 'اینستاگرام، محتوا، شبکه‌های اجتماعی',
-    moodEn: 'Instagram, content, social',
-  },
-  {
-    key: 'blue',
-    labelFa: 'آبی سلطنتی',
-    labelEn: 'Royal Blue',
-    hex: '#2563EB',
-    moodFa: 'فناوری، هوش مصنوعی، اتوماسیون',
-    moodEn: 'tech, AI, automation',
-  },
-  {
-    key: 'green',
-    labelFa: 'سبز زمردی',
-    labelEn: 'Emerald',
-    hex: '#10B981',
-    moodFa: 'پشتیبانی، موفقیت، بهره‌وری',
-    moodEn: 'support, success, productivity',
-  },
-  {
-    key: 'amber',
-    labelFa: 'کهربایی گرم',
-    labelEn: 'Warm Amber',
-    hex: '#F59E0B',
-    moodFa: 'فروش، رشد، تجاری',
-    moodEn: 'sales, growth, business',
-  },
 ]
 
 export function buildPosterPrompt(color: PosterColor, topic: string, summary: string): string {
@@ -102,7 +63,7 @@ TASK: Design a blog cover poster at exactly 1536×1024 pixels (landscape, 3:2 ra
 MANDATORY ELEMENTS (every poster must have)
 ═══════════════════════════════════════════
 
-1. Bilingual brand wordmark "ویجنت" (Persian, large, RTL) + "VIGENT" (English, smaller, below or beside the Persian) — both clearly visible and legible. Use a modern, clean sans-serif font. The Persian wordmark is the hero element.
+1. Brand mark — the Latin wordmark "VIGENT" in a clean geometric sans-serif with wide letter-spacing and a small four-point star before it, placed small in one corner (top-left or bottom-left). Do NOT draw or invent a Persian logo or any other logotype.
 
 2. Website URL "vigent.ir" — small, elegant, placed at the bottom corner (bottom-right or bottom-left). Use a monospace or refined sans-serif. Subtle but readable.
 
@@ -121,7 +82,7 @@ ${summary}
 VISUAL STYLE
 ═══════════════════════════════════════════
 
-• Style: cinematic editorial tech illustration meets modern Persian poster design. Think Stripe blog covers × Iranian minimalism × Apple keynote aesthetics.
+• Style: calm, minimal editorial illustration in the spirit of Apple product pages: one object, lots of dark space, soft light. No sci-fi, no neon, no purple.
 • Mood: professional, optimistic, premium, trustworthy — NOT corporate-stiff, NOT playful-cartoon.
 • Composition: rule of thirds, generous negative space, clear focal point, the wordmark sits confidently but doesn't compete with the topic visual.
 • Lighting: soft cinematic lighting, subtle glow on the focal subject, gentle gradient background (not flat, not busy).
@@ -130,7 +91,8 @@ VISUAL STYLE
   - Use ${colorName} for glows, lighting and the focal illustration.
   - No other accent colors.
 • Texture: subtle film grain, very light noise, NO harsh gradients, NO mesh gradients.
-• Typography on poster: only the bilingual wordmark + URL + optionally a 3-5 word Persian headline (optional, only if it fits naturally). Do NOT clutter with long text.
+• Typography on poster: only the VIGENT wordmark + URL + optionally a 3-5 word Persian headline (optional, only if it fits naturally). Do NOT clutter with long text.
+• Brand frame (same on every cover): a deep ink background (#111111 → #1a1917) as one calm field, the topic visual lit only by the accent, generous margins. Every Vigent cover must look like part of one series.
 
 ═══════════════════════════════════════════
 TECHNICAL SPECS
@@ -142,7 +104,7 @@ TECHNICAL SPECS
 • Quality flag: --q 2 --v 6 (Midjourney v6) or equivalent high-quality
 • NO watermark, NO signature, NO stock-photo watermarks
 • NO English text other than "VIGENT" wordmark and "vigent.ir" URL
-• NO Persian text other than "ویجنت" wordmark and (optional) short headline
+• NO Persian text other than an (optional) short headline
 
 ═══════════════════════════════════════════
 NEGATIVE PROMPT (things to avoid)
@@ -162,7 +124,7 @@ Produce ONE final image at 1536×1024. Then provide:
 EXAMPLE OUTPUT PROMPT (for reference)
 ═══════════════════════════════════════════
 
-"A cinematic editorial blog cover for Vigent, 1536x1024 landscape. Centered composition: a stylized glowing Telegram paper-plane icon emerging from a sleek smartphone, surrounded by subtle floating chat bubbles with Persian script fragments. Above, the bilingual wordmark 'ویجنت' in elegant Persian Nastaliq-modern sans-serif, with 'VIGENT' in clean uppercase Latin beneath. Bottom-right corner: 'vigent.ir' in refined monospace. Background: deep charcoal #0a0a0a with a soft ${colorName} ${colorHex} accent glow behind the focal subject, gentle radial gradient, subtle film grain. Shallow depth of field, soft cinematic lighting, premium tech-editorial aesthetic. A small 'مقاله' (article) tag in the top-left corner. Negative: clutter, cartoon, photorealistic humans, busy background, neon. --ar 3:2 --q 2 --v 6"
+"A cinematic editorial blog cover for Vigent, 1536x1024 landscape. Centered composition: a stylized glowing Telegram paper-plane icon emerging from a sleek smartphone, surrounded by subtle floating chat bubbles with Persian script fragments. Top-left corner: a small 'VIGENT' wordmark with wide letter-spacing and a four-point star. Bottom-right corner: 'vigent.ir' in refined monospace. Background: deep charcoal #0a0a0a with a soft ${colorName} ${colorHex} accent glow behind the focal subject, gentle radial gradient, subtle film grain. Shallow depth of field, soft cinematic lighting, premium tech-editorial aesthetic. A small 'مقاله' (article) tag in the top-left corner. Negative: clutter, cartoon, photorealistic humans, busy background, neon, purple, invented logos. --ar 3:2 --q 2 --v 6"
 
 ═══════════════════════════════════════════
 NOW: design the poster for the topic above with the ${colorName} (${colorHex}) accent color. Output the image + description + the prompt you used.`

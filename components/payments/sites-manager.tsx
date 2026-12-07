@@ -106,10 +106,10 @@ function Code({ value, lang, label, copiedLabel }: { value: string; lang: string
 	return (
 		<div dir="ltr" className="min-w-0 overflow-hidden rounded-control bg-[#16161a]">
 			<div className="flex items-center justify-between gap-2 border-b border-white/10 py-1 pe-1 ps-3.5">
-				<span className="font-mono text-[11px] font-medium uppercase tracking-wide text-white/45">{lang}</span>
+				<span className="font-mono text-[12px] font-medium uppercase tracking-wide text-white/45">{lang}</span>
 				<CopyButton value={value} label={label} copiedLabel={copiedLabel} className="!min-h-9 !min-w-9 border-transparent bg-transparent !px-2 !text-white/70 hover:bg-white/10 hover:!text-white" />
 			</div>
-			<pre className="overflow-x-auto overscroll-x-contain p-3.5 text-left font-mono text-[11.5px] leading-6 text-[#e9e7e2] sm:text-[12px]">{value}</pre>
+			<pre className="overflow-x-auto overscroll-x-contain p-3.5 text-left font-mono text-[12px] leading-6 text-[#e9e7e2] sm:text-[12px]">{value}</pre>
 		</div>
 	)
 }
@@ -176,7 +176,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 				<div className="flex flex-wrap items-start gap-3">
 					<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><Code2 className="size-5" /></span>
 					<div className="min-w-0 flex-1 basis-64">
-						<h2 className="text-[15.5px] font-bold text-[var(--text-primary)]">{fa ? 'پرداخت از سایت، ربات یا اپ خودتان' : 'Payments from your own site, bot or app'}</h2>
+						<h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'پرداخت از سایت، ربات یا اپ خودتان' : 'Payments from your own site, bot or app'}</h2>
 						<p className="mt-0.5 max-w-3xl text-[13px] leading-7 text-[var(--text-secondary)]">
 							{fa
 								? 'با یک کلید API، سایت شما از همین درگاه کارت‌به‌کارت پرداخت می‌گیرد؛ درخواست‌ها با زرین‌پی سازگارند، پس اغلب فقط نشانی و کلید عوض می‌شود. اگر فقط در گفتگو می‌فروشید یا لینک پرداخت دستی می‌سازید، به این بخش نیازی ندارید.'
@@ -194,7 +194,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 					<div className="mt-3 grid gap-2">
 						{([['key', fa ? 'کلید API (هدر Authorization: Bearer)' : 'API key (Authorization: Bearer)'], ['secret', fa ? 'راز امضای کالبک' : 'Callback signing secret']] as const).map(([field, label]) => (
 							<div key={field} className="flex items-center gap-2 rounded-control bg-white p-2 ps-3">
-								<span className="min-w-0 flex-1"><span className="block text-[12px] text-[var(--text-muted)]">{label}</span><span dir="ltr" className="block truncate font-mono text-[12.5px]">{created[field]}</span></span>
+								<span className="min-w-0 flex-1"><span className="block text-[12px] text-[var(--text-muted)]">{label}</span><span dir="ltr" className="block truncate font-mono text-[13px]">{created[field]}</span></span>
 								<CopyButton value={created[field]} label={copy} copiedLabel={fa ? 'کپی شد' : 'Copied'} showLabel />
 							</div>
 						))}
@@ -211,10 +211,10 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 								<span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)]"><Globe className="size-5" aria-hidden /></span>
 								<div className="min-w-0 flex-1">
 									<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-										<p className="truncate text-[14.5px] font-bold text-[var(--text-primary)]">{site.name}</p>
+										<p className="truncate text-[15px] font-bold text-[var(--text-primary)]">{site.name}</p>
 										<StatusChip tone={site.active ? 'ok' : 'neutral'} dot>{site.active ? (fa ? 'فعال' : 'Active') : (fa ? 'غیرفعال' : 'Off')}</StatusChip>
 									</div>
-									{site.domain ? <p dir="ltr" className="truncate text-start font-mono text-[12.5px] text-[var(--text-secondary)]">{site.domain}</p> : null}
+									{site.domain ? <p dir="ltr" className="truncate text-start font-mono text-[13px] text-[var(--text-secondary)]">{site.domain}</p> : null}
 								</div>
 								<Switch checked={site.active} pending={busy === site.id} disabled={busy !== null} onChange={(active) => update(site.id, 'PATCH', { active })} aria-label={fa ? 'فعال بودن کلید' : 'Key active'} />
 							</div>
@@ -236,7 +236,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 			) : (
 				<section className="grid gap-3 rounded-card border border-dashed border-[var(--border-default)] p-5 text-center">
 					<KeyRound className="mx-auto size-7 text-[var(--text-hint)]" aria-hidden />
-					<p className="text-[14px] font-bold text-[var(--text-primary)]">{fa ? 'هنوز کلیدی نساخته‌اید' : 'No keys yet'}</p>
+					<p className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'هنوز کلیدی نساخته‌اید' : 'No keys yet'}</p>
 					<ol className="mx-auto grid max-w-md gap-1.5 text-start text-[13px] leading-6 text-[var(--text-secondary)]">
 						{(fa
 							? ['برای هر سایت یا ربات یک کلید بسازید.', 'با «ساخت پرداخت» لینک پرداخت بگیرید و مشتری را به آن بفرستید.', 'بعد از کالبک، با «تأیید» مطمئن شوید و سفارش را پرداخت‌شده کنید.']
@@ -250,16 +250,16 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 
 			<section className="spatial-surface overflow-hidden rounded-card">
 				<div className="p-4 sm:p-5">
-					<h2 className="text-[15.5px] font-bold text-[var(--text-primary)]">{fa ? 'راهنمای API' : 'API reference'}</h2>
+					<h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'راهنمای API' : 'API reference'}</h2>
 					<p className="mt-1 max-w-3xl text-[13px] leading-7 text-[var(--text-secondary)]">
 						{fa
-							? <>نشانی پایه <span dir="ltr" className="font-mono text-[12.5px]">{BASE}</span> · مبلغ‌ها به <b>ریال</b> و باید به صفر ختم شوند · هر درخواست با هدر <span dir="ltr" className="font-mono text-[12.5px]">Authorization: Bearer کلید</span>.</>
-							: <>Base address <span dir="ltr" className="font-mono text-[12.5px]">{BASE}</span> · amounts in <b>rials</b>, ending in 0 · every request carries <span dir="ltr" className="font-mono text-[12.5px]">Authorization: Bearer KEY</span>.</>}
+							? <>نشانی پایه <span dir="ltr" className="font-mono text-[13px]">{BASE}</span> · مبلغ‌ها به <b>ریال</b> و باید به صفر ختم شوند · هر درخواست با هدر <span dir="ltr" className="font-mono text-[13px]">Authorization: Bearer کلید</span>.</>
+							: <>Base address <span dir="ltr" className="font-mono text-[13px]">{BASE}</span> · amounts in <b>rials</b>, ending in 0 · every request carries <span dir="ltr" className="font-mono text-[13px]">Authorization: Bearer KEY</span>.</>}
 					</p>
 				</div>
 				<div role="tablist" aria-label={fa ? 'بخش‌های راهنما' : 'Reference sections'} className="ui-seg ui-seg-solid mx-4 flex sm:mx-5 sm:grid sm:max-w-md sm:grid-cols-3">
 					{docTabs.map((item) => (
-						<button key={item.key} type="button" role="tab" aria-selected={doc === item.key} onClick={() => setDoc(item.key)} className="ui-seg-tab inline-flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap px-1.5 text-[12.5px] sm:px-2">
+						<button key={item.key} type="button" role="tab" aria-selected={doc === item.key} onClick={() => setDoc(item.key)} className="ui-seg-tab inline-flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap px-1.5 text-[13px] sm:px-2">
 							<item.icon className="hidden size-3.5 shrink-0 sm:block" aria-hidden /><span className="truncate">{item.label}</span>
 						</button>
 					))}
@@ -269,7 +269,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 						<>
 							<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'پاسخ، payment_link می‌دهد؛ مشتری را به آن بفرستید. pay_amount همان مبلغ به‌اضافهٔ چند رقم شناسه است که مشتری دقیقاً واریز می‌کند. order_id تکراری، همان پرداخت باز را برمی‌گرداند.' : 'The answer carries payment_link; send the customer there. pay_amount is the amount plus a few identifying digits the customer transfers exactly. A repeated order_id returns the same open payment.'}</p>
 							<Code value={CREATE_SAMPLE} lang="curl" label={copy} copiedLabel={copied} />
-							<p className="text-[12.5px] font-semibold text-[var(--text-muted)]">{fa ? 'پاسخ' : 'Answer'}</p>
+							<p className="text-[13px] font-semibold text-[var(--text-muted)]">{fa ? 'پاسخ' : 'Answer'}</p>
 							<Code value={CREATE_ANSWER} lang="json" label={copy} copiedLabel={copied} />
 						</>
 					)}
@@ -277,10 +277,10 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 						<>
 							<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'قبل از پرداخت‌شده کردن سفارش، همیشه وضعیت را با authority بپرسید.' : 'Always ask with the authority before marking an order paid.'}</p>
 							<Code value={VERIFY_SAMPLE} lang="curl" label={copy} copiedLabel={copied} />
-							<p className="text-[12.5px] font-semibold text-[var(--text-muted)]">{fa ? 'پاسخ' : 'Answer'}</p>
+							<p className="text-[13px] font-semibold text-[var(--text-muted)]">{fa ? 'پاسخ' : 'Answer'}</p>
 							<Code value={VERIFY_ANSWER} lang="json" label={copy} copiedLabel={copied} />
 							<div className="overflow-hidden rounded-control border border-[var(--border-subtle)]">
-								<table className="w-full text-[12.5px]">
+								<table className="w-full text-[13px]">
 									<tbody className="divide-y divide-[var(--border-subtle)]">
 										{CODES.map(([code, faText, enText]) => (
 											<tr key={code}>
@@ -297,7 +297,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 						<>
 							<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'با هر تغییر وضعیت، ویجنت به callback_url خبر می‌دهد و اگر پاسخ ۲xx نگیرد تا ۵ بار (از ۱ دقیقه تا ۱۲ ساعت بعد) تکرار می‌کند. امضا: sha256=HMAC(راز، «timestamp.body»).' : 'On every state change Vigent calls callback_url and retries up to 5 times (1 minute to 12 hours apart) until it gets a 2xx. Signature: sha256=HMAC(secret, “timestamp.body”).'}</p>
 							<Code value={CALLBACK_BODY} lang="http" label={copy} copiedLabel={copied} />
-							<p className="text-[12.5px] font-semibold text-[var(--text-muted)]">{fa ? 'بررسی امضا (PHP)' : 'Checking the signature (PHP)'}</p>
+							<p className="text-[13px] font-semibold text-[var(--text-muted)]">{fa ? 'بررسی امضا (PHP)' : 'Checking the signature (PHP)'}</p>
 							<Code value={CALLBACK_PHP} lang="php" label={copy} copiedLabel={copied} />
 						</>
 					)}
@@ -340,7 +340,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 							<input id="pay-site-domain" dir="ltr" className="input mt-1.5 font-mono" value={domain} onChange={(event) => setDomain(event.target.value)} maxLength={120} placeholder="shop.example.ir" />
 							<span className="ui-field-hint">{fa ? 'فقط برای این‌که در فهرست بشناسیدش.' : 'Only so you recognise it in the list.'}</span>
 						</label>
-						<p className="flex items-start gap-2 rounded-2xl bg-[var(--bg-surface)] p-3.5 text-[12.5px] leading-6 text-[var(--text-secondary)]"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />{fa ? 'کلید و راز امضا بعد از ساخت فقط یک بار نشان داده می‌شوند.' : 'The key and the signing secret are shown only once, right after creation.'}</p>
+						<p className="flex items-start gap-2 rounded-2xl bg-[var(--bg-surface)] p-3.5 text-[13px] leading-6 text-[var(--text-secondary)]"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />{fa ? 'کلید و راز امضا بعد از ساخت فقط یک بار نشان داده می‌شوند.' : 'The key and the signing secret are shown only once, right after creation.'}</p>
 						{error && <p role="alert" className="text-sm text-red-600">{fa ? 'کلید ساخته نشد؛ دوباره تلاش کنید.' : 'The key was not created; try again.'}</p>}
 					</form>
 				</SideSheet>

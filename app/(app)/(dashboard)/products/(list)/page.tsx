@@ -403,7 +403,7 @@ export default async function ProductsPage(
             }
           >
             {productTrend7.total === 0 ? (
-              <p className="grid h-40 place-items-center rounded-[var(--radius-card)] border border-dashed border-[var(--border-default)] px-6 text-center text-[13px] text-[var(--text-muted)]">
+              <p className="grid h-40 place-items-center rounded-card border border-dashed border-[var(--border-default)] px-6 text-center text-[13px] text-[var(--text-muted)]">
                 {fa ? 'در این ۷ روز محصول تازه‌ای اضافه نشده؛ نمودار با اولین محصول رسم می‌شود.' : 'No new products in the last 7 days; the chart starts with the next one.'}
               </p>
             ) : (

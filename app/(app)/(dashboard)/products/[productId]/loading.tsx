@@ -16,7 +16,7 @@ export default function ProductDetailLoading() {
         <Skeleton className="h-10 w-24 rounded-full" />
       </div>
       <div className="flex items-center gap-3.5">
-        <Skeleton delay={-60} className="h-[76px] w-[76px] shrink-0 rounded-[18px] md:h-[60px] md:w-[60px] md:rounded-2xl" />
+        <Skeleton delay={-60} className="h-[76px] w-[76px] shrink-0 rounded-card md:h-[60px] md:w-[60px] md:rounded-2xl" />
         <div className="min-w-0 space-y-2">
           <Skeleton delay={-60} className="h-5 w-48 max-w-full rounded-md md:h-6" />
           <div className="flex flex-wrap gap-1.5">

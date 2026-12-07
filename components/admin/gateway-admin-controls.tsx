@@ -56,7 +56,7 @@ const ERRORS: Record<string, string> = {
 
 function Notice({ notice }: { notice: { ok: boolean; text: string } | null }) {
 	if (!notice) return null
-	return <p role="status" className={cn('text-[12.5px]', notice.ok ? 'text-emerald-700' : 'text-red-700')}>{notice.text}</p>
+	return <p role="status" className={cn('text-[13px]', notice.ok ? 'text-emerald-700' : 'text-red-700')}>{notice.text}</p>
 }
 
 // ─── One business: suspend, cap, owner switch ───────────────────────────
@@ -102,7 +102,7 @@ export function GatewayBusinessControls({
 			<div className="space-y-2.5 rounded-2xl border border-[var(--border-subtle)] p-3.5">
 				<p className="text-[13px] font-bold text-[var(--text-primary)]">کلید درگاه (صاحب کسب‌وکار)</p>
 				<div className="flex items-center justify-between gap-3">
-					<span className="text-[12.5px] leading-6 text-[var(--text-secondary)]">{enabled ? 'روشن — ایجنت کارت را می‌فرستد' : 'خاموش'}</span>
+					<span className="text-[13px] leading-6 text-[var(--text-secondary)]">{enabled ? 'روشن — ایجنت کارت را می‌فرستد' : 'خاموش'}</span>
 					<Switch checked={enabled} disabled={busy !== null} onChange={(next: boolean) => patch('enabled', { enabled: next }, next ? 'درگاه روشن شد.' : 'درگاه خاموش شد.')} aria-label="کلید درگاه این کسب‌وکار" />
 				</div>
 				<p className="text-[12px] leading-5 text-[var(--text-muted)]">برای پشتیبانی؛ صاحب کسب‌وکار خودش هم می‌تواند عوضش کند.</p>
@@ -119,7 +119,7 @@ export function GatewayBusinessControls({
 				{capMode === 'custom' ? (
 					<input inputMode="numeric" value={groupDigits(capValue)} onChange={(event) => setCapValue(normalizeNumberInput(event.target.value))} placeholder="مثلاً ۲٬۰۰۰" className="input min-h-10 w-full tabular-nums" aria-label="سقف دلخواه" />
 				) : (
-					<p className="text-[12.5px] text-[var(--text-secondary)]">{capMode === 'plan' ? `سقف پلن: ${planCap == null ? 'نامحدود' : planCap.toLocaleString('fa-IR')}` : 'بدون سقف برای این کسب‌وکار'}</p>
+					<p className="text-[13px] text-[var(--text-secondary)]">{capMode === 'plan' ? `سقف پلن: ${planCap == null ? 'نامحدود' : planCap.toLocaleString('fa-IR')}` : 'بدون سقف برای این کسب‌وکار'}</p>
 				)}
 				<Button
 					size="sm"
@@ -136,7 +136,7 @@ export function GatewayBusinessControls({
 				<p className="text-[13px] font-bold text-[var(--text-primary)]">{suspended ? 'درگاه این کسب‌وکار متوقف است' : 'توقف درگاه (ادمین)'}</p>
 				{suspended ? (
 					<>
-						<p className="text-[12.5px] leading-6 text-red-800">{suspendReason ? `دلیل: ${suspendReason}` : 'بدون دلیل ثبت‌شده'}</p>
+						<p className="text-[13px] leading-6 text-red-800">{suspendReason ? `دلیل: ${suspendReason}` : 'بدون دلیل ثبت‌شده'}</p>
 						<Button size="sm" loading={busy === 'suspend'} disabled={busy !== null} onClick={() => patch('suspend', { suspend: false }, 'درگاه دوباره فعال شد و به صاحب کسب‌وکار خبر داده شد.')}>رفع توقف</Button>
 					</>
 				) : (
@@ -248,7 +248,7 @@ export function GatewaySmsResolve({ smsId, suggestions }: { smsId: string; sugge
 		<div className="flex flex-wrap items-center gap-2">
 			{suggestions.length ? (
 				<>
-					<select value={choice} onChange={(event) => setChoice(event.target.value)} className="input min-h-9 max-w-full text-[12.5px]" aria-label="پرداخت باز برای وصل کردن">
+					<select value={choice} onChange={(event) => setChoice(event.target.value)} className="input min-h-9 max-w-full text-[13px]" aria-label="پرداخت باز برای وصل کردن">
 						{suggestions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
 					</select>
 					<Button size="sm" loading={busy === 'attach'} disabled={busy !== null || !choice} onClick={() => resolve(choice)}>وصل و تأیید</Button>

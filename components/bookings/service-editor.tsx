@@ -519,7 +519,7 @@ export function ServiceEditor({
               <span className="flex flex-wrap items-center gap-x-1.5 text-[13px] font-bold text-[var(--text-primary)]">
                 {fa ? 'رزرو آنلاین هم می‌خواهید؟' : 'Want online booking too?'}
                 {!bookingEnabled && (
-                  <span className="rounded-full bg-[var(--signal-soft)] px-1.5 text-[11px] leading-4 text-[var(--signal-strong)]">
+                  <span className="rounded-full bg-[var(--signal-soft)] px-1.5 text-[12px] leading-4 text-[var(--signal-strong)]">
                     {fa ? 'پیشنهاد' : 'Suggested'}
                   </span>
                 )}

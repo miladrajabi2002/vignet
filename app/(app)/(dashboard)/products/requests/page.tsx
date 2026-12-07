@@ -200,7 +200,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
             <ClipboardList className="h-4 w-4" aria-hidden /> {fa ? 'پیش‌سفارش‌های چت' : 'Chat pre-orders'}
           </h2>
-          <Link href="/products/orders" className="inline-flex min-h-9 items-center gap-1.5 text-[12.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+          <Link href="/products/orders" className="inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
             <ShoppingBag className="size-4" aria-hidden />
             {fa ? 'پرداخت‌شده‌ها در «سفارش‌ها»' : 'Paid ones are under Orders'}
           </Link>
@@ -217,7 +217,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                   scroll={false}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'inline-flex min-h-9 min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[12.5px] font-medium transition-colors sm:min-h-8 sm:flex-none sm:gap-1.5 sm:px-3',
+                    'inline-flex min-h-9 min-w-0 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-full border px-2 text-[13px] font-medium transition-colors sm:min-h-8 sm:flex-none sm:gap-1.5 sm:px-3',
                     active ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-base)]' : 'border-[var(--border-default)] text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]',
                   )}
                 >
@@ -251,7 +251,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                     <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', state.tone)}>{fa ? state.fa : state.en}</span>
                     <time className="ms-auto text-xs tabular-nums text-[var(--text-muted)]">{dateFormatter.format(draft.submittedAt ?? draft.createdAt)}</time>
                   </div>
-                  <p className="mt-1.5 text-[12.5px] leading-6 text-[var(--text-secondary)]">{fa ? state.hintFa : state.hintEn}</p>
+                  <p className="mt-1.5 text-[13px] leading-6 text-[var(--text-secondary)]">{fa ? state.hintFa : state.hintEn}</p>
 
                   <dl className="mt-3 grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
                     <div className="min-w-0">
@@ -336,7 +336,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
         <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
           <BellRing className="h-4 w-4" aria-hidden /> {fa ? 'منتظران موجودی' : 'Back-in-stock waiting list'}
         </h2>
-        <p className="mt-1 text-[12.5px] leading-6 text-[var(--text-secondary)]">
+        <p className="mt-1 text-[13px] leading-6 text-[var(--text-secondary)]">
           {fa
             ? 'وقتی محصول موجود شود ایجنت خودش به این مشتری‌ها خبر می‌دهد. «پیگیری دستی» یعنی پیام خودکار نرسید و باید خودتان تماس بگیرید.'
             : 'When the product is back the agent tells these customers itself. «Manual follow-up» means the automatic message could not reach them; contact them yourself.'}

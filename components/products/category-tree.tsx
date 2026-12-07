@@ -118,7 +118,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
     return (
       <div key={category.id}>
         <article
-          className="flex min-w-0 items-center gap-2 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 shadow-[var(--elev-1)] sm:p-3"
+          className="flex min-w-0 items-center gap-2 rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 shadow-[var(--elev-1)] sm:p-3"
           style={{ marginInlineStart: Math.min(depth, 3) * 10 }}
         >
           {children.length ? (

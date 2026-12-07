@@ -456,13 +456,13 @@ function SheetPanel({
                         {action.icon}
                       </span>
                     )}
-                    <span className={cn('min-w-0', hasHints ? 'text-[16px]' : 'text-[17px]', action.tone === 'danger' && !action.disabled && 'font-medium')}>
+                    <span className={cn('min-w-0', hasHints ? 'text-[15px]' : 'text-[18px]', action.tone === 'danger' && !action.disabled && 'font-medium')}>
                       {action.label}
                     </span>
                     {action.trailing && <span className={cn('shrink-0', action.disabled && 'opacity-50')}>{action.trailing}</span>}
                   </span>
                   {action.hint && (
-                    <span className={cn('mt-0.5 block text-[12.5px] leading-5', action.disabled ? 'text-[var(--text-hint)]' : 'text-[var(--text-muted)]')}>
+                    <span className={cn('mt-0.5 block text-[13px] leading-5', action.disabled ? 'text-[var(--text-hint)]' : 'text-[var(--text-muted)]')}>
                       {action.hint}
                     </span>
                   )}
@@ -478,7 +478,7 @@ function SheetPanel({
           type="button"
           disabled={locked}
           onClick={onClose}
-          className="mt-2 flex min-h-14 w-full items-center justify-center rounded-2xl bg-white text-[17px] font-bold text-[var(--text-primary)] shadow-[var(--elev-2)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:bg-[var(--bg-hover)] disabled:opacity-50"
+          className="mt-2 flex min-h-14 w-full items-center justify-center rounded-2xl bg-white text-[18px] font-bold text-[var(--text-primary)] shadow-[var(--elev-2)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] active:bg-[var(--bg-hover)] disabled:opacity-50"
         >
           {cancelLabel}
         </button>
@@ -618,7 +618,7 @@ function AnchoredMenu({
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1, transition: { duration: reduceMotion ? 0.1 : 0.16, ease: EASE.enter } }}
       exit={{ opacity: 0, transition: { duration: 0.1 } }}
-      className="z-[1000] min-w-56 max-w-80 rounded-[14px] border border-[var(--border-default)] bg-white p-1.5 shadow-[var(--elev-2)]"
+      className="z-[1000] min-w-56 max-w-80 rounded-control border border-[var(--border-default)] bg-white p-1.5 shadow-[var(--elev-2)]"
     >
       {actions.map((action, index) => (
         <div key={action.key}>
@@ -631,7 +631,7 @@ function AnchoredMenu({
             tabIndex={-1}
             onActivate={() => onSelect(action)}
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-start text-[13px] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-45',
+              'flex w-full items-center gap-2.5 rounded-chip px-2.5 py-2 text-start text-[13px] outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-45',
               action.tone === 'danger'
                 ? 'text-[var(--danger-ink,#c42b1c)] hover:bg-red-50 focus:bg-red-50'
                 : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)] focus:bg-[var(--bg-hover)]',
@@ -645,7 +645,7 @@ function AnchoredMenu({
             {action.icon && <span className="grid h-4 w-4 shrink-0 place-items-center text-[var(--text-muted)] [&_svg]:h-4 [&_svg]:w-4">{action.icon}</span>}
             <span className="min-w-0 flex-1">
               <span className={cn('block', action.tone === 'danger' && 'font-medium')}>{action.label}</span>
-              {action.hint && <span className="mt-0.5 block text-[11.5px] leading-5 text-[var(--text-muted)]">{action.hint}</span>}
+              {action.hint && <span className="mt-0.5 block text-[12px] leading-5 text-[var(--text-muted)]">{action.hint}</span>}
             </span>
             {action.busy && <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden />}
             {action.trailing}

@@ -66,7 +66,7 @@ export function DecisionStamp({ tone, label }: { tone: 'good' | 'bad' | 'quiet';
 			animate={{ opacity: 1, scale: 1, rotate: 0, filter: 'blur(0px)' }}
 			transition={reduceMotion ? { duration: 0.12 } : SETTLE}
 			className={cn(
-				'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[12.5px] font-bold',
+				'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[13px] font-bold',
 				tone === 'good' && 'border-emerald-200 bg-emerald-50 text-emerald-700',
 				tone === 'bad' && 'border-red-200 bg-red-50 text-red-700',
 				tone === 'quiet' && 'border-[var(--border-default)] bg-[var(--bg-muted)] text-[var(--text-secondary)]',
@@ -95,7 +95,7 @@ export function SheetCloseButton({ onClick, disabled, fa }: { onClick: () => voi
 			type="button"
 			onClick={onClick}
 			disabled={disabled}
-			className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-control bg-[var(--bg-muted)] px-5 text-[14px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+			className="spatial-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-control bg-[var(--bg-muted)] px-5 text-[15px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
 		>
 			{fa ? 'بستن' : 'Close'}
 		</button>
@@ -189,21 +189,21 @@ function PaymentReviewDialog({
 							label={fa ? 'واریز رسیده، تأیید' : 'It arrived, confirm'}
 							savingLabel={fa ? 'در حال تأیید…' : 'Confirming…'}
 							savedLabel={fa ? 'تأیید شد' : 'Confirmed'}
-							className={cn('flex-1 text-[14.5px]', !seen && save.state === 'idle' && 'bg-[#c9c8c4] shadow-none hover:bg-[#c9c8c4]')}
+							className={cn('flex-1 text-[15px]', !seen && save.state === 'idle' && 'bg-[#c9c8c4] shadow-none hover:bg-[#c9c8c4]')}
 						/>
 					</div>
-					{error ? <p role="alert" className="text-center text-[12.5px] text-red-600">{error}</p> : null}
+					{error ? <p role="alert" className="text-center text-[13px] text-red-600">{error}</p> : null}
 				</div>
 			}
 		>
 			<div className="grid gap-4">
-				<p className="text-[13.5px] leading-7 text-[var(--text-secondary)]">
+				<p className="text-[13px] leading-7 text-[var(--text-secondary)]">
 					{fa
 						? `${payment.customerName ?? 'مشتری'} می‌گوید این مبلغ را واریز کرده، ولی پیامک بانک هنوز به ویجنت نرسیده. موجودی همین کارت را در همراه‌بانک ببینید.`
 						: `${payment.customerName ?? 'The customer'} says this amount was transferred, but no bank SMS has reached Vigent. Check this card in your bank app.`}
 				</p>
 
-				<dl className="divide-y divide-[var(--border-subtle)] rounded-2xl bg-[var(--bg-surface)] px-3.5 py-1 text-[13.5px]">
+				<dl className="divide-y divide-[var(--border-subtle)] rounded-2xl bg-[var(--bg-surface)] px-3.5 py-1 text-[13px]">
 					<FactRow label={fa ? 'مبلغ دقیق' : 'Exact amount'}>
 						<span className="text-[15px] font-extrabold tabular-nums">{money}</span>
 					</FactRow>
@@ -245,14 +245,14 @@ function PaymentReviewDialog({
 					<span
 						aria-hidden
 						className={cn(
-							'grid size-[22px] shrink-0 place-items-center rounded-[7px] border-[1.5px] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--focus-ring)] peer-focus-visible:ring-offset-2',
+							'grid size-[22px] shrink-0 place-items-center rounded-chip border-[1.5px] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--focus-ring)] peer-focus-visible:ring-offset-2',
 							seen ? 'border-black bg-black text-white' : 'border-black/25 bg-white text-transparent',
 						)}
 					>
-						<Check className={cn('size-3.5 transition-transform duration-200 motion-reduce:transition-none', seen ? 'scale-100' : 'scale-50')} strokeWidth={3.2} />
+						<Check className={cn('size-3.5 transition-transform duration-press motion-reduce:transition-none', seen ? 'scale-100' : 'scale-50')} strokeWidth={3.2} />
 					</span>
 					<span className="grid gap-0.5">
-						<span className="text-[13.5px] font-medium text-[var(--text-primary)]">{fa ? 'این مبلغ را در همراه‌بانک دیدم' : 'I saw this amount in my bank app'}</span>
+						<span className="text-[13px] font-medium text-[var(--text-primary)]">{fa ? 'این مبلغ را در همراه‌بانک دیدم' : 'I saw this amount in my bank app'}</span>
 						<span className="text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'تا تأیید نکنید، ایجنت به مشتری نمی‌گوید پرداخت شده.' : 'Until you confirm, the agent does not tell the customer it is paid.'}</span>
 					</span>
 				</label>
@@ -300,14 +300,14 @@ export function PaymentReviewSheet({ payment, locale }: { payment: ReviewPayment
 						animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
 						transition={reduceMotion ? { duration: 0.12 } : SETTLE}
 						className={cn(
-							'flex min-h-12 shrink-0 items-center gap-2.5 rounded-card border px-3.5 py-2.5 text-[13.5px]',
+							'flex min-h-12 shrink-0 items-center gap-2.5 rounded-card border px-3.5 py-2.5 text-[13px]',
 							outcome === 'confirmed' ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900',
 						)}
 					>
 						<span className={cn('grid size-6 shrink-0 place-items-center rounded-full text-white', outcome === 'confirmed' ? 'bg-emerald-600' : 'bg-red-600')}>
 							{outcome === 'confirmed' ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : <X className="size-3.5" strokeWidth={3} aria-hidden />}
 						</span>
-						<b className="text-[14px]">{outcome === 'confirmed' ? (fa ? 'پرداخت تأیید شد' : 'Payment confirmed') : (fa ? 'پرداخت رد شد' : 'Payment rejected')}</b>
+						<b className="text-[15px]">{outcome === 'confirmed' ? (fa ? 'پرداخت تأیید شد' : 'Payment confirmed') : (fa ? 'پرداخت رد شد' : 'Payment rejected')}</b>
 						<span dir="ltr" className="font-mono text-[13px] font-bold">#{payment.code}</span>
 						<span className="font-bold tabular-nums">{money}</span>
 						<span className="min-w-0 flex-1 truncate opacity-80">
@@ -327,11 +327,11 @@ export function PaymentReviewSheet({ payment, locale }: { payment: ReviewPayment
 						className="spatial-press group flex min-h-12 w-full shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-card border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-start transition-colors hover:border-amber-300 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
 					>
 						<TriangleAlert className="size-[17px] shrink-0 text-amber-600" aria-hidden />
-						<b className="text-[14px] text-amber-900">{fa ? 'منتظر تأیید شما' : 'Waiting for you'}</b>
+						<b className="text-[15px] text-amber-900">{fa ? 'منتظر تأیید شما' : 'Waiting for you'}</b>
 						<span className="text-[13px] text-amber-800">{fa ? 'بررسی پرداخت' : 'Payment review'}</span>
 						<span dir="ltr" className="font-mono text-[13px] font-bold text-amber-950">#{payment.code}</span>
 						<span className="text-[13px] font-bold tabular-nums text-amber-950">{money}</span>
-						<span className="ms-auto inline-flex min-h-8 items-center gap-0.5 rounded-full bg-white/80 pe-2 ps-3 text-[12.5px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors group-hover:bg-white">
+						<span className="ms-auto inline-flex min-h-8 items-center gap-0.5 rounded-full bg-white/80 pe-2 ps-3 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors group-hover:bg-white">
 							{fa ? 'بررسی' : 'Review'}
 							<Chevron className="size-4" aria-hidden />
 						</span>
@@ -429,7 +429,7 @@ export function PaymentReviewRow({
 					<span aria-hidden className="absolute -bottom-0.5 -end-0.5 size-3 rounded-full bg-amber-500 ring-2 ring-white" />
 				</span>
 				<span className="grid min-w-0 flex-1 leading-6">
-					<b dir="auto" className="ui-name truncate text-[14px] text-[var(--text-primary)]">{name}</b>
+					<b dir="auto" className="ui-name truncate text-[15px] text-[var(--text-primary)]">{name}</b>
 					<span className="truncate text-[12px] text-[var(--text-muted)]">
 						<span dir="ltr" className="font-mono">#{payment.code}</span>
 						{ago ? ` · ${ago}` : ''}
@@ -442,7 +442,7 @@ export function PaymentReviewRow({
 					) : (
 						<>
 							<b className="text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{payment.payAmount.toLocaleString(fa ? 'fa-IR' : 'en-US')}</b>
-							<span className="text-[11.5px] text-[var(--text-muted)]">{fa ? 'می‌گوید پرداخت کرده' : 'says they paid'}</span>
+							<span className="text-[12px] text-[var(--text-muted)]">{fa ? 'می‌گوید پرداخت کرده' : 'says they paid'}</span>
 						</>
 					)}
 				</span>

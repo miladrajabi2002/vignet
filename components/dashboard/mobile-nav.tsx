@@ -286,7 +286,7 @@ export function MobileNav({
 								>
 									{/* Active tab: a soft pill behind the icon and ink label — calmer
 										than an ink tile, which outweighed the page content. */}
-									<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', active ? 'bg-black/[0.07] text-[var(--text-primary)]' : 'group-hover:bg-black/[0.045]')}>
+									<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-press', active ? 'bg-black/[0.07] text-[var(--text-primary)]' : 'group-hover:bg-black/[0.045]')}>
 										<NavGlyph name={key} className="h-[1.15rem] w-[1.15rem]" />
 										{key === 'conversations' && (
 											<NavigationCountBadge
@@ -294,7 +294,7 @@ export function MobileNav({
 												active
 												locale={numberLocale}
 												label={locale === 'en' ? 'Handed to you' : 'سپرده به شما'}
-												className="absolute -top-1.5 end-0 h-[1.125rem] min-w-[1.125rem] !bg-[var(--signal)] text-[11px] !text-white ring-2 ring-[var(--bg-elevated)] dark:!text-[#1a1305]"
+												className="absolute -top-1.5 end-0 h-[1.125rem] min-w-[1.125rem] !bg-[var(--signal)] text-[12px] !text-white ring-2 ring-[var(--bg-elevated)] dark:!text-[#1a1305]"
 											/>
 										)}
 										{/* Something waits for the owner here (paid orders, a payment to check). */}
@@ -321,7 +321,7 @@ export function MobileNav({
 								moreActive ? 'font-bold text-[var(--text-primary)]' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]',
 							)}
 						>
-							<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-200', moreActive ? 'bg-black/[0.07]' : 'group-hover:bg-black/[0.045]')}>
+							<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-press', moreActive ? 'bg-black/[0.07]' : 'group-hover:bg-black/[0.045]')}>
 								<NavGlyph name="more" className="h-[1.15rem] w-[1.15rem]" />
 								{alertInSheet ? (
 									<span aria-hidden="true" className="absolute end-2.5 top-1 h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
@@ -402,7 +402,7 @@ export function MobileNav({
 													>
 														<span
 															className={cn(
-																'relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[16px] transition-colors max-[360px]:h-12 max-[360px]:w-12',
+																'relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-card transition-colors max-[360px]:h-12 max-[360px]:w-12',
 																active
 																	? 'bg-black text-white shadow-[var(--shadow-control)]'
 																	: 'border border-black/[0.05] bg-white text-[var(--text-primary)] shadow-[var(--elev-1)] group-active:bg-[var(--bg-surface)]',
@@ -429,7 +429,7 @@ export function MobileNav({
 												onClick={() => { requestClose(); window.setTimeout(() => window.dispatchEvent(new Event(OPEN_SUPPORT_EVENT)), 240) }}
 												className="spatial-press group flex w-full flex-col items-center gap-1.5 rounded-control px-0.5 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
 											>
-												<span className="relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-[16px] border border-black/[0.05] bg-white text-[var(--text-primary)] shadow-[var(--elev-1)] max-[360px]:h-12 max-[360px]:w-12">
+												<span className="relative grid h-[3.25rem] w-[3.25rem] place-items-center rounded-card border border-black/[0.05] bg-white text-[var(--text-primary)] shadow-[var(--elev-1)] max-[360px]:h-12 max-[360px]:w-12">
 													<Headphones className="h-[1.2rem] w-[1.2rem]" aria-hidden="true" strokeWidth={1.8} />
 												</span>
 												<span className="line-clamp-2 max-w-full text-center text-[12px] font-medium leading-4 text-[var(--text-secondary)]">{locale === 'en' ? 'Support' : 'پشتیبانی'}</span>

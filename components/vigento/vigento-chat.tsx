@@ -569,7 +569,7 @@ export function VigentoChat({
               <div aria-hidden className="hidden max-h-6 min-h-0 flex-1 md:block" />
               <h2 className="text-[1.5rem] font-extrabold leading-9 tracking-[-0.01em] text-[var(--text-primary)]">{greeting}</h2>
               <p className="text-[15px] text-[var(--text-muted)]">{subtitle}</p>
-              <ul className="mt-5 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[1.125rem] border border-black/[0.07] bg-white shadow-[var(--shadow-xs)]">
+              <ul className="mt-5 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card border border-black/[0.07] bg-white shadow-[var(--shadow-xs)]">
                 {suggestions.map(({ text: s, icon: Icon }) => (
                   <li key={s}>
                     <button
@@ -580,7 +580,7 @@ export function VigentoChat({
                       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--signal)]">
                         <Icon className="size-[1.05rem]" aria-hidden="true" />
                       </span>
-                      <span className="min-w-0 flex-1 text-[14px] font-semibold text-[var(--text-primary)]">{s}</span>
+                      <span className="min-w-0 flex-1 text-[15px] font-semibold text-[var(--text-primary)]">{s}</span>
                     </button>
                   </li>
                 ))}
@@ -599,7 +599,7 @@ export function VigentoChat({
               >
                 {m.role === 'user' ? (
                   <div className={cn('flex', userSide)}>
-                    <div className={cn('max-w-[85%] rounded-[1.25rem] border border-black/[0.07] bg-[var(--bg-surface)] px-4 py-2.5', fa ? 'rounded-ss-md' : 'rounded-se-md')}>
+                    <div className={cn('max-w-[85%] rounded-card border border-black/[0.07] bg-[var(--bg-surface)] px-4 py-2.5', fa ? 'rounded-ss-md' : 'rounded-se-md')}>
                       {m.voice && (
                         <div className="mb-0.5 flex items-center gap-1 text-[12px] font-bold text-[var(--signal-strong)]">
                           <Mic className="size-3.5" aria-hidden="true" />
@@ -631,7 +631,7 @@ export function VigentoChat({
           </AnimatePresence>
 
           {busy && (
-            <div className="flex items-center gap-2 text-[14px]" role="status" aria-live="polite">
+            <div className="flex items-center gap-2 text-[15px]" role="status" aria-live="polite">
               <Spinner size={14} className="text-[var(--signal)]" />
               <span className="vg-slide-hint font-semibold text-[var(--text-muted)]">{busy === 'voice' ? t.listening : t.thinking}</span>
             </div>
@@ -655,7 +655,7 @@ export function VigentoChat({
           )}
           {/* The same pill as the conversation reply box (ChatComposer): white,
               hairline border, and on focus a darker border with a soft halo. */}
-          <div className="vigento-dock-field rounded-[1.5rem] border border-black/[0.09] bg-white px-1.5 py-1.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow] focus-within:border-black/25 focus-within:shadow-[0_0_0_3px_rgba(17,17,17,0.06)]">
+          <div className="vigento-dock-field rounded-sheet border border-black/[0.09] bg-white px-1.5 py-1.5 shadow-[var(--shadow-xs)] transition-[border-color,box-shadow] focus-within:border-black/25 focus-within:shadow-[0_0_0_3px_rgba(17,17,17,0.06)]">
             <div className={cn('flex items-end gap-2', !fa && 'flex-row-reverse')}>
               <button
                 type="button"
@@ -675,7 +675,7 @@ export function VigentoChat({
                 style={holding ? { translate: `${drag.x * drag.dir}px ${-Math.min(drag.y, LOCK_PX) * 0.4}px` } : undefined}
                 className={cn(
                   'relative grid size-10 shrink-0 touch-none select-none place-items-center rounded-full [-webkit-touch-callout:none]',
-                  'transition-[background-color,color,scale] duration-200 active:scale-[0.97] data-[pressing]:scale-[0.97] disabled:opacity-50',
+                  'transition-[background-color,color,scale] duration-press active:scale-[0.97] data-[pressing]:scale-[0.97] disabled:opacity-50',
                   // One black button like the conversation reply box: mic while empty, arrow once typed.
                   'bg-[var(--accent-strong)] text-white hover:enabled:bg-black',
                   !voiceEnabled && !typed && 'opacity-30',
@@ -683,7 +683,7 @@ export function VigentoChat({
                 )}
               >
                 {holding ? (
-                  <span aria-hidden className="absolute -inset-2 -z-10 rounded-full bg-[var(--signal)]/25 transition-[scale] duration-100 ease-out" style={{ scale: 'calc(0.9 + var(--lvl, 0) * 0.7)' }} />
+                  <span aria-hidden className="absolute -inset-2 -z-10 rounded-full bg-[var(--signal)]/25 transition-[scale] duration-press ease-out" style={{ scale: 'calc(0.9 + var(--lvl, 0) * 0.7)' }} />
                 ) : (
                   voiceEnabled && !voice && !typed && <span aria-hidden className="vg-hold-ring" />
                 )}
@@ -700,10 +700,10 @@ export function VigentoChat({
                 <div className="pointer-events-none flex h-10 min-w-0 flex-1 items-center gap-3 px-1.5" role="status" aria-label={t.recording}>
                   <span className="flex shrink-0 items-center gap-2">
                     <span className="vg-rec-dot size-2.5 rounded-full bg-red-500" />
-                    <span className="w-10 text-[14px] font-bold tabular-nums">{clock}</span>
+                    <span className="w-10 text-[15px] font-bold tabular-nums">{clock}</span>
                   </span>
                   <span
-                    className="flex min-w-0 flex-1 items-center justify-center gap-1 text-[14px] font-semibold text-[var(--text-muted)]"
+                    className="flex min-w-0 flex-1 items-center justify-center gap-1 text-[15px] font-semibold text-[var(--text-muted)]"
                     style={{ translate: `${drag.x * drag.dir * 0.55}px 0`, opacity: 1 - cancelP * 0.9 }}
                   >
                     <ChevronRight className={cn('size-4 shrink-0', drag.dir < 0 && 'rotate-180')} />
@@ -714,10 +714,10 @@ export function VigentoChat({
                 <>
                   <div className="flex h-10 min-w-0 flex-1 items-center gap-2.5 px-1.5" role="status" aria-label={t.recording}>
                     <span className="vg-rec-dot size-2.5 shrink-0 rounded-full bg-red-500" />
-                    <span className="w-9 shrink-0 text-[14px] font-bold tabular-nums">{clock}</span>
+                    <span className="w-9 shrink-0 text-[15px] font-bold tabular-nums">{clock}</span>
                     <span className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden" dir="ltr" aria-hidden>
                       {Array.from({ length: BARS }, (_, i) => (
-                        <span key={i} ref={rec.barRef(i)} className="h-full w-[3px] shrink-0 origin-center rounded-full bg-[var(--signal)] transition-transform duration-75" style={{ transform: 'scaleY(0.14)' }} />
+                        <span key={i} ref={rec.barRef(i)} className="h-full w-[3px] shrink-0 origin-center rounded-full bg-[var(--signal)] transition-transform duration-press" style={{ transform: 'scaleY(0.14)' }} />
                       ))}
                     </span>
                   </div>
@@ -745,7 +745,7 @@ export function VigentoChat({
                   rows={1}
                   aria-label={placeholder ?? t.placeholder}
                   placeholder={placeholder ?? t.placeholder}
-                  className="h-10 max-h-[132px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-[16px] leading-6 text-[var(--text-primary)] outline-none placeholder:text-[color:color-mix(in_srgb,var(--text-secondary)_70%,transparent)]"
+                  className="h-10 max-h-[132px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-6 text-[var(--text-primary)] outline-none placeholder:text-[color:color-mix(in_srgb,var(--text-secondary)_70%,transparent)]"
                 />
               )}
             </div>
@@ -824,7 +824,7 @@ function HistoryList({
           onChange={(e) => setQ(e.target.value)}
           placeholder={t.search}
           aria-label={t.search}
-          className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
+          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-hint)]"
         />
         {q && (
           <button type="button" onClick={() => setQ('')} aria-label={t.clearSearch} className="grid size-7 place-items-center rounded-full hover:bg-black/[0.06]">
@@ -839,7 +839,7 @@ function HistoryList({
             {g.items.map((c) => (
               <li key={c.id} className={cn('flex items-center', c.id === current && 'bg-[var(--signal-soft)]')}>
                 <button type="button" onClick={() => onOpen(c.id)} aria-current={c.id === current ? 'true' : undefined} className="min-w-0 flex-1 px-4 py-3 text-start hover:bg-[var(--bg-surface)]">
-                  <span className="block truncate text-[14px] font-semibold text-[var(--text-primary)]">{c.title || t.newChat}</span>
+                  <span className="block truncate text-[15px] font-semibold text-[var(--text-primary)]">{c.title || t.newChat}</span>
                   {c.preview && <span className="block truncate text-[13px] text-[var(--text-muted)]">{c.preview}</span>}
                 </button>
                 <button
@@ -866,7 +866,7 @@ function HistoryList({
           <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-[var(--signal-soft)] text-[var(--signal)]">
             {q ? <Search className="size-5" /> : <SquarePen className="size-5" />}
           </span>
-          <p className="mt-3 text-[14px] font-bold text-[var(--text-primary)]">{q ? t.noMatch : t.empty}</p>
+          <p className="mt-3 text-[15px] font-bold text-[var(--text-primary)]">{q ? t.noMatch : t.empty}</p>
           <p className="mt-1 text-[13px] text-[var(--text-muted)]">{q ? t.noMatchBody : t.emptyBody}</p>
         </div>
       )}

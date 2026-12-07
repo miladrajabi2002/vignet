@@ -484,7 +484,7 @@ export function ContactDetailSheet({
                   <div className="flex items-start gap-2 py-1.5 pe-1.5 ps-4">
                     <div className="min-w-0 flex-1 py-1.5">
                       <p className="text-[12px] text-[var(--text-muted)]">{t('detail.address')}</p>
-                      <p className="break-words text-[13.5px] leading-6 text-[var(--text-primary)]">{addressLine}</p>
+                      <p className="break-words text-[13px] leading-6 text-[var(--text-primary)]">{addressLine}</p>
                     </div>
                     {copyButton(addressLine, 'address', t('detail.address'))}
                   </div>
@@ -564,7 +564,7 @@ export function ContactDetailSheet({
                   ) : (
                     <ShieldX className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                   )}
-                  <p className="text-[12.5px] leading-5 text-[var(--text-secondary)]">
+                  <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
                     {detail.marketingOptIn
                       ? t('detail.consentGranted')
                       : t('detail.consentMissing')}
@@ -577,7 +577,7 @@ export function ContactDetailSheet({
                   {detail.aiBrief && (
                     <div>
                       <h4 className="text-xs font-semibold text-[var(--text-secondary)]">{t('detail.aiBrief')}</h4>
-                      <p className="mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-7 text-[var(--text-primary)]">{detail.aiBrief}</p>
+                      <p className="mt-1.5 whitespace-pre-wrap break-words text-[13px] leading-7 text-[var(--text-primary)]">{detail.aiBrief}</p>
                     </div>
                   )}
                   {detail.customFields.length > 0 && (
@@ -599,7 +599,7 @@ export function ContactDetailSheet({
               <section className="rounded-2xl border border-[var(--border-default)] bg-white p-4">
                 <h4 className="text-xs font-semibold text-[var(--text-secondary)]">{t('detail.notes')}</h4>
                 {detail.notes ? (
-                  <p className="mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-7 text-[var(--text-primary)]">{detail.notes}</p>
+                  <p className="mt-1.5 whitespace-pre-wrap break-words text-[13px] leading-7 text-[var(--text-primary)]">{detail.notes}</p>
                 ) : (
                   <button
                     type="button"
@@ -628,7 +628,7 @@ export function ContactDetailSheet({
                     >
                       <ChannelDot type={conversation.channel} size="xl" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13.5px] text-[var(--text-primary)]">
+                        <span className="block truncate text-[13px] text-[var(--text-primary)]">
                           {conversation.preview || conversation.agent.name}
                         </span>
                         <span className="mt-0.5 block truncate text-xs tabular-nums text-[var(--text-muted)]">
@@ -724,7 +724,7 @@ function PurchasesSummary({ contactId, entries, locale, onAdd }: { contactId: st
           </p>
         </div>
         {spent > 0 && (
-          <p className="shrink-0 text-end text-[16px] font-extrabold leading-6 tabular-nums text-[var(--text-primary)]">
+          <p className="shrink-0 text-end text-[15px] font-extrabold leading-6 tabular-nums text-[var(--text-primary)]">
             {nf.format(Math.round(spent))}
             <span className="block text-[12px] font-normal leading-4 text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span>
           </p>
@@ -779,7 +779,7 @@ function PurchasesSummary({ contactId, entries, locale, onAdd }: { contactId: st
                         {line.unitPrice != null && <span className="shrink-0 tabular-nums text-[var(--text-primary)]">{nf.format(Math.round(line.unitPrice * line.quantity))}</span>}
                       </li>
                     ))}
-                    {entry.order.note && <li className="py-2 text-[12.5px] leading-6 text-[var(--text-secondary)]">{entry.order.note}</li>}
+                    {entry.order.note && <li className="py-2 text-[13px] leading-6 text-[var(--text-secondary)]">{entry.order.note}</li>}
                   </ul>
                 )}
               </div>

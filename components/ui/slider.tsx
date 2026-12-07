@@ -90,7 +90,7 @@ export function Slider({
         <span
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-[var(--text-primary)] transition-[width] duration-75',
+            'pointer-events-none absolute top-1/2 h-2 -translate-y-1/2 rounded-full bg-[var(--text-primary)] transition-[width] duration-press',
             disabled && 'opacity-40',
           )}
           style={{ width: fillWidth }}
@@ -130,7 +130,7 @@ export function Slider({
         >
           <span
             className={cn(
-              'absolute start-0 top-[-1.9rem] -translate-x-1/2 whitespace-nowrap rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[12px] font-bold text-white shadow-sm transition-opacity duration-100',
+              'absolute start-0 top-[-1.9rem] -translate-x-1/2 whitespace-nowrap rounded-lg bg-[var(--text-primary)] px-2 py-1 text-[12px] font-bold text-white shadow-sm transition-opacity duration-press',
               active ? 'opacity-100' : 'opacity-0',
             )}
           >

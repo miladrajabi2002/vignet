@@ -122,7 +122,7 @@ export function AutomationFormSkeleton({ delay = 0, create = false }: { delay?: 
         <div className="hidden lg:block">
           <div className="mx-auto w-[18rem] space-y-3">
             <Skeleton delay={delay - 160} className="mx-auto h-9 w-56 rounded-full" />
-            <Skeleton delay={delay - 200} className="aspect-[9/19] w-full rounded-[2.75rem]" />
+            <Skeleton delay={delay - 200} className="aspect-[9/19] w-full rounded-sheet" />
           </div>
         </div>
       </div>
@@ -151,7 +151,7 @@ export function VigentoWorkspaceSkeleton({ delay = 0 }: { delay?: number }) {
         <div className="mx-auto w-full max-w-3xl px-4 pt-7 md:px-6 md:pt-10">
           <Skeleton delay={delay} className="h-7 w-44 rounded-lg" />
           <Skeleton delay={delay - 60} className="mt-2.5 h-4 w-72 max-w-full rounded-md" />
-          <div className="mt-5 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-[1.125rem] border border-black/[0.07] bg-white">
+          <div className="mt-5 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card border border-black/[0.07] bg-white">
             {[0, 1, 2, 3].map((index) => (
               <div key={index} className="flex min-h-14 items-center gap-3 px-3.5 py-3">
                 <Skeleton delay={delay - 80 + index * 60} className="h-9 w-9 shrink-0 rounded-xl" />
@@ -162,7 +162,7 @@ export function VigentoWorkspaceSkeleton({ delay = 0 }: { delay?: number }) {
         </div>
       </div>
       <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 md:px-6 md:pb-5">
-        <div className="mx-auto flex w-full max-w-3xl items-center gap-1 rounded-[1.5rem] border border-black/[0.09] bg-white p-1.5">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-1 rounded-sheet border border-black/[0.09] bg-white p-1.5">
           <Skeleton delay={delay - 120} className="h-11 w-11 shrink-0 rounded-full" />
           <Skeleton delay={delay - 120} className="mx-2 h-4 w-40 rounded-md" />
         </div>
@@ -275,7 +275,7 @@ export function ProductFormSkeleton({ delay = 0, edit = false }: { delay?: numbe
     <div className="space-y-4">
       {edit && (
         <div className="flex items-center gap-3.5">
-          <Skeleton delay={delay} className="h-[76px] w-[76px] shrink-0 rounded-[18px] md:h-[60px] md:w-[60px] md:rounded-2xl" />
+          <Skeleton delay={delay} className="h-[76px] w-[76px] shrink-0 rounded-card md:h-[60px] md:w-[60px] md:rounded-2xl" />
           <div className="min-w-0 space-y-2">
             <Skeleton delay={delay} className="h-5 w-40 max-w-full rounded-md" />
             <div className="flex gap-1.5">

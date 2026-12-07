@@ -171,7 +171,7 @@ export default async function GoldFixture({ searchParams }: { searchParams: Prom
 								<>
 									<OverviewHeader lang="fa" date="سه‌شنبه ۱۱ آذر" greeting="صبح بخیر" agentHref="/agents/x" sentence={[[{ text: '۳ سفارش', strong: true }, { text: ' پولش رسیده و منتظر ارسال است.' }]]} />
 									<div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
-										<div className="rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 shadow-[var(--elev-1)]">کارت اصلی</div>
+										<div className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 shadow-[var(--elev-1)]">کارت اصلی</div>
 										<TodayChats lang="fa" today={128} yesterdaySoFar={114} talkingNow={8} faces={faces} />
 									</div>
 									<PageHeader icon={MessagesSquare} title="مشتریان" subtitle="۲٬۸۴۷ نفر از ۴ اتصال" />

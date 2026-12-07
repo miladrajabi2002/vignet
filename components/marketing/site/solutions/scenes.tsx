@@ -112,7 +112,7 @@ function UnifiedInboxScene({ locale }: { locale: SiteLocale }) {
 					{rows.map((row, i) => {
 						const channel = byId(row.ch)
 						return (
-							<div key={row.name} className={cn(`vg-t${i}`, 'flex items-center gap-2.5 rounded-2xl border px-2.5 py-2', i === 2 ? 'border-[#fde68a] bg-[#fffbeb]' : 'border-vg-line bg-white')}>
+							<div key={row.name} className={cn(`vg-t${i}`, 'flex items-center gap-2.5 rounded-2xl border px-2.5 py-2', i === 2 ? 'border-[#f3e7c4] bg-[#fffbeb]' : 'border-vg-line bg-white')}>
 								<ChannelBadge channel={channel} size={32} iconSize={15} />
 								<div className="min-w-0 grow">
 									<div className="flex items-center gap-1.5 text-[13px] font-bold">{row.name}<span className="text-[11px] font-normal" style={{ color: channel.color }}>{channel.short[locale]}</span></div>
@@ -178,7 +178,7 @@ function PersianChatbotScene({ locale }: { locale: SiteLocale }) {
 					{sources.map(({ icon: Icon, label, glow }) => (
 						<span key={label} className="relative flex items-center gap-2 rounded-xl border border-vg-line bg-white p-2.5 text-[12.5px]">
 							<Icon className="size-4 text-vg-signal" strokeWidth={1.8} />{label}
-							{glow ? <span className={cn(glow, 'absolute -inset-px rounded-xl border-[1.5px] border-vg-signal shadow-[0_0_0_4px_rgba(138, 99, 0,0.1)]')} /> : null}
+							{glow ? <span className={cn(glow, 'absolute -inset-px rounded-xl border-[1.5px] border-vg-signal shadow-[0_0_0_4px_rgba(138,99,0,0.1)]')} /> : null}
 						</span>
 					))}
 					<span className="mt-auto rounded-xl bg-vg-bg p-2.5 text-[11.5px] leading-[1.8] text-vg-sub">{t('لحن: صمیمی و مؤدب · فقط از دانش تأییدشده', 'Tone: warm and polite · approved knowledge only')}</span>
@@ -196,7 +196,7 @@ function EcommerceScene({ locale }: { locale: SiteLocale }) {
 	const stageSteps = [0, 3, 5, 7]
 	const products = [
 		{ name: t('رانینگ ایر', 'Run Air'), price: t('۲٬۴۹۰٬۰۰۰', '2,490,000'), hue: '#e0e7ff' },
-		{ name: t('ترِیل پرو', 'Trail Pro'), price: t('۲٬۸۵۰٬۰۰۰', '2,850,000'), hue: '#fde68a' },
+		{ name: t('ترِیل پرو', 'Trail Pro'), price: t('۲٬۸۵۰٬۰۰۰', '2,850,000'), hue: '#f3e7c4' },
 		{ name: t('سیتی لایت', 'City Lite'), price: t('۱٬۹۹۰٬۰۰۰', '1,990,000'), hue: '#dcfce7' },
 	]
 	return (
@@ -439,7 +439,7 @@ function WooCommerceScene({ locale }: { locale: SiteLocale }) {
 						<div className={cn(OUT, 'vg-t5')}>{t('الان با تخفیف ۱٬۰۵۰٬۰۰۰ تومنه و فقط ۲ تا مونده 👌', 'It’s $59 on sale now, only 2 left 👌')}</div>
 					</div>
 					<div className="vg-t6 flex w-[200px] items-center gap-2 self-end rounded-xl ltr:self-start border border-vg-line bg-white p-1.5">
-						<span className="size-9 shrink-0 rounded-lg bg-[linear-gradient(160deg,#a16207,#713f12)]" />
+						<span className="size-9 shrink-0 rounded-lg bg-[linear-gradient(160deg,#8a6300,#713f12)]" />
 						<span className="min-w-0"><span className="block truncate text-[11.5px] font-bold">{rows[0].name}</span><span className="block text-[10.5px] text-vg-cap">{t('افزودن به سبد', 'Add to cart')}</span></span>
 					</div>
 					<div className={cn(IN, 'vg-t7 bg-white')}>{t('عالیه، ثبتش کن', 'Great, order it')}</div>

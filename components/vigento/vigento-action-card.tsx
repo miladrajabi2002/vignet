@@ -94,7 +94,7 @@ export function VigentoActionCard({
       transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
       aria-label={proposal.title}
       className={cn(
-        'overflow-hidden rounded-[1.125rem] border bg-white shadow-[var(--shadow-xs)]',
+        'overflow-hidden rounded-card border bg-white shadow-[var(--shadow-xs)]',
         done ? 'border-emerald-200' : danger ? 'border-red-200' : 'border-black/[0.08]',
       )}
     >
@@ -124,7 +124,7 @@ export function VigentoActionCard({
           {proposal.rows.map((row, index) => (
             <div key={`${row.label}-${index}`} className="py-2.5">
               <dt className="text-[12px] font-semibold text-[var(--text-muted)]">{row.label}</dt>
-              <dd className="mt-0.5 text-[14px] leading-6 text-[var(--text-primary)]">
+              <dd className="mt-0.5 text-[15px] leading-6 text-[var(--text-primary)]">
                 {row.before != null ? (
                   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                     <LongText text={row.before} fa={fa} className="text-[var(--text-muted)] line-through decoration-black/20" />
@@ -162,7 +162,7 @@ export function VigentoActionCard({
           state.href ? (
             <Link
               href={state.href}
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-btn border border-black/[0.09] bg-white px-4 text-[14px] font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)]"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-btn border border-black/[0.09] bg-white px-4 text-[15px] font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface)]"
             >
               {proposal.kind === 'agent' ? (fa ? 'دیدن تنظیمات ایجنت' : 'Open agent settings') : fa ? 'باز کردن سناریو' : 'Open scenario'}
               <Arrow className="size-4" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function VigentoActionCard({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-btn border border-black/[0.09] bg-white px-4 text-[14px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)]"
+            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-btn border border-black/[0.09] bg-white px-4 text-[15px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)]"
           >
             {fa ? 'بستن' : 'Close'}
           </button>
@@ -183,7 +183,7 @@ export function VigentoActionCard({
               onClick={onConfirm}
               disabled={running || disabled}
               className={cn(
-                'spatial-press spatial-press--flat inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-btn px-4 text-[14px] font-bold text-white transition-[background-color,opacity,transform] disabled:opacity-60',
+                'spatial-press spatial-press--flat inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-btn px-4 text-[15px] font-bold text-white transition-[background-color,opacity,transform] disabled:opacity-60',
                 danger ? 'bg-red-600 hover:bg-red-700' : 'bg-black hover:bg-black',
               )}
             >
@@ -194,7 +194,7 @@ export function VigentoActionCard({
               type="button"
               onClick={onCancel}
               disabled={running}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-black/[0.09] bg-white px-4 text-[14px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn border border-black/[0.09] bg-white px-4 text-[15px] font-semibold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] disabled:opacity-50"
             >
               <X className="size-4" aria-hidden="true" /> {fa ? 'لغو' : 'Cancel'}
             </button>

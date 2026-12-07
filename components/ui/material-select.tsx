@@ -169,7 +169,7 @@ export function MaterialSelect({
                                 }}
                                 onKeyDown={onKeyDown}
                                 className={cn(
-                                        'spatial-press spatial-press--surface flex min-h-11 w-full min-w-0 items-center gap-2 rounded-btn border border-black/[0.08] bg-white px-3 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow,background-color] duration-150 hover:border-black/[0.14] focus-visible:border-black/20 focus-visible:shadow-[var(--elev-1)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
+                                        'spatial-press spatial-press--surface flex min-h-11 w-full min-w-0 items-center gap-2 rounded-btn border border-black/[0.08] bg-white px-3 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow,background-color] duration-press hover:border-black/[0.14] focus-visible:border-black/20 focus-visible:shadow-[var(--elev-1)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45',
                                         open && 'border-black/20 shadow-[var(--elev-1)]',
                                         buttonClassName,
                                 )}
@@ -182,7 +182,7 @@ export function MaterialSelect({
                                                         <span className={cn('block truncate text-xs font-medium leading-5', selected ? 'text-black/75' : 'text-[var(--text-muted)]')}>{selected?.label ?? placeholder ?? ariaLabel}</span>
                                                 </span>
                                                 {selected?.meta !== undefined && <span className="shrink-0 rounded-full bg-black/[0.045] px-2 py-0.5 text-[12px] tabular-nums text-[var(--text-muted)]">{selected.meta}</span>}
-                                                <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-150', open && 'rotate-180')} />
+                                                <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-press', open && 'rotate-180')} />
                                         </>
                                 )}
                         </button>
@@ -235,7 +235,7 @@ export function MaterialSelect({
                                                                 onPointerMove={() => setHighlighted(index)}
                                                                 onClick={() => select(index)}
                                                                 className={cn(
-                                                                        'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition-colors duration-100 disabled:opacity-40',
+                                                                        'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition-colors duration-press disabled:opacity-40',
                                                                         // The row under the pointer / keyboard is a quiet tint; the chosen
                                                                         // value is marked by its ink label and check, not a black bar.
                                                                         active ? 'bg-black/[0.06] text-[var(--text-primary)]' : checked ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]',

@@ -71,7 +71,7 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
 
   // Gold system (artifact «پنل طلایی»): elevated cards on the canvas, an ink
   // tile for the person-to-person ways, a gold strip for the number itself.
-  const tile = 'spatial-press group flex min-h-[7.25rem] w-full flex-col items-start justify-between gap-3 rounded-[var(--radius-card)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow] hover:border-[var(--border-default)] hover:shadow-[var(--elev-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
+  const tile = 'spatial-press group flex min-h-[7.25rem] w-full flex-col items-start justify-between gap-3 rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-start shadow-[var(--elev-1)] transition-[border-color,box-shadow] hover:border-[var(--border-default)] hover:shadow-[var(--elev-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
 
   return (
     <>
@@ -122,9 +122,9 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
             </a>
           </div>
 
-          <div className="flex min-h-14 items-center gap-2 rounded-[var(--radius-card)] bg-[var(--g-tint)] px-4 text-[var(--g-tint-tx,#5c4400)]">
-            <span className="text-[12.5px] opacity-80">{fa ? 'شماره پشتیبانی' : 'Support number'}</span>
-            <bdi dir="ltr" className="ms-auto text-[16px] font-bold tabular-nums">{phone}</bdi>
+          <div className="flex min-h-14 items-center gap-2 rounded-card bg-[var(--g-tint)] px-4 text-[var(--g-tint-tx,#5c4400)]">
+            <span className="text-[13px] opacity-80">{fa ? 'شماره پشتیبانی' : 'Support number'}</span>
+            <bdi dir="ltr" className="ms-auto text-[15px] font-bold tabular-nums">{phone}</bdi>
             <button
               type="button"
               onClick={copyPhone}

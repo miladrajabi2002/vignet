@@ -510,7 +510,7 @@ export function KbManager({
                   <button
                     type="button"
                     onClick={() => startEdit(item)}
-                    className="spatial-press spatial-press--flat grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-[background-color,color,transform] duration-150 hover:bg-black/[0.04] hover:text-[var(--text-primary)] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    className="spatial-press spatial-press--flat grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] transition-[background-color,color,transform] duration-press hover:bg-black/[0.04] hover:text-[var(--text-primary)] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     aria-label={t('edit')}
                   >
                     <Pencil className="h-4 w-4" />
@@ -613,7 +613,7 @@ export function KbManager({
               })}
               <SegmentIndicator />
             </div>
-            <p className="mt-2 px-1 text-[12.5px] leading-6 text-[var(--text-muted)]">
+            <p className="mt-2 px-1 text-[13px] leading-6 text-[var(--text-muted)]">
               {tabs.find((tab) => tab.key === mode)?.description}
             </p>
           </div>
@@ -690,7 +690,7 @@ export function KbManager({
                         type="button"
                         onClick={() => setRefreshCadenceMinutes(m)}
                         className={cn(
-                          'spatial-press spatial-press--flat min-h-11 rounded-xl border px-3 py-2 text-xs font-medium transition-[border-color,background-color,color,transform] duration-150 motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                          'spatial-press spatial-press--flat min-h-11 rounded-xl border px-3 py-2 text-xs font-medium transition-[border-color,background-color,color,transform] duration-press motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
                           refreshCadenceMinutes === m
                             ? 'border-black bg-black text-white'
                             : 'border-[var(--border-default)] bg-white/70 text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]',
@@ -769,7 +769,7 @@ export function KbManager({
               type="button"
               onClick={submit}
               disabled={!canSubmit}
-              className="spatial-press spatial-press--flat inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-black px-5 py-2.5 text-sm font-semibold text-white transition-[opacity,transform,box-shadow] duration-150 hover:shadow-[var(--shadow-control)] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
+              className="spatial-press spatial-press--flat inline-flex min-h-11 items-center justify-center gap-2 rounded-btn bg-black px-5 py-2.5 text-sm font-semibold text-white transition-[opacity,transform,box-shadow] duration-press hover:shadow-[var(--shadow-control)] motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? t('adding') : t('add')}

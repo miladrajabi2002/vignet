@@ -218,7 +218,7 @@ export function KnowledgeFlowMotion({ locale, className }: { locale: MotionLocal
 								<span className={cn(until, 'inline-flex items-center gap-1 text-vg-cap [grid-area:1/1]')}><RefreshCw className="size-3" strokeWidth={2} />{t('پردازش', 'Processing')}</span>
 								<span className={cn(ready, 'inline-flex items-center gap-1 font-medium text-vg-ok [grid-area:1/1]')}><Check className="size-3" strokeWidth={2.6} />{t('آماده', 'Ready')}</span>
 							</span>
-							{glow ? <span className={cn(glow, 'absolute -inset-px rounded-xl border-[1.5px] border-vg-signal shadow-[0_0_0_4px_rgba(138, 99, 0,0.1)]')} /> : null}
+							{glow ? <span className={cn(glow, 'absolute -inset-px rounded-xl border-[1.5px] border-vg-signal shadow-[0_0_0_4px_rgba(138,99,0,0.1)]')} /> : null}
 						</span>
 					))}
 				</div>
@@ -263,11 +263,11 @@ export function LearningLoopMotion({ locale, className }: { locale: MotionLocale
 						<div className="flex items-center justify-between text-[12px]"><span className="font-bold">{t('۲۴ گفتگوی امروز', 'Today’s 24 chats')}</span><span className="text-vg-cap">{t('تحلیل', 'Analysis')}</span></div>
 						<div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--bg-surface)]"><span className="vg-fx vg-f1 block h-full rounded-full bg-vg-signal" /></div>
 					</div>
-					<div className="vg-t2 flex items-start gap-2 rounded-2xl border border-[#fde68a] bg-[var(--signal-soft)] p-2.5 text-[12px] leading-[1.8]">
+					<div className="vg-t2 flex items-start gap-2 rounded-2xl border border-[#f3e7c4] bg-[var(--signal-soft)] p-2.5 text-[12px] leading-[1.8]">
 						<CircleAlert className="mt-0.5 size-4 shrink-0 text-[#b45309]" strokeWidth={2} />
 						<span>{t('۳ مشتری پرسیدند «جمعه‌ها باز هستید؟» و ایجنت جوابی نداشت.', '3 customers asked “Are you open Fridays?” and the agent had no answer.')}</span>
 					</div>
-					<div className="vg-t3 rounded-2xl border border-[rgba(138, 99, 0,0.3)] bg-white p-2.5 text-[12px] leading-[1.8]">
+					<div className="vg-t3 rounded-2xl border border-[rgba(138,99,0,0.3)] bg-white p-2.5 text-[12px] leading-[1.8]">
 						<span className="font-medium text-vg-signal">{t('پیشنهاد دانش:', 'Knowledge fix:')}</span> {t('جمعه‌ها ۱۰ تا ۱۴ باز هستیم.', 'We’re open Fridays 10–14.')}
 						<div className="mt-2 flex gap-1.5">
 							<span className="relative inline-flex h-8 items-center gap-1 rounded-chip bg-vg-ink px-3 text-[11.5px] text-white"><Check className="size-3.5" strokeWidth={2.4} />{t('تأیید', 'Approve')}<Tap step={4} /></span>
@@ -336,7 +336,7 @@ export function AutomationMotion({ locale, kind = 'comment', className }: { loca
 			</div>
 		) : kind === 'story' ? (
 			<div className="flex items-center gap-2.5">
-				<div className="relative h-32 w-20 shrink-0 overflow-hidden rounded-xl bg-[linear-gradient(170deg,#fde68a,#f472b6_55%,#7c3aed)]">
+				<div className="relative h-32 w-20 shrink-0 overflow-hidden rounded-xl bg-[linear-gradient(170deg,#f3e7c4,#f472b6_55%,#7c3aed)]">
 					<span className="absolute inset-x-1.5 top-1.5 h-[2px] overflow-hidden rounded bg-white/40"><span className="vg-scan block h-full bg-white" /></span>
 				</div>
 				<div className={cn(IN, 'vg-t0 border border-vg-line')}>{t('↩︎ پاسخ به استوری: «این چنده؟»', '↩︎ Story reply: “How much is this?”')}</div>
@@ -408,13 +408,13 @@ export function WidgetInstallMotion({ locale, className }: { locale: MotionLocal
 	return (
 		<Frame label={t('نصب ویجت: یک خط کد در سایت قرار می‌گیرد، حباب چت ظاهر می‌شود و ایجنت به بازدیدکننده پاسخ می‌دهد.', 'Widget install: one line of code goes on your site, the chat bubble appears and the agent answers visitors.')} clock="14s" className={className}>
 			<div className="vg-t0 flex items-center gap-2 overflow-hidden rounded-xl bg-[#0f0f12] px-3 py-2">
-				<Code2 className="size-3.5 shrink-0 text-[#9685fb]" strokeWidth={2} />
+				<Code2 className="size-3.5 shrink-0 text-[#d4a017]" strokeWidth={2} />
 				<code dir="ltr" className="min-w-0 grow truncate text-start font-mono text-[11px] text-white/75">{'<script src="https://vigent.ir/widget/loader.js" data-agent-id="…"></script>'}</code>
 				<span className="vg-x1 shrink-0 rounded-md bg-emerald-400/15 px-1.5 py-0.5 text-[10.5px] font-medium text-emerald-300">{t('ذخیره شد', 'Saved')}</span>
 			</div>
 			<div className="relative h-[250px] overflow-hidden rounded-2xl border border-vg-line bg-white">
 				<div className="flex items-center gap-1.5 border-b border-vg-line bg-[#fafafa] px-2.5 py-1.5">
-					<span className="size-2 rounded-full bg-[#fca5a5]" /><span className="size-2 rounded-full bg-[#fcd34d]" /><span className="size-2 rounded-full bg-[#86efac]" />
+					<span className="size-2 rounded-full bg-[#fca5a5]" /><span className="size-2 rounded-full bg-[#f2c85b]" /><span className="size-2 rounded-full bg-[#86efac]" />
 					<span dir="ltr" className="ms-2 rounded-md bg-white px-2 py-0.5 text-[10.5px] text-vg-cap">yourshop.ir</span>
 				</div>
 				<div aria-hidden className="flex flex-col gap-2 p-3">
@@ -433,7 +433,7 @@ export function WidgetInstallMotion({ locale, className }: { locale: MotionLocal
 				</div>
 				<div className="vg-x3 absolute bottom-[3.75rem] end-3 max-w-[180px] rounded-2xl rounded-ee-[5px] border border-vg-line bg-white px-2.5 py-1.5 text-[11.5px] shadow-[0_12px_24px_-16px_rgba(17,17,17,0.5)]">{t('سلام! سؤالی دارید؟ 👋', 'Hi! Any questions? 👋')}</div>
 				<span className="vg-t2 absolute bottom-3 end-3 inline-flex size-10 items-center justify-center rounded-full bg-vg-ink text-white shadow-[0_12px_24px_-10px_rgba(17,17,17,0.6)]">
-					<span className="vg-ring absolute inset-0 rounded-full border-[1.5px] border-[rgba(138, 99, 0,0.5)]" />
+					<span className="vg-ring absolute inset-0 rounded-full border-[1.5px] border-[rgba(138,99,0,0.5)]" />
 					<MessageCircle className="relative size-[18px]" strokeWidth={2} />
 				</span>
 			</div>

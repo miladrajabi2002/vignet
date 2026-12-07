@@ -25,6 +25,16 @@
 	--text-muted: #6f6a64;
 	--text-hint: #736e68;
 
+	/* S-2 — the one gold ramp. Every gold on the site and panel is one of
+	   these steps: tailwind gold, and the violet and purple utilities alias onto it. */
+	--gold-50: #fffbeb;
+	--gold-100: #fef6d8;
+	--gold-200: #f3e7c4;
+	--gold-300: #f2c85b;
+	--gold-500: #d4a017;
+	--gold-600: #8a6300;
+	--gold-700: #5f4400;
+
 	/* ط۳ — gold signal, reserved for live / AI / "happening now" states. */
 	--signal: #8a6300;
 	--signal-strong: #5f4400;
@@ -33,7 +43,7 @@
 	--signal-border: rgba(138, 99, 0, 0.22);
 	/* Bright gold dots stand out on the dark rail. Numbered notifications
 	   on light surfaces use --notif-strong with white text. */
-	--notif: #f2b705;
+	--notif: #d4a017;
 	--notif-strong: #8a6300;
 	--notif-ink: #111111;
 	--notif-soft: #fffbeb;

@@ -538,7 +538,7 @@ export function LiveStage({
 								>
 									<span className={cn('grid shrink-0 place-items-center rounded-lg', geo.narrow ? 'h-[26px] w-[26px]' : 'h-[30px] w-[30px]', TONE_TILE[output.tone])}><Icon className="h-3.5 w-3.5" /></span>
 									<span className="min-w-0">
-										<b className={cn('block font-bold tabular-nums', geo.narrow ? 'text-[14.5px] leading-[18px]' : 'text-[15px] leading-5', output.value === 0 ? 'text-[var(--text-hint)]' : 'text-[var(--text-primary)]')}>{fmt(output.value)}</b>
+										<b className={cn('block font-bold tabular-nums', geo.narrow ? 'text-[15px] leading-[18px]' : 'text-[15px] leading-5', output.value === 0 ? 'text-[var(--text-hint)]' : 'text-[var(--text-primary)]')}>{fmt(output.value)}</b>
 										<small className={cn('block text-[var(--text-muted)]', geo.narrow ? 'text-[12px] leading-[14px]' : 'truncate text-[12px] leading-4')}>{output.label}</small>
 									</span>
 								</Link>
@@ -557,7 +557,7 @@ export function LiveStage({
 						</div>
 						{empty ? (
 							<div className="absolute z-[3] -translate-x-1/2" style={{ left: geo.C.x, top: geo.narrow ? geo.C.y - geo.R - 46 : geo.C.y + geo.R + 14 }}>
-								<Link href="/integrations" className="spatial-press inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-btn bg-[var(--text-primary)] px-3.5 text-[12.5px] font-semibold text-white shadow-[var(--shadow-control)]">
+								<Link href="/integrations" className="spatial-press inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-btn bg-[var(--text-primary)] px-3.5 text-[13px] font-semibold text-white shadow-[var(--shadow-control)]">
 									<Plug className="h-4 w-4" />
 									{fa ? 'افزودن اولین اتصال' : 'Connect your first app'}
 								</Link>

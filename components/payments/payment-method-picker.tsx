@@ -152,7 +152,7 @@ export function PaymentMethodPicker({
 								<CheckoutSwitchNote host={store.host} initial={store.checkoutSwitch ?? null} className="border-t border-[var(--border-subtle)] px-3.5 py-1.5" />
 							)}
 							{option.locked && (
-								<p className="flex flex-wrap items-center gap-x-2 border-t border-[var(--border-subtle)] px-3.5 py-2 text-[12.5px] text-[var(--text-muted)]">
+								<p className="flex flex-wrap items-center gap-x-2 border-t border-[var(--border-subtle)] px-3.5 py-2 text-[13px] text-[var(--text-muted)]">
 									{selected ? (fa ? 'انتخاب شده ولی هنوز کار نمی‌کند: ' : 'Selected, but not working yet: ') : ''}{option.locked.text}
 									<Link href={option.locked.href} className="ui-link">{option.locked.cta}</Link>
 								</p>
@@ -161,7 +161,7 @@ export function PaymentMethodPicker({
 					)
 				})}
 			</div>
-			{disabledReason && <p className="mt-2 text-[12.5px] text-[var(--text-muted)]">{disabledReason}</p>}
+			{disabledReason && <p className="mt-2 text-[13px] text-[var(--text-muted)]">{disabledReason}</p>}
 			{error && <p role="alert" className="mt-2 text-sm text-red-600">{fa ? 'ذخیره نشد؛ دوباره تلاش کنید.' : 'Not saved; try again.'}</p>}
 		</div>
 	)

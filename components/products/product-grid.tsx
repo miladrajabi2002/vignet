@@ -141,7 +141,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold text-[var(--text-primary)]">{p.name}</span>
+                  <span className="block truncate text-[13px] font-semibold text-[var(--text-primary)]">{p.name}</span>
                   <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
                     <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', stockDot)} />
                     <span className="truncate">{p.category ? `${stockLabel} · ${p.category.name}` : stockLabel}</span>
@@ -150,7 +150,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                 {p.price != null && (
                   <span className="shrink-0 text-end text-[13px] font-bold tabular-nums text-[var(--text-primary)]">
                     {fmt(p.price)}
-                    {p.comparePrice != null && <span className="block text-[11.5px] font-normal text-[var(--text-muted)] line-through">{fmt(p.comparePrice)}</span>}
+                    {p.comparePrice != null && <span className="block text-[12px] font-normal text-[var(--text-muted)] line-through">{fmt(p.comparePrice)}</span>}
                   </span>
                 )}
               </Link>

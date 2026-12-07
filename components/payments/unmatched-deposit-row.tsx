@@ -109,11 +109,11 @@ export function UnmatchedDepositRow({
 				aria-haspopup="dialog"
 				className={DECISION_ROW_CLASS}
 			>
-				<span className="grid size-10 shrink-0 place-items-center rounded-full bg-sky-50 text-sky-700 ring-1 ring-sky-200">
+				<span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--signal-soft)] text-[var(--signal)] ring-1 ring-[var(--signal-border)]">
 					<Banknote className="size-[18px]" aria-hidden />
 				</span>
 				<span className="grid min-w-0 flex-1 leading-6">
-					<b className="truncate text-[14px] text-[var(--text-primary)]">{fa ? 'واریز بدون سفارش' : 'Deposit with no order'}</b>
+					<b className="truncate text-[15px] text-[var(--text-primary)]">{fa ? 'واریز بدون سفارش' : 'Deposit with no order'}</b>
 					<span className="truncate text-[12px] text-[var(--text-muted)]">
 						{fa ? 'پیامک بانک' : 'Bank SMS'}{ago ? ` · ${ago}` : ''}
 						{nearest ? <> · {fa ? 'نزدیک به' : 'close to'} <span dir="ltr" className="font-mono">{nearest.label}</span></> : null}
@@ -125,7 +125,7 @@ export function UnmatchedDepositRow({
 					) : (
 						<>
 							<b className="text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{amount != null ? number(amount) : '—'}</b>
-							<span className="text-[11.5px] text-[var(--text-muted)]">{fa ? 'منتظر وصل شدن' : 'Not attached yet'}</span>
+							<span className="text-[12px] text-[var(--text-muted)]">{fa ? 'منتظر وصل شدن' : 'Not attached yet'}</span>
 						</>
 					)}
 				</span>
@@ -152,22 +152,22 @@ export function UnmatchedDepositRow({
 								label={fa ? 'وصل کن' : 'Attach'}
 								savingLabel={fa ? 'در حال وصل کردن…' : 'Attaching…'}
 								savedLabel={fa ? 'وصل شد' : 'Attached'}
-								className={cn('flex-1 text-[14.5px]', picked === null && save.state === 'idle' && 'bg-[#c9c8c4] shadow-none hover:bg-[#c9c8c4]')}
+								className={cn('flex-1 text-[15px]', picked === null && save.state === 'idle' && 'bg-[#c9c8c4] shadow-none hover:bg-[#c9c8c4]')}
 							/>
 						</div>
-						{error ? <p role="alert" className="text-center text-[12.5px] text-red-600">{error}</p> : null}
+						{error ? <p role="alert" className="text-center text-[13px] text-red-600">{error}</p> : null}
 					</div>
 				}
 			>
 				<div className="grid gap-4">
-					<p className="text-[13.5px] leading-7 text-[var(--text-secondary)]">
+					<p className="text-[13px] leading-7 text-[var(--text-secondary)]">
 						{fa
 							? `${amountLabel} به کارت نشسته ولی با هیچ پرداختی دقیقاً برابر نیست. اگر برای ${suggestions.length > 1 ? 'یکی از این‌ها' : 'این پرداخت'} است، انتخابش کنید.`
 							: `${amountLabel} arrived but equals no payment exactly. If it is for ${suggestions.length > 1 ? 'one of these' : 'this payment'}, pick it.`}
 					</p>
 
 					{smsText ? (
-						<p dir="auto" className="whitespace-pre-line rounded-2xl bg-[var(--bg-surface)] px-3.5 py-3 text-[12.5px] leading-6 text-[var(--text-secondary)] [overflow-wrap:anywhere]">{smsText}</p>
+						<p dir="auto" className="whitespace-pre-line rounded-2xl bg-[var(--bg-surface)] px-3.5 py-3 text-[13px] leading-6 text-[var(--text-secondary)] [overflow-wrap:anywhere]">{smsText}</p>
 					) : null}
 
 					<div role="radiogroup" aria-label={fa ? 'پرداخت‌های نزدیک' : 'Close payments'} className="grid gap-2">
@@ -187,18 +187,18 @@ export function UnmatchedDepositRow({
 									)}
 								>
 									<span aria-hidden className={cn('grid size-5 shrink-0 place-items-center rounded-full border-[1.5px]', on ? 'border-black' : 'border-black/25')}>
-										<span className={cn('size-2.5 rounded-full bg-black transition-transform duration-150 motion-reduce:transition-none', on ? 'scale-100' : 'scale-0')} />
+										<span className={cn('size-2.5 rounded-full bg-black transition-transform duration-press motion-reduce:transition-none', on ? 'scale-100' : 'scale-0')} />
 									</span>
 									<span className="grid min-w-0 flex-1 gap-0.5">
 										<span className="flex min-w-0 items-baseline gap-2">
 											<b dir="ltr" className="shrink-0 font-mono text-[13px] text-[var(--text-primary)]">{suggestion.label}</b>
-											{suggestion.name ? <span className="truncate text-[12.5px] text-[var(--text-secondary)]">{suggestion.name}</span> : null}
+											{suggestion.name ? <span className="truncate text-[13px] text-[var(--text-secondary)]">{suggestion.name}</span> : null}
 										</span>
 										{suggestion.hint ? (
 											<span className={cn('text-[12px] leading-5', suggestion.short ? 'text-amber-700' : 'text-emerald-700')}>{suggestion.hint}</span>
 										) : null}
 									</span>
-									<span className="shrink-0 text-[14px] font-bold tabular-nums text-[var(--text-primary)]">{suggestion.amount}</span>
+									<span className="shrink-0 text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{suggestion.amount}</span>
 								</button>
 							)
 						})}

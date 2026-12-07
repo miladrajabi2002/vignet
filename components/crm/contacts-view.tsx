@@ -930,7 +930,7 @@ function ListView({
                                                                                         <span dir="auto" className="cv-row-pv min-w-0 flex-1 truncate text-start text-[13px] leading-5 text-[var(--text-muted)]">
                                                                                                 {secondLine === phoneLine && phoneLine ? <bdi dir="ltr">{phoneLine}</bdi> : secondLine}
                                                                                         </span>
-                                                                                        <ContactStageBadge stage={c.stage} label={locale === 'fa' ? STAGE_SHORT_FA[normalizedStage] : t(STAGE_KEY[normalizedStage])} className="min-h-5 shrink-0 px-2 py-0 text-[11.5px]" />
+                                                                                        <ContactStageBadge stage={c.stage} label={locale === 'fa' ? STAGE_SHORT_FA[normalizedStage] : t(STAGE_KEY[normalizedStage])} className="min-h-5 shrink-0 px-2 py-0 text-[12px]" />
                                                                                 </span>
                                                                         </span>
                                                                 </button>
@@ -986,7 +986,7 @@ function ListView({
                                                                         </span>
                                                                         <span className="mt-0.5 flex min-w-0 items-center gap-2 text-[12px] text-[var(--text-muted)]">
                                                                                 {subLine && <bdi dir={subLine.startsWith('@') || subLine === phoneLine ? 'ltr' : 'auto'} className="truncate">{subLine}</bdi>}
-                                                                                {c.marketingOptIn && <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-px text-[11.5px] text-emerald-700">{t('marketingConsent')}</span>}
+                                                                                {c.marketingOptIn && <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-px text-[12px] text-emerald-700">{t('marketingConsent')}</span>}
                                                                         </span>
                                                                 </span>
                                                         </Link>
@@ -1008,7 +1008,7 @@ function ListView({
                                                                                         />
                                                                                 </i>
                                                                                 {c.buyerLevel !== 'customer' && <span className="font-semibold tabular-nums text-[var(--text-primary)]">{nf.format(score)}{fa ? '٪' : '%'}</span>}
-                                                                                {level && <span className="truncate text-[11.5px] text-[var(--text-muted)]">{level}</span>}
+                                                                                {level && <span className="truncate text-[12px] text-[var(--text-muted)]">{level}</span>}
                                                                         </>
                                                                 )}
                                                         </span>
@@ -1017,7 +1017,7 @@ function ListView({
                                                                         <ChannelDot key={ch} type={ch} size="md" className={cn('relative ring-2 ring-[var(--bg-elevated)]', index > 0 && '-ms-1.5')} />
                                                                 ))}
                                                                 {hiddenChannels > 0 && (
-                                                                        <span className="num-center relative -ms-1.5 inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[var(--bg-muted)] px-1.5 text-[11px] font-bold tabular-nums text-[var(--text-secondary)] ring-2 ring-[var(--bg-elevated)]">
+                                                                        <span className="num-center relative -ms-1.5 inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[var(--bg-muted)] px-1.5 text-[12px] font-bold tabular-nums text-[var(--text-secondary)] ring-2 ring-[var(--bg-elevated)]">
                                                                                 +{nf.format(hiddenChannels)}
                                                                         </span>
                                                                 )}

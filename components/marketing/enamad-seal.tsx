@@ -40,7 +40,7 @@ export function EnamadSeal({ label, badge, className = '' }: { label: string; ba
 			className={`vg-press inline-block shrink-0 ${className}`}
 		>
 			<fieldset className="m-0 min-w-0 rounded-2xl border border-vg-line bg-white px-1 pb-1 pt-0">
-				<legend className="mx-auto px-1.5 text-[11px] font-medium leading-4 text-vg-cap">{badge}</legend>
+				<legend className="mx-auto px-1.5 text-[12px] font-medium leading-4 text-vg-cap">{badge}</legend>
 				<span className="relative block h-[84px] w-[76px] overflow-hidden rounded-xl">
 					{/* eslint-disable-next-line @next/next/no-img-element */}
 					<img
@@ -49,7 +49,7 @@ export function EnamadSeal({ label, badge, className = '' }: { label: string; ba
 						loading="lazy"
 						decoding="async"
 						fetchPriority="low"
-						className="absolute left-1/2 top-1/2 w-[68px] max-w-none -translate-x-1/2 -translate-y-1/2 text-center text-[10px] font-medium leading-[1.5] text-vg-cap"
+						className="absolute left-1/2 top-1/2 w-[68px] max-w-none -translate-x-1/2 -translate-y-1/2 text-center text-[12px] font-medium leading-[1.5] text-vg-cap"
 					/>
 					{/* eslint-disable-next-line @next/next/no-img-element */}
 					<img

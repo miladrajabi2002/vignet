@@ -13,9 +13,9 @@ const TONE: Record<CardPayStatus, string> = {
 	PENDING: 'bg-amber-50 text-amber-800',
 	CLAIMED: 'bg-red-50 text-red-700',
 	PAID: 'bg-emerald-50 text-emerald-700',
-	EXPIRED: 'bg-neutral-100 text-neutral-600',
+	EXPIRED: 'bg-zinc-100 text-zinc-600',
 	FAILED: 'bg-red-50 text-red-700',
-	CANCELLED: 'bg-neutral-100 text-neutral-600',
+	CANCELLED: 'bg-zinc-100 text-zinc-600',
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -41,10 +41,10 @@ export async function copyText(text: string): Promise<boolean> {
 function CopyRow({ label, shown, value, fa }: { label: string; shown: string; value: string; fa: boolean }) {
 	const [done, setDone] = useState(false)
 	return (
-		<div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-default,#e5e7eb)] bg-neutral-50 py-2 pe-2 ps-3">
+		<div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-default,#e5e7eb)] bg-zinc-50 py-2 pe-2 ps-3">
 			<span className="min-w-0">
-				<span className="block text-[12px] leading-5 text-neutral-500">{label}</span>
-				<span dir="ltr" className="block truncate font-mono text-[16px] font-semibold tabular-nums text-neutral-900">{shown}</span>
+				<span className="block text-[12px] leading-5 text-zinc-500">{label}</span>
+				<span dir="ltr" className="block truncate font-mono text-[15px] font-semibold tabular-nums text-zinc-900">{shown}</span>
 			</span>
 			<button
 				type="button"
@@ -54,7 +54,7 @@ function CopyRow({ label, shown, value, fa }: { label: string; shown: string; va
 						window.setTimeout(() => setDone(false), 1500)
 					}
 				}}
-				className={`min-h-[36px] shrink-0 rounded-xl border px-3 text-[12.5px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${done ? 'border-transparent bg-emerald-50 text-emerald-700' : 'border-[var(--border-default,#e5e7eb)] bg-white text-neutral-700 hover:bg-neutral-100'}`}
+				className={`min-h-[36px] shrink-0 rounded-xl border px-3 text-[13px] font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${done ? 'border-transparent bg-emerald-50 text-emerald-700' : 'border-[var(--border-default,#e5e7eb)] bg-white text-zinc-700 hover:bg-zinc-100'}`}
 			>
 				{done ? (fa ? 'کپی شد' : 'Copied') : (fa ? 'کپی' : 'Copy')}
 			</button>
@@ -179,8 +179,8 @@ export function CardPayCardView({
 			className="flex w-full max-w-[340px] flex-col gap-2.5 rounded-3xl border border-[var(--border-default,#e5e7eb)] bg-white p-3.5 shadow-[0_12px_32px_-20px_rgba(0,0,0,.35)]"
 		>
 			<div className="flex items-center justify-between gap-2">
-				<span className="text-[15px] font-extrabold text-neutral-900">{card.title ? card.title : <>{fa ? 'سفارش' : 'Order'} <span dir="ltr" className="font-mono">{card.code}</span></>}</span>
-				<span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[12px] text-neutral-600">{fa ? 'کارت‌به‌کارت' : 'Card transfer'}</span>
+				<span className="text-[15px] font-extrabold text-zinc-900">{card.title ? card.title : <>{fa ? 'سفارش' : 'Order'} <span dir="ltr" className="font-mono">{card.code}</span></>}</span>
+				<span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[12px] text-zinc-600">{fa ? 'کارت‌به‌کارت' : 'Card transfer'}</span>
 			</div>
 			{status === 'PAID' ? (
 				<div className="grid justify-items-center gap-1.5 rounded-2xl bg-emerald-50 px-3 py-5 text-center">
@@ -188,7 +188,7 @@ export function CardPayCardView({
 					<p className="mt-1 text-[15px] font-extrabold text-emerald-800">{fa ? 'پرداخت تأیید شد' : 'Payment confirmed'}</p>
 					<p className="text-[13px] text-emerald-900/80"><span dir="ltr" className="font-mono font-bold tabular-nums">{groupDigits(card.amount)}</span> {fa ? 'تومان' : 'Toman'}</p>
 					{card.needsDetails && canClaim ? (
-						<p className="mt-1 text-[12.5px] leading-6 text-emerald-900/80">{fa ? 'حالا نام، شماره و آدرس ارسال رو همین‌جا بفرستید.' : 'Now send your name, phone and shipping address right here.'}</p>
+						<p className="mt-1 text-[13px] leading-6 text-emerald-900/80">{fa ? 'حالا نام، شماره و آدرس ارسال رو همین‌جا بفرستید.' : 'Now send your name, phone and shipping address right here.'}</p>
 					) : null}
 				</div>
 			) : (
@@ -200,7 +200,7 @@ export function CardPayCardView({
 					{unit === 'rial' ? (
 						<>
 							<CopyRow label={fa ? 'مبلغ دقیق (ریال)' : 'Exact amount (Rial)'} shown={groupDigits(card.amount * 10)} value={String(card.amount * 10)} fa={fa} />
-							<p className="text-[12px] leading-6 text-neutral-500">
+							<p className="text-[12px] leading-6 text-zinc-500">
 								{fa ? 'همین عدد را به ریال، بدون رُند کردن واریز کنید. به تومان: ' : 'Transfer exactly this many rials, not rounded. In tomans: '}
 								<span dir="ltr" className="font-mono tabular-nums">{groupDigits(card.amount)}</span>
 							</p>
@@ -208,7 +208,7 @@ export function CardPayCardView({
 					) : (
 						<>
 							<CopyRow label={fa ? 'مبلغ دقیق (تومان)' : 'Exact amount (Toman)'} shown={groupDigits(card.amount)} value={String(card.amount)} fa={fa} />
-							<p className="text-[12px] leading-6 text-neutral-500">
+							<p className="text-[12px] leading-6 text-zinc-500">
 								{fa ? 'همین مبلغ را بدون رُند کردن واریز کنید؛ پرداخت از روی همین عدد شناخته می‌شود. به ریال: ' : 'Transfer exactly this amount; the payment is recognised by it. In rials: '}
 								<span dir="ltr" className="font-mono tabular-nums">{groupDigits(card.amount * 10)}</span>
 							</p>
@@ -231,7 +231,7 @@ export function CardPayCardView({
 							setClaiming(false)
 						}
 					}}
-					className="flex min-h-[44px] items-center justify-center rounded-2xl text-[14px] font-extrabold transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+					className="flex min-h-[44px] items-center justify-center rounded-2xl text-[15px] font-extrabold transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
 					style={{ backgroundColor: accent, color: onAccent }}
 				>
 					{fa ? 'پرداخت کردم' : 'I have paid'}

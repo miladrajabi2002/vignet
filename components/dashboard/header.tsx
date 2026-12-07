@@ -65,7 +65,7 @@ export async function Header({
 							fa={fa}
 							{...userSwitcher}
 							badge={<DaysRing account={account} size={32} />}
-							detail={<span className="block truncate text-[11.5px] leading-4 text-[var(--text-muted)]">{line}</span>}
+							detail={<span className="block truncate text-[12px] leading-4 text-[var(--text-muted)]">{line}</span>}
 						/>
 					) : (
 						<Link href="/billing" className="planchip w-fit max-w-full" aria-label={`${account.planTitle}، ${line}`}>
@@ -106,7 +106,7 @@ export async function Header({
 							fa={fa}
 							{...userSwitcher}
 							badge={<DaysRing account={account} size={28} />}
-							detail={<span className="block truncate text-[11px] leading-[0.9rem] text-[var(--text-muted)]">{line}</span>}
+							detail={<span className="block truncate text-[12px] leading-[0.9rem] text-[var(--text-muted)]">{line}</span>}
 						/>
 						<AdminPanelButton fa={fa} />
 					</>

@@ -170,7 +170,7 @@ export function WidgetPreview({
                                                         setView(v.id)
                                                         setPanelOpen(true)
                                                 }}
-                                                className={`rounded-md px-2.5 py-1 font-medium transition-[background-color,color,box-shadow] duration-200 ${
+                                                className={`rounded-md px-2.5 py-1 font-medium transition-[background-color,color,box-shadow] duration-press ${
                                                         view === v.id
                                                                 ? 'bg-[var(--bg-base)] text-[var(--text-primary)] shadow-sm'
                                                                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

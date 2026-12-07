@@ -58,7 +58,7 @@ describe('chat link page', () => {
   })
 
   it('puts the bubble tail after the radius so tailwind-merge keeps it', () => {
-    expect(page).toContain("rounded-[20px] px-4 text-[15px] leading-7 ${isUser ? 'rounded-ee-[6px]' : 'rounded-es-[6px]'}")
+    expect(page).toContain("rounded-card px-4 text-[15px] leading-7 ${isUser ? 'rounded-ee-[6px]' : 'rounded-es-[6px]'}")
     expect(page).not.toContain('rounded-3xl px-4')
   })
 

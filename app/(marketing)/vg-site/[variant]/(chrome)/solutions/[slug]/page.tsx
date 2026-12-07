@@ -252,7 +252,7 @@ export default async function SolutionPage({ params }: { params: Promise<{ slug:
 								<li key={benefit.title} className="vg-lift flex gap-3.5 rounded-3xl border border-black/[0.05] bg-white p-5 text-start lg:gap-[18px] lg:bg-vg-bg lg:p-7">
 									<span aria-hidden className="inline-flex size-11 shrink-0 items-center justify-center rounded-control bg-vg-ink text-white lg:size-12 lg:rounded-control"><Icon className="size-5" strokeWidth={1.8} /></span>
 									<div>
-										<h3 className="text-[16.5px] font-bold leading-[1.6] lg:text-[18px]">{benefit.title}</h3>
+										<h3 className="text-[18px] font-bold leading-[1.6] lg:text-[18px]">{benefit.title}</h3>
 										<p className="mt-1.5 text-[15px] leading-[1.95] text-vg-sub lg:text-[15px]">{benefit.desc}</p>
 									</div>
 								</li>

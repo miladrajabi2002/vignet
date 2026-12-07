@@ -536,7 +536,7 @@ export function MobileBottomSheet({
             className={cn(
               'absolute inset-x-0 bottom-0 flex w-full flex-col overflow-hidden rounded-t-sheet border border-b-0 border-black/10 bg-white shadow-[var(--elev-2)] outline-none will-change-transform',
               size === 'page'
-                ? 'h-[calc(100dvh-max(3rem,env(safe-area-inset-top)+1.25rem))] rounded-t-[14px] border-0 md:rounded-sheet'
+                ? 'h-[calc(100dvh-max(3rem,env(safe-area-inset-top)+1.25rem))] rounded-t-control border-0 md:rounded-sheet'
                 : size === 'large'
                   ? 'h-[min(92dvh,52rem)]'
                   : 'max-h-[min(86dvh,42rem)]',
@@ -608,7 +608,7 @@ export function MobileBottomSheet({
                   style={{ opacity: bigTitleOpacity, scale: bigTitleScale }}
                   className="mb-4 origin-top-right ltr:origin-top-left"
                 >
-                  <p className="break-words text-[26px] font-bold leading-tight tracking-tight text-[var(--text-primary)]">{title}</p>
+                  <p className="break-words text-[28px] font-bold leading-tight tracking-tight text-[var(--text-primary)]">{title}</p>
                   {description && <p className="mt-1 text-sm text-[var(--text-muted)]">{description}</p>}
                 </motion.div>
               )}

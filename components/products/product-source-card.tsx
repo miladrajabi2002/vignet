@@ -196,7 +196,7 @@ export function ProductSourceCard({ source, fa }: { source: ProductSource; fa: b
           onChange={(event) => setUrl(event.target.value)}
           placeholder="shop.example.com"
           aria-label={fa ? 'نشانی سایت فروشگاه' : 'Shop address'}
-          className="input min-w-0 flex-1 text-[16px] md:text-sm"
+          className="input min-w-0 flex-1 text-[15px] md:text-sm"
         />
         <button type="submit" disabled={!url.trim() || busy !== null} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-btn bg-[var(--text-primary)] px-4 text-[13px] font-bold text-white disabled:opacity-40">
           {busy === 'connect' ? <Loader2 className="size-4 animate-spin" /> : <Globe className="size-4" />}

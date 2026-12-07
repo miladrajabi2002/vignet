@@ -42,11 +42,11 @@ export function PaymentActions({ paymentId, mode, compact = false }: { paymentId
 		return (
 			<div ref={root} className="grid gap-2">
 				<div className="grid grid-cols-2 gap-2 sm:flex sm:justify-start">
-					<Button size="md" variant="primary" loading={busy === 'confirm'} disabled={busy !== null} onClick={() => act('confirm')} className="text-[14px] sm:min-w-44">
+					<Button size="md" variant="primary" loading={busy === 'confirm'} disabled={busy !== null} onClick={() => act('confirm')} className="text-[15px] sm:min-w-44">
 						{busy === 'confirm' ? null : <Check className="size-4" strokeWidth={2.6} aria-hidden />}
 						{fa ? 'واریز رسیده، تأیید' : 'It arrived, confirm'}
 					</Button>
-					<Button size="md" variant="outline" loading={busy === 'reject'} disabled={busy !== null} onClick={() => act('reject')} className="border-red-200 text-[14px] text-red-700 hover:border-red-300 hover:bg-red-50 hover:text-red-800 sm:min-w-36">
+					<Button size="md" variant="outline" loading={busy === 'reject'} disabled={busy !== null} onClick={() => act('reject')} className="border-red-200 text-[15px] text-red-700 hover:border-red-300 hover:bg-red-50 hover:text-red-800 sm:min-w-36">
 						{busy === 'reject' ? null : <X className="size-4" strokeWidth={2.6} aria-hidden />}
 						{fa ? 'نیامده، رد' : 'Not there, reject'}
 					</Button>
@@ -109,7 +109,7 @@ export function CustomerCardPaySwitch({ paymentId, blocked, variant = 'row' }: {
 
 	if (variant === 'inline') {
 		return (
-			<span className="inline-flex items-center gap-2.5 text-[12.5px] text-[var(--text-secondary)]" title={state}>
+			<span className="inline-flex items-center gap-2.5 text-[13px] text-[var(--text-secondary)]" title={state}>
 				<Switch checked={allowed} onChange={change} pending={busy} disabled={busy} aria-label={title} />
 				<span>{allowed ? (fa ? 'کارت‌به‌کارت این مشتری باز است' : 'Card-to-card on for this customer') : (fa ? 'کارت‌به‌کارت این مشتری بسته است' : 'Card-to-card off for this customer')}{failed}</span>
 			</span>
@@ -184,7 +184,7 @@ export function CardPayOwnerActions({ authority, status, onStatus }: { authority
 		const why = status === 'EXPIRED' ? (fa ? 'مهلتش تمام شده' : 'It expired') : status === 'FAILED' ? (fa ? 'رد شده بود' : 'It was rejected') : (fa ? 'لغو شده بود' : 'It was withdrawn')
 		return (
 			<div className="grid gap-2">
-				<p className="text-[12px] leading-6 text-neutral-500">
+				<p className="text-[12px] leading-6 text-zinc-500">
 					{fa ? `${why}؛ اگر پولش به حسابتان آمده، تأییدش کنید — پیام تأیید برای مشتری می‌رود.` : `${why}; if the money reached your account, confirm it — the customer is told it is confirmed.`}
 				</p>
 				<button type="button" disabled={busy !== null} onClick={() => run('confirm')} className={confirmClass}>

@@ -80,7 +80,7 @@ export function PlaygroundCardSkeleton() {
         <Skeleton className="h-10 w-10 shrink-0 rounded-full sm:w-28" />
       </div>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 bg-[var(--bg-base)] px-5 py-4">
-        <Skeleton delay={-80} className="size-16 shrink-0 rounded-[20px]" />
+        <Skeleton delay={-80} className="size-16 shrink-0 rounded-card" />
         <Skeleton delay={-140} className="h-4 w-60 max-w-full rounded-md" />
         <div className="flex max-w-lg flex-wrap justify-center gap-2">
           <Skeleton delay={-220} className="h-11 w-52 max-w-full rounded-full" />

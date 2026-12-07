@@ -85,7 +85,7 @@ export function InboxConversationActions({ conversationId, status, who, pinned =
   // One permanent ⋯ per row; every row action lives in its menu.
   return (
     <div data-select-ignore className="cv-row-acts flex shrink-0 items-center gap-1 pe-3 text-[var(--text-secondary)] lg:pe-0">
-      {feedback === 'error' && <p role="alert" className="max-w-32 text-[11px] leading-4 text-red-700">{t('aiControlError')}</p>}
+      {feedback === 'error' && <p role="alert" className="max-w-32 text-[12px] leading-4 text-red-700">{t('aiControlError')}</p>}
       <button
         ref={moreRef}
         type="button"

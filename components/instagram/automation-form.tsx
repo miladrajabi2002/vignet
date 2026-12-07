@@ -1836,10 +1836,10 @@ function MediaPickStrip({
                                         return (
                                                 <div key={snap.id} className="group relative">
                                                         <div
-                                                                className="rounded-[0.9rem] p-[2.5px]"
+                                                                className="rounded-control p-[2.5px]"
                                                                 style={live ? { background: IG_GRADIENT } : { background: 'var(--border-default)' }}
                                                         >
-                                                                <div className="relative h-[88px] w-[52px] overflow-hidden rounded-[0.75rem] bg-[var(--bg-muted)]">
+                                                                <div className="relative h-[88px] w-[52px] overflow-hidden rounded-control bg-[var(--bg-muted)]">
                                                                         {snap.mediaUrl ? (
                                                                                 // eslint-disable-next-line @next/next/no-img-element
                                                                                 <img
@@ -2071,7 +2071,7 @@ function PreviewStage({
         tabs?: React.ReactNode
 }) {
         return (
-                <section aria-label="پیش‌نمایش زنده سناریو" className="spatial-surface overflow-hidden rounded-[1.75rem]">
+                <section aria-label="پیش‌نمایش زنده سناریو" className="spatial-surface overflow-hidden rounded-sheet">
                         <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
                                 <div className="flex min-w-0 items-center gap-2.5">
                                         <span
@@ -2130,7 +2130,7 @@ function StageBackdrop({ className, children }: { className?: string; children: 
         return (
                 <div
                         className={cn(
-                                'relative isolate grid place-items-center overflow-hidden rounded-[1.35rem] border border-black/[0.05] bg-[var(--bg-muted)]',
+                                'relative isolate grid place-items-center overflow-hidden rounded-card border border-black/[0.05] bg-[var(--bg-muted)]',
                                 className,
                         )}
                         style={{

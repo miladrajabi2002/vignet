@@ -17,7 +17,7 @@ export function DeletionCodeNotice({ locale }: { locale: 'fa' | 'en' }) {
 	if (!code) return null
 	if (locale === 'en') {
 		return (
-			<div role="status" className="flex items-start gap-3 rounded-card border border-zinc-200 bg-zinc-50 p-4 text-[14px] leading-7 text-zinc-800">
+			<div role="status" className="flex items-start gap-3 rounded-card border border-zinc-200 bg-zinc-50 p-4 text-[15px] leading-7 text-zinc-800">
 				<Info aria-hidden className="mt-1 size-5 shrink-0" strokeWidth={2} />
 				<p>
 					Your deletion reference is <bdi dir="ltr" className="font-mono font-semibold">{code}</bdi>.
@@ -27,7 +27,7 @@ export function DeletionCodeNotice({ locale }: { locale: 'fa' | 'en' }) {
 		)
 	}
 	return (
-		<div role="status" className="flex items-start gap-3 rounded-card border border-emerald-200 bg-emerald-50 p-4 text-[14px] leading-7 text-emerald-900">
+		<div role="status" className="flex items-start gap-3 rounded-card border border-emerald-200 bg-emerald-50 p-4 text-[15px] leading-7 text-emerald-900">
 			<CheckCircle2 aria-hidden className="mt-1 size-5 shrink-0" strokeWidth={2} />
 			<p>
 				{'درخواست حذف داده با کد پیگیری '}

@@ -106,7 +106,7 @@ html[data-theme='dark'] .cap-tgl { background: #f3f1ec; color: #171614; }
 html[data-theme='dark'] .cap-knob { background: #171614; }
 html[data-theme='dark'] .cap-ok { background: rgba(74, 222, 128, .14); color: #86efac; }
 html[data-theme='dark'] .cap-vi { background: rgba(242, 200, 91, .12); color: #f3e7c4; }
-html[data-theme='dark'] .cap-warn { background: rgba(245, 158, 11, .14); color: #fcd34d; }
+html[data-theme='dark'] .cap-warn { background: rgba(245, 158, 11, .14); color: #f2c85b; }
 html[data-theme='dark'] .cap-danger { background: rgba(248, 113, 113, .14); color: #fca5a5; }
 html[data-theme='dark'] .cap-plain,
 html[data-theme='dark'] .cap-tab,
@@ -156,7 +156,7 @@ html[data-theme='dark'] .bg-\[\#dcfce7\]:not(.vg-island *),
 html[data-theme='dark'] .bg-\[\#f0fdf4\]:not(.vg-island *) { background-color: rgba(74, 222, 128, .12); }
 html[data-theme='dark'] .bg-\[\#fef3c7\]:not(.vg-island *) { background-color: rgba(245, 158, 11, .14); }
 html[data-theme='dark'] .border-\[\#fecaca\]:not(.vg-island *) { border-color: rgba(248, 113, 113, .3); }
-html[data-theme='dark'] .border-\[\#fde68a\]:not(.vg-island *) { border-color: rgba(245, 158, 11, .3); }
+html[data-theme='dark'] .border-\[\#f3e7c4\]:not(.vg-island *) { border-color: rgba(245, 158, 11, .3); }
 
 /* Inner pages: a faint gold dawn at the top instead of the white spotlight. */
 html[data-theme='dark'] .marketing-page-shell {

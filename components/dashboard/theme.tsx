@@ -124,7 +124,7 @@ export function ThemeSegment({ fa }: { fa: boolean }) {
 					aria-checked={theme === value}
 					data-active={theme === value}
 					onClick={(event) => { if (theme !== value) switchTheme(value, event.currentTarget) }}
-					className="ui-seg-tab min-h-9 gap-1.5 px-2.5 text-[12.5px]"
+					className="ui-seg-tab min-h-9 gap-1.5 px-2.5 text-[13px]"
 				>
 					<span className="ui-seg-icon" aria-hidden="true"><Icon className="h-[15px] w-[15px]" /></span>
 					{label}

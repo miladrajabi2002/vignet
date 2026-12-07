@@ -9,8 +9,10 @@ import { cn } from '@/lib/utils'
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'danger-quiet'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
+// K-2: no `transition-colors` here. As a utility it outranked .spatial-press's
+// own transition list, so the press scale snapped instead of easing.
 export const BUTTON_BASE =
-  'spatial-press spatial-press--tight relative inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill,var(--radius-control))] font-medium transition-colors ' +
+  'spatial-press spatial-press--tight relative inline-flex items-center justify-center gap-2 rounded-[var(--radius-pill,var(--radius-control))] font-medium ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 ' +
   // A busy button is disabled but not faded: it is working, not unavailable.
   'disabled:cursor-not-allowed [&:disabled:not([aria-busy=true])]:opacity-40 aria-busy:cursor-progress'
@@ -46,7 +48,7 @@ export const DANGER_QUIET_TONE = BUTTON_VARIANTS['danger-quiet']
  * grey until hover or press. Give it the 16px <Trash2> icon.
  */
 export const DANGER_ICON_BUTTON =
-  'relative inline-grid size-10 shrink-0 place-items-center rounded-full text-[var(--text-muted)] transition-colors ' +
+  'spatial-press relative inline-grid size-10 shrink-0 place-items-center rounded-full text-[var(--text-muted)] ' +
   'before:absolute before:-inset-0.5 ' +
   'hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:bg-[var(--danger-soft)] active:text-[var(--danger-ink)] ' +
   'aria-expanded:bg-[var(--danger-soft)] aria-expanded:text-[var(--danger-ink)] ' +

@@ -163,7 +163,7 @@ export function LoginSupport({ locale, align = 'start', plain = false }: {
           <Icon aria-hidden="true" className="size-[1.125rem]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13.5px] font-medium leading-6 text-[var(--text-primary)] max-md:text-[14.5px]">{title}</span>
+          <span className="block text-[13px] font-medium leading-6 text-[var(--text-primary)] max-md:text-[15px]">{title}</span>
           {ltr
             ? <bdi dir="ltr" className="block truncate text-xs leading-5 text-[var(--text-muted)]">{detail}</bdi>
             : <span className="block truncate text-xs leading-5 text-[var(--text-muted)]">{detail}</span>}
@@ -249,7 +249,7 @@ export function LoginSupport({ locale, align = 'start', plain = false }: {
           id={popoverId}
           role="group"
           aria-labelledby={titleId}
-          className={`absolute end-0 top-full z-30 mt-2 w-[18.75rem] rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 shadow-[0_12px_32px_-8px_rgba(17,17,17,0.16),0_2px_6px_rgba(17,17,17,0.06)] motion-safe:animate-[support-pop_160ms_cubic-bezier(0.23,1,0.32,1)] ${align === 'start' ? 'origin-top-right ltr:origin-top-left lg:start-0 lg:end-auto' : 'origin-top-left ltr:origin-top-right'}`}
+          className={`absolute end-0 top-full z-30 mt-2 w-[18.75rem] rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 shadow-[0_12px_32px_-8px_rgba(17,17,17,0.16),0_2px_6px_rgba(17,17,17,0.06)] motion-safe:animate-[support-pop_160ms_cubic-bezier(0.23,1,0.32,1)] ${align === 'start' ? 'origin-top-right ltr:origin-top-left lg:start-0 lg:end-auto' : 'origin-top-left ltr:origin-top-right'}`}
         >
           <div className="px-2.5 pb-3 pt-2.5">
             <div className="flex items-center justify-between gap-3">

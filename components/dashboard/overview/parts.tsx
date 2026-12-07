@@ -31,7 +31,7 @@ export function OvCard({ children, className, id, label }: { children: ReactNode
 /** «همه ←»: the arrow points the way the page reads. */
 export function ArrowLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   return (
-    <Link href={href} className={cn('inline-flex min-h-8 items-center whitespace-nowrap text-[12.5px] font-bold text-[var(--text-primary)] hover:text-black', className)}>
+    <Link href={href} className={cn('inline-flex min-h-8 items-center whitespace-nowrap text-[13px] font-bold text-[var(--text-primary)] hover:text-black', className)}>
       {children}
       <span aria-hidden className="ms-1 rtl:inline ltr:hidden">←</span>
       <span aria-hidden className="ms-1 rtl:hidden ltr:inline">→</span>
@@ -45,7 +45,7 @@ export function OvButton({ href, children, ink, className }: { href: string; chi
     <Link
       href={href}
       className={cn(
-        'inline-flex min-h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3 text-[12.5px] font-bold transition-colors max-lg:min-h-11 max-lg:rounded-xl max-lg:px-3.5',
+        'inline-flex min-h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-chip border px-3 text-[13px] font-bold transition-colors max-lg:min-h-11 max-lg:rounded-xl max-lg:px-3.5',
         ink ? 'border-black bg-black text-white hover:bg-black hover:text-white' : 'border-[rgba(17,17,17,.1)] bg-white text-[var(--text-primary)] hover:border-[rgba(17,17,17,.28)]',
         className,
       )}

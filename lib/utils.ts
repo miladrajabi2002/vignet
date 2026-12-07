@@ -1,4 +1,16 @@
-import { twMerge, type ClassNameValue } from 'tailwind-merge'
+import { extendTailwindMerge, type ClassNameValue } from 'tailwind-merge'
+
+// The design tokens from tailwind.config.ts, so an override such as
+// `rounded-full` or `duration-sheet` still replaces the default it conflicts with.
+const twMerge = extendTailwindMerge({
+  extend: {
+    theme: { radius: ['chip', 'control', 'card', 'sheet', 'btn'] },
+    classGroups: {
+      duration: [{ duration: ['press', 'enter', 'sheet'] }],
+      ease: [{ ease: ['press', 'enter', 'sheet', 'smooth'] }],
+    },
+  },
+})
 
 /** Merge Tailwind classes with conflict resolution. */
 export function cn(...inputs: ClassNameValue[]) {

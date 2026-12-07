@@ -187,7 +187,7 @@ function FindingCard({ finding, onStatus }: { finding: FindingView; onStatus: (i
           <Badge tone={STATUS_TONE[finding.status]}>{STATUS_LABEL[finding.status]}</Badge>
         </div>
       </div>
-      <p className="mt-3 whitespace-pre-line text-[12.5px] leading-7 text-[var(--text-secondary)]">{finding.diagnosis}</p>
+      <p className="mt-3 whitespace-pre-line text-[13px] leading-7 text-[var(--text-secondary)]">{finding.diagnosis}</p>
       {finding.evidence ? <EvidenceDetails evidence={finding.evidence} /> : null}
       {finding.suggestedAction ? <SuggestedActionBox action={finding.suggestedAction} /> : null}
       {finding.resolvedNote && closed ? (
@@ -351,7 +351,7 @@ export function SkillsCenter({ findings, runs, stats }: { findings: FindingView[
                 key={skill.key}
                 type="button"
                 onClick={() => setSkillFilter((current) => (current === skill.key ? 'ALL' : skill.key))}
-                className={`admin-card spatial-surface rounded-card border p-4 text-start transition-[border-color] duration-200 hover:!border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${skillFilter === skill.key ? '!border-[var(--signal)] !bg-[var(--signal-soft)]' : ''}`}
+                className={`admin-card spatial-surface rounded-card border p-4 text-start transition-[border-color] duration-press hover:!border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${skillFilter === skill.key ? '!border-[var(--signal)] !bg-[var(--signal-soft)]' : ''}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#111] text-white"><Icon className="h-4 w-4" /></span>

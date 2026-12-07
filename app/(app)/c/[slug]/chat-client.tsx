@@ -684,11 +684,11 @@ export function ChatLinkClient({
 	// One "Powered by" line, shown under the composer and, while the lead form
 	// is up, on its own.
 	const poweredBy = (
-		<p dir="ltr" className="mt-2 text-center text-[12px] text-neutral-500">
+		<p dir="ltr" className="mt-2 text-center text-[12px] text-zinc-500">
 			Powered by{' '}
 			<Link
 				href="/"
-				className="inline-flex items-center align-middle font-medium text-neutral-700 transition-colors hover:text-neutral-900"
+				className="inline-flex items-center align-middle font-medium text-zinc-700 transition-colors hover:text-zinc-900"
 			>
 				<svg
 					viewBox="174 298 692 126"
@@ -743,19 +743,19 @@ export function ChatLinkClient({
 	return (
 		<div
 			ref={rootRef}
-			className="relative flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-[var(--bg-muted)] text-neutral-900"
+			className="relative flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-[var(--bg-muted)] text-zinc-900"
 		>
 			<Background kind={settings.background} accent={accent} reduce={Boolean(reduce)} />
 
 			{/* App column */}
-			<div className="relative z-10 mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden bg-[var(--bg-surface)] md:my-4 md:h-[calc(100%-2rem)] md:max-w-[min(45rem,calc(100%-2rem))] md:rounded-[24px] md:border md:border-black/[0.08] md:bg-white/55 md:shadow-[var(--elev-2)] md:backdrop-blur-sm">
+			<div className="relative z-10 mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden bg-[var(--bg-surface)] md:my-4 md:h-[calc(100%-2rem)] md:max-w-[min(45rem,calc(100%-2rem))] md:rounded-sheet md:border md:border-black/[0.08] md:bg-white/55 md:shadow-[var(--elev-2)] md:backdrop-blur-sm">
 				{/* Header — pt uses safe-area so it clears the notch/Dynamic Island
                                     in standalone or in-app browsers with viewport-fit=cover. */}
 				<header className="flex items-center gap-3 border-b border-black/[0.06] bg-white px-4 pb-3 [padding-top:max(env(safe-area-inset-top),12px)] md:bg-white/82 md:px-5 md:backdrop-blur-2xl">
 					<Avatar avatar={avatar} monogram={monogram} accent={accent} size={42} online={!closed} />
 					<div className="min-w-0 flex-1">
 						<p className="truncate text-[15px] font-bold leading-tight">{name}</p>
-						<p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-neutral-500">
+						<p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-zinc-500">
 							<span className={`h-1.5 w-1.5 rounded-full ${closed ? 'bg-amber-500' : 'bg-emerald-500'}`} />
 							{hours
 								? closed
@@ -782,7 +782,7 @@ export function ChatLinkClient({
 									scrollDown(false)
 								} else setView('recent')
 							}}
-							className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40 aria-pressed:bg-black/[0.05] aria-pressed:text-neutral-900"
+							className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-black/5 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40 aria-pressed:bg-black/[0.05] aria-pressed:text-zinc-900"
 						>
 							{view === 'recent' ? <BackArrow className="h-[18px] w-[18px]" aria-hidden /> : <History className="h-[18px] w-[18px]" aria-hidden />}
 						</button>
@@ -797,19 +797,19 @@ export function ChatLinkClient({
 						transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
 						className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5 md:px-5"
 					>
-						<h2 id="recent-chats-heading" className="mx-1 mb-3 text-xs font-semibold text-neutral-500">گفتگوهای اخیر</h2>
+						<h2 id="recent-chats-heading" className="mx-1 mb-3 text-xs font-semibold text-zinc-500">گفتگوهای اخیر</h2>
 						<button
 							type="button"
 							onClick={reset}
 							disabled={Boolean(openingId)}
-							className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 text-start text-[13.5px] font-semibold transition-colors hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-45"
+							className="flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-black/10 bg-white px-3 text-start text-[13px] font-semibold transition-colors hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-45"
 						>
-							<span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-neutral-900" style={{ background: `color-mix(in srgb, ${accent} 14%, white)` }}>
+							<span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full text-zinc-900" style={{ background: `color-mix(in srgb, ${accent} 14%, white)` }}>
 								<Plus className="h-4 w-4" aria-hidden />
 							</span>
 							گفتگوی جدید
 						</button>
-						{historyError && <p role="alert" className="mx-1 mt-3 text-center text-[12.5px] text-red-700">{historyError}</p>}
+						{historyError && <p role="alert" className="mx-1 mt-3 text-center text-[13px] text-red-700">{historyError}</p>}
 						{recent.length ? (
 							<ul className="mt-4 space-y-0.5">
 								{recent.map((chat) => {
@@ -824,27 +824,27 @@ export function ChatLinkClient({
 												className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-3 py-2 text-start transition-colors hover:bg-black/[0.035] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-[current=true]:bg-black/[0.035]"
 											>
 												<span
-													className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-black/[0.05] text-neutral-500"
+													className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-black/[0.05] text-zinc-500"
 													style={current ? { background: `color-mix(in srgb, ${accent} 14%, white)`, color: '#1a1a1e' } : undefined}
 												>
 													<MessageCircle className="h-4 w-4" aria-hidden />
 												</span>
 												<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-													<bdi className="block truncate text-[13.5px] font-semibold text-neutral-900">{chat.title || 'گفتگو'}</bdi>
-													<span className="flex items-center gap-1.5 text-xs text-neutral-500">
+													<bdi className="block truncate text-[13px] font-semibold text-zinc-900">{chat.title || 'گفتگو'}</bdi>
+													<span className="flex items-center gap-1.5 text-xs text-zinc-500">
 														<time dateTime={new Date(chat.ts).toISOString()}>
 															{openingId === chat.id ? 'در حال باز کردن…' : recentWhen(chat.ts)}
 														</time>
-														{current && <><span aria-hidden>·</span><span className="font-semibold text-neutral-800">گفتگوی فعلی</span></>}
+														{current && <><span aria-hidden>·</span><span className="font-semibold text-zinc-800">گفتگوی فعلی</span></>}
 													</span>
 												</span>
-												<ChevronLeft className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden />
+												<ChevronLeft className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden />
 											</button>
 										</li>
 									)
 								})}
 							</ul>
-						) : <p className="mx-1 mt-4 text-center text-[12.5px] leading-6 text-neutral-500">گفتگوهای این مرورگر اینجا می‌مانند.</p>}
+						) : <p className="mx-1 mt-4 text-center text-[13px] leading-6 text-zinc-500">گفتگوهای این مرورگر اینجا می‌مانند.</p>}
 					</motion.section>
 				)}
 
@@ -1094,7 +1094,7 @@ function Intro(props: {
 				transition={{ duration: 0.5, ease: 'easeOut' }}
 				// Over a cover the avatar sits on its lower edge, like a profile photo.
 				// zoom (not scale) so the smaller avatar also takes less room.
-				className={cn(cover && !leadPending && '-mt-9 rounded-[29px] bg-[var(--bg-surface)] p-1', '[@media(max-height:760px)]:[zoom:0.76]')}
+				className={cn(cover && !leadPending && '-mt-9 rounded-sheet bg-[var(--bg-surface)] p-1', '[@media(max-height:760px)]:[zoom:0.76]')}
 			>
 				<Avatar avatar={avatar} monogram={monogram} accent={accent} size={76} pulse={!cover} />
 			</motion.div>
@@ -1104,7 +1104,7 @@ function Intro(props: {
 					initial={reduce ? false : { opacity: 0, y: 8 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.15, duration: 0.45 }}
-					className="mt-5 inline-flex min-h-9 items-center gap-1.5 rounded-full [@media(max-height:760px)]:mt-3 border border-black/[0.08] bg-white/85 px-3.5 text-[12px] tracking-wide text-neutral-600 shadow-[var(--elev-1)] md:backdrop-blur"
+					className="mt-5 inline-flex min-h-9 items-center gap-1.5 rounded-full [@media(max-height:760px)]:mt-3 border border-black/[0.08] bg-white/85 px-3.5 text-[12px] tracking-wide text-zinc-600 shadow-[var(--elev-1)] md:backdrop-blur"
 				>
 					<Sparkles className="h-3 w-3" style={{ color: accent }} />
 					پاسخ فوری با هوش مصنوعی
@@ -1125,7 +1125,7 @@ function Intro(props: {
 					initial={reduce ? false : { opacity: 0, y: 8 }}
 					animate={{ opacity: 1, y: 0 }}
 					transition={{ delay: 0.3, duration: 0.45 }}
-					className="mt-1.5 max-w-xs text-sm text-neutral-500"
+					className="mt-1.5 max-w-xs text-sm text-zinc-500"
 				>
 					{tagline}
 				</motion.p>
@@ -1149,19 +1149,19 @@ function Intro(props: {
 				>
 					{/* Before asking for a number, say hello and why the number is asked. */}
 					{welcomeMessage && (
-						<p className="mb-3 rounded-2xl rounded-tr-md bg-neutral-100 px-3.5 py-2.5 text-[13.5px] leading-6 text-neutral-800">{welcomeMessage}</p>
+						<p className="mb-3 rounded-2xl rounded-tr-md bg-zinc-100 px-3.5 py-2.5 text-[13px] leading-6 text-zinc-800">{welcomeMessage}</p>
 					)}
-					<p className="text-sm text-neutral-700">
+					<p className="text-sm text-zinc-700">
 						{leadMessage ?? 'برای شروع گفتگو، یک معرفی کوتاه بنویسید:'}
 					</p>
-					<p className="mt-1 text-[12px] leading-5 text-neutral-500">شماره فقط برای پیگیری همین گفتگو و سفارشتان است.</p>
+					<p className="mt-1 text-[12px] leading-5 text-zinc-500">شماره فقط برای پیگیری همین گفتگو و سفارشتان است.</p>
 					<div className="mt-3 space-y-3">
 						<div>
-							<label htmlFor="cl-lead-name" className="mb-1.5 block px-0.5 text-[12.5px] font-semibold text-neutral-600">
+							<label htmlFor="cl-lead-name" className="mb-1.5 block px-0.5 text-[13px] font-semibold text-zinc-600">
 								نام شما
 							</label>
-							<div className="flex min-h-12 items-center gap-2.5 rounded-xl border border-black/[0.14] bg-white px-3.5 transition-[border-color,box-shadow] duration-150 focus-within:border-neutral-900 focus-within:shadow-[0_0_0_3px_rgba(17,17,17,0.08)]">
-								<User className="h-4 w-4 shrink-0 text-neutral-500" />
+							<div className="flex min-h-12 items-center gap-2.5 rounded-xl border border-black/[0.14] bg-white px-3.5 transition-[border-color,box-shadow] duration-press focus-within:border-zinc-900 focus-within:shadow-[0_0_0_3px_rgba(17,17,17,0.08)]">
+								<User className="h-4 w-4 shrink-0 text-zinc-500" />
 								<input
 									id="cl-lead-name"
 									autoComplete="name"
@@ -1169,16 +1169,16 @@ function Intro(props: {
 									onChange={(e) => setLeadName(e.target.value)}
 									placeholder="مثلاً سارا احمدی"
 									dir="rtl"
-									className="w-full bg-transparent text-start text-[16px] outline-none placeholder:text-neutral-500"
+									className="w-full bg-transparent text-start text-[15px] outline-none placeholder:text-zinc-500"
 								/>
 							</div>
 						</div>
 						<div>
-							<label htmlFor="cl-lead-phone" className="mb-1.5 block px-0.5 text-[12.5px] font-semibold text-neutral-600">
+							<label htmlFor="cl-lead-phone" className="mb-1.5 block px-0.5 text-[13px] font-semibold text-zinc-600">
 								شماره موبایل
 							</label>
-							<div className="flex min-h-12 items-center gap-2.5 rounded-xl border border-black/[0.14] bg-white px-3.5 transition-[border-color,box-shadow] duration-150 focus-within:border-neutral-900 focus-within:shadow-[0_0_0_3px_rgba(17,17,17,0.08)]">
-								<Phone className="h-4 w-4 shrink-0 text-neutral-500" />
+							<div className="flex min-h-12 items-center gap-2.5 rounded-xl border border-black/[0.14] bg-white px-3.5 transition-[border-color,box-shadow] duration-press focus-within:border-zinc-900 focus-within:shadow-[0_0_0_3px_rgba(17,17,17,0.08)]">
+								<Phone className="h-4 w-4 shrink-0 text-zinc-500" />
 								<input
 									id="cl-lead-phone"
 									autoComplete="tel"
@@ -1187,14 +1187,14 @@ function Intro(props: {
 									placeholder={'\u2066۰۹۱۲ ۳۴۵ ۶۷۸۹\u2069'}
 									inputMode="tel"
 									dir="rtl"
-									className="w-full bg-transparent text-start text-[16px] outline-none placeholder:text-neutral-500"
+									className="w-full bg-transparent text-start text-[15px] outline-none placeholder:text-zinc-500"
 								/>
 							</div>
 						</div>
 						<button
 							onClick={submitLead}
 							disabled={!leadReady}
-							className="min-h-12 w-full rounded-xl text-[15px] font-semibold transition-[transform,background-color,color] duration-150 active:scale-[0.98] disabled:bg-[#e9e8e4] disabled:text-[#7a756e]"
+							className="min-h-12 w-full rounded-xl text-[15px] font-semibold transition-[transform,background-color,color] duration-press active:scale-[0.98] disabled:bg-[#e9e8e4] disabled:text-[#7a756e]"
 							style={leadReady ? { backgroundColor: accent, color: props.onAccent } : undefined}
 						>
 							شروع گفتگو
@@ -1202,7 +1202,7 @@ function Intro(props: {
 						{!leadRequired && (
 							<button
 								onClick={onSkip}
-								className="-mt-1 min-h-10 w-full text-[13px] text-neutral-500 transition-colors hover:text-neutral-800"
+								className="-mt-1 min-h-10 w-full text-[13px] text-zinc-500 transition-colors hover:text-zinc-800"
 							>
 								رد کردن و شروع گفتگو
 							</button>
@@ -1216,7 +1216,7 @@ function Intro(props: {
 							initial={reduce ? false : { opacity: 0, y: 10 }}
 							animate={{ opacity: 1, y: 0 }}
 							transition={{ delay: 0.4, duration: 0.5 }}
-							className="mt-7 max-w-sm rounded-card rounded-es-[6px] border [@media(max-height:760px)]:mt-4 border-black/[0.07] bg-white/92 px-4 py-3.5 text-start text-sm leading-7 text-neutral-800 shadow-[var(--elev-1)] md:backdrop-blur"
+							className="mt-7 max-w-sm rounded-card rounded-es-[6px] border [@media(max-height:760px)]:mt-4 border-black/[0.07] bg-white/92 px-4 py-3.5 text-start text-sm leading-7 text-zinc-800 shadow-[var(--elev-1)] md:backdrop-blur"
 						>
 							{welcomeMessage}
 						</motion.div>
@@ -1237,7 +1237,7 @@ function Intro(props: {
 									animate={{ opacity: 1, y: 0 }}
 									transition={{ delay: 0.5 + i * 0.07, duration: 0.4 }}
 									onClick={() => onPick(q)}
-									className="min-h-11 rounded-full border border-black/10 bg-white/85 px-4 py-2 text-[13px] text-neutral-700 shadow-sm transition-[border-color,box-shadow,transform] duration-150 hover:border-black/25 hover:shadow active:scale-[0.97]"
+									className="min-h-11 rounded-full border border-black/10 bg-white/85 px-4 py-2 text-[13px] text-zinc-700 shadow-sm transition-[border-color,box-shadow,transform] duration-press hover:border-black/25 hover:shadow active:scale-[0.97]"
 								>
 									{q}
 								</motion.button>
@@ -1266,7 +1266,7 @@ function QuickActions({ actions }: { actions: Pick<ChatLinkSettings, 'phone' | '
 					key={item.label}
 					href={item.href}
 					{...(item.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-					className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-black/10 bg-white/85 px-3.5 text-[13px] font-semibold text-neutral-800 shadow-sm transition-[border-color,transform] duration-150 hover:border-black/25 active:scale-[0.97]"
+					className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-black/10 bg-white/85 px-3.5 text-[13px] font-semibold text-zinc-800 shadow-sm transition-[border-color,transform] duration-press hover:border-black/25 active:scale-[0.97]"
 				>
 					<item.icon className="h-4 w-4" />
 					{item.label}
@@ -1339,7 +1339,7 @@ function MessageRow({
 						tone={isUser ? 'accent' : 'light'}
 						// The tail has to come after the radius: tailwind-merge drops any
 						// per-corner class that precedes a full `rounded-*`.
-						className={`rounded-[20px] px-4 text-[15px] leading-7 ${isUser ? 'rounded-ee-[6px]' : 'rounded-es-[6px]'}`}
+						className={`rounded-card px-4 text-[15px] leading-7 ${isUser ? 'rounded-ee-[6px]' : 'rounded-es-[6px]'}`}
 						style={isUser ? { backgroundColor: accent, color: onAccent } : undefined}
 					>
 						<ConversationText

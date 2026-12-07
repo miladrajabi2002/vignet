@@ -81,7 +81,7 @@ export function PaymentsShell({ active, overview, locale, action, live, children
 					lightLabel={state.text}
 					title={fa ? 'درگاه پرداخت' : 'Payment gateway'}
 					titleExtra={live ? <LiveDot label={fa ? 'به‌روزرسانی زنده' : 'Live updates'} /> : undefined}
-					status={<span role="status" className={cn('inline-flex min-h-7 items-center rounded-full px-3 text-[12.5px] font-bold', PILL[state.tone])}>{state.text}</span>}
+					status={<span role="status" className={cn('inline-flex min-h-7 items-center rounded-full px-3 text-[13px] font-bold', PILL[state.tone])}>{state.text}</span>}
 					summary={<span className="max-sm:hidden">{fa
 						? 'مشتری کارت‌به‌کارت می‌کند و ویجنت از روی پیامک واریز بانک، پرداخت را خودکار تأیید می‌کند.'
 						: 'Customers pay by card-to-card and Vigent confirms the payment from your bank’s deposit SMS.'}</span>}
@@ -125,7 +125,7 @@ export function PaymentsShell({ active, overview, locale, action, live, children
 			) : (
 				<>
 					{justActivated && (active === 'payments' || active === 'settings') ? (
-						<div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13.5px] leading-7 text-emerald-900">
+						<div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] leading-7 text-emerald-900">
 							<PartyPopper className="mt-1 size-5 shrink-0" aria-hidden />
 							<p>
 								<b>{fa ? 'درگاه پرداخت شما فعال شد.' : 'Your payment gateway is live.'}</b>{' '}
@@ -134,7 +134,7 @@ export function PaymentsShell({ active, overview, locale, action, live, children
 						</div>
 					) : null}
 					{overview.platformEnabled && !overview.suspended && (!hasCard || !setup.done.phone) && !(hasCard ? ['devices', 'settings'] : ['cards']).includes(active) ? (
-						<Link href={hasCard ? '/payments/devices' : '/payments/cards'} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13.5px] leading-6 text-amber-900 transition-colors hover:bg-amber-100/70">
+						<Link href={hasCard ? '/payments/devices' : '/payments/cards'} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] leading-6 text-amber-900 transition-colors hover:bg-amber-100/70">
 							<span aria-hidden className="size-2 shrink-0 rounded-full bg-amber-500" />
 							<span className="min-w-0 flex-1">
 								{!hasCard

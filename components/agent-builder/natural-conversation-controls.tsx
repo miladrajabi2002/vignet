@@ -77,7 +77,7 @@ export function NaturalConversationControls({
                                                 ].join(' · ')}
                                         </span>
                                 </span>
-                                <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
+                                <ChevronDown className={`h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform duration-press ${open ? 'rotate-180' : ''}`} />
                         </button>
 
                         {open && (
@@ -119,7 +119,7 @@ export function NaturalConversationControls({
                                                                         role="switch"
                                                                         aria-checked={active}
                                                                         onClick={() => set(key, !active)}
-                                                                        className="spatial-press spatial-press--surface flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[var(--border-default)] bg-white px-3 text-start text-[13px] font-medium text-[var(--text-primary)] transition-[border-color] duration-150 hover:border-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                                                        className="spatial-press spatial-press--surface flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[var(--border-default)] bg-white px-3 text-start text-[13px] font-medium text-[var(--text-primary)] transition-[border-color] duration-press hover:border-black/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                                                 >
                                                                         <span className="min-w-0">{label}</span>
                                                                         <SwitchTrack checked={active} />

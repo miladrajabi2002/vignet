@@ -198,7 +198,7 @@ function ReportBody({
   const funnel: { key: string; label: string; value: number; Icon: LucideIcon; tone: string }[] = [
     { key: 'people', label: triggeredLabel(type, fa), value: people, Icon: Users, tone: 'bg-[var(--text-primary)]' },
     { key: 'reached', label: fa ? 'جواب سناریو را گرفتند' : 'got the answer', value: reached, Icon: Send, tone: 'bg-[rgba(var(--ink-rgb),0.7)]' },
-    { key: 'engaged', label: fa ? 'گفتگو را ادامه دادند' : 'kept talking', value: r.engaged, Icon: MessagesSquare, tone: 'bg-sky-500' },
+    { key: 'engaged', label: fa ? 'گفتگو را ادامه دادند' : 'kept talking', value: r.engaged, Icon: MessagesSquare, tone: 'bg-zinc-500' },
     ...(r.orders ? [{ key: 'orders', label: fa ? 'سفارش دادند' : 'ordered', value: r.orders, Icon: ShoppingBag, tone: 'bg-emerald-500' }] : []),
     ...(r.bookings ? [{ key: 'bookings', label: fa ? 'نوبت گرفتند' : 'booked', value: r.bookings, Icon: CalendarCheck2, tone: 'bg-emerald-500' }] : []),
     ...(r.enrollments ? [{ key: 'enrollments', label: fa ? 'ثبت‌نام کردند' : 'enrolled', value: r.enrollments, Icon: GraduationCap, tone: 'bg-emerald-500' }] : []),
@@ -210,9 +210,9 @@ function ReportBody({
       <section className="rounded-card bg-[linear-gradient(150deg,var(--bg-muted),transparent_70%)] p-4 ring-1 ring-[var(--border-subtle)]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[12.5px] text-[var(--text-muted)]">{fa ? '۳۰ روز گذشته' : 'Last 30 days'}</p>
+            <p className="text-[13px] text-[var(--text-muted)]">{fa ? '۳۰ روز گذشته' : 'Last 30 days'}</p>
             <p className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[34px] font-black leading-none tracking-tight tabular-nums text-[var(--text-primary)]">{fmt(people, fa)}</span>
+              <span className="text-[36px] font-black leading-none tracking-tight tabular-nums text-[var(--text-primary)]">{fmt(people, fa)}</span>
               <span className="text-[13px] font-medium text-[var(--text-secondary)]">{triggeredLabel(type, fa)}</span>
             </p>
           </div>
@@ -263,7 +263,7 @@ function ReportBody({
                   </span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[var(--bg-muted)]" aria-hidden="true">
-                  <div className={cn('h-full rounded-full transition-[width] duration-500', tone)} style={{ width: `${Math.max(value > 0 ? 3 : 0, share)}%` }} />
+                  <div className={cn('h-full rounded-full transition-[width] duration-sheet', tone)} style={{ width: `${Math.max(value > 0 ? 3 : 0, share)}%` }} />
                 </div>
               </li>
             )
@@ -302,7 +302,7 @@ function ReportBody({
             {detail.phrases.map((phrase) => (
               <li key={phrase.text} className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] py-1 pe-1 ps-3 text-[13px] text-[var(--text-primary)]">
                 <span className="truncate">«{phrase.text}»</span>
-                <span className="rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[11.5px] font-bold tabular-nums text-[var(--text-secondary)]">×{fmt(phrase.count, fa)}</span>
+                <span className="rounded-full bg-[var(--bg-muted)] px-2 py-0.5 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">×{fmt(phrase.count, fa)}</span>
               </li>
             ))}
           </ul>
@@ -333,7 +333,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   return (
     <section>
       <div className="mb-2.5 flex items-baseline justify-between gap-2">
-        <h3 className="text-[14px] font-bold text-[var(--text-primary)]">{title}</h3>
+        <h3 className="text-[15px] font-bold text-[var(--text-primary)]">{title}</h3>
         {hint && <span className="text-[12px] text-[var(--text-muted)]">{hint}</span>}
       </div>
       {children}
@@ -344,7 +344,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-xl bg-[var(--bg-elevated)] px-3 py-2 ring-1 ring-[var(--border-subtle)]">
-      <dt className="truncate text-[11.5px] text-[var(--text-muted)]">{label}</dt>
+      <dt className="truncate text-[12px] text-[var(--text-muted)]">{label}</dt>
       <dd className="mt-0.5 truncate text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{value}</dd>
     </div>
   )
@@ -412,7 +412,7 @@ function DailyBars({ days, fa }: { days: AutomationReportDetail['days']; fa: boo
           )
         })}
       </div>
-      <figcaption dir="ltr" className="mt-1.5 flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-muted)]">
+      <figcaption dir="ltr" className="mt-1.5 flex items-center justify-between gap-2 text-[12px] text-[var(--text-muted)]">
         <span>{dayLabel(days[0].date, fa)}</span>
         <span dir={fa ? 'rtl' : 'ltr'} aria-live="polite" className="font-medium tabular-nums text-[var(--text-secondary)]">
           {focus
@@ -442,10 +442,10 @@ function HourStrip({ hours, fa }: { hours: number[]; fa: boolean }) {
           />
         ))}
       </div>
-      <div dir="ltr" className="mt-1.5 flex justify-between text-[11px] tabular-nums text-[var(--text-muted)]">
+      <div dir="ltr" className="mt-1.5 flex justify-between text-[12px] tabular-nums text-[var(--text-muted)]">
         {[0, 6, 12, 18, 23].map((hour) => <span key={hour}>{fmt(hour, fa)}</span>)}
       </div>
-      <p className="mt-2 text-[12.5px] text-[var(--text-secondary)]">
+      <p className="mt-2 text-[13px] text-[var(--text-secondary)]">
         {fa ? <>شلوغ‌ترین ساعت: <b className="text-[var(--text-primary)]">{hourRange(peak, fa)}</b> با {fmt(hours[peak], fa)} نفر</> : <>Busiest: <b className="text-[var(--text-primary)]">{hourRange(peak, fa)}</b>, {hours[peak]} people</>}
       </p>
     </div>
@@ -484,8 +484,8 @@ function PersonRow({ person, fa }: { person: AutomationReportPerson; fa: boolean
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <bdi dir="ltr" className="truncate text-[13.5px] font-bold text-[var(--text-primary)]">{name}</bdi>
-          <span className="shrink-0 text-[11.5px] text-[var(--text-muted)]">{relative(person.at, fa)}</span>
+          <bdi dir="ltr" className="truncate text-[13px] font-bold text-[var(--text-primary)]">{name}</bdi>
+          <span className="shrink-0 text-[12px] text-[var(--text-muted)]">{relative(person.at, fa)}</span>
         </span>
         {person.said && (
           <span className="mt-0.5 block truncate text-[12px] text-[var(--text-muted)]">
@@ -493,14 +493,14 @@ function PersonRow({ person, fa }: { person: AutomationReportPerson; fa: boolean
           </span>
         )}
         {person.reply && (
-          <span className="mt-1 block truncate rounded-lg bg-[var(--bg-muted)] px-2 py-1 text-[12.5px] text-[var(--text-primary)]">
+          <span className="mt-1 block truncate rounded-lg bg-[var(--bg-muted)] px-2 py-1 text-[13px] text-[var(--text-primary)]">
             {fa ? 'بعد از جواب: ' : 'Then: '}«{person.reply}»
           </span>
         )}
         <span className="mt-1 flex flex-wrap gap-1.5">
-          <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-bold', outcome.tone)}>{fa ? outcome.fa : outcome.en}</span>
+          <span className={cn('rounded-full px-2 py-0.5 text-[12px] font-bold', outcome.tone)}>{fa ? outcome.fa : outcome.en}</span>
           {person.reply && (
-            <span className="rounded-full bg-sky-500/10 px-2 py-0.5 text-[11px] font-bold text-sky-700">{fa ? 'ادامه داد' : 'Kept talking'}</span>
+            <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-[12px] font-bold text-[var(--text-primary)]">{fa ? 'ادامه داد' : 'Kept talking'}</span>
           )}
         </span>
       </span>
@@ -530,7 +530,7 @@ function Tips({ tips, fa }: { tips: Tip[]; fa: boolean }) {
   const tone = {
     good: 'bg-emerald-500/10 text-emerald-700',
     warn: 'bg-amber-500/15 text-amber-700',
-    info: 'bg-sky-500/10 text-sky-700',
+    info: 'bg-black/[0.05] text-[var(--text-primary)]',
   }
   return (
     <Section title={fa ? 'نکته‌های کاربردی' : 'What to do next'}>
