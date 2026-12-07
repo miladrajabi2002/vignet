@@ -83,6 +83,9 @@ export async function PATCH(request: Request) {
       where: { id: user.workspaceId },
       data: {
         businessType: parsed.data.businessType,
+        // The workspace carries the shop's name everywhere it is listed (admin,
+        // reports, notifications); sign-up seeds it with the owner's name.
+        name: parsed.data.businessName,
         businessProfile: normalizeBusinessProfile({
           ...parsed.data,
           // Once a site was read, its address changes only through

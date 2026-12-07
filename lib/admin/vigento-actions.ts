@@ -145,10 +145,16 @@ export async function executeAdminAction(token: string) {
     return prisma.$transaction(async (tx) => {
       const alreadyDone = await tx.adminAuditLog.findFirst({ where: { action: payload.kind, targetId: payload.workspaceId, payload: { path: ['nonce'], equals: payload.nonce } } })
       if (alreadyDone) return { kind: payload.kind, alreadyDone: true }
-      const workspace = await tx.workspace.findUnique({ where: { id: payload.workspaceId }, select: { name: true, plan: true } })
+      const workspace = await tx.workspace.findUnique({ where: { id: payload.workspaceId }, select: { name: true, plan: true, businessProfile: true } })
       if (!workspace) throw new Error('WORKSPACE_NOT_FOUND')
-      const updated = await tx.workspace.update({ where: { id: payload.workspaceId }, data: { ...(payload.nextName ? { name: payload.nextName } : {}), ...(payload.nextPlan ? { plan: payload.nextPlan } : {}) }, select: { id: true, name: true, plan: true } })
-      await tx.adminAuditLog.create({ data: { adminPhone: ADMIN_OWNER_PHONE || 'unconfigured', action: payload.kind, targetType: 'Workspace', targetId: payload.workspaceId, payload: { before: workspace, after: updated, reason: payload.reason, nonce: payload.nonce } as Prisma.InputJsonValue } })
+      // The owner-facing pages read the shop's name from the business profile,
+      // so a rename keeps both in step.
+      const profile = workspace.businessProfile
+      const renamedProfile = payload.nextName && profile && typeof profile === 'object' && !Array.isArray(profile)
+        ? { ...(profile as Prisma.JsonObject), businessName: payload.nextName }
+        : null
+      const updated = await tx.workspace.update({ where: { id: payload.workspaceId }, data: { ...(payload.nextName ? { name: payload.nextName } : {}), ...(renamedProfile ? { businessProfile: renamedProfile } : {}), ...(payload.nextPlan ? { plan: payload.nextPlan } : {}) }, select: { id: true, name: true, plan: true } })
+      await tx.adminAuditLog.create({ data: { adminPhone: ADMIN_OWNER_PHONE || 'unconfigured', action: payload.kind, targetType: 'Workspace', targetId: payload.workspaceId, payload: { before: { name: workspace.name, plan: workspace.plan }, after: updated, reason: payload.reason, nonce: payload.nonce } as Prisma.InputJsonValue } })
       return { kind: payload.kind, workspace: updated }
     })
   }
