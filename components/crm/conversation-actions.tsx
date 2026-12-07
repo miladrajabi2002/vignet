@@ -20,6 +20,7 @@ import { satisfactionBucket } from '@/lib/ai/turn-signal'
 import { queueUndo } from '@/lib/undo-queue'
 import { haptic } from '@/lib/haptics'
 import { cn } from '@/lib/utils'
+import { buttonClass, DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 type Status = 'OPEN' | 'RESOLVED' | 'HANDED_OFF'
 
@@ -101,7 +102,7 @@ export function ConversationDeleteAction({
           onClick={openDialog}
           aria-label={t('delete')}
           title={t('delete')}
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-btn border border-red-200 bg-white px-3.5 text-sm font-semibold text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          className={buttonClass('danger-quiet', 'md', 'min-h-12 gap-1.5 px-3.5')}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           {fa ? 'حذف' : 'Delete'}
@@ -114,8 +115,8 @@ export function ConversationDeleteAction({
           aria-label={t('delete')}
           title={t('delete')}
           className={cn(
-            'grid size-10 place-items-center rounded-control text-[var(--text-secondary)] transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50',
-            variant === 'icon' && 'border border-[var(--border-default)] bg-white hover:border-red-200',
+            DANGER_ICON_BUTTON,
+            variant === 'icon' && 'border border-[var(--border-default)] bg-white hover:border-[var(--danger-border)]',
           )}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -227,7 +228,7 @@ export function ConversationActions({
     <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card border border-[var(--border-subtle)] bg-white">
       <div className="ai-control p-3.5" data-took-over={tookOver ? 'true' : undefined}>
         <div className="flex items-center gap-3">
-          <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors duration-300', automaticReplies ? 'bg-[var(--signal-soft)] text-[var(--signal-strong)]' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]')}>
+          <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors duration-[160ms]', automaticReplies ? 'bg-[var(--signal-soft)] text-[var(--signal-strong)]' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]')}>
             <IconSwap
               active={!automaticReplies}
               idle={<Bot className="h-4 w-4" />}

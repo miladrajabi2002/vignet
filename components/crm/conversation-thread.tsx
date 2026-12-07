@@ -51,6 +51,7 @@ import {
 import { inboundSourceLabel, readInboundSource } from '@/lib/conversations/source'
 import { presentConversationMessages } from '@/lib/conversations/reactions'
 import { InboundMedia } from './inbound-media'
+import { MessageReactions } from './message-reactions'
 import { OutboundMediaView, type OutboundMediaItem } from './outbound-media'
 import { conversationSessionBoundaries } from '@/lib/conversations/session'
 import { ConversationSessionDivider } from './conversation-session-divider'
@@ -681,21 +682,15 @@ export function ConversationThread({
                                                                         <MessageTime at={m.createdAt} locale={locale} side="end" ticks={ticks} className="mt-1 w-full px-1 text-[var(--text-muted)]" />
                                                                 )}
                                                                 {reactions.length > 0 && (
-                                                                        <div
-                                                                                className={cn(
-                                                                                        '-mt-1 flex max-w-full px-2',
-                                                                                        isUser ? 'justify-start' : 'justify-end',
-                                                                                )}
-                                                                                aria-label={locale === 'fa' ? 'واکنش مشتری به این پیام' : 'Customer reaction to this message'}
-                                                                        >
-                                                                                <span dir="ltr" className="inline-flex min-h-6 items-center gap-0.5 rounded-full border border-black/[0.09] bg-white px-2 py-0.5 shadow-sm">
-                                                                                        {reactions.slice(-3).map((reaction) => (
-                                                                                                <span key={reaction.id} className="emoji-glyph text-[15px] leading-none">
-                                                                                                        {reaction.emoji}
-                                                                                                </span>
-                                                                                        ))}
-                                                                                </span>
-                                                                        </div>
+                                                                        <MessageReactions
+                                                                                reactions={reactions}
+                                                                                side={isUser ? 'start' : 'end'}
+                                                                                locale={locale}
+                                                                                // Sit on the bubble's edge only when the text bubble is
+                                                                                // the last thing drawn; under cards or a time line it
+                                                                                // would cover them, so it drops below instead.
+                                                                                overlap={Boolean(displayText) && !mediaOnlyLabel && !showcase.checkout && !showcase.cardPay && !(hasShowcase && !scenarioReceipt)}
+                                                                        />
                                                                 )}
                                                                 {!isUser && (
                                                                         <MessageActivityReceipts

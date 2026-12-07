@@ -32,7 +32,9 @@ describe('omnichannel CRM user-visible contract', () => {
 
     expect(view).toContain('sticky-under-header')
     expect(view).toContain('md:hidden')
-    expect(view).toMatch(/hidden divide-y[^"']*md:block/)
+    // Phones: the rows as their own card (cv-mlist); md+: the column table.
+    expect(view).toMatch(/cv-mlist divide-y[^"']*md:hidden/)
+    expect(view).toMatch(/hidden[^"']*rounded-b-card[^"']*md:block/)
     expect(view).toContain('params.set(\'contact\', id)')
     expect(view).toContain('<MobileBottomSheet')
     expect(view).toContain('<ContactDetailSheet')
@@ -103,8 +105,11 @@ describe('omnichannel CRM user-visible contract', () => {
     expect(dot).toContain("attention ? 'bg-amber-500' : open ? 'bg-[var(--text-primary)]'")
     expect(list).not.toContain('InboxConversationPane')
     expect(list).toContain('prisma.conversation.count({ where: mainWhere })')
-    // The inbox keeps search and status chips; the filter button and its sheet are gone.
-    expect(filters).not.toContain('<MobileBottomSheet')
+    // The inbox keeps search and status chips everywhere; on phones channel and
+    // sales category move into a filter sheet behind one button (like customers).
+    expect(filters).toContain('<FilterChips')
+    expect(filters).toContain('<MobileBottomSheet')
+    expect(filters).toMatch(/aria-haspopup="dialog"[\s\S]*md:hidden/)
     expect(filters).not.toContain('SlidersHorizontal')
     expect(filters).toContain('text-base sm:text-sm')
     expect(detailLayout).toContain('role="tablist"')

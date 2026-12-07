@@ -5,11 +5,10 @@ import type { ComponentType } from 'react'
 import { Globe as PhGlobe } from '@phosphor-icons/react/dist/ssr/Globe'
 import { InstagramLogo } from '@phosphor-icons/react/dist/ssr/InstagramLogo'
 import { LinkSimple } from '@phosphor-icons/react/dist/ssr/LinkSimple'
-import { TelegramLogo } from '@phosphor-icons/react/dist/ssr/TelegramLogo'
 import { WebhooksLogo } from '@phosphor-icons/react/dist/ssr/WebhooksLogo'
 import { WhatsappLogo } from '@phosphor-icons/react/dist/ssr/WhatsappLogo'
 import { useLocale } from 'next-intl'
-import { BaleIcon } from '@/components/marketing/social-links'
+import { BaleIcon, TelegramIcon } from '@/components/marketing/social-links'
 import { CHANNEL_LABELS } from '@/lib/channels/labels'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +34,7 @@ function OutlineGlyph({ className, children }: { className?: string; children: R
 
 type ChannelIcon = ComponentType<{ className?: string }>
 
-const solid = (Glyph: typeof PhGlobe, weight: 'fill' | 'bold' = 'fill'): ChannelIcon =>
+const solid = (Glyph: typeof PhGlobe, weight: 'fill' | 'bold' | 'regular' = 'fill'): ChannelIcon =>
   function SolidGlyph({ className }) {
     return <Glyph weight={weight} className={className} aria-hidden="true" />
   }
@@ -58,8 +57,8 @@ function RubikaSolid({ className }: { className?: string }) {
  * panel's solid icons.
  */
 const ICONS: Record<ChannelType, ChannelIcon> = {
-  WEB_WIDGET: solid(PhGlobe),
-  TELEGRAM: solid(TelegramLogo),
+  WEB_WIDGET: solid(PhGlobe, 'regular'),
+  TELEGRAM: TelegramIcon,
   BALE: BaleIcon,
   RUBIKA: RubikaSolid,
   WHATSAPP: solid(WhatsappLogo),

@@ -17,6 +17,7 @@ import { openAdminPanel } from '@/app/actions/impersonation'
 import { OPERATOR_TAKEOVER_EVENT, type OperatorTakeoverDetail } from '@/lib/conversations/takeover-event'
 import { NOTIFICATIONS_UNREAD_EVENT, OPEN_NOTIFICATIONS_EVENT, OPEN_SUPPORT_EVENT, readUnreadNotifications } from '@/lib/shell-events'
 import { notify } from '@/lib/notify'
+import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'
 import { haptic } from '@/lib/haptics'
 
 type Status = 'OPEN' | 'RESOLVED' | 'HANDED_OFF'
@@ -75,6 +76,9 @@ export function ConversationBar({
 	const [unread, setUnread] = useState(0)
 	const menuRef = useRef<HTMLButtonElement>(null)
 	const pin = useConversationPin(conversationId, pinned, fa)
+	// Desktop keeps the panel header (bell, admin/support), so the menu leaves
+	// those out; the customer's profile leaves too while the details pane is open.
+	const desktop = useMediaQuery(DESKTOP_QUERY)
 
 	useEffect(() => setStatus(initialStatus), [initialStatus])
 
@@ -170,19 +174,21 @@ export function ConversationBar({
 			disabled: resolved || busy !== null,
 			onSelect: () => void setAiReplies(!aiReplies),
 		},
-		...(contactHref ? [{ key: 'profile', label: fa ? 'پروفایل مشتری' : 'Customer profile', icon: <UserRound aria-hidden />, onSelect: () => router.push(contactHref) }] : []),
+		...(contactHref && !(desktop && screen?.info) ? [{ key: 'profile', label: fa ? 'پروفایل مشتری' : 'Customer profile', icon: <UserRound aria-hidden />, onSelect: () => router.push(contactHref) }] : []),
 		{ key: 'pin', label: pin.label, icon: <pin.Icon aria-hidden />, disabled: pin.busy, onSelect: () => void pin.toggle() },
-		{
-			key: 'notifications',
-			label: fa ? 'اعلان‌ها' : 'Notifications',
-			icon: <Bell aria-hidden />,
-			trailing: unread > 0 ? <span className="conv-bar-count">{nf.format(Math.min(unread, 99))}</span> : undefined,
-			separated: true,
-			onSelect: () => window.dispatchEvent(new Event(OPEN_NOTIFICATIONS_EVENT)),
-		},
-		adminPanel
-			? { key: 'admin', label: fa ? 'پنل ادمین' : 'Admin panel', icon: <ShieldCheck aria-hidden />, onSelect: () => void openAdminPanel() }
-			: { key: 'support', label: fa ? 'پشتیبانی ویجنت' : 'Vigent support', icon: <Headphones aria-hidden />, onSelect: () => window.dispatchEvent(new Event(OPEN_SUPPORT_EVENT)) },
+		...(desktop ? [] : [
+			{
+				key: 'notifications',
+				label: fa ? 'اعلان‌ها' : 'Notifications',
+				icon: <Bell aria-hidden />,
+				trailing: unread > 0 ? <span className="conv-bar-count">{nf.format(Math.min(unread, 99))}</span> : undefined,
+				separated: true,
+				onSelect: () => window.dispatchEvent(new Event(OPEN_NOTIFICATIONS_EVENT)),
+			},
+			adminPanel
+				? { key: 'admin', label: fa ? 'پنل ادمین' : 'Admin panel', icon: <ShieldCheck aria-hidden />, onSelect: () => void openAdminPanel() }
+				: { key: 'support', label: fa ? 'پشتیبانی ویجنت' : 'Vigent support', icon: <Headphones aria-hidden />, onSelect: () => window.dispatchEvent(new Event(OPEN_SUPPORT_EVENT)) },
+		] satisfies ActionSheetAction[]),
 		{
 			key: 'link',
 			label: fa ? 'کپی لینک گفتگو' : 'Copy link',
@@ -230,12 +236,12 @@ export function ConversationBar({
 					onClick={() => setMenuOpen((open) => !open)}
 					aria-haspopup="menu"
 					aria-expanded={menuOpen}
-					aria-label={`${fa ? 'کارهای گفتگو' : 'Conversation actions'}${unread > 0 ? (fa ? `، ${nf.format(unread)} اعلان تازه` : `, ${unread} new notifications`) : ''}`}
+					aria-label={`${fa ? 'کارهای گفتگو' : 'Conversation actions'}${unread > 0 && !desktop ? (fa ? `، ${nf.format(unread)} اعلان تازه` : `, ${unread} new notifications`) : ''}`}
 					title={fa ? 'کارهای گفتگو' : 'Conversation actions'}
 					className="conv-bar-menu"
 				>
 					<MoreVertical className="h-[18px] w-[18px]" aria-hidden="true" />
-					{unread > 0 && <span aria-hidden="true" className="conv-bar-menu-dot" />}
+					{unread > 0 && !desktop && <span aria-hidden="true" className="conv-bar-menu-dot" />}
 				</button>
 				{screen && (
 					<button

@@ -145,6 +145,7 @@ export function ContactQuickAdd({
       <AnimatePresence>
       {open && (
       <SideSheet
+        fit
         onClose={() => { if (!submitting) { setOpen(false); setDirty(false) } }}
         dirty={dirty && !submitting}
         title={t('quickAdd.title')}

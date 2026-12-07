@@ -84,6 +84,8 @@ export default async function ContactDetailPage(
   if (contact.instagramId) channels.push('INSTAGRAM')
   if (contact.rubikaId) channels.push('RUBIKA')
   if (contact.baleId) channels.push('BALE')
+  // Web widget, chat link and API visitors are only known by their conversations.
+  for (const conversation of contact.conversations) if (!channels.includes(conversation.channel)) channels.push(conversation.channel)
 
   // Resolve the contact's display name with a per-channel fallback. Instagram
   // DMs only carry a sender id (no name/username), so without this the contact

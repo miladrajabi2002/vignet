@@ -41,6 +41,7 @@ import { formatContactAddress, type ContactAddress } from '@/lib/crm/contact-add
 import { PurchaseCard, type PurchaseView } from '@/components/payments/purchase-card'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { cn } from '@/lib/utils'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 type DetailTab = 'overview' | 'conversations' | 'edit'
 
@@ -438,6 +439,7 @@ export function ContactDetailSheet({
             {item.label}
           </button>
         ))}
+        <SegmentIndicator />
       </div>
 
       {loading && (

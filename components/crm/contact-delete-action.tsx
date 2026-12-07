@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Trash2 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { queueUndo } from '@/lib/undo-queue'
+import { buttonClass, DANGER_QUIET_TONE } from '@/components/ui/button-styles'
 
 export function ContactDeleteAction({
   contactId,
@@ -66,7 +67,7 @@ export function ContactDeleteAction({
           }}
           aria-label={t('delete')}
           title={t('delete')}
-          className="spatial-press flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl border border-red-200 bg-white text-[12px] font-medium text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          className={`spatial-press flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${DANGER_QUIET_TONE}`}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           {locale === 'en' ? 'Delete' : 'حذف'}
@@ -80,7 +81,7 @@ export function ContactDeleteAction({
           }}
           aria-label={t('delete')}
           title={t('delete')}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] bg-white text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 sm:w-auto sm:px-4"
+          className={buttonClass('danger-quiet', 'md', 'w-11 shrink-0 px-0 sm:w-auto sm:px-[18px]')}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           <span className="hidden sm:inline">{t('delete')}</span>
@@ -92,7 +93,7 @@ export function ContactDeleteAction({
             setError(null)
             setShowDialog(true)
           }}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] px-4 text-sm font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
+          className={buttonClass('danger-quiet', 'md')}
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
           {t('delete')}

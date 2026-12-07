@@ -469,7 +469,7 @@ export async function ConversationInbox({
 					statuses={Object.fromEntries(inboxItems.map((item) => [item.conversation.id, item.conversation.status]))}
 					isFa={isFa}
 				>
-					<Suspense fallback={<><div className="cv-inbox-head"><h1>{t('title')}</h1></div><CrmFiltersSkeleton selects={0} filterButton={false} /></>}>
+					<Suspense fallback={<><div className="cv-inbox-head"><h1>{t('title')}</h1></div><CrmFiltersSkeleton selects={0} filterButton="phone" /></>}>
 						<div className="cv-inbox-filters sticky-under-header z-20">
 							<ConversationFilters
 								isFa={isFa}

@@ -34,6 +34,7 @@ export async function optOutContact(contactId: string): Promise<void> {
 }
 
 export function optOutConfirmation(text: string): string {
+  // oxlint-disable-next-line no-control-regex -- intentional
   return /^[\x00-\x7F\s]+$/.test(text)
     ? 'You are unsubscribed from informational campaigns. Service replies to your direct requests remain available.'
     : 'ارسال پیام‌های اطلاع‌رسانی برای شما متوقف شد. پاسخ به درخواست‌های مستقیم شما همچنان فعال است.'

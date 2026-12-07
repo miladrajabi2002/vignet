@@ -20,6 +20,7 @@ const ACK = new Set([
   'باشه', 'باشد', 'اوکی', 'اوکیه', 'اوک', 'ok', 'okay', 'k', 'مرسی', 'ممنون', 'ممنونم', 'متشکرم', 'مچکرم', 'سپاس', 'تشکر', 'thanks', 'thx',
 ])
 const PUNCTUATION = new Set(Array.from('!,.،؛:;؟?-–—«»"\'()[]…'))
+// oxlint-disable-next-line no-misleading-character-class -- intentional
 const PICTOGRAPH = /[\p{Extended_Pictographic}‍️]/u
 
 function words(value: string): string[] {

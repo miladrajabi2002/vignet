@@ -171,7 +171,7 @@ export default async function ContactsPage(
   // Real outcomes behind the buyer score: carts, payment links, paid orders,
   // bookings and course places of the contacts on this page.
   const pageContactIds = pageContacts.map((contact) => contact.id)
-  const [draftRows, bookingRows, enrollmentRows] = pageContactIds.length
+  const [draftRows, bookingRows, enrollmentRows, conversationChannelRows] = pageContactIds.length
     ? await Promise.all([
       prisma.orderDraft.findMany({
         where: { workspaceId: user.workspaceId, contactId: { in: pageContactIds } },
@@ -187,8 +187,21 @@ export default async function ContactsPage(
         where: { workspaceId: user.workspaceId, contactId: { in: pageContactIds }, status: { in: ['CONFIRMED', 'PENDING'] } },
         _count: { _all: true },
       }).catch(() => []),
+      // Web widget, chat link and API visitors carry no messenger id on the
+      // contact, so their channel is only known from their conversations.
+      prisma.conversation.groupBy({
+        by: ['contactId', 'channel'],
+        where: { workspaceId: user.workspaceId, contactId: { in: pageContactIds }, deletedAt: null },
+      }).catch(() => []),
     ])
-    : [[], [], []]
+    : [[], [], [], []]
+  const conversationChannels = new Map<string, ChannelType[]>()
+  for (const row of conversationChannelRows) {
+    if (!row.contactId) continue
+    const list = conversationChannels.get(row.contactId) ?? []
+    list.push(row.channel)
+    conversationChannels.set(row.contactId, list)
+  }
   const outcomes = outcomesFromDrafts(draftRows)
   for (const row of bookingRows) {
     if (!row.contactId) continue
@@ -222,6 +235,7 @@ export default async function ContactsPage(
     if (c.instagramId) channels.push('INSTAGRAM')
     if (c.rubikaId) channels.push('RUBIKA')
     if (c.baleId) channels.push('BALE')
+    for (const ch of conversationChannels.get(c.id) ?? []) if (!channels.includes(ch)) channels.push(ch)
     // Fall back to updatedAt for contacts created before lastActivityAt was
     // backfilled — so we never show a "—" or a 1970 date on the list.
     const lastActivity = c.lastActivityAt ?? c.updatedAt
@@ -337,6 +351,15 @@ export default async function ContactsPage(
             page={page}
             totalPages={Math.max(1, Math.ceil(matchedCount / PAGE_SIZE))}
             hasNext={hasNext}
+            summary={(() => {
+              const nf = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
+              const from = Math.min(matchedCount, (page - 1) * PAGE_SIZE + 1)
+              const to = Math.min(matchedCount, page * PAGE_SIZE)
+              const noun = audienceView ? (locale === 'fa' ? 'مخاطب' : 'contacts') : (locale === 'fa' ? 'مشتری' : 'customers')
+              return locale === 'fa'
+                ? <>نمایش <b className="font-semibold text-[var(--text-primary)]">{nf.format(from)}–{nf.format(to)}</b> از {nf.format(matchedCount)} {noun}</>
+                : <>Showing <b className="font-semibold text-[var(--text-primary)]">{nf.format(from)}–{nf.format(to)}</b> of {nf.format(matchedCount)} {noun}</>
+            })()}
             makeHref={(nextPage) => {
               const params = new URLSearchParams()
               if (audienceView) params.set('view', 'audience')

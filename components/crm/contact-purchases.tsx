@@ -208,7 +208,7 @@ function ManualOrderDetail({ contactId, order, locale }: { contactId: string; or
       <ul className="divide-y divide-[var(--border-subtle)] rounded-2xl border border-[var(--border-subtle)] px-3">
         {lines.map((line, index) => (
           <li key={index} className="flex items-start gap-3 py-2.5">
-            <span className="mt-0.5 grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{nf.format(line.quantity)}×</span>
+            <span className="num-center mt-0.5 grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{nf.format(line.quantity)}×</span>
             <span className="min-w-0 flex-1 text-[13.5px] leading-6 text-[var(--text-primary)]">{line.name}</span>
             {line.unitPrice != null && <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">{money(line.unitPrice * line.quantity)}</span>}
           </li>
@@ -222,7 +222,7 @@ function ManualOrderDetail({ contactId, order, locale }: { contactId: string; or
       )}
       {order.note && <p className="rounded-xl bg-[var(--bg-muted)] px-3 py-2 text-[12.5px] leading-6 text-[var(--text-secondary)]">{order.note}</p>}
       <div className="flex justify-end">
-        <Button size="sm" variant="ghost" onClick={() => setConfirming(true)} className="text-[var(--text-muted)] hover:text-red-600">
+        <Button size="sm" variant="danger-quiet" onClick={() => setConfirming(true)}>
           <Trash2 className="size-4" aria-hidden />
           {fa ? 'حذف این سفارش' : 'Delete this order'}
         </Button>

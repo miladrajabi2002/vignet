@@ -13,8 +13,16 @@ export default function ConversationDetailLoading() {
 					<div className="cv-inbox-head">
 						<Skeleton delay={-40} className="h-6 w-24 rounded-lg" />
 					</div>
-					<div className="px-3 pb-2"><Skeleton delay={-60} className="h-10 w-full rounded-full" /></div>
-					<div className="space-y-1 px-2">
+					<div className="px-3"><Skeleton delay={-60} className="h-[2.375rem] w-full rounded-full" /></div>
+					{/* The status tabs under the search (underline tabs in the pane, app/panel.css). */}
+					<div className="filter-chips mt-2">
+						{[8, 16, 8, 12].map((width, index) => (
+							<span key={index} className="filter-chip" aria-pressed={index === 0}>
+								<Skeleton delay={-70 - index * 10} className="h-3 rounded-full" style={{ width: `${width * 4}px` }} />
+							</span>
+						))}
+					</div>
+					<div className="space-y-1 px-2 pt-1">
 						{Array.from({ length: 7 }, (_, index) => (
 							<div key={index} className="flex items-center gap-3 rounded-[14px] px-2 py-2.5">
 								<Skeleton delay={-80 - index * 20} className="h-10 w-10 shrink-0 rounded-full" />

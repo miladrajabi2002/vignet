@@ -129,7 +129,7 @@ export function metadataWithReceipts(
 ): Prisma.InputJsonObject | undefined {
   if (receipts.length === 0 && !base) return undefined
   return {
-    ...(base ?? {}),
+    ...base,
     ...(receipts.length > 0
       ? {
           vigentoReceipts: receipts as unknown as Prisma.InputJsonArray,

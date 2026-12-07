@@ -10,7 +10,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Check, CheckCheck, ChevronLeft, Globe, History, MapPin, MessageCircle, Plus, RotateCcw, Sparkles, User, Phone } from '@/components/ui/icons'
+import { ArrowRight as BackArrow } from 'lucide-react'
+import { Check, CheckCheck, ChevronLeft, Globe, History, MapPin, MessageCircle, Plus, RotateCcw, Sparkles, User, Phone } from '@/components/ui/icons'
 import { InstagramIcon } from '@/components/marketing/social-links'
 import { contrastOn } from '@/lib/widget/config'
 import type { ChatLinkSettings } from '@/lib/chat-link/config'
@@ -783,7 +784,7 @@ export function ChatLinkClient({
 							}}
 							className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40 aria-pressed:bg-black/[0.05] aria-pressed:text-neutral-900"
 						>
-							{view === 'recent' ? <ArrowRight className="h-[18px] w-[18px]" aria-hidden /> : <History className="h-[18px] w-[18px]" aria-hidden />}
+							{view === 'recent' ? <BackArrow className="h-[18px] w-[18px]" aria-hidden /> : <History className="h-[18px] w-[18px]" aria-hidden />}
 						</button>
 					)}
 				</header>

@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ChannelType } from '@prisma/client'
 import Link from 'next/link'
-import { Check, CircleCheck, CreditCard, Headset, Loader2, Lock, Package, Plus, Search, StickyNote, TriangleAlert, X } from '@/components/ui/icons'
+import { Check, CircleCheck, CreditCard, Headset, Loader2, Lock, Package, Plus, StickyNote, TriangleAlert, X } from '@/components/ui/icons'
+import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { Spinner } from '@/components/ui/spinner'
 import { ChatComposer, type ChatComposerHandle } from '@/components/chat/chat-composer'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
@@ -48,7 +49,7 @@ const TOOL_ON = {
 
 /** The little count on «ارسال محصول» once products are picked. */
 function ToolCount({ value }: { value: string }) {
-  return <span className="absolute -top-1 -end-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--accent-strong)] px-1 text-[12px] font-bold leading-none text-white tabular-nums ring-2 ring-white">{value}</span>
+  return <span className="num-center absolute -top-1 -end-1 grid h-4 min-w-4 place-items-center rounded-full bg-[var(--accent-strong)] px-1 text-[12px] font-bold leading-none text-white tabular-nums ring-2 ring-white">{value}</span>
 }
 
 /** Below md the product and payment panels open as bottom sheets (MobileBottomSheet's own breakpoint). */
@@ -603,7 +604,7 @@ export function OperatorReply({
                 aria-controls={`composer-tray-${conversationId}`}
                 aria-label={fa ? 'ابزارها: یادداشت، پرداخت، محصول' : 'Tools: note, payment, products'}
                 title={fa ? 'ابزارها' : 'Tools'}
-                className={cn(TOOL, 'op-plus sm:hidden', toolsOpen ? 'bg-[var(--text-primary)] text-white' : activeTool ? TOOL_ON[activeTool] : TOOL_IDLE)}
+                className={cn(TOOL, 'op-plus w-9 rounded-full sm:hidden', toolsOpen ? 'bg-[var(--text-primary)] text-white' : activeTool ? TOOL_ON[activeTool] : TOOL_IDLE)}
               >
                 {activeTool && !toolsOpen ? (
                   activeTool === 'note' ? <StickyNote className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -703,7 +704,7 @@ export function OperatorReply({
               type="button"
               onClick={() => void sendPayment()}
               disabled={busy || !payValue}
-              className="spatial-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-control bg-[var(--text-primary)] px-4 text-[14px] font-bold text-white disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+              className="spatial-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 text-[14px] font-bold text-white disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CreditCard className="h-4 w-4" aria-hidden="true" />}
               {payValue
@@ -836,7 +837,7 @@ function ProductPicker({
     >
       <div className={cn('flex items-center gap-1.5', sheet && 'sticky top-0 z-10 bg-white px-2 pb-2 pt-3')}>
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+          <SearchFieldIcon />
           <input
             ref={inputRef}
             type="search"
@@ -844,7 +845,7 @@ function ProductPicker({
             onChange={(event) => setQuery(event.target.value)}
             placeholder={fa ? 'نام یا کد محصول…' : 'Product name or SKU…'}
             aria-label={fa ? 'جستجوی محصول' : 'Search products'}
-            className="input min-h-10 w-full ps-9 text-base sm:text-sm"
+            className="input search-field min-h-10 w-full ps-9 text-base sm:text-sm"
           />
         </div>
         {!sheet && (
@@ -934,7 +935,7 @@ function PickerFooter({ fa, count, onDone }: { fa: boolean; count: number; onDon
       <button
         type="button"
         onClick={onDone}
-        className="spatial-press inline-flex min-h-10 shrink-0 items-center rounded-control bg-[var(--text-primary)] px-4 text-[13px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+        className="spatial-press inline-flex min-h-10 shrink-0 items-center rounded-full bg-[var(--text-primary)] px-4 text-[13px] font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
       >
         {fa ? 'تأیید' : 'Done'}
       </button>

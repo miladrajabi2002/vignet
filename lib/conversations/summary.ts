@@ -54,6 +54,7 @@ type SummaryMessage = {
 function isEmojiOnly(value: string): boolean {
   const clean = stripProductTokens(value).trim()
   if (!clean || !/\p{Extended_Pictographic}/u.test(clean)) return false
+  // oxlint-disable-next-line no-misleading-character-class -- intentional
   return clean.replace(/[\p{Extended_Pictographic}\p{Emoji_Component}\u200d\ufe0f\s]/gu, '') === ''
 }
 

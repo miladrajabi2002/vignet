@@ -5,9 +5,10 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ChannelType } from '@prisma/client'
-import { Columns3, Download, Filter, GripVertical, LayoutList, MoreVertical, Phone, SlidersHorizontal, Trash2, Users, X } from '@/components/ui/icons'
+import { Columns3, Download, Filter, GripVertical, LayoutList, MoreVertical, Phone, Trash2, Users, X } from '@/components/ui/icons'
 import { useUrlSearchInput } from '@/lib/hooks/use-url-search-input'
-import { ChannelAvatarMark, ChannelBadge, ChannelDot, SourceTagBadges } from '@/components/crm/channel-badge'
+import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'
+import { ChannelAvatarMark, ChannelDot, SourceTagBadges } from '@/components/crm/channel-badge'
 import { relativeTime, smartTime, formatDateTime } from '@/lib/format'
 import { contactDisplayName } from '@/lib/crm/display'
 import { displayPhone } from '@/lib/phone'
@@ -18,7 +19,6 @@ import { PageHeader } from '@/components/dashboard/page-header'
 import {
         LiveArrivalItem,
         LiveArrivalProvider,
-        LiveArrivalStatus,
         LiveRefreshProbe,
 } from '@/components/crm/live-arrivals'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
@@ -41,6 +41,7 @@ import {
 } from '@/components/crm/contact-stage-badge'
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
 import { SearchFieldIcon } from '@/components/ui/search-field-icon'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 export interface ContactRow {
         id: string
@@ -74,8 +75,33 @@ const BUYER_REASON: Record<NonNullable<ContactRow['buyerReason']>, readonly [str
         conversation: ['از روی گفتگوهای اخیرش', 'From recent conversations'],
 }
 
+const BUYER_LEVEL: Record<NonNullable<ContactRow['buyerLevel']>, readonly [string, string]> = {
+        customer: ['خریدار', 'Buyer'],
+        hot: ['داغ', 'Hot'],
+        warm: ['گرم', 'Warm'],
+        exploring: ['در حال بررسی', 'Exploring'],
+        cold: ['سرد', 'Cold'],
+}
+
+/** Desktop table columns; the header and every row share these widths. */
+const DESKTOP_COL = {
+        stage: 'w-[9.5rem] shrink-0',
+        score: 'hidden w-44 shrink-0 xl:flex',
+        channels: 'hidden w-28 shrink-0 lg:flex',
+        conversations: 'hidden w-16 shrink-0 xl:block',
+        activity: 'w-28 shrink-0',
+} as const
+
 const STAGES = CONTACT_STAGES
 type Stage = ContactStage
+
+/** The stage control wears its stage's tint (contact-stage-badge tones). */
+const STAGE_SELECT_TONE: Record<Stage, string> = {
+        lead: 'border-black/10 bg-black/[0.04] shadow-none',
+        qualified: 'border-black/10 bg-[var(--bg-muted)] shadow-none',
+        customer: 'border-emerald-200 bg-emerald-50 shadow-none',
+        lost: 'border-black/10 bg-black/[0.04] shadow-none',
+}
 
 const STAGE_KEY: Record<Stage, string> = {
         lead: 'stageLead',
@@ -86,12 +112,12 @@ const STAGE_KEY: Record<Stage, string> = {
 
 const CHANNEL_LABEL: Record<string, readonly [string, string]> = {
         INSTAGRAM: ['اینستاگرام', 'Instagram'], WHATSAPP: ['واتساپ', 'WhatsApp'], TELEGRAM: ['تلگرام', 'Telegram'], BALE: ['بله', 'Bale'], RUBIKA: ['روبیکا', 'Rubika'],
+        WEB_WIDGET: ['ویجت سایت', 'Website widget'], CHAT_LINK: ['چت لینک', 'Chat link'], API: ['اتصال مستقیم', 'API'],
 }
 
 /** Phone rows and the stage row use the artifact's one-word stages. */
 const STAGE_SHORT_FA: Record<Stage, string> = { lead: 'احتمالی', qualified: 'جدی', customer: 'مشتری', lost: 'از دست‌رفته' }
 
-const FILTER_CHANNELS: ChannelType[] = ['INSTAGRAM', 'WHATSAPP', 'TELEGRAM', 'BALE', 'RUBIKA']
 
 /**
  * Resolve a contact's display name with a per-channel fallback. When the
@@ -162,6 +188,9 @@ export function ContactsView({
         const [tagFilter, setTagFilter] = useState(initialTagFilter)
         const [filterSheetOpen, setFilterSheetOpen] = useState(false)
         const filterTriggerRef = useRef<HTMLButtonElement>(null)
+        // Phones pick the stage from the tabs above the list, so the filter
+        // sheet, its badge and its chips leave the stage out there.
+        const isDesktop = useMediaQuery(DESKTOP_QUERY)
         const detailTriggerRef = useRef<HTMLElement | null>(null)
         const detailOpenedLocallyRef = useRef(false)
 
@@ -317,7 +346,7 @@ export function ContactsView({
         const selectedPreview = detailContactId
                 ? rows.find((row) => row.id === detailContactId)
                 : undefined
-        const activeFacetCount = [stageFilter, channelFilter, tagFilter].filter(Boolean).length
+        const activeFacetCount = [isDesktop ? stageFilter : '', channelFilter, tagFilter].filter(Boolean).length
         const stageLabel = stageFilter ? t(STAGE_KEY[stageFilter]) : ''
         const channelLabel = channelFilter
                 ? CHANNEL_LABEL[channelFilter]?.[locale === 'fa' ? 0 : 1] ?? channelFilter
@@ -348,6 +377,25 @@ export function ContactsView({
                 return `/api/contacts/export${search ? `?${search}` : ''}`
         }, [query, stageFilter, channelFilter, tagFilter])
 
+        // List or funnel is a view of the same people: one icon button at the end of the filter row.
+        const viewToggle = (
+                <button
+                        type="button"
+                        onClick={() => setView(view === 'list' ? 'pipeline' : 'list')}
+                        aria-label={view === 'list' ? t('pipeline') : t('list')}
+                        aria-pressed={view === 'pipeline'}
+                        title={view === 'list' ? t('pipeline') : t('list')}
+                        className={cn(
+                                'spatial-press hidden h-11 w-11 shrink-0 items-center justify-center rounded-btn border shadow-[var(--shadow-xs)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:inline-flex',
+                                view === 'pipeline'
+                                        ? 'border-black bg-black text-white'
+                                        : 'border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                        )}
+                >
+                        {view === 'list' ? <Columns3 className="h-4 w-4" aria-hidden="true" /> : <LayoutList className="h-4 w-4" aria-hidden="true" />}
+                </button>
+        )
+
         const hasFilters = Boolean(query || stageFilter || channelFilter || tagFilter)
 
         function clearFilters() {
@@ -360,7 +408,7 @@ export function ContactsView({
         }
 
         function clearFacetFilters() {
-                setStageFilter('')
+                if (isDesktop) setStageFilter('')
                 setChannelFilter('')
                 setTagFilter('')
         }
@@ -440,16 +488,6 @@ export function ContactsView({
                                 actions={
                                         <>
                                                 {/* At the limit the notice below carries the upgrade; no second button for it here. */}
-                                                {/* CV-D2: list or funnel is a view of the same people, so one icon button beside the title. */}
-                                                <button
-                                                        type="button"
-                                                        onClick={() => setView(view === 'list' ? 'pipeline' : 'list')}
-                                                        aria-label={view === 'list' ? t('pipeline') : t('list')}
-                                                        title={view === 'list' ? t('pipeline') : t('list')}
-                                                        className="spatial-press hidden h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white text-[var(--text-secondary)] shadow-[var(--shadow-xs)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:inline-flex"
-                                                >
-                                                        {view === 'list' ? <Columns3 className="h-4 w-4" aria-hidden="true" /> : <LayoutList className="h-4 w-4" aria-hidden="true" />}
-                                                </button>
                                                 {!customerLimitReached && <ContactQuickAdd locale={locale} />}
                                                 {exportLink}
                                                 {/* Rule-based clean-ups only; the selection's own actions
@@ -494,8 +532,12 @@ export function ContactsView({
                                 />
                         )}
 
-                        <div className="spatial-surface min-w-0 rounded-card md:overflow-hidden">
-                        <div className="sticky-under-header z-20 rounded-t-card border-b border-[var(--border-subtle)] bg-white p-2.5 md:static md:z-auto md:rounded-none md:p-3">
+                        {/* No overflow clip on this card: a clipping card becomes the sticky bar's
+                            scroll box and pushes the bar down over the first rows. */}
+                        {/* Phones (ct-list, app/panel.css): like the conversations inbox — no outer
+                            card, search and stage tabs on the page colour, the rows as their own card. */}
+                        <div className="ct-list spatial-surface min-w-0 rounded-card">
+                        <div className="ct-filters sticky-under-header z-20 md:rounded-t-card md:border-b md:border-[var(--border-subtle)] md:bg-white md:p-3">
                                 <div className="ui-fbar">
                                         <div className="ui-fbar-compact flex items-center gap-2">
                                                 <ContactSearchField
@@ -513,25 +555,26 @@ export function ContactsView({
                                                         aria-haspopup="dialog"
                                                         aria-expanded={filterSheetOpen}
                                                         className={cn(
-                                                                'spatial-press relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+                                                                'spatial-press relative inline-flex h-[2.875rem] w-[2.875rem] shrink-0 items-center justify-center rounded-control border shadow-[0_1px_2px_rgba(17,17,17,0.04)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] md:h-11 md:w-11 md:rounded-btn md:shadow-none',
                                                                 activeFacetCount > 0
                                                                         ? 'border-black bg-black text-white'
-                                                                        : 'border-[var(--border-default)] text-[var(--text-secondary)]',
+                                                                        : 'border-[rgba(var(--ink-rgb),0.09)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] md:border-[var(--border-default)] md:bg-white',
                                                         )}
                                                         aria-label={t('filters')}
                                                 >
-                                                        <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                                                        <Filter className="h-4 w-4" aria-hidden="true" />
                                                         {activeFacetCount > 0 && (
-                                                                <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-amber-400 px-1 text-[12px] font-bold tabular-nums text-black">
+                                                                <span className="num-center absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-amber-400 px-1 text-[12px] font-bold tabular-nums text-black">
                                                                         {activeFacetCount.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US')}
                                                                 </span>
                                                         )}
                                                 </button>
+                                                {viewToggle}
                                         </div>
 
                                         {activeFacetCount > 0 && (
                                                 <div className="ui-fbar-compact flex flex-wrap gap-2 pt-2" aria-label={t('filters')}>
-                                                        {stageFilter && (
+                                                        {stageFilter && isDesktop && (
                                                                 <ActiveFilterChip label={stageLabel} onRemove={() => setStageFilter('')} />
                                                         )}
                                                         {channelFilter && (
@@ -542,6 +585,28 @@ export function ContactsView({
                                                         )}
                                                 </div>
                                         )}
+
+                                        {/* Phones: the stage as one segmented row (no «از دست‌رفته» tab, by request); the filter sheet leaves the stage out. */}
+                                        <div className="md:hidden">
+                                                <div className="ui-seg grid-cols-4" role="tablist" aria-label={locale === 'fa' ? 'مرحله مشتری' : 'Customer stage'}>
+                                                        {(['', 'lead', 'qualified', 'customer'] as const).map((key) => {
+                                                                const on = stageFilter === key
+                                                                return (
+                                                                        <button
+                                                                                key={key || 'all'}
+                                                                                type="button"
+                                                                                role="tab"
+                                                                                aria-selected={on}
+                                                                                onClick={() => setStageFilter(key)}
+                                                                                className="ui-seg-tab text-[13px]"
+                                                                        >
+                                                                                {locale === 'fa' ? { '': 'همه', lead: 'احتمالی', qualified: 'جدی', customer: 'مشتری' }[key] : { '': 'All', lead: 'Lead', qualified: 'Qualified', customer: 'Customer' }[key]}
+                                                                        </button>
+                                                                )
+                                                        })}
+                                                  <SegmentIndicator />
+                                                </div>
+                                        </div>
 
                                         <div className="ui-fbar-full flex-wrap items-center gap-2">
                                                 <ContactSearchField
@@ -554,62 +619,25 @@ export function ContactsView({
                                                         className="min-w-[12rem] flex-1"
                                                 />
                                                 <MaterialSelect value={stageFilter} onValueChange={(value) => setStageFilter(value as Stage | '')} ariaLabel={locale === 'fa' ? 'فیلتر مرحله مشتری' : 'Filter customer stage'} className="min-w-40" options={[{ value: '', label: t('allStages') }, ...STAGES.map((stage) => ({ value: stage, label: t(STAGE_KEY[stage]) }))]} />
-                                                <MaterialSelect value={channelFilter} onValueChange={(value) => setChannelFilter(value as ChannelType | '')} ariaLabel={locale === 'fa' ? 'فیلتر اتصال' : 'Filter channel'} className="min-w-40" options={[{ value: '', label: t('allChannels') }, ...FILTER_CHANNELS.map((channel) => ({ value: channel, label: CHANNEL_LABEL[channel][locale === 'fa' ? 0 : 1] }))]} />
                                                 <MaterialSelect value={tagFilter} onValueChange={setTagFilter} ariaLabel={locale === 'fa' ? 'فیلتر تگ' : 'Filter tag'} className="min-w-40" options={[{ value: '', label: t('allTags') }, ...availableTags.map((tag) => ({ value: tag, label: tag }))]} />
                                                 {hasFilters && (
                                                         <button type="button" onClick={clearFilters} className="inline-flex h-11 w-11 items-center justify-center rounded-control border border-[var(--border-default)] bg-white text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]" aria-label={t('clearFilters')}><X className="h-4 w-4" /></button>
                                                 )}
+                                                {viewToggle}
                                         </div>
                                 </div>
                         </div>
 
-                                {/* Phones: the stage as one segmented row, like the artifact; «از دست‌رفته» stays in the filter sheet. */}
-                                <div className="px-2.5 pt-2.5 md:hidden">
-                                        <div className="ui-seg grid-cols-4" role="tablist" aria-label={locale === 'fa' ? 'مرحله مشتری' : 'Customer stage'}>
-                                                {(['', 'lead', 'qualified', 'customer'] as const).map((key) => {
-                                                        const on = stageFilter === key
-                                                        return (
-                                                                <button
-                                                                        key={key || 'all'}
-                                                                        type="button"
-                                                                        role="tab"
-                                                                        aria-selected={on}
-                                                                        onClick={() => setStageFilter(key)}
-                                                                        className="ui-seg-tab text-[13px]"
-                                                                >
-                                                                        {locale === 'fa' ? { '': 'همه', lead: 'احتمالی', qualified: 'جدی', customer: 'مشتری' }[key] : { '': 'All', lead: 'Lead', qualified: 'Qualified', customer: 'Customer' }[key]}
-                                                                </button>
-                                                        )
-                                                })}
-                                        </div>
-                                </div>
-                                <div className="flex min-h-11 items-center justify-between gap-2 px-4 pt-2 text-[13px] md:hidden">
+                                {hasFilters && <div className="flex min-h-11 items-center justify-between gap-2 px-1 pb-2 text-[13px] md:hidden">
                                         <span aria-live="polite">
                                                 <b className="tabular-nums text-[var(--text-primary)]">{visibleResultCount.toLocaleString(numberLocale)}</b>
-                                                <span className="text-[var(--text-muted)]">{hasFilters
-                                                        ? (locale === 'fa' ? ` از ${(audience?.active ? audience.audienceCount : audience?.customerCount ?? visibleResultCount).toLocaleString(numberLocale)} ${audience?.active ? 'مخاطب' : 'مشتری'}` : ` of ${audience?.active ? audience.audienceCount : audience?.customerCount ?? visibleResultCount}`)
-                                                        : (locale === 'fa' ? (audience?.active ? ' مخاطب' : ' مشتری') : ' people')}</span>
+                                                <span className="text-[var(--text-muted)]">{locale === 'fa' ? ` از ${(audience?.active ? audience.audienceCount : audience?.customerCount ?? visibleResultCount).toLocaleString(numberLocale)} ${audience?.active ? 'مخاطب' : 'مشتری'}` : ` of ${audience?.active ? audience.audienceCount : audience?.customerCount ?? visibleResultCount}`}</span>
                                         </span>
-                                        {hasFilters
-                                                ? <button type="button" onClick={clearFilters} className="font-semibold text-[var(--text-primary)] underline decoration-[var(--border-default)] underline-offset-4">{t('clearFilters')}</button>
-                                                : <LiveArrivalStatus resource="contacts" locale={locale} />}
-                                </div>
-                                <div className="hidden min-h-11 flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-[var(--text-muted)] md:flex md:min-h-9 md:border-b md:border-[var(--border-subtle)] md:px-5">
-                                        <span className="inline-flex items-center gap-3">
-                                                {view === 'list' && filtered.length > 0 && (
-                                                        <span className="hidden md:inline-flex">
-                                                                <SelectAllCheckbox selection={selection} label={locale === 'fa' ? 'انتخاب همهٔ مشتریان این صفحه' : 'Select every customer on this page'} />
-                                                        </span>
-                                                )}
-                                                <span className="inline-flex items-center gap-1.5" aria-live="polite"><Filter className="h-3.5 w-3.5" />{locale === 'fa' ? `${visibleResultCount.toLocaleString('fa-IR')} نتیجه` : `${visibleResultCount} results`}</span>
-                                        </span>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                                <LiveArrivalStatus resource="contacts" locale={locale} />
-                                        </div>
-                                </div>
+                                        <button type="button" onClick={clearFilters} className="font-semibold text-[var(--text-primary)] underline decoration-[var(--border-default)] underline-offset-4">{t('clearFilters')}</button>
+                                </div>}
 
                                 {filtered.length === 0 ? (
-                                        <div className="border-t border-[var(--border-subtle)] p-3 md:border-t-0 md:p-4">
+                                        <div className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 md:rounded-none md:border-0 md:bg-transparent md:p-4">
                                                 <LiveEmptyState
                                                 icon={Users}
                                                 preview={rows.length === 0 && !serverQuery ? 'people' : 'none'}
@@ -696,12 +724,11 @@ export function ContactsView({
                                 }
                         >
                                 <div className="space-y-4">
-                                        <FilterField label={locale === 'fa' ? 'مرحله مشتری' : 'Customer stage'}>
-                                                <MaterialSelect value={stageFilter} onValueChange={(value) => setStageFilter(value as Stage | '')} ariaLabel={locale === 'fa' ? 'فیلتر مرحله مشتری' : 'Filter customer stage'} options={[{ value: '', label: t('allStages') }, ...STAGES.map((stage) => ({ value: stage, label: t(STAGE_KEY[stage]) }))]} />
-                                        </FilterField>
-                                        <FilterField label={locale === 'fa' ? 'اتصال' : 'Channel'}>
-                                                <MaterialSelect value={channelFilter} onValueChange={(value) => setChannelFilter(value as ChannelType | '')} ariaLabel={locale === 'fa' ? 'فیلتر اتصال' : 'Filter channel'} options={[{ value: '', label: t('allChannels') }, ...FILTER_CHANNELS.map((channel) => ({ value: channel, label: CHANNEL_LABEL[channel][locale === 'fa' ? 0 : 1] }))]} />
-                                        </FilterField>
+                                        {isDesktop && (
+                                                <FilterField label={locale === 'fa' ? 'مرحله مشتری' : 'Customer stage'}>
+                                                        <MaterialSelect value={stageFilter} onValueChange={(value) => setStageFilter(value as Stage | '')} ariaLabel={locale === 'fa' ? 'فیلتر مرحله مشتری' : 'Filter customer stage'} options={[{ value: '', label: t('allStages') }, ...STAGES.map((stage) => ({ value: stage, label: t(STAGE_KEY[stage]) }))]} />
+                                                </FilterField>
+                                        )}
                                         <FilterField label={locale === 'fa' ? 'برچسب مشتری' : 'Customer tag'}>
                                                 <MaterialSelect value={tagFilter} onValueChange={setTagFilter} ariaLabel={locale === 'fa' ? 'فیلتر تگ' : 'Filter tag'} options={[{ value: '', label: t('allTags') }, ...availableTags.map((tag) => ({ value: tag, label: tag }))]} />
                                         </FilterField>
@@ -781,7 +808,7 @@ function ContactSearchField({
                                 maxLength={120}
                                 placeholder={placeholder}
                                 aria-label={ariaLabel}
-                                className="input min-h-11 w-full ps-9 pe-11 text-base sm:text-sm"
+                                className="input search-field min-h-11 w-full ps-9 pe-11 text-base sm:text-sm"
                         />
                         {value && (
                                 <button
@@ -833,7 +860,7 @@ function StageSelect({
                         value={STAGES.includes(value as Stage) ? value : 'lead'}
                         onValueChange={(next) => onChange(next as Stage)}
                         ariaLabel={t('stage')}
-                        buttonClassName="min-h-11 rounded-xl px-2 text-xs"
+                        buttonClassName={cn('min-h-9 px-3 text-xs', STAGE_SELECT_TONE[STAGES.includes(value as Stage) ? (value as Stage) : 'lead'])}
                         options={STAGES.map((stage) => ({ value: stage, label: t(STAGE_KEY[stage]) }))}
                 />
         )
@@ -854,14 +881,21 @@ function ListView({
 }) {
         const t = useTranslations('contacts')
         const nf = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
-        const maxConversations = Math.max(1, ...rows.map((row) => row.conversationCount))
+        const fa = locale === 'fa'
         return (
                 <div>
-                        <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-b-card border-t border-[var(--border-subtle)] md:hidden">
+                        {/* Phones: the conversations inbox's card (.cv-mlist) and row — picture
+                            with the app mark, name and time, then the last message and the stage. */}
+                        <div className="cv-mlist divide-y divide-[var(--border-subtle)] overflow-hidden md:hidden">
                                 {rows.map((c) => {
                                         const name = rowDisplayName(c, t('anonymous'))
                                         const normalizedStage = STAGES.includes(c.stage as Stage) ? c.stage as Stage : 'lead'
-                                        const [firstChannel, ...otherChannels] = c.channels
+                                        const firstChannel = c.channels[0]
+                                        const phoneLine = c.phone && name !== c.phone ? displayPhone(c.phone) : null
+                                        const secondLine = c.lastMessage
+                                                || phoneLine
+                                                || (firstChannel ? CHANNEL_LABEL[firstChannel]?.[locale === 'fa' ? 0 : 1] : null)
+                                                || (locale === 'fa' ? 'هنوز پیامی نیست' : 'No messages yet')
                                         return (
                                                 <LiveArrivalItem key={`mobile-${c.id}`} itemId={c.id}>
                                                         <SelectableRow selection={selection} id={c.id} className="ui-select-card">
@@ -881,37 +915,23 @@ function ListView({
                                                                         onClick={(event) => onOpenContact(c.id, event.currentTarget)}
                                                                         aria-haspopup="dialog"
                                                                         aria-label={`${t('openDetails')}: ${name}`}
-                                                                        className="spatial-press spatial-press--surface flex w-full min-w-0 items-center gap-3 bg-white px-3.5 py-3 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+                                                                        className="spatial-press spatial-press--surface flex w-full min-w-0 items-center gap-3 bg-[var(--bg-elevated)] px-4 py-[0.6875rem] text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
                                                                 >
-                                                                        {/* Artifact «مشتریان» · موبایل: the channel rides on the picture,
-                                                                            «channel · when» underneath, the stage at the end. */}
-                                                                        <span className="relative shrink-0">
-                                                                                <ContactAvatar
-                                                                                        src={c.avatarUrl}
-                                                                                        fallbackSrc={c.avatarFallbackUrl}
-                                                                                        alt=""
-                                                                                        size="md"
-                                                                                />
+                                                                        <span className="cv-row-av relative shrink-0">
+                                                                                <ContactAvatar src={c.avatarUrl} fallbackSrc={c.avatarFallbackUrl} alt="" size="md" />
                                                                                 {firstChannel && <ChannelAvatarMark type={firstChannel} />}
                                                                         </span>
                                                                         <span className="min-w-0 flex-1">
-                                                                                <span dir="auto" className="ui-name block min-w-0 truncate text-[15px] font-bold leading-6 text-[var(--text-primary)]">{name}</span>
-                                                                                <span className="mt-0.5 flex min-w-0 items-center gap-1 text-[12.5px] text-[var(--text-muted)]">
-                                                                                        <span className="min-w-0 truncate">
-                                                                                                {firstChannel ? CHANNEL_LABEL[firstChannel]?.[locale === 'fa' ? 0 : 1] ?? '' : c.phone && name !== c.phone ? <bdi dir="ltr">{displayPhone(c.phone)}</bdi> : ''}
-                                                                                                {(firstChannel || (c.phone && name !== c.phone)) ? ' · ' : ''}
-                                                                                                <span title={formatDateTime(c.lastActivity, locale)}>{relativeTime(c.lastActivity, locale)}</span>
-                                                                                        </span>
-                                                                                        {otherChannels.length > 0 && (
-                                                                                                <span className="shrink-0 font-semibold tabular-nums">+{nf.format(otherChannels.length)}</span>
-                                                                                        )}
+                                                                                <span className="flex min-w-0 items-center gap-2">
+                                                                                        <span dir="auto" className="cv-row-name ui-name min-w-0 truncate font-bold text-[var(--text-primary)]" title={name}>{name}</span>
+                                                                                        <span title={formatDateTime(c.lastActivity, locale)} className="ms-auto shrink-0 whitespace-nowrap text-[12px] tabular-nums text-[var(--text-muted)]">{relativeTime(c.lastActivity, locale)}</span>
                                                                                 </span>
-                                                                        </span>
-                                                                        <span className="flex shrink-0 flex-col items-end gap-1">
-                                                                                {c.conversationCount > 0 && (
-                                                                                        <span className="text-[12px] tabular-nums text-[var(--text-muted)]">{locale === 'fa' ? `${nf.format(c.conversationCount)} گفتگو` : `${c.conversationCount} chats`}</span>
-                                                                                )}
-                                                                                <ContactStageBadge stage={c.stage} label={locale === 'fa' ? STAGE_SHORT_FA[normalizedStage] : t(STAGE_KEY[normalizedStage])} className="min-h-5 px-2 py-0 text-[11.5px]" />
+                                                                                <span className="mt-0.5 flex min-w-0 items-center gap-2">
+                                                                                        <span dir="auto" className="cv-row-pv min-w-0 flex-1 truncate text-start text-[13px] leading-5 text-[var(--text-muted)]">
+                                                                                                {secondLine === phoneLine && phoneLine ? <bdi dir="ltr">{phoneLine}</bdi> : secondLine}
+                                                                                        </span>
+                                                                                        <ContactStageBadge stage={c.stage} label={locale === 'fa' ? STAGE_SHORT_FA[normalizedStage] : t(STAGE_KEY[normalizedStage])} className="min-h-5 shrink-0 px-2 py-0 text-[11.5px]" />
+                                                                                </span>
                                                                         </span>
                                                                 </button>
                                                         </SwipeRow>
@@ -921,58 +941,96 @@ function ListView({
                                 })}
                         </div>
 
-                        {/* Desktop rows sit inside the shared toolbar card; select-all lives in its count strip. */}
-                        <div className="hidden divide-y divide-[var(--border-subtle)] md:block">
+                        {/* Desktop: the column table (artifact «لیست مشتریان دسکتاپ — طرح الف»).
+                            Columns drop by width: channels from lg, score and conversations from xl. */}
+                        <div className="hidden overflow-hidden rounded-b-card md:block">
+                                <div className="flex min-h-10 items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-[12px] font-medium text-[var(--text-secondary)] sm:px-5">
+                                        <SelectAllCheckbox selection={selection} label={locale === 'fa' ? 'انتخاب همهٔ مشتریان این صفحه' : 'Select every customer on this page'} />
+                                        <span className="min-w-0 flex-1">{fa ? 'مشتری' : 'Customer'}</span>
+                                        <span className={DESKTOP_COL.stage}>{t('stage')}</span>
+                                        <span className={DESKTOP_COL.score}>{fa ? 'احتمال خرید' : 'Buying chance'}</span>
+                                        <span className={DESKTOP_COL.channels}>{fa ? 'کانال‌ها' : 'Channels'}</span>
+                                        <span className={DESKTOP_COL.conversations}>{t('conversations')}</span>
+                                        <span className={DESKTOP_COL.activity}>{t('lastSeen')}</span>
+                                </div>
+                                <div className="divide-y divide-[var(--border-subtle)]">
                                 {rows.map((c) => {
                                         const name = rowDisplayName(c, t('anonymous'))
+                                        const firstChannel = c.channels[0]
+                                        const handle = firstChannel ? c.channelUsernames?.[firstChannel] : null
+                                        const phoneLine = c.phone ? displayPhone(c.phone) : null
+                                        const subLine = handle && `@${handle}` !== name && handle !== name
+                                                ? `@${handle}`
+                                                : phoneLine && phoneLine !== name && c.phone !== name
+                                                        ? phoneLine
+                                                        : firstChannel ? CHANNEL_LABEL[firstChannel]?.[fa ? 0 : 1] ?? null : null
+                                        const shownChannels = c.channels.length > 4 ? c.channels.slice(0, 3) : c.channels
+                                        const hiddenChannels = c.channels.length - shownChannels.length
+                                        const channelNames = c.channels.map((ch) => CHANNEL_LABEL[ch]?.[fa ? 0 : 1] ?? ch).join(fa ? '، ' : ', ')
+                                        const score = typeof c.buyerProbability === 'number' ? Math.max(0, Math.min(100, Math.round(c.buyerProbability))) : null
+                                        const level = c.buyerLevel ? BUYER_LEVEL[c.buyerLevel][fa ? 0 : 1] : null
                                         return (
                                                 <LiveArrivalItem key={`desktop-${c.id}`} itemId={c.id} className="transition-colors hover:bg-[var(--bg-hover)]">
-                                                        <SelectableRow selection={selection} id={c.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                                                        <SelectableRow selection={selection} id={c.id} className="flex min-h-16 items-center gap-3 px-4 py-2.5 sm:px-5">
                                                         <SelectCheckbox selection={selection} id={c.id} label={`${t('selectCustomer')}: ${name}`} />
                                                         <Link
                                                                 href={`/contacts/${c.id}`}
-                                                                className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                                                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                                                 aria-label={name}
                                                         >
-                                                                <ContactAvatar
-                                                                        src={c.avatarUrl}
-                                                                        fallbackSrc={c.avatarFallbackUrl}
-                                                                        alt={name}
-                                                                />
-                                                                <div className="min-w-0 flex-1">
-                                                                        <div className="flex flex-wrap items-center gap-2">
-                                                                                <span className="truncate text-sm font-medium text-[var(--text-primary)]" title={name}>{name}</span>
-                                                                                {c.channels.map((ch) => {
-                                                                                        const handle = c.channelUsernames?.[ch]
-                                                                                        return (
-                                                                                                <span key={ch} className="inline-flex items-center gap-1">
-                                                                                                        <ChannelBadge type={ch} />
-                                                                                                        {handle && <span dir="ltr" className="text-[12px] text-[var(--text-muted)]">@{handle}</span>}
-                                                                                                </span>
-                                                                                        )
-                                                                                })}
+                                                                <ContactAvatar src={c.avatarUrl} fallbackSrc={c.avatarFallbackUrl} alt={name} />
+                                                                <span className="min-w-0 flex-1">
+                                                                        <span className="flex min-w-0 items-center gap-2">
+                                                                                <span dir="auto" className="truncate text-sm font-semibold text-[var(--text-primary)]" title={name}>{name}</span>
                                                                                 <SourceTagBadges tags={c.tags} />
-                                                                        </div>
-                                                                        <p className="truncate text-xs tabular-nums text-[var(--text-secondary)]" title={`${name} — ${nf.format(c.conversationCount)} ${t('conversations')}`}>
-                                                                                {nf.format(c.conversationCount)} {t('conversations')} · {t('lastSeen')} <span className="tabular-nums" title={formatDateTime(c.lastActivity, locale)}>{smartTime(c.lastActivity, locale)}</span>
-                                                                        </p>
-                                                                        {c.marketingOptIn && <span className="mt-1 inline-flex rounded-full bg-emerald-500/10 px-2 py-0.5 text-[12px] text-emerald-600">{t('marketingConsent')}</span>}
-                                                                </div>
+                                                                        </span>
+                                                                        <span className="mt-0.5 flex min-w-0 items-center gap-2 text-[12px] text-[var(--text-muted)]">
+                                                                                {subLine && <bdi dir={subLine.startsWith('@') || subLine === phoneLine ? 'ltr' : 'auto'} className="truncate">{subLine}</bdi>}
+                                                                                {c.marketingOptIn && <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-px text-[11.5px] text-emerald-700">{t('marketingConsent')}</span>}
+                                                                        </span>
+                                                                </span>
                                                         </Link>
-                                                        {/* «نوار تعداد گفتگو»: this customer's conversations against the busiest one on the page. */}
-                                                        <span className="hidden w-36 shrink-0 items-center gap-2 lg:flex" title={`${nf.format(c.conversationCount)} ${t('conversations')}`}>
-                                                                <i aria-hidden="true" className="relative block h-[5px] w-14 overflow-hidden rounded-full bg-[var(--bg-muted)]">
-                                                                        <i className="absolute inset-y-0 start-0 block rounded-full bg-[var(--chart)]" style={{ width: `${Math.round((c.conversationCount / maxConversations) * 100)}%` }} />
-                                                                </i>
-                                                                <span className="text-[12px] tabular-nums text-[var(--text-secondary)]">{nf.format(c.conversationCount)} {t('conversations')}</span>
-                                                        </span>
-                                                        <div data-select-ignore onClick={(event) => event.stopPropagation()} className="shrink-0">
+                                                        <div data-select-ignore onClick={(event) => event.stopPropagation()} className={DESKTOP_COL.stage}>
                                                                 <StageSelect value={c.stage} onChange={(nextStage) => onMove(c.id, nextStage)} />
                                                         </div>
+                                                        <span
+                                                                className={cn(DESKTOP_COL.score, 'items-center gap-2 whitespace-nowrap text-[12px]')}
+                                                                title={c.buyerReason ? BUYER_REASON[c.buyerReason][fa ? 0 : 1] : undefined}
+                                                        >
+                                                                {score === null ? (
+                                                                        <span className="text-[var(--text-muted)]">—</span>
+                                                                ) : (
+                                                                        <>
+                                                                                <i aria-hidden="true" className="relative block h-[5px] w-12 shrink-0 overflow-hidden rounded-full bg-[var(--bg-muted)]">
+                                                                                        <i
+                                                                                                className={cn('absolute inset-y-0 start-0 block rounded-full', c.buyerLevel === 'customer' ? 'bg-emerald-500' : 'bg-[var(--chart)]')}
+                                                                                                style={{ width: `${c.buyerLevel === 'customer' ? 100 : score}%` }}
+                                                                                        />
+                                                                                </i>
+                                                                                {c.buyerLevel !== 'customer' && <span className="font-semibold tabular-nums text-[var(--text-primary)]">{nf.format(score)}{fa ? '٪' : '%'}</span>}
+                                                                                {level && <span className="truncate text-[11.5px] text-[var(--text-muted)]">{level}</span>}
+                                                                        </>
+                                                                )}
+                                                        </span>
+                                                        <span role="img" aria-label={channelNames} title={channelNames} className={cn(DESKTOP_COL.channels, 'items-center')}>
+                                                                {shownChannels.map((ch, index) => (
+                                                                        <ChannelDot key={ch} type={ch} size="md" className={cn('relative ring-2 ring-[var(--bg-elevated)]', index > 0 && '-ms-1.5')} />
+                                                                ))}
+                                                                {hiddenChannels > 0 && (
+                                                                        <span className="num-center relative -ms-1.5 inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[var(--bg-muted)] px-1.5 text-[11px] font-bold tabular-nums text-[var(--text-secondary)] ring-2 ring-[var(--bg-elevated)]">
+                                                                                +{nf.format(hiddenChannels)}
+                                                                        </span>
+                                                                )}
+                                                        </span>
+                                                        <span className={cn(DESKTOP_COL.conversations, 'text-[13px] tabular-nums text-[var(--text-secondary)]')}>{nf.format(c.conversationCount)}</span>
+                                                        <span className={cn(DESKTOP_COL.activity, 'whitespace-nowrap text-[12px] tabular-nums text-[var(--text-secondary)]')} title={formatDateTime(c.lastActivity, locale)}>
+                                                                {smartTime(c.lastActivity, locale)}
+                                                        </span>
                                                         </SelectableRow>
                                                 </LiveArrivalItem>
                                         )
                                 })}
+                                </div>
                         </div>
                 </div>
         )
