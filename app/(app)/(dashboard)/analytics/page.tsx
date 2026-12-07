@@ -10,6 +10,7 @@ import { satisfactionBucket } from '@/lib/ai/turn-signal'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import { weeklyQuality } from '@/lib/analytics/quality'
 import { tehranDayStart } from '@/lib/dashboard/overview'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 export const generateMetadata = dashboardTitle('تحلیل‌ها', 'Analytics')
 
@@ -163,6 +164,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 							{rangeLinks.map(([value, label]) => (
 								<Link key={value} href={value === 30 ? '/analytics' : `/analytics?days=${value}`} scroll={false} aria-current={DAYS === value ? 'page' : undefined} className="ui-seg-tab min-h-8 px-3.5 text-[12.5px]">{label}</Link>
 							))}
+							<SegmentIndicator />
 						</nav>
 					</>
 				}
