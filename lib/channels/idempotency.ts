@@ -130,7 +130,7 @@ export function inboundPayloadHash(payload: unknown): string {
 function withoutSignedUrls(payload: unknown): unknown {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return payload
   return Object.fromEntries(
-    Object.entries(payload as Record<string, unknown>).filter(([key]) => !/Url$/.test(key)),
+    Object.entries(payload as Record<string, unknown>).filter(([key]) => !key.endsWith('Url')),
   )
 }
 

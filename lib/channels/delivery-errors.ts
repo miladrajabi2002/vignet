@@ -48,6 +48,68 @@ export function isInstagram24hWindowError(cause: unknown): boolean {
   return name === 'Instagram24hWindowError' || /2534022|outside of allowed window/i.test(detail)
 }
 
+/**
+ * True when Meta itself flagged the failure as temporary: `"is_transient":true`
+ * in the Graph error body, or a 5xx from our adapter ("… failed (503): …").
+ * Used to log best-effort sends (reactions, likes) as warnings, not errors.
+ */
+export function isTransientProviderError(cause: unknown): boolean {
+  const detail = cause instanceof Error ? cause.message : String(cause ?? '')
+  return /"is_transient"\s*:\s*true/.test(detail) || /\bfailed \(5\d\d\)/.test(detail)
+}
+
+/**
+ * True when Meta's anti-spam system has put the Instagram account under a
+ * temporary action block: code 368 ("We limit how often you can post, comment
+ * or do other things…"), error_subcode 1390008. The block lasts minutes to
+ * hours and every further send extends it, so callers stop instead of falling
+ * back to another send. Matched on the codes only — the body carries an opaque
+ * `sentry_block_data` blob that loose wording regexes could hit by accident.
+ * Both adapter shapes are covered: the raw Graph JSON (`"code":368`) and
+ * media.ts's `(400, code=368)` prefix.
+ */
+export function isInstagramActionBlockedError(cause: unknown): boolean {
+  const detail = cause instanceof Error ? cause.message : String(cause ?? '')
+  return /"code"\s*:\s*368\b|\bcode=368\b|"error_subcode"\s*:\s*1390008\b/.test(detail)
+}
+
+/**
+ * True when Meta refuses a private reply / DM because the conversation can't
+ * be opened: code 100 "The thread owner has archived or deleted this
+ * conversation, or the thread does not exist." Production logs (Dec 2026)
+ * showed the text and DM fallbacks after this error failing every time (24h
+ * window), so callers stop here instead of spending more rejected sends —
+ * repeated rejected sends are what push Meta into the code-368 spam block.
+ */
+export function isInstagramThreadUnavailableError(cause: unknown): boolean {
+  const detail = cause instanceof Error ? cause.message : String(cause ?? '')
+  return /archived or deleted this conversation|thread does not exist/i.test(detail)
+}
+
+/**
+ * True for a failure that says nothing about our code or the customer: the
+ * connection to the provider dropped, Meta flagged the error as transient, or
+ * the account is being throttled. Such failures are logged as warnings, not
+ * paged as errors.
+ */
+export function isTemporaryDeliveryError(cause: unknown): boolean {
+  if (isTransientProviderError(cause)) return true
+  const reason = classifyProviderFailure(cause)
+  return reason === 'network_error' || reason === 'rate_limited'
+}
+
+/**
+ * True when a public comment reply failed because the comment no longer
+ * exists (deleted or hidden by its author/moderation): Graph answers
+ * "Object with ID '…' does not exist" or error_subcode 33. Matched narrowly —
+ * a bare code 100 is also Meta's "invalid parameter" and must stay an error.
+ */
+export function isInstagramCommentGoneError(cause: unknown): boolean {
+  const detail = cause instanceof Error ? cause.message : String(cause ?? '')
+  if (!/comment reply failed/i.test(detail)) return false
+  return /does not exist/i.test(detail) || metaErrorCodes(detail).subcode === 33
+}
+
 /** Map a thrown adapter error to the reason the operator should see. */
 export function classifyProviderFailure(cause: unknown): ProviderFailureReason {
   const name = cause instanceof Error ? cause.name : ''
@@ -67,7 +129,9 @@ export function classifyProviderFailure(cause: unknown): ProviderFailureReason {
     if (/comment reply failed/i.test(detail)) {
       if (code === 100 || subcode === 33 || /does not exist/i.test(detail)) return 'comment_unavailable'
     }
-    if (code === 4 || code === 17 || code === 32 || code === 613 || /rate.?limit/i.test(detail)) return 'rate_limited'
+    if (code === 4 || code === 17 || code === 32 || code === 613 || isInstagramActionBlockedError(cause) || /rate.?limit/i.test(detail)) {
+      return 'rate_limited'
+    }
     if (code === 10 || code === 230 || (code !== null && code >= 200 && code < 300) || /permission.*denied/i.test(detail)) {
       return 'permission_missing'
     }

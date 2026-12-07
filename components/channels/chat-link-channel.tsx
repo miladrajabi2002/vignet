@@ -775,7 +775,7 @@ export function ChatLinkChannel({
                                                                                         <input dir="ltr" inputMode="url" value={settings.website ?? ''} maxLength={600} placeholder="https://…" onChange={(e) => patch({ website: e.target.value || null }, 'intro')} className={INPUT} />
                                                                                 </Field>
                                                                         </div>
-                                                                        {[settings.mapUrl, settings.website].some((url) => url && !/^https:\/\//.test(url)) && (
+                                                                        {[settings.mapUrl, settings.website].some((url) => url && !url.startsWith('https://')) && (
                                                                                 <p className="text-xs text-danger">{t('httpsOnly')}</p>
                                                                         )}
                                                                 </Section>

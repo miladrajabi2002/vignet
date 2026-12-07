@@ -141,6 +141,7 @@ export function greetingReplyText(
                 || ''
         // Latin-script message → English; Arabic-script non-Persian → Arabic;
         // otherwise Persian wins.
+        // oxlint-disable-next-line no-control-regex -- intentional
         const english = /^[\x00-\x7F\s]+$/.test(firstMessage)
         const arabic = !english && detectTurnLanguage(firstMessage) === 'ar'
 

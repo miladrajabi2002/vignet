@@ -25,6 +25,12 @@ export interface DeviceProfile {
   desktopOs: DesktopOs | null
   /** iOS/iPadOS version as [major, minor], when the user agent tells it. */
   iosVersion: [number, number] | null
+  /**
+   * iOS Safari's own major version («Version/26.0»). Safari 26 freezes the
+   * OS token at 18_6 but moved Share behind the page menu, so the install
+   * guide picks its pictures from this, not from iosVersion.
+   */
+  safariVersion: number | null
   /** iPad (including iPadOS that reports itself as a Mac). */
   tablet: boolean
   /** In-app browser name (Instagram, Telegram …) when recognisable. */
@@ -70,7 +76,16 @@ export function detectDevice(ua: string, maxTouchPoints = 0, standalone = false)
     // Home Screen app, which is Safari's.
     else if (/Safari\//.test(ua) || standalone) browser = 'safari'
     else browser = 'in-app'
-    return { os: 'ios', browser, desktopOs: null, iosVersion, tablet: /iPad/.test(ua) || ipadAsMac, inAppName: app }
+    const safariMatch = browser === 'safari' ? ua.match(/Version\/(\d+)/) : null
+    return {
+      os: 'ios',
+      browser,
+      desktopOs: null,
+      iosVersion,
+      safariVersion: safariMatch ? Number(safariMatch[1]) : null,
+      tablet: /iPad/.test(ua) || ipadAsMac,
+      inAppName: app,
+    }
   }
 
   if (android) {
@@ -82,7 +97,7 @@ export function detectDevice(ua: string, maxTouchPoints = 0, standalone = false)
     else if (/Firefox\//.test(ua)) browser = 'firefox'
     else if (/Chrome\//.test(ua)) browser = 'chrome'
     else browser = 'other'
-    return { os: 'android', browser, desktopOs: null, iosVersion: null, tablet: !/Mobile/.test(ua), inAppName: app }
+    return { os: 'android', browser, desktopOs: null, iosVersion: null, safariVersion: null, tablet: !/Mobile/.test(ua), inAppName: app }
   }
 
   const desktopOs: DesktopOs = /Macintosh|Mac OS X/.test(ua)
@@ -101,7 +116,7 @@ export function detectDevice(ua: string, maxTouchPoints = 0, standalone = false)
   else if (/Chrome\//.test(ua)) browser = 'chrome'
   else if (/Safari\//.test(ua) && /Version\//.test(ua)) browser = 'safari'
   else browser = 'other'
-  return { os: 'desktop', browser, desktopOs, iosVersion: null, tablet: false, inAppName: null }
+  return { os: 'desktop', browser, desktopOs, iosVersion: null, safariVersion: null, tablet: false, inAppName: null }
 }
 
 export type NotificationPermissionState = 'default' | 'granted' | 'denied' | 'unsupported'

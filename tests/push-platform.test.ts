@@ -38,6 +38,13 @@ describe('detectDevice', () => {
     expect(detectDevice(UA.iphoneFirefox).browser).toBe('firefox')
     expect(detectDevice(UA.iphoneInstagram)).toMatchObject({ browser: 'in-app', inAppName: 'Instagram' })
   })
+  it('reads Safari’s own version, which iOS 26 keeps apart from the frozen OS token', () => {
+    const ios26 = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'
+    expect(detectDevice(ios26)).toMatchObject({ browser: 'safari', iosVersion: [18, 6], safariVersion: 26 })
+    expect(detectDevice(UA.iphoneSafari).safariVersion).toBe(17)
+    expect(detectDevice(UA.iphoneChrome).safariVersion).toBeNull()
+    expect(detectDevice(UA.androidChrome).safariVersion).toBeNull()
+  })
   it('reads the Home Screen app as Safari', () => {
     expect(detectDevice(UA.iphoneHomeScreen).browser).toBe('in-app')
     expect(detectDevice(UA.iphoneHomeScreen, 5, true).browser).toBe('safari')

@@ -62,6 +62,7 @@ import {
 } from '@/lib/instagram/automation'
 import { readPageToken, normalizeInstagramSettings } from '@/lib/instagram/config'
 import { isEmojiOnly } from '@/lib/instagram/emoji'
+import { isTransientProviderError } from '@/lib/channels/delivery-errors'
 import { refreshConversationSalesInsight } from '@/lib/ai/sales-intelligence'
 import { detectSttLanguageHint, detectTurnLanguage } from '@/lib/ai/turn-language'
 import { sendProductCarousel } from '@/lib/instagram/media'
@@ -818,7 +819,10 @@ async function reactAfterInstagramReply(
                                 }
                                 await adapter.reactToMessage(msg.platformMessageId, msg.senderId)
         } catch (e) {
-                                captureError('instagram:post-reply-reaction', e, {
+                                // The reaction is cosmetic and best-effort; Meta's own temporary
+                                // outages ("is_transient": true / 5xx) are logged, not alerted.
+                                const capture = isTransientProviderError(e) ? captureWarning : captureError
+                                capture('instagram:post-reply-reaction', e, {
                                                 workspaceId,
                                                 metadata: { kind: msg.kind, platformMessageId: msg.platformMessageId, commentId: msg.commentId },
                                 })
@@ -1481,7 +1485,7 @@ async function processChannelInbound(
                                                         where: { id: persistedInbound.conversationId },
                                                         data: {
                                                                 metadata: {
-                                                                        ...(conv?.metadata as object ?? {}),
+                                                                        ...(conv?.metadata as object),
                                                                         waitingAckAt: new Date().toISOString(),
                                                                 },
                                                         },
@@ -2190,7 +2194,9 @@ async function processChannelInbound(
                                                 link: `/conversations/${convId}`,
                                         }).catch(() => {})
                                 }
-                                captureError(`webhook:${type}:ig-window`, e, {
+                                // Handled above (operator handoff + notification): a warning
+                                // in the error log, not a Sentry alert.
+                                captureWarning(`webhook:${type}:ig-window`, e, {
                                         workspaceId: agent.workspaceId,
                                         metadata: { agentId: agent.id, channelId, conversationId: convId },
                                 })
@@ -2470,7 +2476,7 @@ export async function handleInstagramGlobalInbound(body: unknown, unified = fals
         for (const { resolved, matchedId, entries: groupEntries } of Array.from(groups.values())) {
                 try {
                         const scopedBody = {
-                                ...((body as Record<string, unknown>) ?? {}),
+                                ...(body as Record<string, unknown>),
                                 entry: groupEntries,
                         }
                         await processChannelInbound('INSTAGRAM', resolved, scopedBody)

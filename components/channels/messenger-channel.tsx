@@ -186,7 +186,7 @@ const STALE_AFTER_MS = 3 * 24 * 60 * 60 * 1000 // 3 days with no inbound = likel
  */
 function lostReasonKey(type: MessengerKind, error?: string | null): string | null {
   if (!error) return null
-  if (/^UNREACHABLE/.test(error)) return 'healthReasonUnreachable'
+  if (error.startsWith('UNREACHABLE')) return 'healthReasonUnreachable'
   if (/TOKEN_REJECTED|NO_TOKEN|rejected the stored token/.test(error)) {
     return type === 'INSTAGRAM' ? 'connectionLostInstagram' : 'connectionLostTokenRejected'
   }

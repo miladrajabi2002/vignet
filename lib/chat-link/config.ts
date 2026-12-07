@@ -120,12 +120,12 @@ function text(value: unknown, max: number): string | null {
 /** An uploaded image: https, or a path on this site. */
 function imageUrl(value: unknown): string | null {
         const url = text(value, 600)
-        return url && (/^https:\/\//.test(url) || /^\/(?!\/)/.test(url)) ? url : null
+        return url && (url.startsWith('https://') || /^\/(?!\/)/.test(url)) ? url : null
 }
 
 function httpsUrl(value: unknown): string | null {
         const url = text(value, 600)
-        return url && /^https:\/\//.test(url) ? url : null
+        return url && url.startsWith('https://') ? url : null
 }
 
 /** `?src=` value → a tracking key, or null when it is not one. */
