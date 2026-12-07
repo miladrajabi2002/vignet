@@ -123,7 +123,7 @@ export function GatewaySetup({
 									<span className="progress-fill block h-full rounded-full bg-[var(--text-primary)]" style={progressStyle(isDone ? 100 : isView ? 50 : 0)} />
 								</span>
 								<span className={cn('flex items-center gap-2 text-[13px]', isDone || isView ? 'font-bold text-[var(--text-primary)]' : locked ? 'text-[var(--text-hint)]' : 'text-[var(--text-muted)]')}>
-									<span className={cn('grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] text-[12px] font-bold', isDone ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-base)]' : isView ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-base)] shadow-[0_0_0_4px_var(--bg-muted)]' : 'border-[var(--border-strong)] bg-white')}>
+									<span className={cn('num-center grid size-6 shrink-0 place-items-center rounded-full border-[1.5px] text-[12px] font-bold', isDone ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-base)]' : isView ? 'border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--bg-base)] shadow-[0_0_0_4px_var(--bg-muted)]' : 'border-[var(--border-strong)] bg-white')}>
 										{isDone ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : (position + 1).toLocaleString(numbers)}
 									</span>
 									{COPY[step].tab[at]}

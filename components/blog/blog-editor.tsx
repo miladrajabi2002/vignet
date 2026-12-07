@@ -18,6 +18,8 @@ import {
 	Link2,
 	X,
 } from '@/components/ui/icons'
+import { uploadFileWithProgress } from '@/components/ui/upload-dropzone'
+import { UploadProgressBadge } from '@/components/ui/upload-progress'
 import {
 	slugify,
 	deriveExcerpt,
@@ -104,6 +106,7 @@ export function BlogEditor({
 	const [view, setView] = useState<'write' | 'preview'>('write')
 	const [keywordInput, setKeywordInput] = useState('')
 	const [uploading, setUploading] = useState(false)
+	const [uploadProgress, setUploadProgress] = useState(0)
 
 	// Image dialog state (insert inline image)
 	const [imgDialog, setImgDialog] = useState(false)
@@ -169,13 +172,14 @@ export function BlogEditor({
 	// ─── Upload helper ───
 	async function uploadImage(file: File): Promise<string | null> {
 		setUploading(true)
+		setUploadProgress(0)
 		try {
 			const fd = new FormData()
 			fd.append('file', file)
-			const res = await fetch('/api/admin/blog/upload', { method: 'POST', body: fd })
-			const data = await res.json()
-			if (!res.ok) return null
-			return data.url as string
+			// XHR, not fetch, so the button can show real progress.
+			const { response } = await uploadFileWithProgress('/api/admin/blog/upload', fd, setUploadProgress)
+			const url = (response as { url?: unknown } | null)?.url
+			return typeof url === 'string' ? url : null
 		} catch {
 			return null
 		} finally {
@@ -444,11 +448,11 @@ export function BlogEditor({
 										className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-50"
 									>
 										{uploading ? (
-											<Loader2 className="h-3.5 w-3.5 animate-spin" />
+											<UploadProgressBadge state="uploading" progress={uploadProgress} size={18} />
 										) : (
 											<Upload className="h-3.5 w-3.5" />
 										)}
-										{isFa(t) ? 'آپلود عکس' : 'Upload'}
+										{uploading ? <span className="tabular-nums">{`${Math.round(uploadProgress).toLocaleString(isFa(t) ? 'fa-IR' : 'en-US')}${isFa(t) ? '٪' : '%'}`}</span> : isFa(t) ? 'آپلود عکس' : 'Upload'}
 									</button>
 									<button
 										type="button"
@@ -732,11 +736,11 @@ export function BlogEditor({
 									className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900 disabled:opacity-50"
 								>
 									{uploading ? (
-										<Loader2 className="h-3.5 w-3.5 animate-spin" />
+										<UploadProgressBadge state="uploading" progress={uploadProgress} size={18} />
 									) : (
 										<Upload className="h-3.5 w-3.5" />
 									)}
-									{isFa(t) ? 'آپلود' : 'Upload'}
+									{uploading ? <span className="tabular-nums">{`${Math.round(uploadProgress).toLocaleString(isFa(t) ? 'fa-IR' : 'en-US')}${isFa(t) ? '٪' : '%'}`}</span> : isFa(t) ? 'آپلود' : 'Upload'}
 								</button>
 							</div>
 							{post.coverImage && (

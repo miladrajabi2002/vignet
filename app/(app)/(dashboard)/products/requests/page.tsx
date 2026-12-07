@@ -259,7 +259,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                       <dd className="mt-1 grid gap-1 text-[var(--text-primary)]">
                         {items.length ? items.map((item, index) => (
                           <p key={index} className="flex items-start gap-2 leading-6">
-                            <span className="mt-0.5 grid h-5 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{num(item.quantity ?? 1)}×</span>
+                            <span className="num-center mt-0.5 grid h-5 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{num(item.quantity ?? 1)}×</span>
                             <span className="min-w-0 break-words">{item.name ?? '—'}{item.variant ? <span className="text-[var(--text-muted)]"> · {item.variant}</span> : null}</span>
                           </p>
                         )) : <p className="text-[var(--text-muted)]">—</p>}

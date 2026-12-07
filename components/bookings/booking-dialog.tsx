@@ -195,7 +195,7 @@ export function BookingDialog({
         type="button"
         onClick={() => void submit()}
         disabled={!canSubmit}
-        className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--text-primary)] px-6 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:opacity-45"
+        className="spatial-press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-6 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:opacity-45"
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : reschedule ? <ArrowLeftRight className="h-4 w-4" /> : <CalendarCheck2 className="h-4 w-4" />}
         {reschedule ? (fa ? 'انتقال به این زمان' : 'Move to this time') : (fa ? 'ثبت در تقویم' : 'Add to calendar')}
@@ -374,7 +374,7 @@ export function BookingDialog({
 function StepLabel({ index, text, inline = false }: { index: number; text: string; inline?: boolean }) {
   return (
     <p className={cn('flex items-center gap-2 text-xs font-bold text-[var(--text-secondary)]', !inline && 'mb-2')}>
-      <span className="grid h-5 w-5 place-items-center rounded-full bg-black/[0.06] text-[12px] text-[var(--text-primary)]">{num(index, true)}</span>
+      <span className="num-center grid h-5 w-5 place-items-center rounded-full bg-black/[0.06] text-[12px] text-[var(--text-primary)]">{num(index, true)}</span>
       {text}
     </p>
   )

@@ -1,7 +1,7 @@
 import Link from '@/components/marketing/marketing-link'
 import { getLocale } from 'next-intl/server'
 import { ExternalLink, Mail, Phone } from 'lucide-react'
-import { InstagramGlyph, SOCIAL_URLS, TelegramPlane } from '@/components/marketing/social-links'
+import { InstagramGlyph, SOCIAL_URLS, TelegramIcon } from '@/components/marketing/social-links'
 import {
 	COMPANY_ADDRESS,
 	COMPANY_NAME,
@@ -103,7 +103,7 @@ function Socials({ instagram, telegram }: { instagram: string; telegram: string 
 	return (
 		<>
 			<a href={SOCIAL_URLS.instagram} target="_blank" rel="noopener noreferrer" aria-label={instagram} className={iconBtn}><InstagramGlyph className="size-[18px]" strokeWidth={1.8} /></a>
-			<a href={SOCIAL_URLS.telegram} target="_blank" rel="noopener noreferrer" aria-label={telegram} className={iconBtn}><TelegramPlane className="size-[18px]" strokeWidth={1.8} /></a>
+			<a href={SOCIAL_URLS.telegram} target="_blank" rel="noopener noreferrer" aria-label={telegram} className={iconBtn}><TelegramIcon className="size-[18px]" /></a>
 		</>
 	)
 }

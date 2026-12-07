@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslations } from 'next-intl'
-import { Plus, Edit3, Trash2, Loader2, X, FileText, Wand2, Search, SlidersHorizontal, ImagePlus } from '@/components/ui/icons'
+import { Plus, Edit3, Trash2, Loader2, X, FileText, Wand2, SlidersHorizontal, ImagePlus } from '@/components/ui/icons'
+import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import {
         BlogEditor,
         type BlogPostData,
@@ -14,6 +15,7 @@ import { ActionSheet } from '@/components/ui/action-sheet'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { toPersianDigits } from '@/lib/blog/helpers'
 import { cn } from '@/lib/utils'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 interface AdminPostRow {
         id: string
@@ -230,16 +232,16 @@ export function AdminBlogManager({
         return (
                 <div className="space-y-4 p-4 sm:p-5">
                         {/* Action bar: search + buttons */}
-                        <div className="sticky-under-header z-20 -mx-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-default)] bg-white/95 p-2 backdrop-blur-xl md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+                        <div className="sticky-under-header z-20 -mx-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-default)] bg-white/95 p-2 backdrop-blur-xl md:mx-0 md:border-0 md:bg-transparent">
                                 <div className="relative min-w-0 flex-1 basis-48">
-                                        <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                                        <SearchFieldIcon />
                                         <input
                                                 type="search"
                                                 inputMode="search"
                                                 value={search}
                                                 onChange={(e) => setSearch(e.target.value)}
                                                 placeholder={isFa ? 'جستجو در عنوان یا slug…' : 'Search title or slug…'}
-                                                className="input min-h-11 pr-10 text-base sm:text-sm"
+                                                className="input search-field min-h-11 ps-9 text-base sm:text-sm"
                                         />
                                 </div>
                                 <button
@@ -461,7 +463,7 @@ export function AdminBlogManager({
                                                                                                 onClick={() => handleDelete(p.id)}
                                                                                                 disabled={deleting === p.id}
                                                                                                 title={isFa ? 'حذف' : 'Delete'}
-                                                                                                className="grid h-10 w-10 place-items-center rounded-control text-[var(--text-muted)] transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                                                                                                className={DANGER_ICON_BUTTON}
                                                                                         >
                                                                                                 {deleting === p.id ? (
                                                                                                         <Loader2 className="h-4 w-4 animate-spin" />

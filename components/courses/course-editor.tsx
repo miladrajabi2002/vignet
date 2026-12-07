@@ -26,6 +26,8 @@ import {
   type Locale,
   type SessionDraft,
 } from '@/components/courses/course-model'
+import { buttonClass } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 const TZ = 'Asia/Tehran'
 let draftKey = 0
@@ -196,7 +198,7 @@ export function CourseEditor({
             {fa ? 'بایگانی' : 'Archive'}
           </button>
         ) : (
-          <button type="button" disabled={busy !== null} onClick={() => void remove()} aria-label={fa ? 'حذف دوره' : 'Delete course'} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-btn px-3 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-50">
+          <button type="button" disabled={busy !== null} onClick={() => void remove()} aria-label={fa ? 'حذف دوره' : 'Delete course'} className={buttonClass('danger-quiet', 'md', 'gap-1.5 max-sm:w-11 max-sm:px-0')}>
             {busy === 'delete' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}<span className="max-sm:sr-only">{fa ? 'حذف' : 'Delete'}</span>
           </button>
         )
@@ -277,6 +279,7 @@ export function CourseEditor({
                 {fa ? STATUS_META[key].fa : STATUS_META[key].en}
               </button>
             ))}
+            <SegmentIndicator />
           </div>
         </div>
 

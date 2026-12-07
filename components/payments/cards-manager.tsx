@@ -15,6 +15,7 @@ import { BankCardFace, BankMark } from '@/components/payments/bank-card'
 import { formatPan, inspectCard } from '@/lib/payments/card/bins'
 import { toEnglishDigits } from '@/lib/phone'
 import type { GatewayCardRow } from '@/lib/payments/card/dashboard'
+import { buttonClass } from '@/components/ui/button-styles'
 
 function masked(card: Pick<GatewayCardRow, 'bin' | 'last4'>): string {
 	return `${card.bin.slice(0, 4)} ${card.bin.slice(4)}•• •••• ${card.last4}`
@@ -171,7 +172,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 						<button
 							type="button"
 							onClick={() => setConfirmDelete(card.id)}
-							className="inline-flex min-h-10 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
+							className={buttonClass('danger-quiet', 'sm', 'min-h-10')}
 						>
 							<Trash2 className="size-4" aria-hidden />{fa ? 'حذف کارت' : 'Remove card'}
 						</button>
@@ -194,6 +195,7 @@ export function CardsManager({ cards, embedded = false }: { cards: GatewayCardRo
 			<AnimatePresence>
 			{open && (
 				<SideSheet
+					fit
 					title={fa ? 'کارت تازه' : 'New card'}
 					subtitle={fa ? 'کارتی که پیامک واریزش به گوشی خودتان می‌آید' : 'A card whose deposit SMS comes to your own phone'}
 					onClose={close}

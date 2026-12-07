@@ -186,7 +186,7 @@ async function ippanelSend(
     captureError('sms:ippanel:http', new Error(`IPPanel request failed with HTTP ${res.status}`), {
       workspaceId: audit?.workspaceId,
       metadata: {
-        ...(audit?.metadata ?? {}),
+        ...audit?.metadata,
         status: res.status,
         sendingType: body.sending_type,
         patternCode: body.code,
@@ -213,7 +213,7 @@ async function ippanelSend(
   await persistLog('info', 'sms:ippanel:provider-response', 'IPPanel send response', {
     workspaceId: audit?.workspaceId,
     metadata: {
-      ...(audit?.metadata ?? {}),
+      ...audit?.metadata,
       sendingType: body.sending_type,
       patternCode: body.code,
       requestedFromNumber: body.from_number,
@@ -225,7 +225,7 @@ async function ippanelSend(
   if (json?.meta && json.meta.status !== true) {
     captureError('sms:ippanel:rejected', new Error(json.meta.message ?? 'IPPanel rejected the message'), {
       workspaceId: audit?.workspaceId,
-      metadata: { ...(audit?.metadata ?? {}), messageCode: json.meta.message_code ?? 'unknown' },
+      metadata: { ...audit?.metadata, messageCode: json.meta.message_code ?? 'unknown' },
     })
     return false
   }
@@ -380,7 +380,7 @@ async function sendPatternSms(
       phone: normalized ?? mobile,
       smsAttemptId,
       paramKeys: Object.keys(params),
-      ...(audit.metadata ?? {}),
+      ...audit.metadata,
     },
   }
 

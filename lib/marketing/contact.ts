@@ -16,6 +16,17 @@ export const SUPPORT_PHONE_DISPLAY = '09128352271'
 export const SUPPORT_TELEGRAM_USERNAME = 'vigent_ir'
 export const SUPPORT_TELEGRAM_URL = `https://t.me/${SUPPORT_TELEGRAM_USERNAME}`
 
+/**
+ * Iranian support answers every day from noon to midnight, Tehran time. The
+ * sign-in support menu and the panel's support sheet both show these.
+ */
+export const SUPPORT_OPENS_HOUR = 12
+export const SUPPORT_HOURS_FA = 'هر روز، ۱۲ ظهر تا ۱۲ شب'
+export function isSupportOnline(now = new Date()): boolean {
+	const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', hour: 'numeric', hourCycle: 'h23' }).format(now))
+	return hour >= SUPPORT_OPENS_HOUR
+}
+
 /** The company's UK number: the contact number of vigent.me. */
 export const UK_PHONE_E164 = '+447747336160'
 export const UK_PHONE_DISPLAY = '+44 7747 336160'

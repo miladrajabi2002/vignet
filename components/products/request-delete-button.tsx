@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Trash2 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { queueUndo } from '@/lib/undo-queue'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 /**
  * Trashes one closed chat pre-order from «درخواست‌ها», after the shared
@@ -39,7 +40,7 @@ export function RequestDeleteButton({ draftId, label, fa }: { draftId: string; l
         type="button"
         title={fa ? 'حذف پیش‌سفارش' : 'Delete pre-order'}
         onClick={() => { setError(null); setConfirming(true) }}
-        className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-white text-[var(--text-muted)] transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        className={DANGER_ICON_BUTTON}
       >
         <Trash2 className="size-4" aria-hidden />
         <span className="sr-only">{fa ? 'حذف پیش‌سفارش' : 'Delete pre-order'}</span>

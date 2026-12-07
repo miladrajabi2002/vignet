@@ -19,6 +19,7 @@ import {
   type Locale,
   type SeatRow,
 } from '@/components/courses/course-model'
+import { DANGER_QUIET_TONE } from '@/components/ui/button-styles'
 
 /**
  * The roster of one course: who holds a seat (pending or confirmed), who is
@@ -122,7 +123,7 @@ export function CourseRoster({
         <div className="space-y-2">
           <div className="grid gap-2 sm:grid-cols-2">
             <input value={name} onChange={(event) => setName(event.target.value)} placeholder={fa ? 'نام و نام خانوادگی' : 'Full name'} className="input min-h-11 w-full rounded-xl text-sm" autoFocus />
-            <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder={fa ? 'موبایل (اختیاری)' : 'Mobile (optional)'} inputMode="tel" dir="ltr" className="input min-h-11 w-full rounded-xl text-sm" />
+            <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder={fa ? 'موبایل (اختیاری)' : 'Mobile (optional)'} inputMode="tel" className="input ltr-field min-h-11 w-full rounded-xl text-sm" />
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setAdding(false)} className="min-h-11 flex-1 rounded-btn border border-[var(--border-default)] bg-white text-sm text-[var(--text-secondary)]">{fa ? 'انصراف' : 'Cancel'}</button>
@@ -164,7 +165,7 @@ export function CourseRoster({
                 return (
                   <li key={row.id} className={cn('rounded-2xl border border-[var(--border-default)] bg-white p-3', row.status === 'CANCELLED' && 'bg-[var(--bg-base)]')}>
                     <div className="flex items-start gap-2.5">
-                      {row.status === 'WAITLISTED' && <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--warn-soft)] text-[12px] font-bold tabular-nums text-[var(--warn-ink)]">{num(index + 1, fa)}</span>}
+                      {row.status === 'WAITLISTED' && <span className="num-center grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--warn-soft)] text-[12px] font-bold tabular-nums text-[var(--warn-ink)]">{num(index + 1, fa)}</span>}
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           {row.contactId
@@ -220,7 +221,7 @@ function RowButton({ children, onClick, busy, primary, danger, Icon }: {
       onClick={onClick}
       className={cn(
         'inline-flex min-h-9 items-center gap-1.5 rounded-btn px-3 text-xs font-bold transition-colors disabled:opacity-50',
-        primary ? 'bg-[var(--text-primary)] text-white' : danger ? 'text-red-600 hover:bg-red-50' : 'border border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
+        primary ? 'bg-[var(--text-primary)] text-white' : danger ? DANGER_QUIET_TONE : 'border border-[var(--border-default)] bg-white text-[var(--text-secondary)] hover:border-[var(--border-strong)]',
       )}
     >
       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Icon className="h-3.5 w-3.5" />}{children}

@@ -271,7 +271,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
         <section aria-labelledby="decide-title" className={cn('spatial-surface max-lg:order-first overflow-hidden rounded-card shadow-[0_1px_2px_rgba(17,17,17,.04),0_10px_28px_-14px_rgba(17,17,17,.16)] 2xl:sticky-aside 2xl:col-start-2', listRow)}>
           <header className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-4 pb-2.5 pt-3.5 sm:px-5">
             <h2 id="decide-title" className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'منتظر تصمیم شما' : 'Waiting for your decision'}</h2>
-            <span className="inline-grid h-[22px] min-w-[22px] place-items-center rounded-full bg-amber-50 px-1.5 text-[12px] font-bold tabular-nums text-amber-700 ring-1 ring-inset ring-amber-200">{(review.length + unmatched.length).toLocaleString(numbers)}</span>
+            <span className="num-center inline-grid h-[22px] min-w-[22px] place-items-center rounded-full bg-amber-50 px-1.5 text-[12px] font-bold tabular-nums text-amber-700 ring-1 ring-inset ring-amber-200">{(review.length + unmatched.length).toLocaleString(numbers)}</span>
             <p className="ms-auto text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'تا تصمیم شما، به مشتری نمی‌گوییم پرداخت تأیید شده است.' : 'Until you decide, the customer is not told the payment is confirmed.'}</p>
           </header>
           <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">

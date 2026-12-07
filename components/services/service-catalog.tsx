@@ -12,6 +12,7 @@ import {
   Sparkles,
   Trash2,
 } from '@/components/ui/icons'
+import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { cn } from '@/lib/utils'
 import { KpiLine } from '@/components/ui/kpi-line'
 import { FilterChips } from '@/components/ui/filter-chips'
@@ -28,6 +29,7 @@ import {
   num,
   type ServiceRow,
 } from '@/components/bookings/booking-model'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 type Filter = 'all' | 'active' | 'inactive'
 
@@ -125,7 +127,7 @@ export function ServiceCatalog({
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--text-primary)] text-white shadow-[var(--shadow-control)]"><Sparkles className="h-6 w-6" /></span>
           <h2 className="ui-h2 mt-4">اولین خدمت را معرفی کنید</h2>
           <p className="ui-body mx-auto mt-1 max-w-md">وقتی مشتری بپرسد «چه خدماتی دارید؟»، ایجنت دقیقاً از همین فهرست جواب می‌دهد، نه از حدس.</p>
-          <button type="button" onClick={() => openCreate()} className="spatial-press mt-5 inline-flex min-h-11 items-center gap-2 rounded-2xl bg-[var(--text-primary)] px-6 text-sm font-bold text-white shadow-[var(--shadow-control)]">
+          <button type="button" onClick={() => openCreate()} className="spatial-press mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--text-primary)] px-6 text-sm font-bold text-white shadow-[var(--shadow-control)]">
             <Plus className="h-4 w-4" />افزودن اولین خدمت
           </button>
           <div className="mx-auto mt-6 flex max-w-2xl flex-wrap justify-center gap-2">
@@ -151,8 +153,8 @@ export function ServiceCatalog({
           <div className="space-y-2">
             <label className="relative block">
               <span className="sr-only">جستجوی خدمات</span>
-              <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-hint)]" aria-hidden />
-              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جستجوی نام، توضیح یا محل…" className="input min-h-12 w-full rounded-2xl ps-10" />
+              <SearchFieldIcon />
+              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جستجوی نام، توضیح یا محل…" className="input search-field min-h-11 w-full ps-9 text-base sm:text-sm" />
             </label>
             <FilterChips
               label="فیلتر وضعیت"
@@ -197,7 +199,7 @@ export function ServiceCatalog({
                       <button type="button" disabled={bookingBusy === service.id} onClick={() => void setUpBooking(service)} className="ms-auto inline-flex min-h-11 items-center gap-1.5 rounded-btn px-2.5 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-60">
                         {bookingBusy === service.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CalendarClock className="h-3.5 w-3.5" />}{bookingEnabled && hasHours ? 'ساعت و ظرفیت' : 'فعال‌سازی رزرو'}
                       </button>
-                      <button type="button" onClick={() => setDeleting(service)} aria-label={`حذف ${service.name}`} title="حذف خدمت" className="grid h-10 w-10 shrink-0 place-items-center rounded-btn text-[var(--text-hint)] transition-colors hover:bg-red-50 hover:text-red-600">
+                      <button type="button" onClick={() => setDeleting(service)} aria-label={`حذف ${service.name}`} title="حذف خدمت" className={DANGER_ICON_BUTTON}>
                         <Trash2 className="h-4 w-4" />
                       </button>
                       <button type="button" onClick={() => setEditor({ open: true, service })} className="inline-flex min-h-11 items-center gap-1.5 rounded-btn border border-[var(--border-default)] bg-white px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]">

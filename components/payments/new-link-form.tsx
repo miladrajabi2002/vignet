@@ -14,6 +14,7 @@ import { toEnglishDigits } from '@/lib/phone'
 import { AmountField, formatAmountInput, ItemsEditor, itemsTotal, RecipientPicker, RecipientRow, toPayItems, type EditorItem, type Recipient } from '@/components/payments/payment-request-fields'
 import { MIN_PAY_AMOUNT_TOMAN, paymentCreateErrorText } from '@/lib/payments/card/create-errors'
 import { cn } from '@/lib/utils'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 
 /**
@@ -124,6 +125,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 			<AnimatePresence>
 			{open && (
 				<SideSheet
+					fit
 					title={made ? (made.recipient ? (fa ? 'درخواست پرداخت فرستاده شد' : 'Payment request sent') : (fa ? 'لینک پرداخت آماده است' : 'The payment link is ready')) : (fa ? 'پرداخت تازه' : 'New payment')}
 					subtitle={fa ? 'یک لینک، یا مستقیم در گفتگوی مشتری' : 'A link, or straight into a customer’s conversation'}
 					onClose={close}
@@ -191,6 +193,7 @@ export function NewPaymentButton({ locked }: { locked: 'card' | 'platform' | nul
 											<Icon className="size-4" aria-hidden />{label}
 										</button>
 									))}
+									<SegmentIndicator />
 								</div>
 								{target === 'chat' ? (
 									<>

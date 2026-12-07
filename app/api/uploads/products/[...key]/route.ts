@@ -62,8 +62,8 @@ function resolveFilePath(keySegments: string[] | undefined): string | null {
   if (keySegments.some((seg) => seg === '..' || seg.includes('\\'))) return null
   // Reject anything that looks like an absolute/relative path escape.
   if (keySegments.some((seg) => seg.startsWith('/') || seg.startsWith('~'))) return null
-  const root = resolve(process.cwd(), 'public', 'uploads', 'products')
-  const candidate = resolve(root, ...keySegments)
+  const root = resolve(/*turbopackIgnore: true*/ process.cwd(), 'public', 'uploads', 'products')
+  const candidate = resolve(/*turbopackIgnore: true*/ root, ...keySegments)
   return candidate.startsWith(`${root}${sep}`) ? candidate : null
 }
 
@@ -122,7 +122,7 @@ export async function GET(_req: Request, props: Params) {
         if (status !== 404 && name !== 'NotFound' && name !== 'NoSuchKey') throw error
       }
     }
-    if (!buf && existsSync(filePath)) buf = await readFile(filePath)
+    if (!buf && existsSync(/*turbopackIgnore: true*/ filePath)) buf = await readFile(/*turbopackIgnore: true*/ filePath)
     if (!buf) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
 
     // Meta's crawler REQUIRES an explicit Content-Length header — without it
@@ -174,7 +174,7 @@ export async function DELETE(_req: Request, props: Params) {
 
   try {
     if (isStorageConfigured()) await deleteFile(BUCKETS.products, storageKey)
-    if (existsSync(filePath)) await unlink(filePath)
+    if (existsSync(/*turbopackIgnore: true*/ filePath)) await unlink(/*turbopackIgnore: true*/ filePath)
     return NextResponse.json({ ok: true, key: keySegments.join('/') })
   } catch (error) {
     console.error('[product-media] delete failed', error)

@@ -1,9 +1,9 @@
-import { DashboardHeaderSkeleton } from '@/components/dashboard/dashboard-skeletons'
+import { DashboardHeaderSkeleton, KpiLineSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import { Skeleton } from '@/components/ui/skeleton'
 
 /**
  * Route-level skeleton for /services — an exact mirror of the page:
- * PageHeader (1 action), the 3-cell KPI strip beside search + status tabs,
+ * PageHeader (1 action), the KPI line, the search over the status chips,
  * then the service card grid with its dashed "add service" tile.
  */
 export default function ServicesLoading() {
@@ -14,26 +14,16 @@ export default function ServicesLoading() {
       className="mx-auto max-w-none space-y-5"
     >
       <span className="sr-only">در حال بارگذاری خدمات...</span>
-      <DashboardHeaderSkeleton actions={1} />
+      {/* «خدمت جدید» beside the title from 768px; a floating button on phones. */}
+      <DashboardHeaderSkeleton actions={1} phoneActions={0} />
 
-      {/* KPI strip beside search + status tabs */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <dl className="grid grid-cols-3 divide-x divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white/80 rtl:divide-x-reverse lg:w-[26rem] lg:shrink-0">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="flex flex-col items-center gap-1.5 py-3">
-              <Skeleton delay={index * 60} className="h-6 w-10 max-w-full rounded-lg" />
-              <Skeleton delay={index * 60 - 40} className="h-3 w-14 max-w-full rounded-full" />
-            </div>
-          ))}
-        </dl>
-        <div className="relative min-w-0 flex-1">
-          <Skeleton delay={-180} className="h-12 w-full rounded-2xl" />
-        </div>
-        <div className="ui-seg grid-cols-3 sm:w-64" role="tablist">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <span key={index} className="ui-seg-tab text-xs" data-active={index === 0 ? 'true' : undefined}>
-              <Skeleton delay={-240 + index * 60} className="h-3.5 w-12 rounded-full" />
-            </span>
+      {/* The KPI line, then the search over the status chips */}
+      <KpiLineSkeleton count={3} />
+      <div className="space-y-2">
+        <Skeleton delay={-180} className="h-11 w-full rounded-control" />
+        <div className="flex gap-1.5 overflow-hidden py-0.5">
+          {[10, 10, 14].map((width, index) => (
+            <Skeleton key={index} delay={-240 - index * 60} className="h-9 shrink-0 rounded-full" style={{ width: `${width * 4 + 28}px` }} />
           ))}
         </div>
       </div>
@@ -58,9 +48,9 @@ export default function ServicesLoading() {
             </div>
             <div className="mt-auto flex items-center gap-1.5 pt-3">
               <Skeleton delay={index * 60 - 340} className="h-3 w-12 rounded-full" />
-              <Skeleton delay={index * 60 - 380} className="ms-auto h-11 w-24 rounded-xl" />
-              <Skeleton delay={index * 60 - 420} className="h-10 w-10 shrink-0 rounded-xl" />
-              <Skeleton delay={index * 60 - 460} className="h-11 w-20 shrink-0 rounded-xl" />
+              <Skeleton delay={index * 60 - 380} className="ms-auto h-11 w-24 rounded-btn" />
+              <Skeleton delay={index * 60 - 420} className="h-10 w-10 shrink-0 rounded-btn" />
+              <Skeleton delay={index * 60 - 460} className="h-11 w-20 shrink-0 rounded-btn" />
             </div>
           </article>
         ))}

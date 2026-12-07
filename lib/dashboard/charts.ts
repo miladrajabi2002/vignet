@@ -131,7 +131,7 @@ export async function conversationsDailyByAgent(
 	for (const r of rows) {
 		let entry = out.get(r.agentId)
 		if (!entry) {
-			entry = { series: new Array(days).fill(0), total: 0 }
+			entry = { series: Array.from({ length: days }, () => 0), total: 0 }
 			out.set(r.agentId, entry)
 		}
 		const idx = dayKeys.indexOf(r.d)

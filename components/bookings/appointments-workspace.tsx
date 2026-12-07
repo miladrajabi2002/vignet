@@ -899,14 +899,14 @@ function AgentPanel({ fa, services, onManage, remindersEnabled, bookingCapabilit
             {reason}{' '}
             {bookingCapability
               ? <button type="button" onClick={onManage} className="font-bold underline underline-offset-2">{fa ? 'ساخت خدمت' : 'Add a service'}</button>
-              : <a href="/settings#settings-capabilities" className="font-bold underline underline-offset-2">{fa ? 'روشن کردن قابلیت' : 'Turn it on'}</a>}
+              : <Link href="/settings#settings-capabilities" className="font-bold underline underline-offset-2">{fa ? 'روشن کردن قابلیت' : 'Turn it on'}</Link>}
           </p>
         )}
         <ol className="relative mt-4 space-y-3 ps-1">
           <span className="lf lf-vline absolute bottom-3 start-[0.95rem] top-3 w-0.5" aria-hidden />
           {steps.map((step, index) => (
             <li key={step} className="relative flex items-start gap-3">
-              <span className={cn('relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ring-4 ring-white', index === steps.length - 1 ? 'bg-[var(--ok)] text-white' : 'bg-[var(--signal-soft)] text-[var(--signal-strong)]')}>
+              <span className={cn('num-center relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ring-4 ring-white', index === steps.length - 1 ? 'bg-[var(--ok)] text-white' : 'bg-[var(--signal-soft)] text-[var(--signal-strong)]')}>
                 {index === steps.length - 1 ? <Check className="h-3 w-3" strokeWidth={3} /> : num(index + 1, fa)}
               </span>
               <span className="pt-0.5 text-[13px] leading-6 text-[var(--text-secondary)]">{step}</span>
@@ -951,12 +951,12 @@ function Onboarding({ fa, onCreate }: { fa: boolean; onCreate: (template?: Servi
               : ['Define a service and hours (1 minute)', 'The agent offers free times to customers', 'Bookings land here and notify your phone']
             ).map((step, index) => (
               <li key={step} className="flex items-center gap-3 text-sm text-[var(--text-secondary)]">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-xs font-bold text-white">{num(index + 1, fa)}</span>
+                <span className="num-center grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-xs font-bold text-white">{num(index + 1, fa)}</span>
                 {step}
               </li>
             ))}
           </ol>
-          <button type="button" onClick={() => onCreate()} className="spatial-press mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--text-primary)] px-6 text-sm sm:w-auto font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90">
+          <button type="button" onClick={() => onCreate()} className="spatial-press mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-6 text-sm sm:w-auto font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90">
             <Plus className="h-4 w-4" />{fa ? 'ساخت اولین خدمت' : 'Create first service'}
           </button>
           <div className="mt-5">

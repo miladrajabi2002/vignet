@@ -75,7 +75,7 @@ export function pluginSupportsCheckout(version: string | null | undefined): bool
 }
 
 
-const COUPON_RE = /(?:کد\s?تخفیف|کوپن|کد\s?کوپن|coupon(?:\s?code)?|discount\s?code|promo\s?code)\s*(?:م|من|ام)?\s*[:：\-]?\s*(?:هم\s)?(?:دارم\s)?[:：]?\s*([A-Za-z0-9][A-Za-z0-9_-]{2,29})/iu
+const COUPON_RE = /(?:کد\s?تخفیف|کوپن|کد\s?کوپن|coupon(?:\s?code)?|discount\s?code|promo\s?code)\s*(?:م|من|ام)?\s*[:：-]?\s*(?:هم\s)?(?:دارم\s)?[:：]?\s*([A-Za-z0-9][A-Za-z0-9_-]{2,29})/iu
 
 /** «کد تخفیف VIGENT10» → VIGENT10 */
 export function extractCouponCode(message: string): string | null {

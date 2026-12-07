@@ -172,6 +172,6 @@ NOW: design the poster for the topic above with the ${colorName} (${colorHex}) a
 export function posterSummaryFrom(excerpt: string | null | undefined, content: string): string {
   return (
     (excerpt || '').slice(0, 180) ||
-    content.replace(/[#*>\-|`\[\]()!]/g, ' ').slice(0, 180)
+    content.replace(/[#*>\-|`[\]()!]/g, ' ').slice(0, 180)
   )
 }

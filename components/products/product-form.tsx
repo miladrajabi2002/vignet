@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { NumberField } from '@/components/admin/number-field'
 import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-button'
+import { buttonClass } from '@/components/ui/button-styles'
 import { UploadDropzone, uploadFileWithProgress } from '@/components/ui/upload-dropzone'
 import { ProductImage } from '@/components/products/product-image'
 
@@ -355,6 +356,7 @@ export function ProductForm({
         <UploadDropzone<{ url?: string }>
           accept="image/jpeg,image/png,image/webp,image/avif"
           multiple
+          dismissOnSuccess
           maxFiles={Math.max(0, 10 - form.images.length)}
           upload={async (file, onProgress) => {
             const body = new FormData()
@@ -379,7 +381,7 @@ export function ProductForm({
         />
 
         <div className="mt-3 flex gap-2">
-          <input aria-label={t('imageUrl')} dir="ltr" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder={t('imageUrl')} className="input font-mono text-sm" />
+          <input aria-label={t('imageUrl')} type="url" inputMode="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder={t('imageUrl')} className="input ltr-field font-mono text-sm" />
           <button
             type="button"
             aria-label={t('imageUrl')}
@@ -737,38 +739,49 @@ export function ProductForm({
         </div>
       )}
 
+      {/* Sticky actions above the bottom nav (phones) or the page's edge
+          (desktop). The canvas fades in behind it (.ui-sticky-actions), so the
+          card underneath slides under a clean edge instead of showing through.
+          Phones: just one full-width save on the canvas, no card around it;
+          leaving is the header's back control (Cancel stays only in
+          onboarding, whose header has none). Desktop: a card with the save
+          state line, Cancel and save. */}
       <div
         data-sticky-actions
-        className="sticky z-30 flex items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-2 ps-4 shadow-[var(--elev-2)] backdrop-blur [bottom:calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-3 md:z-10"
+        className="ui-sticky-actions sticky z-30 [bottom:calc(5.75rem+env(safe-area-inset-bottom))] md:bottom-3 md:z-10"
       >
-        <div className="min-w-0 flex-1 text-[12.5px] leading-6">
+        <div className="flex items-center gap-2 md:rounded-2xl md:border md:border-black/[0.07] md:bg-white md:p-2 md:ps-4 md:shadow-[var(--elev-2)]">
           {mode === 'edit' && changedLabels.length > 0 ? (
-            <>
+            <div className="min-w-0 flex-1 px-2 text-[12.5px] leading-5 md:px-0 md:leading-6">
               <span className="inline-flex items-center gap-1.5 font-medium text-amber-700">
                 <span className="h-[7px] w-[7px] rounded-full bg-amber-600" aria-hidden="true" />
                 {num(changedLabels.length)} {L('تغییر ذخیره نشده', 'unsaved changes')}
               </span>
               <span className="block truncate text-[var(--text-muted)]">{changedLabels.join('، ')}</span>
-            </>
+            </div>
+          ) : mode === 'edit' ? (
+            <p className="hidden min-w-0 flex-1 truncate text-[12.5px] text-[var(--text-muted)] md:block">{L('همه تغییرات ذخیره شده', 'All changes saved')}</p>
           ) : (
-            <span className="text-[var(--text-muted)]">{mode === 'edit' ? L('همه تغییرات ذخیره شده', 'All changes saved') : ''}</span>
+            <p className="hidden min-w-0 flex-1 truncate text-[12.5px] text-[var(--text-muted)] md:block">
+              {form.name.trim() ? L('آماده افزودن', 'Ready to add') : L('برای افزودن، نام محصول را بنویسید', 'Name the product to add it')}
+            </p>
           )}
+          <button
+            type="button"
+            onClick={() => router.push(returnTo ?? '/products')}
+            className={buttonClass('secondary', 'md', cn('shrink-0 px-4 font-bold text-[var(--text-primary)] shadow-none', !returnTo && 'max-md:hidden'))}
+          >
+            {L('انصراف', 'Cancel')}
+          </button>
+          <SaveButton
+            state={saveState.state}
+            onClick={submit}
+            disabled={!form.name.trim() || (mode === 'edit' && !formDirty)}
+            label={mode === 'edit' ? t('save') : returnTo ? t('saveAndContinue') : t('create')}
+            savingLabel={mode === 'edit' ? undefined : t('creating')}
+            className={cn('shrink-0 max-md:flex-1', mode === 'edit' && changedLabels.length > 0 && 'max-md:flex-none')}
+          />
         </div>
-        <button
-          type="button"
-          onClick={() => router.push(returnTo ?? '/products')}
-          className="min-h-11 shrink-0 rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
-        >
-          {L('انصراف', 'Cancel')}
-        </button>
-        <SaveButton
-          state={saveState.state}
-          onClick={submit}
-          disabled={!form.name.trim() || (mode === 'edit' && !formDirty)}
-          label={mode === 'edit' ? t('save') : returnTo ? t('saveAndContinue') : t('create')}
-          savingLabel={mode === 'edit' ? undefined : t('creating')}
-          className="shrink-0"
-        />
       </div>
     </div>
   )

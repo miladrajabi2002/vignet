@@ -72,7 +72,7 @@ function digitCount(value: string): number {
 function usableWord(value: string | null): string | null {
   if (!value) return null
   const trimmed = value.trim()
-  if (trimmed.length < 3 || trimmed.length > 24 || /[\d:+\-]/.test(toEnglishDigits(trimmed))) return null
+  if (trimmed.length < 3 || trimmed.length > 24 || /[\d:+-]/.test(toEnglishDigits(trimmed))) return null
   if (/مانده|موجودی|حساب|بانک|تاریخ/.test(foldSms(trimmed))) return null
   return trimmed.split(/\s+/).length <= 2 ? trimmed : null
 }

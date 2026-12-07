@@ -107,7 +107,7 @@ export function OrdersSearchForm({
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
           placeholder={searchPlaceholder}
-          className="input min-h-11 w-full ps-10 pe-11 text-base sm:text-sm"
+          className="input search-field min-h-11 w-full ps-9 pe-11 text-base sm:text-sm"
         />
         {searchInput && (
           <button
@@ -139,7 +139,7 @@ export function OrdersSearchForm({
       action={basePath}
       method="get"
       onSubmit={(event) => event.preventDefault()}
-      className="sticky-under-header z-20 md:static md:z-auto"
+      className="sticky-under-header z-20"
     >
       <div className="spatial-surface space-y-2 rounded-card !bg-white p-2.5 shadow-[var(--elev-1)] md:p-3.5 md:shadow-[var(--shadow-card)]">
         <div className="flex items-center gap-2">

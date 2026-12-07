@@ -269,7 +269,7 @@ function SetupStep({
             )}
             <span
                 className={cn(
-                    'grid h-7 w-7 place-items-center rounded-full text-[12.5px] font-extrabold tabular-nums',
+                    'num-center grid h-7 w-7 place-items-center rounded-full text-[12.5px] font-extrabold tabular-nums',
                     state === 'done' && 'bg-[var(--ok)] text-white',
                     state === 'current' && 'bg-[var(--text-primary)] text-white shadow-[0_0_0_4px_rgba(17,17,17,0.08)]',
                     state === 'next' && 'bg-white text-[var(--text-muted)] shadow-[inset_0_0_0_1.5px_var(--border-default)]',

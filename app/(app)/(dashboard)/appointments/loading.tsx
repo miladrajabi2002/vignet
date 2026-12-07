@@ -1,5 +1,7 @@
 import {
   DashboardHeaderSkeleton,
+  KpiLineSkeleton,
+  SectionTabStripSkeleton,
   DayPickerSkeleton,
   SlotRowSkeleton,
 } from '@/components/dashboard/dashboard-skeletons'
@@ -7,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 /**
  * Route-level skeleton for /appointments — mirrors the workspace: header,
- * tabs + KPI strip, the schedule card (toolbar, week strip, day list) and the
+ * the section tabs, the KPI line, the schedule card (toolbar, week strip, day list) and the
  * agent panel beside it on wide screens.
  */
 export default function AppointmentsLoading() {
@@ -18,34 +20,26 @@ export default function AppointmentsLoading() {
       className="mx-auto max-w-none space-y-5"
     >
       <span className="sr-only">در حال بارگذاری نوبت‌ها...</span>
-      <DashboardHeaderSkeleton actions={2} />
+      {/* Clean-up, the agent settings (until xl) and «ثبت نوبت» (from 768px; a floating button on phones). */}
+      <DashboardHeaderSkeleton actions={3} compactOnMobile phoneActions={2} />
 
-      {/* Section tabs + 4-cell KPI strip */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="ui-seg w-full grid-cols-2 lg:w-[22rem]" role="tablist">
-          <span className="ui-seg-tab text-sm" data-active="true">
-            <Skeleton className="h-3.5 w-16 rounded-full" />
-          </span>
-          <span className="ui-seg-tab text-sm">
-            <Skeleton delay={-90} className="h-3.5 w-16 rounded-full" />
-          </span>
-        </div>
-        <dl className="grid grid-cols-4 divide-x divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white/80 rtl:divide-x-reverse lg:min-w-[30rem]">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="flex flex-col items-center gap-1.5 py-3">
-              <Skeleton delay={-120 + index * 60} className="h-6 w-10 max-w-full rounded-lg" />
-              <Skeleton delay={-150 + index * 60} className="h-3 w-14 max-w-full rounded-full" />
-            </div>
-          ))}
-        </dl>
-      </div>
+      {/* Schedule / services tabs, then the 4-number KPI line */}
+      <SectionTabStripSkeleton delay={-60} tabs={2} />
+      <KpiLineSkeleton delay={-120} count={4} />
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="spatial-surface min-w-0 rounded-card p-4 sm:p-5">
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-10 w-20 rounded-xl" />
-            <Skeleton delay={-90} className="h-4 w-32 flex-1 rounded-md sm:flex-none" />
-            <Skeleton delay={-180} className="ms-auto h-10 w-16 rounded-xl" />
+          {/* Week arrows, month, «today» and the service filter (its own row on phones). */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1">
+              <Skeleton className="h-10 w-10 rounded-full" />
+              <Skeleton delay={-40} className="h-10 w-10 rounded-full" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Skeleton delay={-90} className="h-4 w-32 max-w-full rounded-md" />
+            </div>
+            <Skeleton delay={-140} className="h-11 w-16 rounded-btn" />
+            <Skeleton delay={-180} className="h-11 w-full rounded-control sm:w-48" />
           </div>
           <DayPickerSkeleton />
           <Skeleton delay={-200} className="mt-5 h-6 w-52 rounded-md" />

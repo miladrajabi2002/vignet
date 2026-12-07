@@ -17,6 +17,7 @@ import { SideSheet } from '@/components/ui/side-sheet'
 import { CreateFab } from '@/components/ui/create-fab'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { DeleteCategoryDialog } from '@/components/products/delete-category-dialog'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 export interface CategoryNode {
   id: string
@@ -155,7 +156,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
               setError(null)
               setDeleting(category)
             }}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-btn text-[var(--text-muted)] hover:bg-red-50 hover:text-red-600"
+            className={DANGER_ICON_BUTTON}
             aria-label={t('delete')}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -175,7 +176,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="sticky-under-header z-20 -mx-1 flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_95%,transparent)] p-3 backdrop-blur-xl md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+      <div className="sticky-under-header z-20 -mx-1 flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[color:color-mix(in_srgb,var(--bg-base)_95%,transparent)] p-3 backdrop-blur-xl md:mx-0 md:border-0 md:bg-transparent">
         <p className="text-sm text-[var(--text-secondary)]">{t('total', { count: categories.length })}</p>
         <button
           type="button"
@@ -200,6 +201,7 @@ export function CategoryTree({ categories }: { categories: CategoryNode[] }) {
       <AnimatePresence>
       {editorOpen && (
       <SideSheet
+        fit
         title={editing ? t('editTitle') : t('createTitle')}
         subtitle={t('editorDescription')}
         closeLabel={t('cancel')}

@@ -37,6 +37,8 @@ import {
   type Locale,
   type ServiceRow,
 } from '@/components/bookings/booking-model'
+import { buttonClass, DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 type Range = { start: number; end: number }
 type Week = Record<number, { enabled: boolean; ranges: Range[] }>
@@ -337,7 +339,7 @@ export function ServiceEditor({
         type="button"
         onClick={() => void save()}
         disabled={saving}
-        className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--text-primary)] px-5 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:opacity-50"
+        className="spatial-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-5 text-sm font-bold text-white shadow-[var(--shadow-control)] transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
         {editing ? (fa ? 'ذخیره تغییرات' : 'Save changes') : catalog ? (fa ? 'ساخت خدمت' : 'Create service') : (fa ? 'ساخت خدمت و باز کردن رزرو' : 'Create and open booking')}
@@ -651,7 +653,7 @@ export function ServiceEditor({
                 />
               </div>
             ) : (
-              <button type="button" onClick={() => setConfirmDelete(true)} className="inline-flex min-h-11 items-center gap-2 rounded-btn px-3 text-sm font-bold text-red-600 transition-colors hover:bg-red-50">
+              <button type="button" onClick={() => setConfirmDelete(true)} className={buttonClass('danger-quiet', 'md')}>
                 <Trash2 className="h-4 w-4" />{fa ? 'حذف این خدمت' : 'Delete this service'}
               </button>
             )}
@@ -707,6 +709,7 @@ function ClosureManager({ locale, service, onChange }: { locale: Locale; service
         <div className="ui-seg mb-3 grid-cols-2" role="tablist">
           <button type="button" role="tab" aria-selected={mode === 'closed'} onClick={() => setMode('closed')} className="ui-seg-tab text-xs">{fa ? 'تعطیل کامل' : 'Closed all day'}</button>
           <button type="button" role="tab" aria-selected={mode === 'hours'} onClick={() => setMode('hours')} className="ui-seg-tab text-xs">{fa ? 'ساعت کاری ویژه' : 'Special hours'}</button>
+          <SegmentIndicator />
         </div>
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
           <LocalizedDatePicker value={date} onValueChange={setDate} locale={locale} min={today} timeZone={service.timezone} ariaLabel={fa ? 'انتخاب تاریخ' : 'Choose date'} />
@@ -758,7 +761,7 @@ function ClosureManager({ locale, service, onChange }: { locale: Locale; service
                 disabled={busy}
                 onClick={() => void send({ removeExceptionDate: item.date })}
                 aria-label={fa ? 'حذف' : 'Remove'}
-                className="grid h-10 w-10 place-items-center rounded-btn text-[var(--text-hint)] transition-colors hover:bg-red-500/10 hover:text-red-600 disabled:opacity-40"
+                className={DANGER_ICON_BUTTON}
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -778,7 +781,7 @@ export function DayBar({ ranges, className }: { ranges: Array<{ start: number; e
       {ranges.filter((range) => range.end > range.start).map((range, index) => (
         <span
           key={index}
-          className="absolute inset-y-0 rounded-full bg-[var(--text-primary)] transition-[left,width] duration-300"
+          className="absolute inset-y-0 rounded-full bg-[var(--text-primary)] transition-[left,width] duration-[280ms] ease-[var(--ease-move)]"
           style={{ left: `${(range.start / 1440) * 100}%`, width: `${((range.end - range.start) / 1440) * 100}%` }}
         />
       ))}
@@ -790,7 +793,7 @@ function Section({ index, title, aside, children }: { index: number; title: stri
   return (
     <section>
       <div className="mb-3 flex items-baseline gap-2.5">
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-[12px] font-bold text-white">{num(index, true)}</span>
+        <span className="num-center grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--text-primary)] text-[12px] font-bold text-white">{num(index, true)}</span>
         <h3 className="ui-h3">{title}</h3>
         {aside ? <span className="ui-caption ms-auto hidden text-end sm:block">{aside}</span> : null}
       </div>

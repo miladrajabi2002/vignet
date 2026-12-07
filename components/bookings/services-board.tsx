@@ -13,6 +13,7 @@ import {
   type ServiceRow,
 } from '@/components/bookings/booking-model'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 function clock(minute: number, fa: boolean) {
   const h = Math.floor(minute / 60)
@@ -130,7 +131,7 @@ export function ServicesBoard({
                 onClick={() => onDelete(service)}
                 aria-label={fa ? `حذف ${service.name}` : `Delete ${service.name}`}
                 title={fa ? 'حذف خدمت' : 'Delete service'}
-                className="ms-auto grid h-10 w-10 shrink-0 place-items-center rounded-btn text-[var(--text-hint)] transition-colors hover:bg-red-50 hover:text-red-600"
+                className={cn(DANGER_ICON_BUTTON, 'ms-auto')}
               >
                 <Trash2 className="h-4 w-4" />
               </button>

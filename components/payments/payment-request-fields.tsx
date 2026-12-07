@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Minus, Package, PenLine, Plus, Search, X } from '@/components/ui/icons'
+import { Minus, Package, PenLine, Plus, X } from '@/components/ui/icons'
+import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { Spinner } from '@/components/ui/spinner'
 import type { ChannelType } from '@prisma/client'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
@@ -75,8 +76,8 @@ function ProductSearch({ fa, onPick, onClose }: { fa: boolean; onPick: (product:
 		<div className="grid gap-1.5 rounded-2xl border border-[var(--border-default)] bg-white p-2 shadow-[var(--elev-2)]">
 			<div className="flex items-center gap-1.5">
 				<div className="relative min-w-0 flex-1">
-					<Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
-					<input ref={input} type="search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') onClose() }} placeholder={fa ? 'نام یا کد محصول…' : 'Product name or SKU…'} aria-label={fa ? 'جستجوی محصول' : 'Search products'} className="input min-h-10 w-full ps-9 text-base sm:text-sm" />
+					<SearchFieldIcon />
+					<input ref={input} type="search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') onClose() }} placeholder={fa ? 'نام یا کد محصول…' : 'Product name or SKU…'} aria-label={fa ? 'جستجوی محصول' : 'Search products'} className="input search-field min-h-10 w-full ps-9 text-base sm:text-sm" />
 				</div>
 				<button type="button" onClick={onClose} aria-label={fa ? 'بستن' : 'Close'} className="grid size-10 shrink-0 place-items-center rounded-control text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"><X className="size-4" aria-hidden /></button>
 			</div>
@@ -137,7 +138,7 @@ export function ItemsEditor({ items, onChange, fa, disabled }: { items: EditorIt
 								) : (
 									<div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-1.5">
 										<input aria-label={fa ? 'شرح قلم' : 'Line name'} value={item.name} onChange={(event) => update(item.key, { name: event.target.value })} placeholder={fa ? 'مثلاً هزینهٔ ارسال' : 'e.g. Shipping'} maxLength={120} disabled={disabled} className="input min-h-9 px-2.5 text-[13px]" />
-										<input aria-label={fa ? 'قیمت (تومان)' : 'Price (Toman)'} dir="ltr" inputMode="numeric" value={item.unitPrice ? item.unitPrice.toLocaleString('en-US') : ''} onChange={(event) => { const value = Number(toEnglishDigits(event.target.value).replace(/\D/g, '')); update(item.key, { unitPrice: value || null }) }} placeholder={fa ? 'قیمت' : 'Price'} disabled={disabled} className="input min-h-9 px-2.5 font-mono text-[13px] tabular-nums" />
+										<input aria-label={fa ? 'قیمت (تومان)' : 'Price (Toman)'} inputMode="numeric" value={item.unitPrice ? item.unitPrice.toLocaleString('en-US') : ''} onChange={(event) => { const value = Number(toEnglishDigits(event.target.value).replace(/\D/g, '')); update(item.key, { unitPrice: value || null }) }} placeholder={fa ? 'قیمت' : 'Price'} disabled={disabled} className="input ltr-field min-h-9 px-2.5 font-mono text-[13px] tabular-nums" />
 									</div>
 								)}
 							</div>
@@ -236,8 +237,8 @@ export function RecipientPicker({ value, onChange, fa }: { value: Recipient | nu
 	return (
 		<div className="grid gap-1.5">
 			<div className="relative">
-				<Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden />
-				<input id="pay-recipient-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={fa ? 'نام، شماره یا آیدی مشتری…' : 'Customer name, phone or handle…'} aria-label={fa ? 'جستجوی مشتری' : 'Search customers'} className="input min-h-11 w-full ps-9 text-base sm:text-sm" />
+				<SearchFieldIcon />
+				<input id="pay-recipient-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={fa ? 'نام، شماره یا آیدی مشتری…' : 'Customer name, phone or handle…'} aria-label={fa ? 'جستجوی مشتری' : 'Search customers'} className="input search-field min-h-11 w-full ps-9 text-base sm:text-sm" />
 			</div>
 			<ul className="grid max-h-64 gap-0.5 overflow-y-auto rounded-2xl border border-[var(--border-default)] p-1">
 				{hits === null ? <li className="flex items-center justify-center gap-2 px-2 py-3 text-[12px] text-[var(--text-muted)]"><Spinner size={14} />{fa ? 'در حال جستجو…' : 'Searching…'}</li>

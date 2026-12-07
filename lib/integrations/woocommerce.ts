@@ -922,24 +922,43 @@ async function upsertOrderFromWoo(
     orderDate,
     updatedAt: incomingUpdatedAt ?? new Date(),
   }
-  await prisma.storeOrder.upsert({
-    where: { integrationId_externalOrderId: { integrationId: integration.id, externalOrderId } },
-    update: data,
-    create: {
-      integrationId: integration.id,
-      workspaceId: integration.workspaceId,
-      externalOrderId,
-      ...data,
-    },
-  })
-  if (!existing) {
+  let created = !existing
+  try {
+    await prisma.storeOrder.upsert({
+      where: { integrationId_externalOrderId: { integrationId: integration.id, externalOrderId } },
+      update: data,
+      create: {
+        integrationId: integration.id,
+        workspaceId: integration.workspaceId,
+        externalOrderId,
+        ...data,
+      },
+    })
+  } catch (error) {
+    // Webhook batches run in parallel, so order.created and order.updated for
+    // the same new order can both miss the row and race to create it. The
+    // loser updates the winner's row instead, unless the winner is newer.
+    if (!isUniqueConstraintError(error)) throw error
+    created = false
+    await prisma.storeOrder.updateMany({
+      where: {
+        integrationId: integration.id,
+        externalOrderId,
+        ...(incomingUpdatedAt
+          ? { OR: [{ updatedAt: null }, { updatedAt: { lte: incomingUpdatedAt } }] }
+          : {}),
+      },
+      data,
+    })
+  }
+  if (created) {
     await prisma.agent.updateMany({
       where: { workspaceId: integration.workspaceId, orderTrackingConfigured: false },
       data: { orderTrackingEnabled: true },
     })
   }
   // A customer who asked about this order in chat hears about the change.
-  if (existing) await notifyOrderWatchers(integration.id, externalOrderId)
+  if (!created) await notifyOrderWatchers(integration.id, externalOrderId)
 }
 
 /**

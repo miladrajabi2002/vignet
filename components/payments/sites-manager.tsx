@@ -12,6 +12,7 @@ import { SideSheet } from '@/components/ui/side-sheet'
 import { StatusChip } from '@/components/ui/status-chip'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export interface SiteRow {
 	id: string
@@ -98,11 +99,17 @@ const CODES: Array<[string, string, string]> = [
 
 type DocTab = 'create' | 'verify' | 'callback'
 
-function Code({ value, label, copiedLabel }: { value: string; label: string; copiedLabel: string }) {
+/** A code sample: a slim bar (language + copy) over a block that scrolls
+ *  sideways on its own, so long lines never widen the page or hide under the
+ *  copy button. Always left-to-right, whatever the page direction. */
+function Code({ value, lang, label, copiedLabel }: { value: string; lang: string; label: string; copiedLabel: string }) {
 	return (
-		<div className="relative">
-			<pre dir="ltr" className="overflow-x-auto rounded-control bg-[#16161a] p-3.5 pe-16 text-left font-mono text-[12px] leading-6 text-[#e9e7e2]">{value}</pre>
-			<CopyButton value={value} label={label} copiedLabel={copiedLabel} className="absolute end-2 top-2 !min-h-8 border-white/15 bg-white/10 !text-white hover:bg-white/20" />
+		<div dir="ltr" className="min-w-0 overflow-hidden rounded-control bg-[#16161a]">
+			<div className="flex items-center justify-between gap-2 border-b border-white/10 py-1 pe-1 ps-3.5">
+				<span className="font-mono text-[11px] font-medium uppercase tracking-wide text-white/45">{lang}</span>
+				<CopyButton value={value} label={label} copiedLabel={copiedLabel} className="!min-h-9 !min-w-9 border-transparent bg-transparent !px-2 !text-white/70 hover:bg-white/10 hover:!text-white" />
+			</div>
+			<pre className="overflow-x-auto overscroll-x-contain p-3.5 text-left font-mono text-[11.5px] leading-6 text-[#e9e7e2] sm:text-[12px]">{value}</pre>
 		</div>
 	)
 }
@@ -219,7 +226,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 							<button
 								type="button"
 								onClick={() => setConfirmDelete(site.id)}
-								className="inline-flex min-h-10 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:border-danger hover:bg-red-50 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
+								className={buttonClass('danger-quiet', 'sm', 'min-h-10')}
 							>
 								<Trash2 className="size-4" aria-hidden />{fa ? 'حذف کلید' : 'Delete key'}
 							</button>
@@ -235,7 +242,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 							? ['برای هر سایت یا ربات یک کلید بسازید.', 'با «ساخت پرداخت» لینک پرداخت بگیرید و مشتری را به آن بفرستید.', 'بعد از کالبک، با «تأیید» مطمئن شوید و سفارش را پرداخت‌شده کنید.']
 							: ['Create a key for each site or bot.', 'Call “create” for a payment link and send the customer there.', 'After the callback, call “verify” before marking the order paid.']
 						).map((row, index) => (
-							<li key={row} className="flex items-start gap-2"><span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-[var(--bg-muted)] text-[12px] font-bold">{(index + 1).toLocaleString(numbers)}</span>{row}</li>
+							<li key={row} className="flex items-start gap-2"><span className="num-center mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-[var(--bg-muted)] text-[12px] font-bold">{(index + 1).toLocaleString(numbers)}</span>{row}</li>
 						))}
 					</ol>
 				</section>
@@ -250,28 +257,28 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 							: <>Base address <span dir="ltr" className="font-mono text-[12.5px]">{BASE}</span> · amounts in <b>rials</b>, ending in 0 · every request carries <span dir="ltr" className="font-mono text-[12.5px]">Authorization: Bearer KEY</span>.</>}
 					</p>
 				</div>
-				<div role="tablist" aria-label={fa ? 'بخش‌های راهنما' : 'Reference sections'} className="ui-seg ui-seg-solid mx-4 grid-cols-3 sm:mx-5 sm:max-w-md">
+				<div role="tablist" aria-label={fa ? 'بخش‌های راهنما' : 'Reference sections'} className="ui-seg ui-seg-solid mx-4 flex sm:mx-5 sm:grid sm:max-w-md sm:grid-cols-3">
 					{docTabs.map((item) => (
-						<button key={item.key} type="button" role="tab" aria-selected={doc === item.key} onClick={() => setDoc(item.key)} className="ui-seg-tab inline-flex items-center justify-center gap-1.5 px-2 text-[12.5px]">
-							<item.icon className="size-3.5" aria-hidden />{item.label}
+						<button key={item.key} type="button" role="tab" aria-selected={doc === item.key} onClick={() => setDoc(item.key)} className="ui-seg-tab inline-flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap px-1.5 text-[12.5px] sm:px-2">
+							<item.icon className="hidden size-3.5 shrink-0 sm:block" aria-hidden /><span className="truncate">{item.label}</span>
 						</button>
 					))}
 				</div>
-				<div role="tabpanel" className="grid gap-3 p-4 sm:p-5">
+				<div role="tabpanel" className="grid grid-cols-[minmax(0,1fr)] gap-3 p-4 sm:p-5">
 					{doc === 'create' && (
 						<>
 							<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'پاسخ، payment_link می‌دهد؛ مشتری را به آن بفرستید. pay_amount همان مبلغ به‌اضافهٔ چند رقم شناسه است که مشتری دقیقاً واریز می‌کند. order_id تکراری، همان پرداخت باز را برمی‌گرداند.' : 'The answer carries payment_link; send the customer there. pay_amount is the amount plus a few identifying digits the customer transfers exactly. A repeated order_id returns the same open payment.'}</p>
-							<Code value={CREATE_SAMPLE} label={copy} copiedLabel={copied} />
+							<Code value={CREATE_SAMPLE} lang="curl" label={copy} copiedLabel={copied} />
 							<p className="text-[12.5px] font-semibold text-[var(--text-muted)]">{fa ? 'پاسخ' : 'Answer'}</p>
-							<Code value={CREATE_ANSWER} label={copy} copiedLabel={copied} />
+							<Code value={CREATE_ANSWER} lang="json" label={copy} copiedLabel={copied} />
 						</>
 					)}
 					{doc === 'verify' && (
 						<>
 							<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'قبل از پرداخت‌شده کردن سفارش، همیشه وضعیت را با authority بپرسید.' : 'Always ask with the authority before marking an order paid.'}</p>
-							<Code value={VERIFY_SAMPLE} label={copy} copiedLabel={copied} />
+							<Code value={VERIFY_SAMPLE} lang="curl" label={copy} copiedLabel={copied} />
 							<p className="text-[12.5px] font-semibold text-[var(--text-muted)]">{fa ? 'پاسخ' : 'Answer'}</p>
-							<Code value={VERIFY_ANSWER} label={copy} copiedLabel={copied} />
+							<Code value={VERIFY_ANSWER} lang="json" label={copy} copiedLabel={copied} />
 							<div className="overflow-hidden rounded-control border border-[var(--border-subtle)]">
 								<table className="w-full text-[12.5px]">
 									<tbody className="divide-y divide-[var(--border-subtle)]">
@@ -289,9 +296,9 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 					{doc === 'callback' && (
 						<>
 							<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'با هر تغییر وضعیت، ویجنت به callback_url خبر می‌دهد و اگر پاسخ ۲xx نگیرد تا ۵ بار (از ۱ دقیقه تا ۱۲ ساعت بعد) تکرار می‌کند. امضا: sha256=HMAC(راز، «timestamp.body»).' : 'On every state change Vigent calls callback_url and retries up to 5 times (1 minute to 12 hours apart) until it gets a 2xx. Signature: sha256=HMAC(secret, “timestamp.body”).'}</p>
-							<Code value={CALLBACK_BODY} label={copy} copiedLabel={copied} />
+							<Code value={CALLBACK_BODY} lang="http" label={copy} copiedLabel={copied} />
 							<p className="text-[12.5px] font-semibold text-[var(--text-muted)]">{fa ? 'بررسی امضا (PHP)' : 'Checking the signature (PHP)'}</p>
-							<Code value={CALLBACK_PHP} label={copy} copiedLabel={copied} />
+							<Code value={CALLBACK_PHP} lang="php" label={copy} copiedLabel={copied} />
 						</>
 					)}
 				</div>
@@ -312,6 +319,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 			<AnimatePresence>
 			{open && (
 				<SideSheet
+					fit
 					title={fa ? 'کلید تازه' : 'New key'}
 					subtitle={fa ? 'یک کلید برای هر سایت، ربات یا اپ' : 'One key per site, bot or app'}
 					onClose={() => setOpen(false)}

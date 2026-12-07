@@ -261,7 +261,7 @@ function AgentStrip({ fa }: { fa: boolean }) {
       <ol className="mt-3 grid gap-2 sm:grid-cols-4">
         {steps.map((step, index) => (
           <li key={step} className="flex items-start gap-2 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-[13px] leading-6 text-[var(--text-secondary)]">
-            <span className={cn('mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-bold', index === steps.length - 1 ? 'bg-[var(--ok)] text-white' : 'bg-[var(--signal-soft)] text-[var(--signal-strong)]')}>
+            <span className={cn('num-center mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[12px] font-bold', index === steps.length - 1 ? 'bg-[var(--ok)] text-white' : 'bg-[var(--signal-soft)] text-[var(--signal-strong)]')}>
               {index === steps.length - 1 ? <Check className="h-3 w-3" strokeWidth={3} /> : num(index + 1, fa)}
             </span>
             {step}

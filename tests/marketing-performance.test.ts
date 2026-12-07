@@ -112,7 +112,6 @@ describe('marketing launch performance boundaries', () => {
 	it('keeps root-only public and error surfaces translation-hook free', () => {
 		const rootOnlyFiles = [
 			'app/global-error.tsx',
-			'app/(app)/admin/login/login-form.tsx',
 			'app/(app)/c/[slug]/chat-client.tsx',
 		]
 

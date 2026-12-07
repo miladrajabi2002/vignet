@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { BellRing, Loader2 } from '@/components/ui/icons'
+import { BellRing } from '@/components/ui/icons'
+import { SwitchTrack } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import type { AppointmentReminders } from '@/components/bookings/booking-model'
 import { useSettingsFragment } from '@/components/ui/use-settings-fragment'
@@ -49,11 +50,10 @@ export function ReminderSettingsCard({ fa, initialEnabled }: { fa: boolean; init
           aria-label={fa ? 'یادآوری به مشتری' : 'Customer reminders'}
           disabled={busy}
           onClick={() => void toggle()}
-          className={cn('relative mt-1 h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-60', enabled ? 'border-[var(--text-primary)] bg-[var(--text-primary)]' : 'border-[var(--border-hover)] bg-[var(--bg-muted)]')}
+          className="mt-1 shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 disabled:opacity-60"
         >
-          <span className={cn('absolute top-0.5 grid h-[1.125rem] w-[1.125rem] place-items-center rounded-full bg-white shadow transition-[inset-inline-start] duration-150', enabled ? 'start-[1.375rem]' : 'start-0.5')}>
-            {busy && <Loader2 className="h-3 w-3 animate-spin text-[var(--text-muted)]" />}
-          </span>
+          {/* The panel's one switch track (components/ui/switch.tsx). */}
+          <SwitchTrack checked={enabled} pending={busy} />
         </button>
       </div>
       <p className="mt-3 rounded-xl bg-[var(--bg-subtle)] px-3 py-2 text-[12px] leading-6 text-[var(--text-secondary)]">

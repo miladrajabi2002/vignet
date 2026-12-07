@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { AlertTriangle, Apple, ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardPaste, CreditCard, Download, Globe, Lightbulb, Loader2, Lock, MessageSquareText, RefreshCw, RotateCcw, Settings2, ShieldCheck, Smartphone } from '@/components/ui/icons'
+import { AlertTriangle, Apple, ArrowLeft, BookOpen, Check, CheckCircle2, ChevronDown, ClipboardPaste, CreditCard, Download, Globe, Lightbulb, Loader2, Lock, MessageSquareText, RefreshCw, RotateCcw, Settings2, ShieldCheck, Smartphone } from '@/components/ui/icons'
+import { ArrowRight as BackArrow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { StatusChip } from '@/components/ui/status-chip'
@@ -101,7 +102,7 @@ export function StepFooter({ back, next, hint }: { back?: { label: string; onCli
 			<div className="flex flex-wrap-reverse items-center justify-between gap-2">
 				{back ? (
 					<Button type="button" variant="outline" onClick={back.onClick}>
-						<ArrowRight className="size-4 ltr:rotate-180" aria-hidden />{back.label}
+						<BackArrow className="size-4 ltr:rotate-180" aria-hidden />{back.label}
 					</Button>
 				) : <span />}
 				{next ?? null}
@@ -137,7 +138,7 @@ function Choice<T extends string>({ value, onChange, options, label }: { value: 
 						onClick={() => onChange(option.value)}
 						className={cn(
 							'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-2xl border-[1.5px] bg-white p-3.5 text-start transition-[border-color,box-shadow,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-50 sm:p-4',
-							selected ? 'border-[#8a6300] shadow-[0_0_0_4px_#fffbeb]' : 'border-[var(--border-default)] enabled:hover:-translate-y-px enabled:hover:border-[var(--border-hover)] enabled:hover:shadow-[var(--elev-2)]',
+							selected ? 'border-[#8a6300] shadow-[0_0_0_4px_#fffbeb]' : 'border-[var(--border-default)] enabled:hover:border-[var(--border-hover)] enabled:hover:shadow-[var(--elev-2)]',
 						)}
 					>
 						<span className={cn('row-span-2 grid size-11 place-items-center rounded-xl', selected ? 'bg-[var(--signal-soft)] text-[var(--signal)]' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]')}><Icon className="size-5" aria-hidden /></span>
@@ -605,7 +606,7 @@ function AndroidAlternatives({ method, keyword, destination }: { method: Method;
 								<ol className="grid gap-1.5 rounded-xl bg-[var(--bg-surface)] p-3">
 									{alternativeRecipe(app.key, method, keyword, destination, fa).map((line, index) => (
 										<li key={index} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-2 text-[12.5px] leading-7 text-[var(--text-secondary)]">
-											<span className="mt-1 grid size-5 place-items-center rounded-full border border-[var(--border-default)] bg-white text-[12px] font-bold text-[var(--text-primary)]">{(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}</span>
+											<span className="num-center mt-1 grid size-5 place-items-center rounded-full border border-[var(--border-default)] bg-white text-[12px] font-bold text-[var(--text-primary)]">{(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}</span>
 											<span className="min-w-0 break-words">{line}</span>
 										</li>
 									))}
@@ -690,7 +691,7 @@ export function TestTransfer({ verified, hasCard }: { verified: boolean; hasCard
 				<ol className="grid gap-2.5">
 					{rows.map((row, index) => (
 						<li key={row} className="flex items-start gap-3 text-[13.5px] leading-7 text-[var(--text-secondary)]">
-							<span className={cn('mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold', test && index === 0 ? 'bg-emerald-600 text-white' : 'bg-[var(--bg-muted)] text-[var(--text-primary)]')}>
+							<span className={cn('num-center mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold', test && index === 0 ? 'bg-emerald-600 text-white' : 'bg-[var(--bg-muted)] text-[var(--text-primary)]')}>
 								{test && index === 0 ? <CheckCircle2 className="size-3.5" aria-hidden /> : (index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}
 							</span>
 							{row}

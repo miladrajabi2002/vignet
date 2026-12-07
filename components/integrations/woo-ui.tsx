@@ -67,7 +67,7 @@ export function WooStepsPreview({ fa, current = 0 }: { fa: boolean; current?: nu
             {steps.map((label, index) => (
                 <li key={label} className={cn('flex items-center gap-2.5 text-[13px]', index === current ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-secondary)]')}>
                     <span className={cn(
-                        'grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[12px] font-extrabold tabular-nums',
+                        'num-center grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[12px] font-extrabold tabular-nums',
                         index === current ? 'bg-[var(--text-primary)] text-white' : 'bg-white text-[var(--text-muted)] shadow-[inset_0_0_0_1px_var(--border-default)]',
                     )}>
                         {(index + 1).toLocaleString(fa ? 'fa-IR' : 'en-US')}
@@ -339,7 +339,7 @@ export function StoreLinks({
                 <Link
                     key={href}
                     href={href}
-                    className="group flex min-h-[3.25rem] min-w-0 items-center gap-3 px-3.5 py-3 transition-[transform,box-shadow,background-color] hover:bg-[var(--bg-hover)] sm:rounded-2xl sm:bg-white sm:shadow-[0_0_0_1px_var(--border-default)] sm:hover:-translate-y-px sm:hover:bg-white sm:hover:shadow-[0_0_0_1px_var(--border-hover),0_8px_18px_-10px_rgba(17,17,17,0.25)] motion-reduce:transform-none"
+                    className="group flex min-h-[3.25rem] min-w-0 items-center gap-3 px-3.5 py-3 transition-[transform,box-shadow,background-color] hover:bg-[var(--bg-hover)] sm:rounded-2xl sm:bg-white sm:shadow-[0_0_0_1px_var(--border-default)] sm:hover:bg-white sm:hover:shadow-[0_0_0_1px_var(--border-hover),0_8px_18px_-10px_rgba(17,17,17,0.25)] motion-reduce:transform-none"
                 >
                     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[var(--bg-base)] text-[var(--text-primary)]">
                         <Icon className="h-[18px] w-[18px]" />

@@ -20,6 +20,7 @@ import { copyText } from '@/components/commerce/card-pay-view'
 import type { PayItem } from '@/lib/payments/card/items'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { cn } from '@/lib/utils'
+import { DANGER_ICON_BUTTON, DANGER_QUIET_TONE } from '@/components/ui/button-styles'
 
 export interface PaymentRowData {
 	id: string
@@ -275,8 +276,8 @@ function DeletePaymentButton({ row, variant, onDone }: { row: PaymentRowData; va
 				className={cn(
 					'inline-flex items-center justify-center gap-1.5 border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
 					variant === 'icon'
-						? 'size-9 shrink-0 rounded-full border-[var(--border-default)] bg-white text-[var(--text-muted)] hover:border-red-300 hover:bg-red-50 hover:text-red-700'
-						: 'min-h-11 w-full rounded-2xl border-red-200 bg-white px-4 text-[13.5px] font-bold text-red-700 hover:border-red-300 hover:bg-red-50',
+						? cn(DANGER_ICON_BUTTON, 'border-[var(--border-default)] bg-white hover:border-[var(--danger-border)]')
+						: cn('min-h-11 w-full rounded-2xl px-4 text-[13.5px]', DANGER_QUIET_TONE),
 				)}
 			>
 				<Trash2 className="size-4" aria-hidden />
@@ -318,6 +319,7 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 
 	return (
 		<SideSheet
+			fit
 			title={row.title}
 			subtitle={`#${displayOrderCode(row.reference)}`}
 			onClose={onClose}

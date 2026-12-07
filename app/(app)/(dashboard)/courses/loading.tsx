@@ -1,10 +1,9 @@
-import { DashboardHeaderSkeleton } from '@/components/dashboard/dashboard-skeletons'
+import { DashboardHeaderSkeleton, KpiLineSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import { Skeleton } from '@/components/ui/skeleton'
 
 /**
  * Route-level skeleton for /courses — an exact mirror of the page:
- * PageHeader (1 action), the status segmented tabs beside the 4-cell KPI
- * strip, the 2-column course cards, and the agent enrollment strip.
+ * PageHeader (1 action), the 4-number KPI line, the status chips, the 2-column course cards, and the agent enrollment strip.
  */
 export default function CoursesLoading() {
   return (
@@ -14,26 +13,15 @@ export default function CoursesLoading() {
       className="mx-auto max-w-none space-y-5"
     >
       <span className="sr-only">در حال بارگذاری دوره‌ها...</span>
-      <DashboardHeaderSkeleton actions={1} />
+      {/* «دوره جدید» beside the title from 768px; a floating button on phones. */}
+      <DashboardHeaderSkeleton actions={1} phoneActions={0} />
 
-      {/* Status tabs + 4-cell KPI strip */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="ui-seg w-full grid-cols-3 lg:w-[24rem]" role="tablist">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <span key={index} className="ui-seg-tab text-sm" data-active={index === 0 ? 'true' : undefined}>
-              <Skeleton delay={index * 60} className="h-3.5 w-12 rounded-full" />
-              <Skeleton delay={index * 60} className="h-5 w-7 rounded-full" />
-            </span>
-          ))}
-        </div>
-        <dl className="grid grid-cols-4 divide-x divide-[var(--border-subtle)] overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white/80 rtl:divide-x-reverse lg:min-w-[28rem]">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="flex flex-col items-center gap-1.5 py-3">
-              <Skeleton delay={-120 + index * 60} className="h-6 w-10 max-w-full rounded-lg" />
-              <Skeleton delay={-150 + index * 60} className="h-3 w-14 max-w-full rounded-full" />
-            </div>
-          ))}
-        </dl>
+      {/* The 4-number KPI line, then the status chips */}
+      <KpiLineSkeleton count={4} />
+      <div className="flex gap-1.5 overflow-hidden py-0.5">
+        {[10, 14, 12].map((width, index) => (
+          <Skeleton key={index} delay={-160 - index * 60} className="h-9 shrink-0 rounded-full" style={{ width: `${width * 4 + 28}px` }} />
+        ))}
       </div>
 
       {/* Course cards */}

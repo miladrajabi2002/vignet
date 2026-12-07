@@ -10,7 +10,7 @@ import {
 } from '@/lib/blog/image-variants'
 
 // مسیر مطلق روی دیسک — process.cwd() ریشه پروژه است (PM2 با cwd ریشه اجرا می‌شود)
-export const BLOG_UPLOAD_DIR = join(process.cwd(), 'public', 'uploads', 'blog')
+export const BLOG_UPLOAD_DIR = join(/*turbopackIgnore: true*/ process.cwd(), 'public', 'uploads', 'blog')
 
 const ORIGINAL_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'avif'] as const
 
@@ -19,7 +19,7 @@ const ORIGINAL_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'avif'] as const
 const WEBP_OPTIONS: WebpOptions = { quality: 75, effort: 4 }
 
 async function writeVariant(input: Buffer | string, baseName: string, width: BlogImageWidth, dir: string) {
-	const target = join(dir, blogImageVariantFileName(baseName, width))
+	const target = join(/*turbopackIgnore: true*/ dir, blogImageVariantFileName(baseName, width))
 	// Write to a temp name and rename, so a request never reads a half-written file.
 	const temp = `${target}.${randomUUID()}.tmp`
 	try {
@@ -78,8 +78,8 @@ export async function writeBlogImageVariants(input: Buffer, baseName: string, di
 
 function findOriginal(baseName: string, dir: string): string | null {
 	for (const ext of ORIGINAL_EXTENSIONS) {
-		const path = join(dir, `${baseName}.${ext}`)
-		if (existsSync(path)) return path
+		const path = join(/*turbopackIgnore: true*/ dir, `${baseName}.${ext}`)
+		if (existsSync(/*turbopackIgnore: true*/ path)) return path
 	}
 	return null
 }
@@ -96,8 +96,8 @@ export function ensureBlogImageVariant(
 	width: BlogImageWidth,
 	dir = BLOG_UPLOAD_DIR,
 ): Promise<string | null> {
-	const target = join(dir, blogImageVariantFileName(baseName, width))
-	if (existsSync(target)) return Promise.resolve(target)
+	const target = join(/*turbopackIgnore: true*/ dir, blogImageVariantFileName(baseName, width))
+	if (existsSync(/*turbopackIgnore: true*/ target)) return Promise.resolve(target)
 
 	const pending = inFlight.get(target)
 	if (pending) return pending

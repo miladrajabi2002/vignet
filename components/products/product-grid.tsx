@@ -16,6 +16,7 @@ import { queueUndo } from '@/lib/undo-queue'
 import { rememberProductsView } from '@/lib/products/view-preference'
 import { ProductImage } from '@/components/products/product-image'
 import { SearchFieldIcon } from '@/components/ui/search-field-icon'
+import { DANGER_QUIET_TONE } from '@/components/ui/button-styles'
 
 export interface ProductCard {
   id: string
@@ -242,7 +243,7 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                         e.stopPropagation()
                         openDelete(p, e.currentTarget)
                       }}
-                      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-btn border border-[var(--border-default)] px-3 py-1.5 text-xs text-[var(--text-muted)] transition-colors hover:border-danger hover:text-danger sm:min-h-9 sm:min-w-0"
+                      className={cn('inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-btn px-3 py-1.5 text-xs transition-colors sm:min-h-9 sm:min-w-0', DANGER_QUIET_TONE, 'shadow-none')}
                       aria-label={t('delete')}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -513,7 +514,7 @@ export function ProductsToolbar({
           onChange={(event) => setSearchInput(event.target.value)}
           placeholder={t('search')}
           aria-label={t('search')}
-          className="input min-h-11 w-full ps-9 pe-11 text-base sm:text-sm"
+          className="input search-field min-h-11 w-full ps-9 pe-11 text-base sm:text-sm"
         />
         {searchInput && (
           <button
@@ -531,7 +532,7 @@ export function ProductsToolbar({
 
   return (
     <>
-      <div className="sticky-under-header z-20 md:static md:z-auto">
+      <div className="sticky-under-header z-20">
         <div className="spatial-surface rounded-card p-2.5 shadow-[var(--elev-1)] md:rounded-card md:p-4 md:shadow-[var(--shadow-card)]">
           {statusTabs && (
             <div className="-mx-4 -mt-4 mb-4 hidden items-center gap-4 border-b border-[var(--border-subtle)] pe-4 ps-1 md:flex">
@@ -556,7 +557,7 @@ export function ProductsToolbar({
             >
               <Filter className="h-4 w-4" aria-hidden="true" />
               {activeFacetCount > 0 && (
-                <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-amber-400 px-1 text-[12px] font-bold tabular-nums text-black">
+                <span className="num-center absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-amber-400 px-1 text-[12px] font-bold tabular-nums text-black">
                   {number.format(activeFacetCount)}
                 </span>
               )}

@@ -18,6 +18,7 @@ import { summaryHeadline } from '@/lib/conversations/summary-view'
 import { bankByKey } from '@/lib/payments/card/bins'
 import type { ChannelKey } from '@/components/ui/channel-mark'
 import { channelLabel } from '@/components/crm/channel-badge'
+import { contactPhoneLookupVariants, normalizeContactPhone } from '@/lib/phone'
 
 export type OverviewLang = 'fa' | 'en'
 
@@ -231,9 +232,36 @@ export interface HeroProducts {
   claimed: (HeroOrder & { card: string })[]
   claimedCount: number
   /** The latest orders already sent, for a day with nothing waiting. */
-  recent: HeroOrder[]
+  recent: HeroSentOrder[]
   /** Kept-in-Vigent products at or under their low-stock level (the band's «رو به اتمام»). */
   low: { id: string; name: string; stock: number }[]
+}
+
+/**
+ * What a sent order's row leads with: the most specific thing known about it.
+ * The section title already says these were sent, so the mark is never a
+ * status check; it is, in this order, the product's photo, the customer as
+ * the inbox draws them, what Vigent itself sold (its own billing), or where
+ * the order came from.
+ */
+export type HeroSentLead =
+  | { kind: 'photo'; src: string }
+  | { kind: 'person'; channel: ChannelKey; src: string | null }
+  | { kind: 'credit' | 'plan' | 'site' | 'link' | 'chat' }
+
+export interface HeroSentOrder {
+  id: string
+  /** What was bought, short: the first line and how many more. */
+  title: string
+  /** The product's category, or «اعتبار» / «اشتراک» for Vigent's own sales. */
+  tag: string | null
+  /** Who bought it and how it came in («نگار رضایی · اینستاگرام»). */
+  who: string
+  /** The order code's tail, for telling rows apart; long ids are cut. */
+  code: string
+  amount: number
+  at: string
+  lead: HeroSentLead
 }
 
 function itemNames(value: unknown, description: string | null): string {
@@ -248,6 +276,204 @@ function itemNames(value: unknown, description: string | null): string {
   return description?.trim() ?? ''
 }
 
+type SentLine = { name: string; quantity: number; productId: string | null }
+
+/** The lines of an order (its own, or its chat draft's), in order. */
+function sentLines(value: unknown): SentLine[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((raw) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return []
+    const row = raw as Record<string, unknown>
+    const name = typeof row.name === 'string' ? row.name.trim() : ''
+    if (!name) return []
+    const variant = typeof row.variant === 'string' ? row.variant.trim() : ''
+    return [{
+      name: variant ? `${name}، ${variant}` : name,
+      quantity: typeof row.quantity === 'number' && row.quantity >= 1 ? Math.round(row.quantity) : 1,
+      productId: typeof row.productId === 'string' && row.productId ? row.productId : null,
+    }]
+  })
+}
+
+const PLAN_NAME: Record<string, { fa: string; en: string }> = {
+  STARTER: { fa: 'استارتر', en: 'Starter' },
+  PRO: { fa: 'حرفه‌ای', en: 'Pro' },
+  BUSINESS: { fa: 'سازمانی', en: 'Business' },
+}
+
+/** «۰۹۱۲•••۴۴۰۷»: enough of a number to recognise, not to copy. */
+function maskedPhone(phone: string | null, lang: OverviewLang): string | null {
+  const canonical = normalizeContactPhone(phone)
+  if (!canonical || canonical.length < 8) return null
+  const masked = `${canonical.slice(0, 4)}•••${canonical.slice(-4)}`
+  const digits = lang === 'fa' ? masked.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]) : masked
+  // Isolated left to right: after Persian text the two halves would swap places.
+  return `\u2066${digits}\u2069`
+}
+
+/** The tail of an order code: a site's «1048» stays whole, a 25-letter id keeps its last 8. */
+function codeTail(reference: string): string {
+  return reference.length > 10 ? reference.slice(-8) : reference
+}
+
+/**
+ * Each sent order with what its row shows. A few small reads, all keyed by
+ * the four rows: their chat drafts, their conversations' customers, the
+ * products they name, the contacts whose number paid outside a chat and, on
+ * Vigent's own workspace, the subscription or credit each one bought.
+ */
+async function sentOrders(
+  workspaceId: string,
+  lang: OverviewLang,
+  rows: {
+    id: string
+    reference: string
+    authority: string
+    source: string
+    orderDraftId: string | null
+    conversationId: string | null
+    customerName: string | null
+    customerPhone: string | null
+    items: unknown
+    description: string | null
+    baseAmount: number
+    paidAt: Date | null
+    createdAt: Date
+  }[],
+): Promise<HeroSentOrder[]> {
+  if (!rows.length) return []
+  const fa = lang === 'fa'
+  const unique = (values: (string | null)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))]
+  const draftIds = unique(rows.map((row) => row.orderDraftId))
+  const conversationIds = unique(rows.map((row) => row.conversationId))
+  const site = rows.filter((row) => row.source === 'API')
+  const [drafts, conversations, billing] = await Promise.all([
+    draftIds.length
+      ? quiet(prisma.orderDraft.findMany({ where: { id: { in: draftIds }, workspaceId }, select: { id: true, items: true, customerName: true } }), [], 'sent-drafts')
+      : [],
+    conversationIds.length
+      ? quiet(prisma.conversation.findMany({ where: { id: { in: conversationIds }, workspaceId }, select: { id: true, channel: true, contact: { select: CONTACT_SELECT } } }), [], 'sent-chats')
+      : [],
+    // Vigent's own sales go through its gateway as a site order whose code is
+    // the billing Payment's id. Both the id and the gateway's authority must
+    // match, so no other site can name a payment that is not its own.
+    site.length
+      ? quiet(prisma.payment.findMany({
+          where: { OR: site.map((row) => ({ id: row.reference, authority: row.authority })) },
+          select: { id: true, kind: true, plan: true, workspace: { select: { name: true, owner: { select: { name: true } } } } },
+        }), [], 'sent-billing')
+      : [],
+  ])
+  const draftById = new Map(drafts.map((draft) => [draft.id, draft]))
+  const chatById = new Map(conversations.map((chat) => [chat.id, chat]))
+  const billingById = new Map(billing.map((payment) => [payment.id, payment]))
+
+  const linesOf = (row: (typeof rows)[number]) => {
+    const own = sentLines(row.items)
+    if (own.length) return own
+    const draft = row.orderDraftId ? draftById.get(row.orderDraftId) : null
+    return draft ? sentLines(draft.items) : []
+  }
+  const productIds = unique(rows.map((row) => linesOf(row).find((line) => line.productId)?.productId ?? null))
+  // Outside a chat, the paying number may belong to a known customer.
+  const loose = rows.filter((row) => !chatById.has(row.conversationId ?? '') && !billingById.has(row.reference) && row.customerPhone)
+  const phones = unique(loose.flatMap((row) => contactPhoneLookupVariants(row.customerPhone)))
+  const [products, contacts] = await Promise.all([
+    productIds.length
+      ? quiet(prisma.product.findMany({ where: { id: { in: productIds }, workspaceId }, select: { id: true, images: true, category: { select: { name: true } } } }), [], 'sent-products')
+      : [],
+    phones.length
+      ? quiet(prisma.contact.findMany({ where: { workspaceId, deletedAt: null, phone: { in: phones } }, select: { name: true, phone: true } }), [], 'sent-contacts')
+      : [],
+  ])
+  const productById = new Map(products.map((product) => [product.id, product]))
+  const contactName = (phone: string | null) => {
+    const variants = new Set(contactPhoneLookupVariants(phone))
+    const match = contacts.find((contact) => contact.phone && variants.has(contact.phone) && contact.name?.trim())
+    return match?.name?.trim() ?? null
+  }
+
+  return rows.map((row): HeroSentOrder => {
+    const base = { id: row.id, code: codeTail(row.reference), amount: row.baseAmount, at: (row.paidAt ?? row.createdAt).toISOString() }
+    // A site sends its own user id where a name would go; only a hand-made link or a chat holds a typed name.
+    const typed = row.source === 'API' ? null : row.customerName?.trim() || null
+
+    const bought = billingById.get(row.reference)
+    if (bought) {
+      const credit = bought.kind === 'AI_CREDIT'
+      const plan = PLAN_NAME[bought.plan ?? ''] ?? { fa: bought.plan ?? '', en: bought.plan ?? '' }
+      return {
+        ...base,
+        title: credit
+          ? (fa ? 'شارژ اعتبار هوش مصنوعی' : 'AI credit top-up')
+          : (fa ? `پلن ${plan.fa} · یک ماه` : `${plan.en} plan · 1 month`),
+        tag: credit ? (fa ? 'اعتبار' : 'Credit') : (fa ? 'اشتراک' : 'Plan'),
+        who: [bought.workspace.owner?.name?.trim(), bought.workspace.name.trim()].filter(Boolean).join(' · ')
+          || maskedPhone(row.customerPhone, lang)
+          || (fa ? 'کسب‌وکار' : 'A business'),
+        lead: { kind: credit ? 'credit' : 'plan' },
+      }
+    }
+
+    const lines = linesOf(row)
+    const first = lines[0]
+    const more = lines.length - 1
+    const title = first
+      ? `${first.name}${first.quantity > 1 ? ` ×${fa ? numberFormat(lang).format(first.quantity) : first.quantity}` : ''}${more > 0 ? (fa ? ` و ${numberFormat(lang).format(more)} کالای دیگر` : ` and ${more} more`) : ''}`
+      : row.description?.trim() || (fa ? `سفارش ${base.code}` : `Order ${base.code}`)
+    // When the title is only the code, the tail would repeat it.
+    const code = first || row.description?.trim() ? base.code : ''
+    const product = productById.get(lines.find((line) => line.productId)?.productId ?? '')
+    const photo = product?.images.find(Boolean) ?? null
+
+    const chat = row.conversationId ? chatById.get(row.conversationId) : null
+    if (chat) {
+      const contact = chat.contact
+      const handle = channelHandleFor({
+        channel: chat.channel,
+        telegramUsername: contact?.telegramUsername,
+        baleUsername: contact?.baleUsername,
+        rubikaUsername: contact?.rubikaUsername,
+        whatsappName: contact?.whatsappName,
+        instagramUsername: contact?.instagramUsername,
+      })
+      const draftName = row.orderDraftId ? draftById.get(row.orderDraftId)?.customerName?.trim() : null
+      const name = typed || draftName || contactDisplayName({
+        name: contact?.name,
+        phone: contact?.phone,
+        handle,
+        channel: chat.channel,
+        channelId: contact ? chat.channel : null,
+        anonymousLabel: fa ? 'مشتری بدون نام' : 'Unnamed customer',
+      })
+      return {
+        ...base,
+        code,
+        title,
+        tag: product?.category?.name ?? null,
+        who: `${name} · ${channelLabel(chat.channel, lang)}`,
+        lead: photo
+          ? { kind: 'photo', src: photo }
+          : { kind: 'person', channel: chat.channel as ChannelKey, src: contact ? contactAvatarSrc({ contactId: contact.id, channel: chat.channel, rawUrl: channelAvatarFor({ channel: chat.channel, ...contact }) }) : null },
+      }
+    }
+
+    const name = typed || contactName(row.customerPhone)
+    const via = row.source === 'API' ? (fa ? 'سایت' : 'Website') : row.source === 'LINK' ? (fa ? 'لینک پرداخت' : 'Payment link') : (fa ? 'گفتگو' : 'Chat')
+    const who = name
+      ? `${name} · ${via}`
+      : [row.source === 'API' ? (fa ? 'مشتری سایت' : 'Website customer') : via, maskedPhone(row.customerPhone, lang)].filter(Boolean).join(' · ')
+    return {
+      ...base,
+      code,
+      title,
+      tag: product?.category?.name ?? null,
+      who,
+      lead: photo ? { kind: 'photo', src: photo } : { kind: row.source === 'API' ? 'site' : row.source === 'LINK' ? 'link' : 'chat' },
+    }
+  })
+}
+
 export async function loadHeroProducts(workspaceId: string, lang: OverviewLang): Promise<HeroProducts> {
   const awaitingWhere = awaitingHandlingWhere(workspaceId)
   const claimedWhere = { workspaceId, status: 'CLAIMED', ...NOT_TEST }
@@ -257,18 +483,18 @@ export async function loadHeroProducts(workspaceId: string, lang: OverviewLang):
     quiet(prisma.cardPayment.aggregate({ where: awaitingWhere, _sum: { baseAmount: true }, _count: { _all: true } }), null, 'awaiting-sum'),
     quiet(prisma.cardPayment.findMany({ where: claimedWhere, orderBy: { claimedAt: 'asc' }, take: 3, select }), [], 'claimed'),
     quiet(prisma.cardPayment.count({ where: claimedWhere }), 0, 'claimed-count'),
-    quiet(prisma.cardPayment.findMany({ where: { workspaceId, status: 'PAID', purpose: 'ORDER', handledAt: { not: null }, ...NOT_TEST }, orderBy: { paidAt: 'desc' }, take: 4, select }), [], 'recent'),
+    quiet(prisma.cardPayment.findMany({ where: { workspaceId, status: 'PAID', purpose: 'ORDER', handledAt: { not: null }, ...NOT_TEST }, orderBy: { paidAt: 'desc' }, take: 4, select: { ...select, authority: true, source: true, orderDraftId: true, customerPhone: true } }), [], 'recent'),
     quiet(prisma.workspace.findUnique({ where: { id: workspaceId }, select: { lowStockThreshold: true } }), null, 'low-level'),
     quiet(prisma.storeIntegration.count({ where: { workspaceId, active: true } }), 0, 'store'),
   ])
   // The same rule as the band's count (stage-modules loadStore): a synced store keeps its own stock.
   const level = workspace?.lowStockThreshold ?? 0
-  const low = integrations ? [] : await quiet(prisma.product.findMany({
+  const [low, sent] = await Promise.all([integrations ? [] : quiet(prisma.product.findMany({
     where: { workspaceId, active: true, ...stockFilterWhere('low_stock', level) },
     orderBy: { stock: 'asc' },
     take: 3,
     select: { id: true, name: true, stock: true },
-  }), [], 'low')
+  }), [], 'low'), sentOrders(workspaceId, lang, recent)])
   const row = (payment: (typeof awaiting)[number], at: Date | null) => ({
     id: payment.id,
     code: payment.reference,
@@ -284,7 +510,7 @@ export async function loadHeroProducts(workspaceId: string, lang: OverviewLang):
     awaitingAmount: awaitingAgg?._sum.baseAmount ?? 0,
     claimed: claimed.map((payment) => ({ ...row(payment, payment.claimedAt), card: `${overviewBankName(payment.card.bankKey, lang)} ${payment.card.last4}` })),
     claimedCount,
-    recent: recent.map((payment) => row(payment, payment.paidAt)),
+    recent: sent,
     low: low.map((product) => ({ id: product.id, name: product.name, stock: product.stock ?? 0 })),
   }
 }

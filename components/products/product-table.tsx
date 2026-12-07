@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch'
 import { queueUndo } from '@/lib/undo-queue'
 import { cn } from '@/lib/utils'
 import { ProductImage } from '@/components/products/product-image'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 export interface ProductRow {
   id: string
@@ -465,7 +466,7 @@ function RowMenu({
         <Link href={editHref} aria-label={editLabel} title={editLabel} className={cn(iconButton, 'hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]')}>
           <Pencil className="h-4 w-4" aria-hidden="true" />
         </Link>
-        <button type="button" onClick={onDelete} aria-label={deleteLabel} title={deleteLabel} className={cn(iconButton, 'hover:bg-red-50 hover:text-red-700')}>
+        <button type="button" onClick={onDelete} aria-label={deleteLabel} title={deleteLabel} className={cn(DANGER_ICON_BUTTON, 'rounded-control')}>
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>

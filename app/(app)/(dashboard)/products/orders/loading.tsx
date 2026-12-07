@@ -7,16 +7,16 @@ import {
 
 /**
  * Route-level skeleton for /products/orders — an exact mirror of the page:
- * PageHeader (bulk-delete + total-count actions), commerce tabs, the
- * orders search form, the desktop order rows and the mobile order
- * cards.
+ * the sales head (bulk-delete + total-count actions) and its tabs, the
+ * search card with the status chips, the desktop order rows and the phone
+ * order cards.
  */
 export default function ProductOrdersLoading() {
   return (
     <div className="mx-auto max-w-none space-y-4 sm:space-y-5">
 
       {/* Products / orders tabs */}
-      <CommerceTabsSkeleton delay={-80} />
+      <CommerceTabsSkeleton delay={-80} actions={['label', 'label']} />
 
       {/* Search + status filter form */}
       <OrdersSearchSkeleton delay={-160} />

@@ -130,6 +130,7 @@ export function OrderEntry({
       <AnimatePresence>
       {open && (
       <SideSheet
+        fit
         title={`#${orderNumber}`}
         subtitle={`${customerName} · ${statusLabel}`}
         closeLabel={closeLabel}

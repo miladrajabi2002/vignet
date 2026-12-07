@@ -34,7 +34,7 @@ function validateSeo(post: Partial<BlogPostData>): SeoCheck[] {
   const checks: SeoCheck[] = []
   const wordCount = (post.content || '')
     .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/[#*>\-|`\[\]()!]/g, ' ')
+    .replace(/[#*>\-|`[\]()!]/g, ' ')
     .split(/\s+/)
     .filter(Boolean).length
 

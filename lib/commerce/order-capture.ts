@@ -94,7 +94,7 @@ const ADDRESS_CUE_RE =
   /(?:^|\s|،|,)(?:خیابان|خیابون|خ\s?\.|کوچه|ک\s?\.|بلوار|بلوار|پلاک|میدان|میدون|بزرگراه|محله|شهرک|فاز|واحد|طبقه|جاده|روستا|بن\s?بست|نبش|جنب|روبروی|روبه\s?روی|انتهای|ابتدای|کوی|مجتمع|برج|ساختمان|بلوک|street|st\.|avenue|ave\.?|alley|apt|unit|floor|no\.)/u
 
 const LABEL_RE =
-  /^(?:اسم(?:م)?|نام(?:م)?|نام\s?و\s?نام\s?خانوادگی|نام\s?خانوادگی|شماره(?:\s?(?:تماس|موبایل|همراه|تلفن))?|موبایل|تلفن|تماس|آدرس(?:م)?|نشانی|شهر(?:م)?|کد\s?پستی|name|phone|mobile|address|city|postal\s?code|zip)\s*[:：\-]?\s*/u
+  /^(?:اسم(?:م)?|نام(?:م)?|نام\s?و\s?نام\s?خانوادگی|نام\s?خانوادگی|شماره(?:\s?(?:تماس|موبایل|همراه|تلفن))?|موبایل|تلفن|تماس|آدرس(?:م)?|نشانی|شهر(?:م)?|کد\s?پستی|name|phone|mobile|address|city|postal\s?code|zip)\s*[:：-]?\s*/u
 
 const NUMBER_WORDS: Record<string, number> = {
   'یه': 1, 'یک': 1, 'یدونه': 1, 'دو': 2, 'سه': 3, 'چهار': 4, 'پنج': 5,
@@ -124,11 +124,11 @@ function extractPhone(text: string): { phone: string; raw: string } | null {
 }
 
 function extractPostalCode(text: string, phoneRaw: string | null): string | undefined {
-  const joined = text.replace(/(\d)[\s\-](?=\d)/g, '$1')
+  const joined = text.replace(/(\d)[\s-](?=\d)/g, '$1')
   for (const match of joined.matchAll(/(?<!\d)(\d{10})(?!\d)/g)) {
     const value = match[1]
     if (phoneRaw && phoneRaw.endsWith(value)) continue
-    if (/^09/.test(value)) continue
+    if (value.startsWith('09')) continue
     return value
   }
   return undefined
@@ -188,7 +188,7 @@ export function extractOrderSlots(message: string, expecting: OrderSlot | null, 
 
   for (const rawLine of lines) {
     const labelMatch = rawLine.match(LABEL_RE)
-    const label = labelMatch?.[0]?.replace(/[\s:：\-]+$/u, '').trim() ?? ''
+    const label = labelMatch?.[0]?.replace(/[\s:：-]+$/u, '').trim() ?? ''
     const line = cleanChunk(labelMatch ? rawLine.slice(labelMatch[0].length) : rawLine)
     if (!line) continue
 
