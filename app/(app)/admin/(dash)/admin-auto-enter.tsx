@@ -10,7 +10,7 @@ const ATTEMPT_KEY = 'vigent:admin-auto-enter'
  * Shown instead of the admin shell when the platform owner, signed in to the
  * dashboard, opens an /admin link without an admin cookie. Mints the cookie
  * and reloads the same page. One attempt per tab: if the cookie did not stick,
- * the second visit falls back to the login form instead of looping.
+ * the second visit falls back to the user panel instead of looping.
  */
 export function AdminAutoEnter() {
   const started = useRef(false)
@@ -27,16 +27,16 @@ export function AdminAutoEnter() {
       if (retried) window.sessionStorage.removeItem(ATTEMPT_KEY)
       else window.sessionStorage.setItem(ATTEMPT_KEY, String(Date.now()))
     } catch {
-      // storage blocked: the server check still sends non-owners to login
+      // storage blocked: the server check still turns non-owners away
     }
     if (retried) {
-      window.location.replace('/admin/login')
+      window.location.replace('/overview')
       return
     }
 
     enterAdminFromDashboard(target)
       .then((path) => window.location.replace(path))
-      .catch(() => window.location.replace('/admin/login'))
+      .catch(() => window.location.replace('/overview'))
   }, [])
 
   return (

@@ -19,7 +19,6 @@ const REQUIRED = [
   'ADMIN_OWNER_PHONE',
   'ADMIN_PASS',
   'ADMIN_SESSION_SECRET',
-  'ADMIN_TOTP_SECRET',
   'PUBLIC_CONVERSATION_SECRET',
   'ENCRYPTION_KEY',
   'REDIS_URL',
@@ -108,11 +107,6 @@ export function validateProductionEnv(env: Env): ProductionEnvReport {
   const encryptionKey = value(env, 'ENCRYPTION_KEY')
   if (encryptionKey && !/^[a-f0-9]{64}$/i.test(encryptionKey)) {
     errors.push('ENCRYPTION_KEY: must be exactly 64 hexadecimal characters')
-  }
-
-  const totpSecret = value(env, 'ADMIN_TOTP_SECRET')
-  if (totpSecret && !/^[A-Z2-7]{16,}$/i.test(totpSecret)) {
-    errors.push('ADMIN_TOTP_SECRET: must be a Base32 secret of at least 16 characters')
   }
 
   const payKey = value(env, 'VIGENTPAY_API_KEY')

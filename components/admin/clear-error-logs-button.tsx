@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, Trash2 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { buttonClass } from '@/components/ui/button-styles'
 
 export function ClearErrorLogsButton({ disabled = false }: { disabled?: boolean }) {
   const router = useRouter()
@@ -40,7 +41,7 @@ export function ClearErrorLogsButton({ disabled = false }: { disabled?: boolean 
         type="button"
         onClick={() => setConfirming(true)}
         disabled={disabled || status === 'loading'}
-        className="inline-flex min-h-11 items-center gap-2 rounded-control border border-red-200 bg-red-50 px-3 text-xs font-medium text-red-700 transition-colors hover:border-red-300 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 disabled:cursor-not-allowed disabled:opacity-45"
+        className={buttonClass('danger-quiet', 'md')}
       >
         {status === 'loading' ? (
           <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />

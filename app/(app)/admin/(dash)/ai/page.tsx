@@ -33,6 +33,7 @@ import {
 } from '@/lib/admin/ai-usage'
 import { getPlatformAiConfig } from '@/lib/ai/platform-config'
 import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 import {
   Badge,
   Card,
@@ -127,6 +128,7 @@ function RangeTabs({ current }: { current: UsageRange }) {
           {RANGE_LABELS[range]}
         </Link>
       ))}
+      <SegmentIndicator />
     </div>
   )
 }
@@ -251,7 +253,7 @@ function ManagedModels({ config }: { config: OpenRouterConfigStatus }) {
             className="flex min-w-0 flex-col rounded-control bg-[var(--bg-surface)] p-3.5"
           >
             <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-chip bg-[#111] text-sm font-bold tabular-nums text-white">
+              <span className="num-center grid h-10 w-10 shrink-0 place-items-center rounded-chip bg-[#111] text-sm font-bold tabular-nums text-white">
                 {(index + 1).toLocaleString('fa-IR')}
               </span>
               <div className="min-w-0 flex-1">
@@ -662,7 +664,7 @@ export default async function AdminAiPage({
               ['یک پاسخ آزمایشی بگیرید', 'هزینه دقیق درخواست پس از ثبت UsageLog در نمودار و فهرست آخرین درخواست‌ها دیده می‌شود.'],
             ].map(([title, description], index) => (
               <li key={title} className="flex gap-3">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-chip bg-[var(--signal-tint)] text-xs font-bold tabular-nums text-[var(--signal-strong)]">
+                <span className="num-center grid h-8 w-8 shrink-0 place-items-center rounded-chip bg-[var(--signal-tint)] text-xs font-bold tabular-nums text-[var(--signal-strong)]">
                   {(index + 1).toLocaleString('fa-IR')}
                 </span>
                 <div>

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { PERSIAN_DATE_LOCALE } from "@/lib/localized-date";
 import { PageHeader as DashboardPageHeader } from "@/components/dashboard/page-header";
 import { buttonClass } from '@/components/ui/button-styles';
+import { SegmentIndicator } from '@/components/ui/segment-indicator';
 
 // ─── FORMATTERS ───────────────────────────────────────────────────
 
@@ -635,6 +636,7 @@ export function FilterPills({
           {o.label}
         </Link>
       ))}
+      <SegmentIndicator />
     </div>
   );
 }

@@ -5,10 +5,11 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { ExternalLink, LogOut, UserRound, X } from '@/components/ui/icons'
-import { adminLogout } from '../login/actions'
+import { adminLogout } from '@/app/actions/admin-session'
 import { ADMIN_NAV_GROUPS, ADMIN_NAV_ITEMS, ADMIN_PRIMARY_HREFS, isAdminNavActive, type AdminNavBadges } from './nav-items'
 import { cn } from '@/lib/utils'
 import { NavGlyph } from '@/components/dashboard/nav-glyph'
+import { BarIndicator } from '@/components/dashboard/rail-motion'
 
 // Matches the sheet's exit transition in globals.css (.dashboard-more-sheet).
 const SHEET_EXIT_MS = 220
@@ -41,6 +42,7 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
   const [dragging, setDragging] = useState(false)
   const [mounted, setMounted] = useState(false)
   const drawerRef = useRef<HTMLElement>(null)
+  const barRef = useRef<HTMLElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const openTriggerRef = useRef<HTMLElement | null>(null)
   const dragStartRef = useRef<{ y: number; time: number } | null>(null)
@@ -175,6 +177,7 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
     <>
       {createPortal(
         <nav
+          ref={barRef}
           data-mobile-nav
           aria-label="ناوبری اصلی مدیریت"
           className="shell-bar shell-bar-ink fixed inset-x-3 z-40 mx-auto grid max-w-lg grid-cols-5 gap-0.5 p-1 [bottom:max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
@@ -214,6 +217,8 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
             </span>
             <span className="shell-bar-label">بیشتر</span>
           </button>
+          {/* Last, so the bar's :nth-child slots stay as they are. */}
+          <BarIndicator barRef={barRef} />
         </nav>,
         document.body,
       )}
@@ -290,7 +295,7 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
                             {item.short}
                           </span>
                           {count > 0 && (
-                            <span className="absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--signal)] px-1 text-[11.5px] font-bold leading-none tabular-nums text-white">
+                            <span className="num-center absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--signal)] px-1 text-[11.5px] font-bold leading-none tabular-nums text-white">
                               <span className="sr-only">{item.href === '/admin/mail' ? 'خوانده‌نشده: ' : 'در انتظار: '}</span>
                               {count > 99 ? `${nf.format(99)}+` : nf.format(count)}
                             </span>

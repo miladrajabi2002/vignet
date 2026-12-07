@@ -7,10 +7,12 @@ export default function AdminUserDetailLoading() {
   return (
     <AdminLoadingShell>
       <PageHeaderSkeleton />
-      <div className="ui-seg ui-seg-solid flex max-w-full overflow-hidden md:w-fit md:shadow-none">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <Skeleton key={index} delay={-index * 60} className="h-10 w-24 shrink-0 rounded-chip" />
-        ))}
+      <div className="py-1.5">
+        <div className="ui-seg ui-seg-solid flex max-w-full overflow-hidden md:w-fit md:shadow-none">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} delay={-index * 60} className="h-10 w-24 shrink-0 rounded-chip" />
+          ))}
+        </div>
       </div>
       <div className="spatial-surface overflow-hidden rounded-card">
         <div className="grid lg:grid-cols-[.34fr_.66fr]">

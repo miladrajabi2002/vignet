@@ -2,11 +2,13 @@
 
 import { useCallback, useRef, useState } from 'react'
 import { Plus, Edit3, Trash2, Loader2, X, Image as ImageIcon, ExternalLink, Power } from '@/components/ui/icons'
+import { uploadFileWithProgress } from '@/components/ui/upload-dropzone'
+import { UploadProgressBadge } from '@/components/ui/upload-progress'
 import { cn } from '@/lib/utils'
 import { NumberField } from '@/components/admin/number-field'
 import { Switch } from '@/components/ui/switch'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { buttonClass } from '@/components/ui/button-styles'
+import { buttonClass, DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 export interface TrustedLogoRow {
         id: string
@@ -62,6 +64,7 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
         const [showForm, setShowForm] = useState(false)
         const [busy, setBusy] = useState(false)
         const [uploading, setUploading] = useState(false)
+        const [uploadProgress, setUploadProgress] = useState(0)
         const [error, setError] = useState<string | null>(null)
         const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
         const fileRef = useRef<HTMLInputElement>(null)
@@ -95,16 +98,15 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
 
         const uploadImage = async (file: File) => {
                 setUploading(true)
+                setUploadProgress(0)
                 setError(null)
                 try {
                         const body = new FormData()
                         body.append('file', file)
-                        const res = await fetch('/api/admin/trusted-logo/upload', { method: 'POST', body })
-                        const data = await res.json().catch(() => null)
-                        if (!res.ok || !data?.url) {
-                                throw new Error(data?.error ?? `HTTP ${res.status}`)
-                        }
-                        setForm((f) => ({ ...f, imageUrl: data.url as string }))
+                        const { response } = await uploadFileWithProgress('/api/admin/trusted-logo/upload', body, setUploadProgress)
+                        const url = (response as { url?: unknown } | null)?.url
+                        if (typeof url !== 'string') throw new Error('NO_URL')
+                        setForm((f) => ({ ...f, imageUrl: url }))
                 } catch (e) {
                         setError(e instanceof Error ? e.message : 'آپلود ناموفق بود.')
                 } finally {
@@ -285,8 +287,8 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
                                                                         disabled={uploading}
                                                                         className={buttonClass('secondary', 'sm', 'min-h-10 disabled:opacity-50')}
                                                                 >
-                                                                        {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}
-                                                                        {uploading ? 'در حال آپلود…' : 'انتخاب فایل'}
+                                                                        {uploading ? <UploadProgressBadge state="uploading" progress={uploadProgress} size={18} /> : <ImageIcon className="h-3.5 w-3.5" />}
+                                                                        {uploading ? `در حال آپلود… ${Math.round(uploadProgress).toLocaleString('fa-IR')}٪` : 'انتخاب فایل'}
                                                                 </button>
                                                                 <input
                                                                         ref={fileRef}
@@ -393,9 +395,9 @@ export function AdminTrustedLogoManager({ initialLogos }: { initialLogos: Truste
                                                                         onClick={() => remove(logo.id)}
                                                                         disabled={busy}
                                                                         title="حذف"
-                                                                        className="rounded-md p-2 text-red-500 transition hover:bg-red-50 disabled:opacity-50"
+                                                                        className={DANGER_ICON_BUTTON}
                                                                 >
-                                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                                        <Trash2 className="h-4 w-4" />
                                                                 </button>
                                                         </div>
                                                 </li>

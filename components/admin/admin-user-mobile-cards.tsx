@@ -18,6 +18,7 @@ import { PlanRing, planDaysLabel, URGENCY_TEXT } from '@/components/ui/plan-ring
 import { planUrgency, type PlanStanding } from '@/lib/billing/plan-standing'
 import { cn } from '@/lib/utils'
 import { buttonClass } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 type Tone = 'default' | 'info' | 'muted' | 'success' | 'warning' | 'danger'
 
@@ -150,6 +151,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
               >
                 زیرمجموعه‌ها
               </button>
+              <SegmentIndicator />
             </div>
 
             {activeTab === 'overview' ? (

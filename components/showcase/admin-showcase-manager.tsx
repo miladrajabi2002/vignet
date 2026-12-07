@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Plus, Edit3, Trash2, Loader2, X, Image as ImageIcon, ExternalLink, GripVertical, Star, Power } from '@/components/ui/icons'
+import { uploadFileWithProgress } from '@/components/ui/upload-dropzone'
+import { UploadProgressBadge } from '@/components/ui/upload-progress'
 import { cn } from '@/lib/utils'
 import { NumberField } from '@/components/admin/number-field'
 import { Switch } from '@/components/ui/switch'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { CUSTOMER_ROW_MIN, CustomerRowView } from '@/components/marketing/site/home/customer-row-view'
 import { Monitor, Smartphone } from '@/components/ui/icons'
-import { buttonClass } from '@/components/ui/button-styles'
+import { buttonClass, DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 export interface ShowcaseRow {
 	id: string
@@ -78,6 +81,7 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 	const [showForm, setShowForm] = useState(false)
 	const [busy, setBusy] = useState(false)
 	const [uploading, setUploading] = useState(false)
+	const [uploadProgress, setUploadProgress] = useState(0)
 	const [error, setError] = useState<string | null>(null)
 	const [confirmRemove, setConfirmRemove] = useState<ShowcaseRow | null>(null)
 	const [removing, setRemoving] = useState(false)
@@ -119,16 +123,15 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 
 	const uploadImage = async (file: File) => {
 		setUploading(true)
+		setUploadProgress(0)
 		setError(null)
 		try {
 			const body = new FormData()
 			body.append('file', file)
-			const res = await fetch('/api/admin/showcase/upload', { method: 'POST', body })
-			const data = await res.json().catch(() => null)
-			if (!res.ok || !data?.url) {
-				throw new Error(data?.error ?? `HTTP ${res.status}`)
-			}
-			setForm((f) => ({ ...f, imageUrl: data.url as string }))
+			const { response } = await uploadFileWithProgress('/api/admin/showcase/upload', body, setUploadProgress)
+			const url = (response as { url?: unknown } | null)?.url
+			if (typeof url !== 'string') throw new Error('NO_URL')
+			setForm((f) => ({ ...f, imageUrl: url }))
 		} catch (e) {
 			setError(`آپلود ناموفق بود: ${e instanceof Error ? e.message : 'خطای نامشخص'}`)
 		} finally {
@@ -317,8 +320,8 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 									disabled={uploading}
 									className={buttonClass('secondary', 'sm', 'min-h-10 disabled:opacity-50')}
 								>
-									{uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}
-									{uploading ? 'در حال آپلود…' : form.imageUrl ? 'تغییر تصویر' : 'انتخاب تصویر'}
+									{uploading ? <UploadProgressBadge state="uploading" progress={uploadProgress} size={18} /> : <ImageIcon className="h-3.5 w-3.5" />}
+									{uploading ? `در حال آپلود… ${Math.round(uploadProgress).toLocaleString('fa-IR')}٪` : form.imageUrl ? 'تغییر تصویر' : 'انتخاب تصویر'}
 								</button>
 								{form.imageUrl && (
 									<button
@@ -534,9 +537,9 @@ export function AdminShowcaseManager({ initialEntries }: { initialEntries: Showc
 										type="button"
 										onClick={() => remove(entry)}
 										title="حذف"
-										className="grid h-10 w-10 place-items-center rounded-control text-[var(--text-muted)] transition hover:bg-red-50 hover:text-red-600"
+										className={DANGER_ICON_BUTTON}
 									>
-										<Trash2 className="h-3.5 w-3.5" />
+										<Trash2 className="h-4 w-4" />
 									</button>
 								</div>
 							</li>
@@ -568,6 +571,7 @@ function ShowcasePreview({ entries }: { entries: ShowcaseRow[] }) {
 				<div role="radiogroup" aria-label="اندازهٔ پیش‌نمایش" className="ui-seg grid grid-cols-2 text-[12px]">
 					<button type="button" role="radio" aria-checked={device === 'desktop'} data-active={device === 'desktop' ? 'true' : undefined} onClick={() => setDevice('desktop')} className="ui-seg-tab min-h-8 gap-1 px-2"><Monitor className="size-3.5" />دسکتاپ</button>
 					<button type="button" role="radio" aria-checked={device === 'mobile'} data-active={device === 'mobile' ? 'true' : undefined} onClick={() => setDevice('mobile')} className="ui-seg-tab min-h-8 gap-1 px-2"><Smartphone className="size-3.5" />موبایل</button>
+					<SegmentIndicator />
 				</div>
 			</div>
 			<div className={cn('mx-auto overflow-hidden rounded-xl border border-black/[0.06] bg-[#fbfaf8] transition-[max-width] duration-300', device === 'mobile' ? 'max-w-[390px]' : 'max-w-full')} dir="rtl">

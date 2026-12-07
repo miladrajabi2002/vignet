@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { ADMIN_OWNER_NAME, isAdminAuthed } from '@/lib/admin/auth'
 import { canSwitchUsers } from '@/lib/admin/user-switcher'
 import { getCurrentUser } from '@/lib/session'
@@ -31,12 +31,14 @@ export const dynamic = 'force-dynamic'
  * heights) without following the user panel's dark preference.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Standalone admin guard — separate from the OTP/next-auth user session,
-  // except that the owner signed in to the dashboard enters without the form.
+  // The console has no sign-in form: the owner's phone account opens it.
+  // Signed out → the panel sign-in, then back here. Anyone else signed in
+  // sees a plain 404, so the console doesn't announce itself.
   if (!(await isAdminAuthed())) {
     const current = await getCurrentUser()
     if (current && canSwitchUsers(current)) return <AdminAutoEnter />
-    redirect('/admin/login')
+    if (!current) redirect('/login?next=/admin')
+    notFound()
   }
   const [mailUnreadCount, instagramPendingCount, cookieStore] = await Promise.all([
     prisma.adminMailboxMessage.count({ where: { readAt: null } }),

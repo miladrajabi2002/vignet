@@ -65,6 +65,7 @@ import {
   fmtUSD,
 } from '../../ui'
 import { buttonClass } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 export const dynamic = 'force-dynamic'
 
@@ -724,9 +725,11 @@ export default async function AdminUserDetailPage(
       />
 
       {/* ─── tab bar (works on mobile: horizontal scroll) ─── */}
+      {/* The strip sticks (and frosts once stuck); the segmented track rides in it. */}
+      <div className="sticky-under-header z-20 py-1.5">
       <nav
         aria-label="بخش‌های پرونده کاربر"
-        className="ui-seg ui-seg-solid sticky-under-header z-20 grid-flow-col auto-cols-max justify-start overflow-x-auto [scrollbar-width:none] md:static md:w-fit md:max-w-full md:shadow-none [&::-webkit-scrollbar]:hidden"
+        className="ui-seg ui-seg-solid grid-flow-col auto-cols-max justify-start overflow-x-auto [scrollbar-width:none] md:w-fit md:max-w-full md:shadow-none [&::-webkit-scrollbar]:hidden"
       >
         {TABS.map(({ key, label }) => (
           <Link
@@ -747,7 +750,9 @@ export default async function AdminUserDetailPage(
             </span>
           </Link>
         ))}
+        <SegmentIndicator />
       </nav>
+      </div>
 
       {/* ═══ TAB: OVERVIEW ═══ */}
       {tab === 'overview' && (

@@ -11,6 +11,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { Badge, Card, EmptyState, Panel, StatCard, fa, fmtDate } from '@/app/(app)/admin/(dash)/ui'
 import { SKILL_REGISTRY, skillNameFa, type SkillKey } from '@/lib/skills/registry'
 import { buttonClass } from '@/components/ui/button-styles'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 export interface FindingView {
   id: string
@@ -388,6 +389,7 @@ export function SkillsCenter({ findings, runs, stats }: { findings: FindingView[
                   {value === 'ACTIVE' ? 'در رسیدگی' : value === 'RESOLVED' ? 'بسته‌شده' : 'همه'}
                 </button>
               ))}
+              <SegmentIndicator />
             </div>
           </div>
         }

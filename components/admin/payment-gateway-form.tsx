@@ -78,7 +78,7 @@ export function PaymentGatewayForm({ initial, appUrl }: { initial: PaymentGatewa
           {PLANS.map(([plan, label]) => (
             <label key={plan} className="block">
               <span className="ui-field-label">{label}</span>
-              <input dir="ltr" inputMode="numeric" className="input mt-1.5 font-mono" placeholder="بدون سقف" value={groupDigits(caps[plan])} onChange={(event) => setCaps((current) => ({ ...current, [plan]: normalizeNumberInput(event.target.value) }))} />
+              <input inputMode="numeric" className="input ltr-field mt-1.5 font-mono" placeholder="بدون سقف" value={groupDigits(caps[plan])} onChange={(event) => setCaps((current) => ({ ...current, [plan]: normalizeNumberInput(event.target.value) }))} />
             </label>
           ))}
         </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 export type RangeKind = '7d' | '30d' | 'monthly'
 
@@ -24,6 +25,7 @@ export function RangeSwitch({ current, basePath = '/admin' }: { current: RangeKi
           {o.label}
         </Link>
       ))}
+      <SegmentIndicator />
     </div>
   )
 }

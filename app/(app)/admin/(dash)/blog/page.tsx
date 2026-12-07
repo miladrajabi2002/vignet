@@ -137,7 +137,7 @@ export default async function AdminBlogPage() {
             <ul className="divide-y divide-[var(--border-subtle)]">
               {topPostsByViews.map((p, i) => (
                 <li key={i} className="flex min-h-10 items-center gap-2.5 py-1.5 text-[13px]">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-chip bg-[var(--bg-muted)] text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">
+                  <span className="num-center grid h-6 w-6 shrink-0 place-items-center rounded-chip bg-[var(--bg-muted)] text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">
                     {fa(i + 1)}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-[var(--text-secondary)]">{p.title}</span>

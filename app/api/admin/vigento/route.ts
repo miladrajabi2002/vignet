@@ -176,13 +176,13 @@ async function findAgents(query: string) {
 }
 
 async function safeReadProjectFile(relativePath: string) {
-  const root = path.resolve(process.cwd())
+  const root = path.resolve(/*turbopackIgnore: true*/ process.cwd())
   const normalized = relativePath.replace(/\\/g, '/').replace(/^\/+/, '')
   if (!/\.(?:ts|tsx|js|jsx|json|md|css|sql|prisma)$/i.test(normalized)) throw new Error('FILE_TYPE_NOT_ALLOWED')
   if (/(^|\/)(?:\.env|\.git|node_modules|\.next|secrets?)(?:\/|$)/i.test(normalized)) throw new Error('FILE_NOT_ALLOWED')
-  const absolute = path.resolve(root, normalized)
+  const absolute = path.resolve(/*turbopackIgnore: true*/ root, normalized)
   if (absolute !== root && !absolute.startsWith(`${root}${path.sep}`)) throw new Error('FILE_NOT_ALLOWED')
-  const content = await readFile(absolute, 'utf8')
+  const content = await readFile(/*turbopackIgnore: true*/ absolute, 'utf8')
   return { path: normalized, excerpt: content.slice(0, 40_000), truncated: content.length > 40_000 }
 }
 

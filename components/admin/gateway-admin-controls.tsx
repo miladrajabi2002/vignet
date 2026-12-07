@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch'
 import { SectionTabs } from '@/components/ui/section-tabs'
 import { groupDigits, normalizeNumberInput } from '@/components/admin/number-field'
 import { cn } from '@/lib/utils'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 // ─── Tabs ───────────────────────────────────────────────────────────────
 
@@ -113,6 +114,7 @@ export function GatewayBusinessControls({
 					{([['plan', 'مطابق پلن'], ['custom', 'عدد دلخواه'], ['unlimited', 'نامحدود']] as const).map(([key, label]) => (
 						<button key={key} type="button" aria-pressed={capMode === key} onClick={() => setCapMode(key)} className="ui-seg-tab min-h-9 px-3" aria-current={capMode === key ? 'true' : undefined}>{label}</button>
 					))}
+					<SegmentIndicator />
 				</div>
 				{capMode === 'custom' ? (
 					<input inputMode="numeric" value={groupDigits(capValue)} onChange={(event) => setCapValue(normalizeNumberInput(event.target.value))} placeholder="مثلاً ۲٬۰۰۰" className="input min-h-10 w-full tabular-nums" aria-label="سقف دلخواه" />

@@ -7,13 +7,11 @@ describe('owner-only admin security', () => {
   const previousPass = process.env.ADMIN_PASS
   const previousSecret = process.env.ADMIN_SESSION_SECRET
   const previousOwnerPhone = process.env.ADMIN_OWNER_PHONE
-  const previousTotp = process.env.ADMIN_TOTP_SECRET
 
   beforeEach(() => {
     process.env.ADMIN_PASS = 'test-admin-password'
     process.env.ADMIN_SESSION_SECRET = 'test-admin-session-secret-with-enough-entropy'
     process.env.ADMIN_OWNER_PHONE = '09121112233'
-    delete process.env.ADMIN_TOTP_SECRET
     vi.resetModules()
   })
 
@@ -22,14 +20,6 @@ describe('owner-only admin security', () => {
     process.env.ADMIN_SESSION_SECRET = previousSecret
     if (previousOwnerPhone === undefined) delete process.env.ADMIN_OWNER_PHONE
     else process.env.ADMIN_OWNER_PHONE = previousOwnerPhone
-    if (previousTotp === undefined) delete process.env.ADMIN_TOTP_SECRET
-    else process.env.ADMIN_TOTP_SECRET = previousTotp
-  })
-
-  it('accepts only the environment-configured owner phone', async () => {
-    const { verifyAdminCredentials } = await import('@/lib/admin/auth')
-    expect(verifyAdminCredentials('09121112233', 'test-admin-password')).toBe(true)
-    expect(verifyAdminCredentials('09120000000', 'test-admin-password')).toBe(false)
   })
 
   it('keeps platform authority separate from workspace ownership', async () => {

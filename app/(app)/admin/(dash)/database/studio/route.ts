@@ -6,7 +6,8 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
   if (!(await isAdminAuthedRequest(request))) {
-    return NextResponse.redirect(new URL('/admin/login', request.url))
+    // The console's own guard signs the owner in (or turns others away).
+    return NextResponse.redirect(new URL('/admin/database', request.url))
   }
 
   const studioUrl = resolvePrismaStudioUrl()

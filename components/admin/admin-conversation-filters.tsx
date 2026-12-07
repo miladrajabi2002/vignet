@@ -174,7 +174,7 @@ export function AdminConversationFilters({
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             {activeFacetCount > 0 && (
-              <span className="absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-amber-400 px-1 text-[12px] font-bold tabular-nums text-black">
+              <span className="num-center absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-amber-400 px-1 text-[12px] font-bold tabular-nums text-black">
                 {nf.format(activeFacetCount)}
               </span>
             )}
@@ -359,7 +359,7 @@ function AdminSearchField({
         maxLength={120}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="input min-h-11 w-full bg-black/[0.025] ps-9 pe-11 text-sm shadow-none"
+        className="input search-field min-h-11 w-full ps-9 pe-11 text-base sm:text-sm"
       />
       {value && (
         <button

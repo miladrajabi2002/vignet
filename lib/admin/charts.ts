@@ -344,7 +344,7 @@ export async function conversationsDailyByAgent(
         for (const row of rows) {
                 let entry = out.get(row.agentId)
                 if (!entry) {
-                        entry = { agentId: row.agentId, series: new Array(days).fill(0), total: 0 }
+                        entry = { agentId: row.agentId, series: Array.from({ length: days }, () => 0), total: 0 }
                         out.set(row.agentId, entry)
                 }
                 const index = dayKeys.indexOf(row.d)
@@ -387,7 +387,7 @@ export async function conversationsDailyByWorkspace(
         for (const r of rows) {
                 let entry = out.get(r.workspaceId)
                 if (!entry) {
-                        entry = { workspaceId: r.workspaceId, series: new Array(days).fill(0), total: 0 }
+                        entry = { workspaceId: r.workspaceId, series: Array.from({ length: days }, () => 0), total: 0 }
                         out.set(r.workspaceId, entry)
                 }
                 const idx = dayKeys.indexOf(r.d)
@@ -435,7 +435,7 @@ export async function errorsDailyBySource(days = 7): Promise<Map<string, ErrorSp
                 const key = r.source ?? 'unknown'
                 let entry = out.get(key)
                 if (!entry) {
-                        entry = { source: key, series: new Array(days).fill(0), total: 0 }
+                        entry = { source: key, series: Array.from({ length: days }, () => 0), total: 0 }
                         out.set(key, entry)
                 }
                 const idx = dayKeys.indexOf(r.d)
@@ -484,7 +484,7 @@ export async function paymentsDailyByWorkspace(
         for (const r of rows) {
                 let entry = out.get(r.workspaceId)
                 if (!entry) {
-                        entry = { workspaceId: r.workspaceId, series: new Array(days).fill(0), total: 0 }
+                        entry = { workspaceId: r.workspaceId, series: Array.from({ length: days }, () => 0), total: 0 }
                         out.set(r.workspaceId, entry)
                 }
                 const idx = dayKeys.indexOf(r.d)

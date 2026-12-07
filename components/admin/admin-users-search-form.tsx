@@ -65,7 +65,7 @@ export function AdminUsersSearchForm({
       autoComplete="off"
       onSubmit={(e) => e.preventDefault()}
     >
-      <SearchFieldIcon loading={isSearching} className="start-auto right-3" />
+      <SearchFieldIcon loading={isSearching} />
       <input
         type="search"
         name={queryParam}
@@ -73,7 +73,7 @@ export function AdminUsersSearchForm({
         onChange={(e) => setSearchInput(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="input border-0 bg-black/[0.025] pr-10 shadow-none"
+        className="input search-field ps-9 text-base sm:text-sm"
       />
     </form>
   )

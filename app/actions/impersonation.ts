@@ -64,23 +64,22 @@ export async function openAdminPanel(): Promise<void> {
   redirect('/admin')
 }
 
-/** Only admin pages, never the login screen or another origin. */
+/** Only admin pages, never another origin. */
 function safeAdminPath(raw: string): string {
   const path = raw.trim()
   if (path.length > 512 || path.startsWith('//') || path.includes('\\')) return '/admin'
   if (path !== '/admin' && !path.startsWith('/admin/') && !path.startsWith('/admin?')) return '/admin'
-  if (path === '/admin/login' || path.startsWith('/admin/login/') || path.startsWith('/admin/login?')) return '/admin'
   return path
 }
 
 /**
  * An /admin link (bell, push, email) opened by the owner without an admin
  * cookie: the dashboard sign-in already proves who they are, so enter
- * directly and return the page they asked for. Anyone else gets the login.
+ * directly and return the page they asked for. Anyone else goes to the user panel.
  */
 export async function enterAdminFromDashboard(next: string): Promise<string> {
   const current = await getCurrentUser()
-  if (!current || !canSwitchUsers(current)) return '/admin/login'
+  if (!current || !canSwitchUsers(current)) return '/overview'
   await mintAdminSessionFromDashboard(current, 'ADMIN_LINK')
   return safeAdminPath(next)
 }

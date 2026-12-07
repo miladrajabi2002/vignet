@@ -2,8 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
-import { Search } from '@/components/ui/icons'
+import { SearchLine } from '@/components/ui/search-field-icon'
 import { adminPageLabel } from './nav-items'
+import { VigentMark } from '@/components/ui/vigent-mark'
 
 /**
  * The top bar's quick find: a user by name, phone or business. It opens the
@@ -27,7 +28,7 @@ export function AdminQuickFind() {
 
   return (
     <form action="/admin/users" method="GET" role="search" className="topbar-search" autoComplete="off">
-      <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <SearchLine />
       <input
         ref={inputRef}
         type="search"
@@ -46,7 +47,7 @@ export function AdminPhoneTitle() {
   const pathname = usePathname()
   return (
     <div className="mhead-title">
-      <span className="rail-mark" aria-hidden="true">و</span>
+      <span className="rail-mark" aria-hidden="true"><VigentMark /></span>
       <span className="min-w-0">
         <b>{adminPageLabel(pathname)}</b>
         <small>پنل مدیریت ویجنت</small>

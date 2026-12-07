@@ -13,7 +13,6 @@ const validEnv = {
   ADMIN_OWNER_PHONE: '+989121234567',
   ADMIN_PASS: 'c'.repeat(16),
   ADMIN_SESSION_SECRET: 'd'.repeat(32),
-  ADMIN_TOTP_SECRET: 'JBSWY3DPEHPK3PXP',
   PUBLIC_CONVERSATION_SECRET: 'e'.repeat(32),
   ENCRYPTION_KEY: 'f'.repeat(64),
   REDIS_URL: 'redis://127.0.0.1:6379',

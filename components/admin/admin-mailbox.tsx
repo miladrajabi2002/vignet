@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowRight,
   FileText,
   ImageIcon,
   Inbox,
@@ -16,6 +15,8 @@ import {
   Send,
   X,
 } from '@/components/ui/icons'
+import { SearchLine } from '@/components/ui/search-field-icon'
+import { ArrowRight as BackArrow } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { notify } from '@/lib/notify'
 import { AdminMailCompose } from '@/components/admin/admin-mail-compose'
@@ -236,8 +237,8 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
                 ))}
               </div>
             )}
-            <label className="flex h-10 items-center gap-2 rounded-xl bg-[var(--bg-muted)] px-3 text-[var(--text-muted)] focus-within:ring-2 focus-within:ring-[var(--focus-field-halo)]">
-              <Search className="size-4 shrink-0" aria-hidden="true" />
+            <label className="search-box flex h-10 items-center gap-2 px-3 text-[var(--text-muted)]">
+              <SearchLine />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -378,7 +379,7 @@ function MailReader({
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-center gap-1 border-b border-[var(--border-subtle)] px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-4 md:py-2.5">
         <button type="button" onClick={onBack} aria-label="بازگشت به فهرست" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-black/[0.05] md:hidden">
-          <ArrowRight className="size-5" />
+          <BackArrow className="size-5" />
         </button>
         <span className="min-w-0 flex-1" />
         {incoming && (

@@ -2,12 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Fragment, useCallback, useEffect, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { ExternalLink, LogOut, Sparkles } from '@/components/ui/icons'
 import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
+import { RailIndicator, RailTips, useRailFold } from '@/components/dashboard/rail-motion'
 import { ADMIN_RAIL_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
-import { adminLogout } from '../login/actions'
+import { adminLogout } from '@/app/actions/admin-session'
 import { ADMIN_NAV_GROUPS, isAdminNavActive, type AdminNavBadges } from './nav-items'
+import { VigentMark } from '@/components/ui/vigent-mark'
 
 const nf = new Intl.NumberFormat('fa-IR')
 
@@ -32,13 +34,17 @@ export function AdminRail({
 }) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(initialCollapsed)
+  const railRef = useRef<HTMLElement>(null)
+  const navRef = useRef<HTMLElement>(null)
+  const captureFold = useRailFold(railRef, collapsed)
 
   const toggle = useCallback(() => {
+    captureFold()
     setCollapsed((value) => {
       writePref(ADMIN_RAIL_COOKIE, value ? '0' : '1')
       return !value
     })
-  }, [])
+  }, [captureFold])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -55,10 +61,10 @@ export function AdminRail({
   const vigentoActive = pathname.startsWith('/admin/vigento')
 
   return (
-    <aside className="rail rail-ink hidden md:flex" data-collapsed={collapsed ? 'true' : 'false'} aria-label="منوی پنل مدیریت">
+    <aside ref={railRef} className="rail rail-ink hidden md:flex" data-collapsed={collapsed ? 'true' : 'false'} aria-label="منوی پنل مدیریت">
       <div className="rail-ws">
-        <Link href="/admin" className="rail-mark" aria-label="داشبورد مدیریت" title="پنل مدیریت ویجنت">
-          و
+        <Link href="/admin" className="rail-mark" aria-label="داشبورد مدیریت" data-tip="پنل مدیریت ویجنت">
+          <VigentMark />
         </Link>
         <div className="rail-ws-text">
           <b>پنل مدیریت ویجنت</b>
@@ -67,7 +73,7 @@ export function AdminRail({
             مالک پلتفرم
           </small>
         </div>
-        <button type="button" className="rail-toggle hidden lg:grid" onClick={toggle} aria-label={toggleLabel} title={`${toggleLabel} · ⌘\\`} aria-pressed={collapsed}>
+        <button type="button" className="rail-toggle hidden lg:grid" onClick={toggle} aria-label={toggleLabel} data-tip={`${toggleLabel} · ⌘\\`} data-tip-always="" aria-pressed={collapsed}>
           <PanelToggleGlyph open={!collapsed} side="start" className="h-[18px] w-[18px]" />
         </button>
       </div>
@@ -76,7 +82,7 @@ export function AdminRail({
         href="/admin/vigento"
         className="rail-ask"
         aria-current={vigentoActive ? 'page' : undefined}
-        title="Vigento AI · مدیریت هوشمند پلتفرم"
+        data-tip="Vigento AI · مدیریت هوشمند پلتفرم"
         aria-label="Vigento AI، مدیریت هوشمند پلتفرم"
       >
         <span className="rail-ask-tile"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
@@ -84,7 +90,8 @@ export function AdminRail({
         <small>دستیار</small>
       </Link>
 
-      <nav className="rail-nav" aria-label="ناوبری مدیریت">
+      <nav ref={navRef} className="rail-nav" aria-label="ناوبری مدیریت">
+        <RailIndicator navRef={navRef} />
         {ADMIN_NAV_GROUPS.map((group, groupIndex) => (
           <Fragment key={group.key}>
             <div className="rail-group">{group.label}</div>
@@ -97,7 +104,7 @@ export function AdminRail({
                 <Link
                   key={href}
                   href={href}
-                  title={label}
+                  data-tip={label}
                   target={openInNewTab ? '_blank' : undefined}
                   rel={openInNewTab ? 'noreferrer' : undefined}
                   aria-current={active ? 'page' : undefined}
@@ -121,7 +128,7 @@ export function AdminRail({
       </nav>
 
       <div className="rail-foot">
-        <div className="rail-me" title={`${ownerName} · مالک پلتفرم`}>
+        <div className="rail-me" data-tip={`${ownerName} · مالک پلتفرم`}>
           <span className="rail-avatar" aria-hidden="true">{ownerName.trim().slice(0, 1) || 'م'}</span>
           <span className="rail-me-text">
             <b>{ownerName}</b>
@@ -129,11 +136,12 @@ export function AdminRail({
           </span>
         </div>
         <form action={adminLogout}>
-          <button type="submit" className="rail-out" aria-label="خروج از پنل مدیریت" title="خروج از پنل مدیریت">
+          <button type="submit" className="rail-out" aria-label="خروج از پنل مدیریت" data-tip="خروج از پنل مدیریت">
             <LogOut className="h-[17px] w-[17px] rtl:rotate-180" aria-hidden="true" />
           </button>
         </form>
       </div>
+      <RailTips railRef={railRef} />
     </aside>
   )
 }
