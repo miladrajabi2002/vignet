@@ -19,6 +19,8 @@ import { cn } from '@/lib/utils'
  *
  * Motion: 320ms in from its edge, 200ms back out to the same edge. The exit
  * plays when the caller wraps the conditional render in <AnimatePresence>.
+ * On phones it always rises from the bottom edge and leaves the same way,
+ * floating create button or not.
  */
 export function SideSheet({
   title,

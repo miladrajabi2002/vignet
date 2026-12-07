@@ -17,6 +17,7 @@
  *   ط۱۶ one motion curve + a soft page entrance
  *   ط۱۷ .ui-h1 / .ui-h2 / .ui-h3 / .ui-body / .ui-caption type scale
  *   ط۱۸ the motion rules (checked by tests/motion-rules.test.ts)
+ *   ط۱۹ <details> open and close, inline errors settle in
  */
 
 :root {
@@ -44,6 +45,9 @@
 	--warn-ink: #92400e;
 	--danger-soft: #fee2e2;
 	--danger-ink: #b91c1c;
+	/* Quiet delete buttons: the hover/press wash and its border. */
+	--danger-tint: #fef2f2;
+	--danger-border: #fecaca;
 
 	/* ط۲ — match the ring to the surface around the control. */
 	--focus-ring: #111111;
@@ -83,7 +87,8 @@
 	--setup-ease: cubic-bezier(0.32, 0.72, 0, 1);
 	--setup-card-w: 100%;
 	--setup-card-h: calc(100dvh - var(--setup-header-h));
-	/* The brand's own black and white: a picked option is inked, not tinted. */
+	/* A picked option in setup keeps the brand gold (owner's call, over the
+	   panel's inked chips); app/theme-dark.css lifts it for the dark canvas. */
 	--setup-accent: #fffbeb;
 	--setup-accent-border: #8a6300;
 	--setup-accent-ink: #8a6300;
@@ -95,6 +100,13 @@
 		--setup-card-w: min(52.5rem, calc(100vw - 3rem));
 		--setup-card-h: min(47rem, calc(100dvh - 2 * var(--setup-header-h) - 0.5rem));
 	}
+}
+
+/* Channel marks (components/ui/channel-mark.tsx): each channel's own tint
+   and colour arrive as --cm-t / --cm-c; the dark theme derives its own. */
+.channel-mark {
+	background: var(--cm-t);
+	color: var(--cm-c);
 }
 
 /* The cross-document transition itself is switched on only by the two pages
@@ -202,8 +214,9 @@
    3. No bounce anywhere: a mark that pops in settles on SETTLE
       (lib/motion.ts), onboarding included.
    4. Animate transform and opacity only.
-   5. Press: `.spatial-press` (scale .97), `--flat` where a hover lift is
-      wrong. Card hover: `.ui-card-hover`. Pictures grow to 1.02 at most.
+   5. Press: `.spatial-press` (scale .97). Nothing lifts on hover: controls
+      tint, cards (`.ui-card-hover`) deepen their shadow. Pictures grow to
+      1.02 at most.
    6. Live: `.ui-live-dot`, or `.ui-live-ring` around a sized dot (amber for
       «waiting for you»). No animate-ping / animate-pulse.
    7. Loading: <Skeleton>, rows staggered by 60ms.
@@ -222,6 +235,88 @@
 @keyframes ui-page-in {
 	from { opacity: 0.55; }
 	to { opacity: 1; }
+}
+
+/* ── ط۱۹ Sections that open, errors that arrive ─────────────────────── */
+/* Panel and console only (html[data-panel], components/dashboard/theme.tsx);
+   the public site styles its own
+   <details>. A section opens over 280ms and closes over 200ms instead of
+   pushing everything below it down in one frame. Height is the one
+   non-transform property the panel animates: content cannot open without
+   making room. Browsers without ::details-content keep the instant open;
+   those without interpolate-size still get the fade. */
+html[data-panel] details {
+	interpolate-size: allow-keywords;
+}
+html[data-panel] details::details-content {
+	block-size: 0;
+	opacity: 0;
+	overflow: clip;
+	/* Focus rings at the content's edges stay visible. */
+	overflow-clip-margin: 0.375rem;
+	transition:
+		block-size 200ms var(--ease-exit),
+		opacity var(--motion-press) var(--ease-exit),
+		content-visibility 200ms allow-discrete;
+}
+html[data-panel] details[open]::details-content {
+	block-size: auto;
+	opacity: 1;
+	transition:
+		block-size var(--motion-enter) var(--ease-spatial),
+		opacity var(--motion-enter) var(--ease-spatial),
+		content-visibility var(--motion-enter) allow-discrete;
+}
+
+/* An inline error (role="alert") settles in from 4px above instead of
+   appearing in one frame. Elements framer-motion already animates carry an
+   inline style and are left to it. */
+html[data-panel] :where(p, div, span)[role='alert']:not([style]) {
+	animation: ui-alert-in var(--motion-press) var(--ease-spatial) backwards;
+}
+@keyframes ui-alert-in {
+	from { opacity: 0; transform: translateY(-4px); }
+}
+
+/* A setup step finished since the last visit (completion-checklist.tsx): the
+   ring fills on the move curve once the row has arrived, then a check
+   settles in its middle and leaves after a moment. Rare, so it may take
+   its time; no bounce. */
+.setup-ring-fill { transition: stroke-dashoffset var(--motion-sheet) var(--ease-move) 200ms; }
+.setup-ring-fill[data-instant] { transition: none; }
+.setup-cheer {
+	position: absolute;
+	inset: 0.4375rem;
+	display: grid;
+	place-items: center;
+	border-radius: 9999px;
+	background: var(--ok-soft, #ecfdf5);
+	color: var(--ok-ink, #047857);
+	opacity: 0;
+	transform: scale(0.6);
+	pointer-events: none;
+	transition: opacity var(--motion-press) var(--ease-exit), transform var(--motion-press) var(--ease-exit);
+}
+.setup-cheer[data-show] {
+	opacity: 1;
+	transform: none;
+	transition: opacity var(--motion-press) var(--ease-spatial) 620ms, transform 320ms var(--ease-spatial) 620ms;
+}
+
+/* A chart that switches its range (the overview's «روند گفتگوها»): the old
+   plot leaves on the exit curve while the new one arrives. The line is not
+   drawn in; the data is there to be read. */
+.trend-plot-in { animation: trend-plot-in var(--motion-press) var(--ease-spatial) backwards; }
+.trend-plot-out { animation: trend-plot-out 120ms var(--ease-exit) forwards; }
+@keyframes trend-plot-in { from { opacity: 0; } }
+@keyframes trend-plot-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+	html[data-panel] details::details-content { transition: none; }
+	.trend-plot-in { animation: none; }
+	.setup-ring-fill, .setup-cheer { transition: none; }
+	.trend-plot-out { display: none; }
+	html[data-panel] :where(p, div, span)[role='alert'] { animation: none; }
 }
 
 /* ── A disabled filled button keeps its shape ──────────────────────────
@@ -346,6 +441,12 @@
 		background: rgba(var(--ink-rgb), 0.06);
 		box-shadow: none;
 		font-weight: 700;
+	}
+	/* The sliding pill takes the side list's soft tint. */
+	html[data-theme] .improve-nav > .ui-seg-indicator {
+		border-radius: var(--radius-control);
+		background: rgba(var(--ink-rgb), 0.06);
+		box-shadow: none;
 	}
 }
 
@@ -538,4 +639,78 @@ html[data-vg-holding] * {
 @media (prefers-reduced-motion: reduce) {
 	.ui-live-dot::after,
 	.ui-live-ring { animation: none; }
+}
+
+/* ── LTR value, Persian placeholder ──────────────────────────────────────
+   URLs, prices and phone numbers are typed left to right, but their empty
+   field speaks the page's language. `.ltr-field` (instead of dir="ltr")
+   keeps the placeholder right-aligned in the UI font on the Persian panel
+   and turns the field LTR from the first character typed. */
+.ltr-field { direction: ltr; text-align: left; }
+html[dir='rtl'] .ltr-field:placeholder-shown { direction: rtl; text-align: right; }
+.ltr-field::placeholder { font-family: var(--font-display), var(--font-fa), system-ui, sans-serif; letter-spacing: normal; }
+
+/* ── One upload feel (components/ui/upload-progress.tsx) ─────────────────
+   A ring that fills with the real progress (stroke offset, on the progress
+   curve), an arrow that gently rises while bytes move, then a green ring, a
+   check that draws itself and one soft ring leaving the badge. Rows and
+   previews arrive with a short fade-and-rise; nothing bounces. */
+.ui-upload {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	border-radius: 999px;
+	color: var(--text-primary);
+	background: var(--bg-muted);
+}
+.ui-upload[data-tone='scrim'] { color: #fff; background: rgba(0, 0, 0, 0.28); }
+.ui-upload > * { grid-area: 1 / 1; }
+.ui-upload-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+html[dir='rtl'] .ui-upload-ring { transform: rotate(-90deg) scaleY(-1); }
+.ui-upload-track { stroke: rgba(var(--ink-rgb), 0.1); }
+.ui-upload[data-tone='scrim'] .ui-upload-track { stroke: rgba(255, 255, 255, 0.28); }
+.ui-upload-value {
+	stroke: currentColor;
+	stroke-linecap: round;
+	transition: stroke-dashoffset var(--motion-enter) var(--ease-move), stroke 200ms ease;
+}
+.ui-upload-arrow { width: 46%; height: 46%; animation: ui-upload-rise 1.2s var(--ease-loop) infinite; }
+.ui-upload-done { width: 50%; height: 50%; animation: ui-save-icon 200ms var(--vg-ease-out) both; }
+.ui-upload-check { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ui-save-check 320ms var(--vg-ease-out) 60ms forwards; }
+.ui-upload-alert { width: 46%; height: 46%; animation: ui-save-icon 200ms var(--vg-ease-out) both; }
+.ui-upload[data-state='done'] { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); animation: ui-upload-ring 700ms var(--vg-ease-out); }
+.ui-upload[data-state='error'] { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.ui-upload[data-tone='scrim'][data-state='done'] { color: #fff; background: var(--success); }
+@keyframes ui-upload-rise {
+	0%, 100% { transform: translateY(12%); opacity: 0.55; }
+	50% { transform: translateY(-12%); opacity: 1; }
+}
+@keyframes ui-upload-ring {
+	from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--success) 45%, transparent); }
+	to { box-shadow: 0 0 0 7px color-mix(in srgb, var(--success) 0%, transparent); }
+}
+/* A new row in an upload queue, a fresh preview tile, an uploaded picture. */
+.ui-upload-enter { animation: ui-upload-enter 280ms var(--ease-spatial) backwards; }
+/* The sign-in support menu (components/auth/login-support.tsx). */
+@keyframes support-pop { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
+@keyframes ui-upload-enter { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+.ui-upload-reveal { animation: ui-upload-reveal 320ms var(--ease-spatial) backwards; }
+@keyframes ui-upload-reveal { from { opacity: 0; transform: scale(0.97); } }
+/* The drop zone answers a file held over it: the cloud lifts, the field tints. */
+.ui-dropzone-icon { transition: transform 200ms var(--ease-spatial), color 160ms ease; }
+.ui-dropzone[data-drag-over] .ui-dropzone-icon { transform: translateY(-3px) scale(1.06); }
+/* Media saved earlier: the same badge, without the success moment. */
+.ui-upload--still,
+.ui-upload--still * { animation: none !important; }
+.ui-upload--still .ui-upload-check { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) {
+	.ui-upload-arrow,
+	.ui-upload-done,
+	.ui-upload-alert,
+	.ui-upload[data-state='done'],
+	.ui-upload-enter,
+	.ui-upload-reveal { animation: none; }
+	.ui-upload-check { animation: none; stroke-dashoffset: 0; }
+	.ui-upload-value { transition: stroke 200ms ease; }
+	.ui-dropzone[data-drag-over] .ui-dropzone-icon { transform: none; }
 }

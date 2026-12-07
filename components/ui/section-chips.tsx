@@ -73,16 +73,20 @@ export function SectionChips({
 			<ol ref={list} className={cn('scrollbar-none relative flex gap-1.5 overflow-x-auto p-1.5', side && 'lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-2')}>
 				<li ref={marker} aria-hidden="true" data-instant="" className="section-marker" />
 				{sections.map((section) => (
-					<li key={section.key} className="shrink-0">
+					// The chips share the row's width when they fit (no empty tail
+					// after the last one); when they don't, they keep their size
+					// and the row scrolls.
+					<li key={section.key} className={cn('flex-[1_0_auto]', side && 'lg:flex-none')}>
 						<a
 							href={`#${section.key}`}
 							aria-current={current === section.key ? 'location' : undefined}
 							onClick={() => setPinned(section.key)}
 							className={cn(
-								'relative z-[1] flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+								'relative z-[1] flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
 								current === section.key
 									? 'font-bold text-[var(--bg-base)]'
 									: 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
+								side && 'lg:justify-start',
 							)}
 						>
 							<span className={cn('min-w-0 truncate', side && 'lg:flex-1')}>{section.label}</span>

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Loader2, Package, Search, UserRound, X } from '@/components/ui/icons'
+import { ArrowLeft, Loader2, Package, UserRound, X } from '@/components/ui/icons'
+import { SearchLine } from '@/components/ui/search-field-icon'
 import { ChannelAvatarMark } from '@/components/crm/channel-badge'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { cn } from '@/lib/utils'
@@ -14,6 +15,9 @@ import { cn } from '@/lib/utils'
  * conversations and orders (/api/search) as you type, and arrow keys + Enter
  * open a result. «همهٔ گفتگوها با …» falls back to the conversations list
  * filtered by the same text.
+ *
+ * Opened from the keyboard many times a day, so it appears in place with a
+ * 120ms fade and no travel, and closes at once.
  */
 
 type ContactHit = { id: string; name: string | null; phone: string | null; handle: string | null; stage: string }
@@ -43,7 +47,7 @@ export function GlobalSearchButton({ fa }: { fa: boolean }) {
 	return (
 		<>
 			<button type="button" className="topbar-search" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
-				<Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+				<SearchLine />
 				<span>{fa ? 'جستجو در گفتگوها، مشتریان و سفارش‌ها' : 'Search conversations, customers and orders'}</span>
 				<kbd className="kbd">{mac ? '⌘K' : 'Ctrl K'}</kbd>
 			</button>
@@ -124,7 +128,7 @@ function SearchPalette({ fa, onClose }: { fa: boolean; onClose: () => void }) {
 			list.push({
 				key: 'all',
 				href: `/conversations?q=${encodeURIComponent(q)}`,
-				icon: <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--bg-muted)] text-[var(--text-secondary)]"><Search className="h-4 w-4" /></span>,
+				icon: <span className="grid h-8 w-8 place-items-center rounded-full bg-[var(--bg-muted)] text-[var(--text-secondary)]"><SearchLine /></span>,
 				title: fa ? `همهٔ گفتگوها با «${q}»` : `All conversations with “${q}”`,
 				sub: null,
 				group: 'all',
@@ -156,10 +160,10 @@ function SearchPalette({ fa, onClose }: { fa: boolean; onClose: () => void }) {
 
 	return createPortal(
 		<div className="fixed inset-0 z-[120] flex items-start justify-center px-3 pt-[12vh]" onKeyDown={onKeyDown}>
-			<button type="button" tabIndex={-1} aria-label={fa ? 'بستن' : 'Close'} onClick={onClose} className="absolute inset-0 cursor-default bg-scrim/30 backdrop-blur-[2px] motion-safe:animate-[fadeIn_.18s_ease_both]" />
-			<div role="dialog" aria-modal="true" aria-label={fa ? 'جستجو' : 'Search'} dir={fa ? 'rtl' : 'ltr'} className="relative w-full max-w-[36rem] overflow-hidden rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-[var(--elev-2)] motion-safe:animate-[vgDlgIn_.28s_var(--ease-sheet)_both]">
+			<button type="button" tabIndex={-1} aria-label={fa ? 'بستن' : 'Close'} onClick={onClose} className="absolute inset-0 cursor-default bg-scrim/30 backdrop-blur-[2px] motion-safe:animate-[fadeIn_.12s_var(--ease-spatial)_both]" />
+			<div role="dialog" aria-modal="true" aria-label={fa ? 'جستجو' : 'Search'} dir={fa ? 'rtl' : 'ltr'} className="relative w-full max-w-[36rem] overflow-hidden rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-[var(--elev-2)] motion-safe:animate-[fadeIn_.12s_var(--ease-spatial)_both]">
 				<div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-4">
-					{loading ? <Loader2 className="h-[18px] w-[18px] shrink-0 animate-spin text-[var(--text-muted)] motion-reduce:animate-none" aria-hidden="true" /> : <Search className="h-[18px] w-[18px] shrink-0 text-[var(--text-muted)]" aria-hidden="true" />}
+					{loading ? <Loader2 className="h-[18px] w-[18px] shrink-0 animate-spin text-[var(--text-muted)] motion-reduce:animate-none" aria-hidden="true" /> : <SearchLine className="h-[18px] w-[18px] text-[var(--text-muted)]" />}
 					<input
 						ref={inputRef}
 						value={query}

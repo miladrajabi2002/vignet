@@ -4,16 +4,19 @@ import { useCallback, useEffect, useState } from 'react'
 import { Moon, Sun } from '@/components/ui/icons'
 import { THEME_COOKIE, writePref, type PanelTheme } from '@/lib/dashboard/ui-prefs'
 import { cn } from '@/lib/utils'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 /*
  * The panel theme lives on <html data-theme> so portaled sheets, menus and
  * toasts follow it. Only the dashboard sets it; leaving the panel (admin,
- * sign-in) drops it again.
+ * sign-in) drops it again. <html data-panel> marks the user panel and the
+ * owner console for rules the public site (which can set data-theme too)
+ * must not get.
  */
 
 /** Runs before the panel paints (rendered at the top of the dashboard layout). */
 export function ThemeScript({ theme }: { theme: PanelTheme }) {
-	const code = `document.documentElement.dataset.theme=${JSON.stringify(theme)};document.querySelector('meta[name="theme-color"]')?.setAttribute('content',${JSON.stringify(theme === 'dark' ? '#171614' : '#f5f5f3')})`
+	const code = `document.documentElement.dataset.theme=${JSON.stringify(theme)};document.documentElement.dataset.panel='';document.querySelector('meta[name="theme-color"]')?.setAttribute('content',${JSON.stringify(theme === 'dark' ? '#171614' : '#f5f5f3')})`
 	return <script dangerouslySetInnerHTML={{ __html: code }} />
 }
 
@@ -26,9 +29,11 @@ export function ThemeScope({ theme, force = false }: { theme: PanelTheme; force?
 	useEffect(() => {
 		const root = document.documentElement
 		if (force || !root.dataset.theme) root.dataset.theme = theme
+		root.dataset.panel = ''
 		if (force) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171614' : '#f5f5f3')
 		return () => {
 			delete root.dataset.theme
+			delete root.dataset.panel
 		}
 	}, [theme, force])
 	return null
@@ -125,6 +130,7 @@ export function ThemeSegment({ fa }: { fa: boolean }) {
 					{label}
 				</button>
 			))}
+			<SegmentIndicator />
 		</div>
 	)
 }

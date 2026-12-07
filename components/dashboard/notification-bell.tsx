@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -25,7 +25,7 @@ import { formatDateTime, smartTime } from '@/lib/format'
 import { claimNotificationArrivals } from '@/lib/notifications/browser-delivery'
 import { OPEN_INSTALL_GUIDE_EVENT, PUSH_ARRIVED_EVENT, PUSH_STATE_EVENT, readPushState, showLocalNotification, subscribePush, syncAppBadge, type PushState } from '@/lib/push/client'
 import { RollingNumber } from '@/components/ui/rolling-number'
-import { SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
+import { DURATION, EASE, SHEET_DRAG_OUT, SHEET_IN, SHEET_OUT, SHEET_SNAP } from '@/lib/motion'
 import { NOTIFICATIONS_UNREAD_ATTR, NOTIFICATIONS_UNREAD_EVENT, OPEN_NOTIFICATIONS_EVENT } from '@/lib/shell-events'
 
 interface NotificationItem {
@@ -522,11 +522,26 @@ function NotificationBellInner({ variant }: { variant: 'bar' | 'phone' }) {
 			transition: reduceMotion ? { duration: 0.15 } : SHEET_IN,
 		}
 		: {
-			initial: reduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 },
+			// Grows out of the bell it hangs from (transform-origin is set from
+			// the bell's position below) and leaves on the shorter exit curve.
+			initial: reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.96 },
 			animate: { opacity: 1, y: 0, scale: 1 },
-			exit: reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.985 },
+			exit: reduceMotion
+				? { opacity: 0 }
+				: { opacity: 0, y: -2, scale: 0.98, transition: { duration: DURATION.modalOut, ease: EASE.exit } },
 			transition: reduceMotion ? { duration: 0.15 } : { type: 'spring' as const, bounce: 0, duration: 0.3 },
 		}
+
+	// Desktop: anchor the panel's growth on the bell. The panel is fixed, so
+	// offsetLeft is its untransformed place in the viewport.
+	useLayoutEffect(() => {
+		if (!open || isMobile) return
+		const panel = panelRef.current
+		const trigger = triggerRef.current
+		if (!panel || !trigger) return
+		const bell = trigger.getBoundingClientRect()
+		panel.style.transformOrigin = `${Math.round(bell.left + bell.width / 2 - panel.offsetLeft)}px 0px`
+	}, [open, isMobile])
 
 	return (
 		<div className="relative">

@@ -166,7 +166,7 @@ export function SectionTabs({
 		}
 	}, [flagged])
 
-	// Stuck under the header: the row turns into a white bar. (Read on
+	// Stuck under the header (phones): the row joins the header's solid strip. (Read on
 	// scroll, not with an observer: the sticking line moves with the header.)
 	useEffect(() => {
 		const mark = sentinel.current
@@ -175,8 +175,10 @@ export function SectionTabs({
 		let frame = 0
 		const check = () => {
 			frame = 0
-			const line = parseFloat(getComputedStyle(el).top) || 0
-			el.toggleAttribute('data-stuck', mark.getBoundingClientRect().top < line - 1)
+			// Desktop keeps the row in the page (position is not sticky there).
+			const style = getComputedStyle(el)
+			const line = parseFloat(style.top) || 0
+			el.toggleAttribute('data-stuck', style.position === 'sticky' && mark.getBoundingClientRect().top < line - 1)
 		}
 		const schedule = () => {
 			if (!frame) frame = requestAnimationFrame(check)

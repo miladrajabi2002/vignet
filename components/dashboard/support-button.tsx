@@ -5,9 +5,11 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import { BookOpen, Check, Copy, Headphones, Phone, Sparkles } from '@/components/ui/icons'
-import { TelegramPlane } from '@/components/marketing/social-links'
+import { TelegramIcon } from '@/components/marketing/social-links'
 import { SideSheet } from '@/components/ui/side-sheet'
+import { SupportHoursLine, SupportStatusBadge } from '@/components/support/support-hours'
 import {
+  isSupportOnline,
   SUPPORT_PHONE_DISPLAY,
   SUPPORT_PHONE_E164,
   SUPPORT_TELEGRAM_URL,
@@ -34,6 +36,8 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [active, setActive] = useState(false)
+  // Read when the sheet opens (not during render): the server can't know the hour.
+  const [online, setOnline] = useState(true)
   const phone = fa ? SUPPORT_PHONE_DISPLAY.replace(LATIN_DIGIT_RE, latinDigitToPersian) : SUPPORT_PHONE_DISPLAY
 
   useEffect(() => {
@@ -47,7 +51,10 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
   // «بیشتر» and the phone conversation bar (which covers the header) open support by event.
   useEffect(() => {
     if (!active) return
-    const onOpen = () => setOpen(true)
+    const onOpen = () => {
+      setOnline(isSupportOnline())
+      setOpen(true)
+    }
     window.addEventListener(OPEN_SUPPORT_EVENT, onOpen)
     return () => window.removeEventListener(OPEN_SUPPORT_EVENT, onOpen)
   }, [active])
@@ -71,7 +78,10 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
       {trigger && (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOnline(isSupportOnline())
+          setOpen(true)
+        }}
         aria-label={fa ? 'پشتیبانی ویجنت' : 'Vigent support'}
         title={fa ? 'پشتیبانی' : 'Support'}
         aria-haspopup="dialog"
@@ -90,6 +100,7 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
         subtitle={fa ? 'یک نفر از تیم ما جواب می‌دهد؛ هر راهی راحت‌تر است.' : 'A real person from our team answers — pick whichever is easier.'}
         closeLabel={fa ? 'بستن پنجره پشتیبانی' : 'Close support dialog'}
         icon={<span aria-hidden="true" className="pageh-tile !m-0"><Headphones /></span>}
+        badge={fa ? <SupportStatusBadge online={online} /> : undefined}
         className="md:w-[min(28rem,calc(100vw-1.5rem))]"
         fit
       >
@@ -103,7 +114,7 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
               </span>
             </a>
             <a href={SUPPORT_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={tile}>
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[rgba(34,158,217,0.14)] text-[#229ED9]"><TelegramPlane className="h-[18px] w-[18px]" /></span>
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[rgba(34,158,217,0.14)] text-[#229ED9]"><TelegramIcon className="h-[18px] w-[18px]" /></span>
               <span className="min-w-0">
                 <span className="block text-[15px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'پیام در تلگرام' : 'Telegram'}</span>
                 <span className="block text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'با اسکرین‌شات خطا' : 'Send a screenshot'}</span>
@@ -136,6 +147,7 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
               {fa ? 'راهنمای پنل' : 'Docs'}
             </Link>
           </div>
+          {fa && <div className="flex justify-center pt-1"><SupportHoursLine /></div>}
         </div>
       </SideSheet>
       )}

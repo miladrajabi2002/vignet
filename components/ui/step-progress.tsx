@@ -37,7 +37,7 @@ export function StepProgress({
 						<li key={title} aria-current={active ? 'step' : undefined} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center sm:flex-row sm:gap-2 sm:text-start">
 							<span
 								className={cn(
-									'grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-200',
+									'num-center grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-bold transition-colors duration-200',
 									done && 'bg-[var(--text-primary)] text-white',
 									active && 'bg-[var(--signal)] text-white shadow-[0_0_0_4px_rgba(138, 99, 0,0.14)]',
 									!done && !active && 'border border-[var(--border-hover)] bg-white text-[var(--text-muted)]',

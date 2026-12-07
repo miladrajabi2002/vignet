@@ -25,6 +25,7 @@ html[data-theme] {
 	/* ── Controls: pills inside the panel ─────────────────────────────── */
 	html[data-theme] .ui-seg,
 	html[data-theme] .ui-seg-tab,
+	html[data-theme] .ui-seg-indicator,
 	html[data-theme] input.input,
 	html[data-theme] select.input {
 		border-radius: var(--radius-pill);
@@ -63,8 +64,11 @@ html[data-theme] {
 		position: absolute;
 		top: -6px;
 		inset-inline-end: -6px;
-		display: grid;
-		place-items: center;
+		/* A row, not a grid: the bell's "+" (99+) is a second child, and a
+		   grid put it on its own row under the digits, pushing them up. */
+		display: flex;
+		align-items: center;
+		justify-content: center;
 		min-width: 18px;
 		height: 18px;
 		padding-inline: 4px;
@@ -106,8 +110,11 @@ html[data-theme] {
 		position: absolute;
 		top: -4px;
 		inset-inline-end: -4px;
-		display: grid;
-		place-items: center;
+		/* A row, not a grid: the bell's "+" (99+) is a second child, and a
+		   grid put it on its own row under the digits, pushing them up. */
+		display: flex;
+		align-items: center;
+		justify-content: center;
 		min-width: 18px;
 		height: 18px;
 		padding-inline: 4px;
@@ -131,8 +138,11 @@ html[data-theme] {
 		color: var(--text-primary);
 		font-variant-numeric: tabular-nums;
 	}
-	.days-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-	html[dir='ltr'] .days-ring svg { transform: rotate(-90deg) scaleY(-1); }
+	.days-ring-track { position: absolute; inset: 0; transform: rotate(-90deg); }
+	/* The number is centred by `.num-center`'s digit font (app/globals.css).
+	   ∞ is not in the font, so it is drawn as an icon instead. */
+	.days-ring > span { line-height: 1; }
+	html[dir='ltr'] .days-ring-track { transform: rotate(-90deg) scaleY(-1); }
 
 	/* ── Rail (desktop sidebar) ───────────────────────────────────────── */
 	.rail {
@@ -146,8 +156,13 @@ html[data-theme] {
 		background: var(--bg-rail);
 		border-inline-end: 1px solid var(--border-subtle);
 		padding: 1rem 0.75rem 0.75rem;
-		transition: width 320ms var(--ease-spatial), padding 320ms var(--ease-spatial);
+		/* Folding (components/dashboard/rail-motion.tsx): the width and every
+		   row below move on the same 280ms curve, so nothing jumps to its
+		   folded place on the first frame. */
+		transition: width var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial);
 	}
+	/* While a fold runs, what passes the rail's edge is clipped. */
+	.rail[data-rail-fold] { overflow-x: clip; }
 	.rail-ws {
 		display: flex;
 		align-items: center;
@@ -156,6 +171,7 @@ html[data-theme] {
 		border-bottom: 1px solid var(--border-subtle);
 		margin-bottom: 0.625rem;
 		min-width: 0;
+		transition: padding var(--motion-enter) var(--ease-spatial), margin var(--motion-enter) var(--ease-spatial), border-color var(--motion-enter) var(--ease-spatial);
 	}
 	.rail-mark {
 		display: grid;
@@ -169,7 +185,9 @@ html[data-theme] {
 		font-size: 15px;
 		font-weight: 700;
 	}
-	.rail-ws-text { min-width: 0; flex: 1; }
+	/* The Vigent symbol sits a hair low so the sparkle doesn't crowd the rim. */
+	.rail-mark svg { width: 62%; height: 62%; translate: 0 1px; }
+	.rail-ws-text { min-width: 0; flex: 1; transition: opacity var(--motion-press) var(--ease-spatial) 90ms; }
 	.rail-ws-text b { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.rail-ws-text small { display: block; font-size: 12px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.rail-toggle {
@@ -199,15 +217,30 @@ html[data-theme] {
 		font-size: 13px;
 		font-weight: 700;
 		box-shadow: var(--shadow-control);
-		transition: transform 160ms var(--ease-spatial), opacity 160ms ease;
+		align-self: center;
+		width: 100%;
+		overflow: hidden;
+		white-space: nowrap;
+		transition: transform 160ms var(--ease-spatial), opacity 160ms ease, width var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial);
 	}
+	.rail-ask > :not(.rail-ask-tile) { min-width: 0; transition: opacity var(--motion-press) var(--ease-spatial) 90ms; }
 	.rail-ask:hover { opacity: 0.92; }
 	.rail-ask:active { transform: scale(0.97); }
 	.rail-ask-tile { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; flex: none; border-radius: 50%; background: rgba(255, 255, 255, 0.12); }
 	html[data-theme='dark'] .rail-ask-tile { background: rgba(0, 0, 0, 0.08); }
 	.rail-ask small { margin-inline-start: auto; font-size: 12px; font-weight: 400; opacity: 0.7; }
-	.rail-nav { display: flex; min-height: 0; flex: 1; flex-direction: column; overflow: hidden; }
-	.rail-group { font-size: 12px; font-weight: 500; color: var(--text-muted); padding: 0.625rem 0.625rem 0.25rem; }
+	.rail-nav { position: relative; display: flex; min-height: 0; flex: 1; flex-direction: column; align-items: center; overflow: hidden; transition: gap var(--motion-enter) var(--ease-spatial); }
+	.rail-group {
+		align-self: stretch;
+		max-height: 2.5rem;
+		overflow: hidden;
+		white-space: nowrap;
+		font-size: 12px;
+		font-weight: 500;
+		color: var(--text-muted);
+		padding: 0.625rem 0.625rem 0.25rem;
+		transition: max-height var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial), opacity var(--motion-press) var(--ease-spatial) 90ms;
+	}
 	.rail-link {
 		position: relative;
 		display: flex;
@@ -217,12 +250,18 @@ html[data-theme] {
 		flex: none;
 		width: 100%;
 		padding-inline: 0.625rem;
-		border-radius: var(--radius-pill);
+		border-radius: 1.0625rem;
 		color: var(--text-secondary);
 		font-size: 13.5px;
-		transition: background-color 160ms ease, color 160ms ease;
+		transition:
+			background-color 160ms ease,
+			color 160ms ease,
+			width var(--motion-enter) var(--ease-spatial),
+			height var(--motion-enter) var(--ease-spatial),
+			padding var(--motion-enter) var(--ease-spatial),
+			border-radius var(--motion-enter) var(--ease-spatial);
 	}
-	.rail-link svg { width: 17px; height: 17px; flex: none; color: var(--text-muted); transition: color 160ms ease; }
+	.rail-link svg { width: 17px; height: 17px; flex: none; color: var(--text-muted); transition: color 160ms ease, width var(--motion-enter) var(--ease-spatial), height var(--motion-enter) var(--ease-spatial); }
 	.rail-link:hover { background: var(--bg-hover); color: var(--text-primary); }
 	.rail-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 	/* «مقدار طلایی: قانون سیستم» — gold is for live, AI and notifications only.
@@ -236,7 +275,70 @@ html[data-theme] {
 	}
 	html[data-theme='dark'] .rail-link[aria-current='page'] { background: var(--nav-on); box-shadow: none; }
 	.rail-link[aria-current='page'] svg { color: var(--text-primary); }
-	.rail-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+	/* The open page's card as one element (RailIndicator, components/
+	   dashboard/rail-motion.tsx): it slides to the row you pick as soon as you
+	   pick it, on the section tabs' curve. Rows keep their own card while the
+	   rail folds (data-rail-fold) and until the indicator has measured. */
+	.rail-indicator {
+		position: absolute;
+		top: 0;
+		left: 0;
+		z-index: 0;
+		pointer-events: none;
+		border-radius: 1.0625rem;
+		background: var(--bg-elevated);
+		box-shadow: var(--elev-1), 0 0 0 1px var(--border-subtle);
+		opacity: 0;
+		transition: transform var(--motion-enter) var(--ease-move), opacity var(--motion-press) ease;
+	}
+	.rail-indicator[data-instant] { transition: none; }
+	html[data-theme='dark'] .rail-indicator { background: var(--nav-on); box-shadow: none; }
+	.rail[data-collapsed='true'] .rail-indicator { border-radius: var(--radius-control); }
+	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-indicator { opacity: 1; }
+	.rail[data-rail-fold] .rail-indicator { transition: none; }
+	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link { z-index: 1; }
+	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[aria-current='page'] { background: transparent; box-shadow: none; color: var(--text-secondary); font-weight: 400; }
+	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[aria-current='page'] svg { color: var(--text-muted); }
+	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[data-rail-on] { color: var(--text-primary); font-weight: 700; }
+	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[data-rail-on] svg { color: var(--text-primary); }
+	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[data-rail-on]:hover { background: transparent; }
+
+	/* The rail's tooltip (RailTips): beside the icon, toward the page. The
+	   first one waits 400ms and grows from the icon's side; moving along the
+	   rail, the next one is there at once. Leaving, it goes at once. */
+	.rail-tip {
+		position: fixed;
+		z-index: 140;
+		max-width: 16rem;
+		padding: 0.3125rem 0.625rem;
+		border-radius: 0.625rem;
+		background: var(--text-primary);
+		color: var(--on-ink);
+		font-size: 12.5px;
+		font-weight: 600;
+		line-height: 1.5;
+		white-space: nowrap;
+		pointer-events: none;
+		box-shadow: var(--elev-2);
+		opacity: 0;
+		transform: translateY(-50%) scale(0.97);
+		transform-origin: right center;
+	}
+	.rail-tip[data-side='right'] { transform-origin: left center; }
+	.rail-tip[data-show] {
+		opacity: 1;
+		transform: translateY(-50%);
+		transition: opacity var(--motion-press) var(--ease-spatial), transform var(--motion-press) var(--ease-spatial);
+	}
+	.rail-tip[data-warm] { transition: none; }
+	.rail-tip:not([data-show]) { visibility: hidden; }
+	@media (prefers-reduced-motion: reduce) {
+		.rail,
+		.rail :is(.rail-ws, .rail-ws-text, .rail-ask, .rail-ask > *, .rail-nav, .rail-group, .rail-sep, .rail-link, .rail-link svg, .rail-label, .rail-count, .rail-new, .rail-foot, .rail-me, .rail-me-text, .rail-out, .rail-indicator) { transition: none; }
+		.rail-tip, .rail-tip[data-show] { transform: translateY(-50%); transition: none; }
+	}
+	.rail-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity var(--motion-press) var(--ease-spatial) 90ms; }
 	.rail-count {
 		margin-inline-start: auto;
 		display: grid;
@@ -250,13 +352,16 @@ html[data-theme] {
 		font-size: 11.5px;
 		font-weight: 700;
 		font-style: normal;
+		max-width: 3rem;
+		overflow: hidden;
+		transition: opacity var(--motion-press) var(--ease-spatial) 90ms, max-width var(--motion-enter) var(--ease-spatial), min-width var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial);
 	}
 	html[data-theme='dark'] .rail-count { color: #1a1305; }
 	/* Other sections' waiting counts: a quiet grey pill (gold stays for chats handed to you). */
 	.rail-count.quiet { background: rgba(var(--ink-rgb), 0.07); color: var(--text-secondary); font-weight: 600; }
 	html[data-theme='dark'] .rail-count.quiet { color: var(--text-secondary); }
 	.rail-live { margin-inline-start: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16); }
-	.rail-new { margin-inline-start: auto; border-radius: 999px; background: var(--text-primary); color: var(--on-ink); padding: 1px 8px; font-size: 11.5px; font-weight: 700; }
+	.rail-new { margin-inline-start: auto; max-width: 5rem; overflow: hidden; white-space: nowrap; border-radius: 999px; background: var(--text-primary); color: var(--on-ink); padding: 1px 8px; font-size: 11.5px; font-weight: 700; transition: opacity var(--motion-press) var(--ease-spatial) 90ms, max-width var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial); }
 	.rail-foot {
 		display: flex;
 		align-items: center;
@@ -264,6 +369,7 @@ html[data-theme] {
 		margin-top: 0.5rem;
 		padding: 0.625rem 0.25rem 0;
 		border-top: 1px solid var(--border-subtle);
+		transition: padding var(--motion-enter) var(--ease-spatial), gap var(--motion-enter) var(--ease-spatial), border-color var(--motion-enter) var(--ease-spatial);
 	}
 	.rail-me {
 		display: flex;
@@ -275,11 +381,11 @@ html[data-theme] {
 		padding: 0.25rem;
 		border-radius: var(--radius-control);
 		text-align: start;
-		transition: background-color 160ms ease;
+		transition: background-color 160ms ease, flex-grow var(--motion-enter) var(--ease-spatial), margin var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial), gap var(--motion-enter) var(--ease-spatial), opacity var(--motion-press) var(--ease-spatial) 90ms;
 	}
 	.rail-me:hover { background: var(--bg-hover); }
 	.rail-me:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-	.rail-me-text { min-width: 0; }
+	.rail-me-text { min-width: 0; overflow: hidden; transition: opacity var(--motion-press) var(--ease-spatial) 90ms; }
 	.rail-me-text b { display: block; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--text-primary); }
 	.rail-me-text small { display: block; font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.rail-me-text small .rail-urgent { font-weight: 700; }
@@ -291,28 +397,32 @@ html[data-theme] {
 		flex: none;
 		border-radius: var(--radius-pill);
 		color: var(--text-muted);
-		transition: background-color 160ms ease, color 160ms ease;
+		overflow: hidden;
+		transition: background-color 160ms ease, color 160ms ease, width var(--motion-enter) var(--ease-spatial), opacity var(--motion-press) var(--ease-spatial) 90ms;
 	}
 	.rail-out:hover { background: var(--bg-hover); color: var(--text-primary); }
 
 	/* The slim rail: icons only (72px); the name is the tooltip and stays for
 	   screen readers. Tablets always get it. Counts and connection states
 	   become a pip on the icon's corner. */
-	.rail[data-collapsed='true'] { width: 4.5rem; padding-inline: 0.5rem; align-items: center; }
-	.rail[data-collapsed='true'] .rail-ws { flex-direction: column; gap: 0.5rem; padding: 0 0 0.75rem; border: 0; margin: 0; }
-	.rail[data-collapsed='true'] .rail-ws-text,
-	.rail[data-collapsed='true'] .rail-count,
-	.rail[data-collapsed='true'] .rail-new,
-	.rail[data-collapsed='true'] .rail-group,
-	.rail[data-collapsed='true'] .rail-ask > :not(.rail-ask-tile),
-	.rail[data-collapsed='true'] .rail-me-text,
-	.rail[data-collapsed='true'] .rail-out { display: none; }
-	.rail[data-collapsed='true'] .rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	/* Folded, every row keeps its place in the flow and only its size and
+	   opacity change, so the fold can interpolate. Words leave first and fast
+	   (120ms on the spatial curve, which drops at once: on the slow-starting
+	   exit curve the narrowing rows would show cut-off words); on the way
+	   back they return once there is room. */
+	.rail[data-collapsed='true'] { width: 4.5rem; padding-inline: 0.5rem; }
+	.rail[data-collapsed='true'] .rail-ws { flex-direction: column; align-items: center; gap: 0.5rem; padding: 0 0 0.75rem; border-bottom-color: transparent; margin: 0; position: relative; }
+	.rail[data-collapsed='true'] .rail-ws-text { position: absolute; inset-inline-start: 3.125rem; top: 0.125rem; opacity: 0; pointer-events: none; transition: opacity 120ms var(--ease-spatial); }
 	.rail[data-collapsed='true'] .rail-toggle { margin: 0; }
-	.rail[data-collapsed='true'] .rail-ask { width: 2.75rem; padding: 0; justify-content: center; }
-	.rail[data-collapsed='true'] .rail-nav { align-items: center; gap: 0.25rem; }
-	.rail[data-collapsed='true'] .rail-sep { display: block; }
-	.rail[data-collapsed='true'] .rail-link { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; border-radius: var(--radius-control); }
+	.rail[data-collapsed='true'] :is(.rail-label, .rail-ask > :not(.rail-ask-tile), .rail-me-text) { opacity: 0; text-overflow: clip; transition: opacity 120ms var(--ease-spatial); }
+	.rail[data-collapsed='true'] .rail-count,
+	.rail[data-collapsed='true'] .rail-new { opacity: 0; max-width: 0; min-width: 0; padding-inline: 0; transition: opacity 120ms var(--ease-spatial), max-width var(--motion-enter) var(--ease-spatial), min-width var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial); }
+	.rail[data-collapsed='true'] .rail-group { max-height: 0; padding-block: 0; opacity: 0; transition: max-height var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial), opacity 120ms var(--ease-spatial); }
+	.rail[data-collapsed='true'] .rail-ask { width: 2.75rem; padding-inline: 0.5rem; }
+	.rail[data-collapsed='true'] .rail-nav { gap: 0.25rem; }
+	.rail[data-collapsed='true'] .rail-sep { height: 1px; margin-block: 0.375rem; opacity: 1; }
+	/* The icon sits where the centred square puts it: (44 − 19) / 2. */
+	.rail[data-collapsed='true'] .rail-link { width: 2.75rem; height: 2.75rem; padding-inline: 0.78125rem 0; border-radius: var(--radius-control); overflow: hidden; }
 	.rail[data-collapsed='true'] .rail-link svg { width: 19px; height: 19px; }
 	.rail[data-collapsed='true'] .rail-link[data-badge]::after {
 		content: '';
@@ -325,14 +435,23 @@ html[data-theme] {
 		background: var(--signal);
 		box-shadow: 0 0 0 2px var(--bg-rail);
 	}
+	.rail[data-rail-fold][data-collapsed='true'] .rail-link[data-badge]::after { animation: rail-pip-in var(--motion-press) var(--ease-spatial) 200ms backwards; }
+	@keyframes rail-pip-in { from { opacity: 0; transform: scale(0.6); } }
 	.rail[data-collapsed='true'] .rail-live,
 	.rail[data-collapsed='true'] .rail-live-mark { position: absolute; top: 6px; inset-inline-end: 6px; margin: 0; }
 	.rail[data-collapsed='true'] .rail-live { width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--bg-rail); }
 	.rail[data-collapsed='true'] .rail-live-mark .nav-status-dot { box-shadow: 0 0 0 2px var(--bg-rail); }
 	.rail[data-collapsed='true'] .rail-link:hover :is(.rail-live, .rail-live-mark .nav-status-dot) { box-shadow: 0 0 0 2px var(--bg-hover); }
-	.rail[data-collapsed='true'] .rail-foot { border: 0; padding: 0; justify-content: center; }
-	.rail[data-collapsed='true'] .rail-me { flex: none; margin: 0; padding: 0; }
-	.rail-sep { display: none; width: 1.75rem; height: 1px; margin: 0.375rem auto; background: var(--border-default); flex: none; }
+	/* The plan ring sits on the same axis as the icons above it. Its start
+	   padding is half of what the ring leaves of the rail's width (a
+	   percentage of the rail, so no 56px assumption, and it still
+	   interpolates during the fold). The ring's button is exactly the ring:
+	   the folded label inside it can no longer widen it. */
+	.rail[data-collapsed='true'] .rail-foot { border-top-color: transparent; padding: 0; padding-inline-start: calc((100% - 2.125rem) / 2); gap: 0; }
+	.rail[data-collapsed='true'] .rail-me { flex: 0 0 2.125rem; width: 2.125rem; min-width: 2.125rem; margin: 0; padding: 0; gap: 0; overflow: hidden; border-radius: 50%; }
+	.rail[data-collapsed='true'] .rail-out { width: 0; opacity: 0; transition: width var(--motion-enter) var(--ease-spatial), opacity 120ms var(--ease-spatial); }
+	/* Separators between groups take the titles' place on the slim rail. */
+	.rail-sep { display: block; width: 1.75rem; height: 0; margin: 0 auto; opacity: 0; background: var(--border-default); flex: none; transition: height var(--motion-enter) var(--ease-spatial), margin var(--motion-enter) var(--ease-spatial), opacity var(--motion-enter) var(--ease-spatial); }
 	@media (max-width: 1023px) {
 		.rail { width: 4.5rem; padding-inline: 0.5rem; align-items: center; }
 		.rail .rail-ws { flex-direction: column; gap: 0.5rem; padding: 0 0 0.75rem; border: 0; margin: 0; }
@@ -347,7 +466,7 @@ html[data-theme] {
 		.rail .rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 		.rail .rail-ask { width: 2.75rem; padding: 0; justify-content: center; }
 		.rail .rail-nav { align-items: center; gap: 0.25rem; }
-		.rail .rail-sep { display: block; }
+		.rail .rail-sep { height: 1px; margin-block: 0.375rem; opacity: 1; }
 		.rail .rail-link { width: 2.75rem; height: 2.75rem; padding: 0; justify-content: center; border-radius: var(--radius-control); }
 		.rail .rail-link svg { width: 19px; height: 19px; }
 		.rail .rail-link[data-badge]::after {
@@ -365,7 +484,12 @@ html[data-theme] {
 		.rail .rail-live-mark { position: absolute; top: 6px; inset-inline-end: 6px; margin: 0; }
 		.rail .rail-live { width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--bg-rail); }
 		.rail .rail-live-mark .nav-status-dot { box-shadow: 0 0 0 2px var(--bg-rail); }
-		.rail .rail-foot { border: 0; padding: 0; justify-content: center; }
+		/* Centred by the flex row here, so no fold padding on top of it (a
+		   remembered «collapsed» state used to add it and push the ring ~5px
+		   off the icons' axis). */
+		.rail .rail-foot,
+		.rail[data-collapsed='true'] .rail-foot,
+		.rail.rail-ink[data-collapsed='true'] .rail-foot { border: 0; padding: 0; justify-content: center; }
 		.rail .rail-me { flex: none; margin: 0; padding: 0; }
 	}
 	/* Short screens: the rail never scrolls — rows and group titles give way first. */
@@ -375,7 +499,7 @@ html[data-theme] {
 	}
 	@media (max-height: 680px) {
 		.rail .rail-group { display: none; }
-		.rail .rail-sep { display: block; }
+		.rail .rail-sep { height: 1px; margin-block: 0.375rem; opacity: 1; }
 	}
 
 	/* ── Top bar (desktop): search, theme, support, notifications ─────── */
@@ -398,16 +522,17 @@ html[data-theme] {
 		min-width: 0;
 		width: min(100%, 22.5rem);
 		padding-inline: 0.75rem;
+		/* Same inset field as every search (globals.css .search-field). */
 		border-radius: var(--radius-pill);
-		border: 1px solid var(--border-default);
-		background: var(--bg-elevated);
+		border: 1px solid transparent;
+		background: rgba(var(--ink-rgb), 0.055);
 		color: var(--text-muted);
 		font-size: 13px;
-		box-shadow: var(--shadow-xs);
+		box-shadow: none;
 		transition: border-color 160ms ease, background-color 160ms ease;
 		text-align: start;
 	}
-	.topbar-search:hover { border-color: var(--border-hover); }
+	.topbar-search:hover:not(:focus-within) { background: rgba(var(--ink-rgb), 0.075); }
 	.topbar-search:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 	.topbar-search span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.kbd {
@@ -499,6 +624,9 @@ html[data-theme] {
 	}
 	.pageh-main { min-width: 0; flex: 1; }
 	.pageh-ttl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; min-width: 0; }
+	.pageh-ttl--inline { flex-wrap: nowrap; gap: 0.25rem; }
+	.pageh-ttl--inline > h1 { flex: 0 1 auto; }
+	.pageh-ttl--inline > :not(h1) { flex: none; }
 	.pageh h1 { margin: 0; font-size: 24px; line-height: 1.45; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); min-width: 0; overflow-wrap: anywhere; }
 	.pageh-sub { margin: 0.125rem 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.75; }
 	.pageh-sub .acc, .pageh-sub b { color: var(--text-primary); font-weight: 700; }
@@ -539,56 +667,32 @@ html[data-theme] {
 	}
 }
 
-/* Artifact «هدر چسبان و جستجو», option A («نوار یکپارچه») — phones. On the
-   way down the header steps up out of view; a little scroll back up brings
-   it back (html[data-shell-head-hidden], set by ScrollFx). Everything that
-   sticks under it follows, so the tabs and a list's search bar take the top
-   of the screen. The notch stays covered with the canvas meanwhile. */
+/* Phones: the header stays put while the page scrolls. */
 @layer components {
 	@media (max-width: 767px) {
-		html[data-theme][data-shell-head-hidden] { --sfx-under-header: env(safe-area-inset-top); }
-		.mhead { transition: box-shadow 200ms ease, transform 320ms var(--sfx-ease); }
-		html[data-shell-head-hidden] .mhead { transform: translateY(-100%); box-shadow: none; }
-		html[data-shell-head-hidden] body::before {
-			content: "";
-			position: fixed;
-			top: 0;
-			inset-inline: 0;
-			z-index: 31;
-			height: env(safe-area-inset-top);
-			background: var(--bg-base);
-			pointer-events: none;
-		}
-	}
-	@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
 		.mhead { transition: box-shadow 200ms ease; }
 	}
-	/* One frosted surface on phones, as in the artifact: the header, the
-	   stuck section tabs and a stuck search bar share the page colour at
-	   --sfx-glass-mix with a blur, so the list shows faintly through it.
-	   (The strips' half is in app/globals.css, same values.) The notch
-	   cover matches it while the header is away. */
-	:root { --sfx-glass-mix: 90%; --sfx-glass-fx: saturate(1.6) blur(18px); }
+	/* One solid surface (artifact «نوارهای چسبان», design 1, made opaque):
+	   the header, the stuck section tabs and whatever sticks under them
+	   share the page colour with nothing showing through, on every width
+	   and whether or not the system turns transparency effects off.
+	   (The strips' half is in app/globals.css.) */
 	@media (max-width: 767px) {
-		@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, blue)) {
-			.mhead,
-			html[data-shell-head-hidden] body::before {
-				background: color-mix(in srgb, var(--bg-base) var(--sfx-glass-mix), transparent);
-				-webkit-backdrop-filter: var(--sfx-glass-fx);
-				backdrop-filter: var(--sfx-glass-fx);
-			}
-		}
 		/* No line between the header and what is stuck under it: the
 		   bottom of the stack carries the edge. */
-		html:has(.section-tabs[data-stuck]:not([data-static]), :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)) .mhead { box-shadow: none; }
+		html:has(.section-tabs[data-stuck]:not([data-static]), :is(.sticky-under-header, .admin-toolbar, .section-chips)[data-stuck]:not(.ui-seg)) .mhead { box-shadow: none; }
 	}
-	@media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
-		.mhead,
-		html[data-shell-head-hidden] body::before {
+	/* Desktop and tablets: the top bar is the same solid surface (it used
+	   to fade to transparent at its foot, which let the page show through
+	   between it and the tabs). A hairline once the page has left the top. */
+	@media (min-width: 768px) {
+		.topbar {
 			background: var(--bg-base);
-			-webkit-backdrop-filter: none;
-			backdrop-filter: none;
+			transition: box-shadow 200ms ease;
 		}
+		html[data-shell-compact] .topbar { box-shadow: 0 1px 0 var(--border-subtle); }
+		/* Something stuck under it carries the edge. */
+		html:has(.section-tabs[data-stuck]:not([data-static]), :is(.sticky-under-header, .admin-toolbar, .section-chips)[data-stuck]:not(.ui-seg)) .topbar { box-shadow: none; }
 	}
 }
 
@@ -791,6 +895,31 @@ html[data-theme] {
 		.cv-mlist .cv-row-av > :first-child { width: 2.875rem; height: 2.875rem; font-size: 16px; }
 		.cv-mlist .cv-row-name { font-size: 15px; }
 		.cv-mlist .cv-row-pv { font-size: 13.5px; }
+
+		/* Customers on phones read like the conversations inbox above: no
+		   outer card, the search and stage row on the page colour, then the
+		   list as its own card (.cv-mlist). The surface rule for phones is
+		   unlayered, hence !important. */
+		.ct-list { border: 0 !important; border-radius: 0; background: transparent !important; box-shadow: none !important; }
+		.ct-list .ct-filters {
+			margin-inline: calc(-1 * var(--conv-gutter, 1rem));
+			padding: 0.25rem var(--conv-gutter, 1rem) 0.75rem;
+			border: 0;
+			border-radius: 0;
+			background: var(--bg-base);
+		}
+		.ct-list .ct-filters input[type='search'] {
+			min-height: 2.875rem;
+			height: 2.875rem;
+			border-radius: var(--radius-control);
+			border: 1px solid rgba(var(--ink-rgb), 0.09);
+			background: var(--bg-elevated);
+			box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
+		}
+		.ct-list .ct-filters .ui-seg { margin-top: 0.625rem; border-radius: var(--radius-control); }
+		.ct-list .ct-filters :is(.ui-seg-tab, .ui-seg-indicator) { border-radius: var(--radius-chip, 10px); }
+		.ct-list .ct-filters .ui-seg-tab { min-height: 2rem; font-weight: 500; }
+		.ct-list .ct-filters .ui-seg-tab[aria-selected='true'] { font-weight: 700; }
 	}
 
 	@media (min-width: 1024px) {
@@ -849,15 +978,12 @@ html[data-theme] {
 
 		/* Search: an inset field, no frame (artifact «search in»). */
 		.cv-inbox .ui-fbar-compact { padding-inline: 0.75rem; }
+		/* The look itself is the shared .search-field (globals.css). */
 		.cv-inbox .ui-fbar input[type='search'] {
 			min-height: 2.375rem;
 			height: 2.375rem;
-			border-color: transparent;
-			background: rgba(var(--ink-rgb), 0.055);
-			box-shadow: none;
 			font-size: 13px;
 		}
-		.cv-inbox .ui-fbar input[type='search']:focus { border-color: var(--border-default); background: var(--bg-elevated); }
 
 		/* Statuses: underline tabs with a quiet count (artifact «ftabs»). */
 		.cv-inbox .filter-chips { margin-top: 0.375rem !important; gap: 0; padding-inline: 0.375rem; padding-block: 0; border-bottom: 1px solid var(--border-subtle); }
@@ -1035,9 +1161,11 @@ html[data-theme] {
 			z-index: 20;
 			margin: 0 calc(-1 * var(--conv-gutter)) 0.75rem;
 			padding-inline: var(--conv-gutter);
-			background: var(--bg-elevated);
+			background: var(--bg-base);
 			box-shadow: 0 1px 0 var(--border-subtle);
 		}
+		/* Desktop and tablets: the tabs scroll with the page; only the header stays. */
+		@media (min-width: 768px) { .cv-tabs { position: static; } }
 		.cv-info { padding-bottom: 1.5rem; }
 		.cv-info > * + * { margin-top: 0.75rem; }
 	}
@@ -1234,19 +1362,51 @@ html[data-theme] {
 		.ask-fab-spark, .ask-fab-surface::after, .ask-fab-line { animation: none; }
 	}
 
-	/* Tapping Vigento: the pill itself grows into the page (ask-vigento-fab.tsx
-	   drives it with WAAPI); this is only the layer's resting style. */
-	.ask-fab-morph {
-		position: fixed;
-		inset: 0;
-		z-index: 90;
-		pointer-events: none;
-		display: grid;
-		place-items: center;
-		color: var(--g-lite);
+	/* Tapping Vigento: the pill becomes the chat's composer (ask-vigento-fab.tsx
+	   drives it with WAAPI); these are the layers' resting styles. The ghost
+	   copies «.vigento-dock-field»: same pill, mic on the right in both directions. */
+	.ask-morph { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+	.ask-morph-page { position: absolute; inset: 0; background: var(--bg-base); }
+	.ask-morph-dock {
+		position: absolute;
+		inset-inline: 0;
+		bottom: 0;
+		border-radius: 1.375rem 1.375rem 0 0;
+		background: var(--bg-elevated);
+		box-shadow: 0 -14px 32px -22px rgba(17, 17, 17, 0.38);
 	}
-	.ask-fab-morph svg { width: 1.75rem; height: 1.75rem; }
-	html[data-theme='dark'] .ask-fab-morph { color: var(--g-deep); }
+	.ask-morph-ghost {
+		position: absolute;
+		overflow: hidden;
+		background: var(--bg-elevated);
+		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.09), var(--shadow-xs);
+	}
+	.ask-morph-ink { position: absolute; inset: 0; }
+	.ask-morph-face { --fab-size: 3.25rem; position: absolute; right: 0; top: 50%; display: flex; align-items: center; height: var(--fab-size); translate: 0 -50%; }
+	html[dir='ltr'] .ask-morph-face { flex-direction: row-reverse; }
+	.ask-morph-mic {
+		position: absolute;
+		right: 7px;
+		top: 50%;
+		display: grid;
+		width: 2.5rem;
+		height: 2.5rem;
+		margin-top: -1.25rem;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--accent-strong);
+		color: var(--bg-base);
+	}
+	.ask-morph-hint {
+		position: absolute;
+		right: 4rem;
+		top: 50%;
+		translate: 0 -50%;
+		font-size: 16px;
+		white-space: nowrap;
+		color: color-mix(in srgb, var(--text-secondary) 70%, transparent);
+	}
+	html[dir='ltr'] .ask-morph-hint { right: auto; left: 1rem; }
 
 	/* Phones follow the artifact's customer list: no summary cards over it. */
 	@media (max-width: 767px) { .ct-sum { display: none; } }
@@ -1401,6 +1561,20 @@ html[data-theme] :is(.page-header-actions, .section-head-actions) :is(a, button)
 		border-radius: 3px;
 		background: var(--signal);
 	}
+	.rail-ink .rail-indicator { background: var(--bg-elevated); box-shadow: none; }
+	.rail-ink .rail-indicator::before {
+		content: '';
+		position: absolute;
+		inset-inline-start: 0;
+		top: 50%;
+		width: 3px;
+		height: 1rem;
+		margin-top: -0.5rem;
+		border-radius: 3px;
+		background: var(--signal);
+	}
+	.rail-ink:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[aria-current='page']::before { content: none; }
+	.rail-ink:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[data-rail-on] svg { color: var(--signal); }
 	.rail-ink .rail-count { color: var(--on-ink); }
 	.rail-ink .rail-ext { margin-inline-start: auto; width: 12px; height: 12px; color: var(--text-muted); }
 	.rail-ink .rail-me { cursor: default; }
@@ -1430,9 +1604,12 @@ html[data-theme] :is(.page-header-actions, .section-head-actions) :is(a, button)
 	}
 	.rail[data-collapsed='true'] .rail-ext,
 	.rail[data-collapsed='true'] .rail-tag { display: none; }
-	/* Slim rail: the owner's avatar gives way to sign-out, which stays reachable. */
-	.rail-ink[data-collapsed='true'] .rail-me { display: none; }
-	.rail-ink[data-collapsed='true'] .rail-out { display: grid; }
+	/* Slim rail: the owner's avatar gives way to sign-out, which stays
+	   reachable. The avatar folds away in place and the foot centres the
+	   sign-out button. */
+	.rail-ink[data-collapsed='true'] .rail-foot { padding-inline-start: calc((100% - 2.25rem) / 2); }
+	.rail-ink[data-collapsed='true'] .rail-me { flex: 0 0 0; width: 0; min-width: 0; overflow: hidden; opacity: 0; transition: flex-grow var(--motion-enter) var(--ease-spatial), margin var(--motion-enter) var(--ease-spatial), padding var(--motion-enter) var(--ease-spatial), opacity 120ms var(--ease-spatial); }
+	.rail-ink[data-collapsed='true'] .rail-out { display: grid; width: 2.25rem; opacity: 1; }
 	@media (max-width: 1023px) {
 		.rail .rail-ext { display: none; }
 		.rail-ink .rail-me { display: none; }
@@ -1450,7 +1627,7 @@ html[data-theme] :is(.page-header-actions, .section-head-actions) :is(a, button)
 		outline: none;
 	}
 	.topbar-search input::placeholder { color: var(--text-muted); }
-	.topbar-search:focus-within { border-color: var(--border-hover); box-shadow: 0 0 0 3px var(--focus-field-halo, rgba(138, 99, 0, 0.18)); }
+	.topbar-search:focus-within { border-color: var(--border-default); background: var(--bg-elevated); }
 	.topbar-search input::-webkit-search-cancel-button { display: none; }
 	/* The way back to the user panel: a quiet pill beside the icon buttons. */
 	.shell-pill {
@@ -1493,6 +1670,10 @@ html[data-theme] :is(.page-header-actions, .section-head-actions) :is(a, button)
 	.shell-bar-ink > [aria-current='page'],
 	.shell-bar-ink > [data-active='true'] { color: #ffffff; }
 	.shell-bar-ink .shell-bar-icon { position: relative; }
+	.shell-bar-ink .shell-bar-indicator { background: rgba(255, 255, 255, 0.12); }
+	.shell-bar-ink[data-indicator] > [data-bar-on] { color: #ffffff; }
+	.shell-bar-ink[data-indicator] > [data-bar-on] .shell-bar-icon { color: #f2c85b; }
+	.shell-bar-ink[data-indicator] > :is([aria-current='page'], [data-active='true']):not([data-bar-on]) { color: rgba(255, 255, 255, 0.56); }
 	.shell-bar-ink > :is([aria-current='page'], [data-active='true']) .shell-bar-icon { background: rgba(255, 255, 255, 0.12); color: #f2c85b; }
 	.shell-bar-ink > :is(a, button):focus-visible { outline: 2px solid #f2c85b; outline-offset: -2px; }
 	.shell-bar-ink .shell-bar-pip { position: absolute; top: 4px; inset-inline-end: 10px; width: 8px; height: 8px; border-radius: 50%; background: #f2c85b; box-shadow: 0 0 0 2px #121110; }

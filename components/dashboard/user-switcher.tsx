@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
-import { Check, ChevronsUpDown, Eye, LoaderCircle, Search, ShieldCheck, Undo2 } from '@/components/ui/icons'
+import { Check, ChevronsUpDown, Eye, LoaderCircle, ShieldCheck, Undo2 } from '@/components/ui/icons'
+import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { setUserView } from '@/app/actions/user-view'
 import { Spinner } from '@/components/ui/spinner'
 import {
@@ -18,6 +19,7 @@ import { PLAN_SHORT_NAME, PlanRing } from '@/components/ui/plan-ring'
 import { relativeTime } from '@/lib/format'
 import { displayPhone, toEnglishDigits } from '@/lib/phone'
 import { cn } from '@/lib/utils'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 /** Sentinel for the "back to my own account" row's pending state. */
 const OWN_ACCOUNT = '__own__'
@@ -175,14 +177,14 @@ export function UserSwitcher({
     <div className="flex min-h-0 flex-1 flex-col">
       <label className="relative block shrink-0">
         <span className="sr-only">{fa ? 'جستجوی کاربر' : 'Search users'}</span>
-        <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+        <SearchFieldIcon />
         <input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder={fa ? 'نام، کسب‌وکار یا شماره…' : 'Name, business or phone…'}
           autoFocus={!isMobile}
-          className="h-11 w-full rounded-full border border-transparent bg-[rgba(var(--ink-rgb),0.055)] ps-9 pe-3 text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:text-[13px]"
+          className="search-field h-11 w-full ps-9 pe-3 text-base outline-none sm:text-[13px]"
         />
       </label>
 
@@ -237,6 +239,7 @@ export function UserSwitcher({
                 {tab.count > 0 && <span className="ui-tab-count">{nf.format(tab.count)}</span>}
               </button>
             ))}
+            <SegmentIndicator />
           </div>
         </div>
       )}

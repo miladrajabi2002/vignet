@@ -1,4 +1,5 @@
 import type { Plan } from '@prisma/client'
+import { Infinity as InfinityIcon } from 'lucide-react'
 import { planUrgency, type PlanStanding } from '@/lib/billing/plan-standing'
 import { cn } from '@/lib/utils'
 
@@ -39,7 +40,7 @@ export function DaysRing({ account, size = 32 }: { account: ShellAccount; size?:
 	const nf = new Intl.NumberFormat(account.fa ? 'fa-IR' : 'en-US')
 	return (
 		<span className="days-ring" style={{ width: size, height: size, fontSize: size >= 32 ? 11 : 10.5 }} aria-hidden="true">
-			<svg viewBox={`0 0 ${size} ${size}`} width={size} height={size}>
+			<svg className="days-ring-track" viewBox={`0 0 ${size} ${size}`} width={size} height={size}>
 				<circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--bg-muted)" strokeWidth="3" />
 				{share > 0 && (
 					<circle
@@ -54,9 +55,14 @@ export function DaysRing({ account, size = 32 }: { account: ShellAccount; size?:
 					/>
 				)}
 			</svg>
-			<span className={cn(urgency === 'soon' && 'text-amber-700', (urgency === 'critical' || urgency === 'expired') && 'text-red-700')}>
-				{days === null ? '∞' : urgency === 'expired' ? '!' : nf.format(days)}
-			</span>
+			{days === null ? (
+				// ∞ is not in IRANSans; a fallback font's glyph never sits in the middle.
+				<InfinityIcon size={Math.round(size * 0.45)} strokeWidth={2.5} />
+			) : (
+				<span className={cn(urgency === 'soon' && 'text-amber-700', (urgency === 'critical' || urgency === 'expired') && 'text-red-700')}>
+					{urgency === 'expired' ? '!' : nf.format(days)}
+				</span>
+			)}
 		</span>
 	)
 }

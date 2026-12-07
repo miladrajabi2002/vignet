@@ -13,6 +13,7 @@ import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNa
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
 import { NavGlyph } from '@/components/dashboard/nav-glyph'
+import { BarIndicator } from '@/components/dashboard/rail-motion'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
 import type { BusinessTypeValue, CapabilityKey, DashboardModuleKey } from '@/lib/verticals/registry'
 import { getDashboardModuleLabel } from '@/lib/verticals/registry'
@@ -76,6 +77,7 @@ export function MobileNav({
 	const [dragging, setDragging] = useState(false)
 	const [mounted, setMounted] = useState(false)
 	const drawerRef = useRef<HTMLElement>(null)
+	const barRef = useRef<HTMLElement>(null)
 	const closeRef = useRef<HTMLButtonElement>(null)
 	const openTriggerRef = useRef<HTMLElement | null>(null)
 	const dragStartRef = useRef<{ y: number; time: number } | null>(null)
@@ -263,6 +265,7 @@ export function MobileNav({
 			{mounted &&
 				createPortal(
 					<nav
+						ref={barRef}
 						data-mobile-nav
 						aria-label={t('mobileNavigation')}
 						// SH-C2: the card is .shell-bar::before, so on the way down it can
@@ -312,6 +315,7 @@ export function MobileNav({
 							aria-expanded={open}
 							aria-controls="dashboard-mobile-navigation"
 							aria-label={t('openNavigation')}
+							data-active={moreActive ? 'true' : undefined}
 							className={cn(
 								'spatial-press group flex min-h-[3.4rem] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
 								moreActive ? 'font-bold text-[var(--text-primary)]' : 'font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]',
@@ -327,6 +331,8 @@ export function MobileNav({
 							</span>
 							<span className="shell-bar-label">{t('more')}</span>
 						</button>
+						{/* Last, so the bar's :nth-child slots stay as they are. */}
+						<BarIndicator barRef={barRef} />
 					</nav>,
 					document.body,
 				)}

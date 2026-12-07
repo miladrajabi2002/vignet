@@ -3,18 +3,20 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LogOut, Sparkles } from '@/components/ui/icons'
 import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
 import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav, type DashboardNavGroup } from '@/components/dashboard/nav-items'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
 import { NavGlyph } from '@/components/dashboard/nav-glyph'
+import { RailIndicator, RailTips, useRailFold } from '@/components/dashboard/rail-motion'
 import { DaysRing, planLine, planUrgent, type ShellAccount } from '@/components/dashboard/shell-plan'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
 import { RAIL_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
 import { logout } from '@/app/actions/auth'
 import type { BusinessTypeValue, CapabilityKey, DashboardModuleKey } from '@/lib/verticals/registry'
 import { getDashboardModuleLabel } from '@/lib/verticals/registry'
+import { VigentMark } from '@/components/ui/vigent-mark'
 
 // Stable default: a fresh `[]` per render made the nav effects below see a
 // "changed" dependency every render and setState forever.
@@ -73,6 +75,9 @@ export function Sidebar({
 	const nav = useMemo(() => withStoreNav(baseNav, storeConnected), [baseNav, storeConnected])
 	const [newModules, setNewModules] = useState<DashboardModuleKey[]>([])
 	const [collapsed, setCollapsed] = useState(initialCollapsed)
+	const railRef = useRef<HTMLElement>(null)
+	const navRef = useRef<HTMLElement>(null)
+	const captureFold = useRailFold(railRef, collapsed)
 
 	useEffect(() => setNav(initialNav), [initialNav])
 	useEffect(() => {
@@ -92,11 +97,12 @@ export function Sidebar({
 	}, [businessType])
 
 	const toggle = useCallback(() => {
+		captureFold()
 		setCollapsed((value) => {
 			writePref(RAIL_COOKIE, value ? '0' : '1')
 			return !value
 		})
-	}, [])
+	}, [captureFold])
 
 	// ⌘\ / Ctrl+\ folds and unfolds the rail from anywhere in the panel.
 	useEffect(() => {
@@ -116,27 +122,28 @@ export function Sidebar({
 	const planText = planLine(account)
 
 	return (
-		<aside className="rail hidden md:flex" data-collapsed={collapsed ? 'true' : 'false'} aria-label={fa ? 'منوی پنل' : 'Panel menu'}>
+		<aside ref={railRef} className="rail hidden md:flex" data-collapsed={collapsed ? 'true' : 'false'} aria-label={fa ? 'منوی پنل' : 'Panel menu'}>
 			<div className="rail-ws">
-				<Link href="/overview" className="rail-mark" aria-label={account.businessName} title={account.businessName}>
-					{account.businessName.trim().slice(0, 1) || 'و'}
+				<Link href="/overview" className="rail-mark" aria-label={account.businessName} data-tip={account.businessName}>
+					<VigentMark />
 				</Link>
 				<div className="rail-ws-text">
 					<b>{account.businessName}</b>
 					<small>{account.planTitle}</small>
 				</div>
-				<button type="button" className="rail-toggle hidden lg:grid" onClick={toggle} aria-label={toggleLabel} title={`${toggleLabel} · ⌘\\`} aria-pressed={collapsed}>
+				<button type="button" className="rail-toggle hidden lg:grid" onClick={toggle} aria-label={toggleLabel} data-tip={`${toggleLabel} · ⌘\\`} data-tip-always="" aria-pressed={collapsed}>
 					<PanelToggleGlyph open={!collapsed} side="start" className="h-[18px] w-[18px]" />
 				</button>
 			</div>
 
-			<Link href="/vigento" className="rail-ask" title={`${t('vigentoName')} · ${t('vigentoTagline')}`} aria-label={`${t('assistantCta')} ${t('assistantCtaHint')}`}>
+			<Link href="/vigento" className="rail-ask" data-tip={`${t('vigentoName')} · ${t('vigentoTagline')}`} aria-label={`${t('assistantCta')} ${t('assistantCtaHint')}`}>
 				<span className="rail-ask-tile"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
 				<span>{t('assistantCta')}</span>
 				<small>{t('assistantCtaHint')}</small>
 			</Link>
 
-			<nav className="rail-nav" aria-label={t('overview')}>
+			<nav ref={navRef} className="rail-nav" aria-label={t('overview')}>
+				<RailIndicator navRef={navRef} />
 				{groupDashboardNav(nav).map((section, sectionIndex) => (
 					<Fragment key={section.group}>
 						<div className="rail-group">{t(GROUP_LABEL_KEY[section.group])}</div>
@@ -152,7 +159,9 @@ export function Sidebar({
 									key={key}
 									href={key === 'agents' && agentHref ? agentHref : href}
 									aria-current={active ? 'page' : undefined}
-									title={status ? `${label} · ${status.label}` : label}
+									data-tip={status ? `${label} · ${status.label}` : label}
+									// A status dot is explained on the full rail too, as its title did.
+									data-tip-always={status ? '' : undefined}
 									data-badge={badge ? 'true' : undefined}
 									className="rail-link"
 								>
@@ -179,7 +188,7 @@ export function Sidebar({
 			</nav>
 
 			<div className="rail-foot">
-				<Link href="/billing" className="rail-me" title={`${account.planTitle} · ${planText}`} aria-label={`${account.planTitle}، ${planText}`}>
+				<Link href="/billing" className="rail-me" data-tip={`${account.planTitle} · ${planText}`} aria-label={`${account.planTitle}، ${planText}`}>
 					<DaysRing account={account} size={34} />
 					<span className="rail-me-text">
 						<b>{account.planTitle}</b>
@@ -189,11 +198,12 @@ export function Sidebar({
 					</span>
 				</Link>
 				<form action={async () => window.location.assign(await logout())} data-vigent-logout="">
-					<button type="submit" className="rail-out" aria-label={t('logout')} title={t('logout')}>
+					<button type="submit" className="rail-out" aria-label={t('logout')} data-tip={t('logout')}>
 						<LogOut className="h-[17px] w-[17px] rtl:rotate-180" aria-hidden="true" />
 					</button>
 				</form>
 			</div>
+			<RailTips railRef={railRef} />
 		</aside>
 	)
 }

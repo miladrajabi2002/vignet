@@ -54,7 +54,10 @@ export function SectionHead({
 				{lightLabel && <span className="sr-only">{lightLabel}</span>}
 			</div>
 			<div className="pageh-main">
-				<div className="pageh-ttl">
+				{/* With a rename button the row never wraps: a long name clamps to
+				    two lines and the pencil stays beside it instead of dropping
+				    onto a line of its own under the title. */}
+				<div className={cn('pageh-ttl', titleExtra && 'pageh-ttl--inline')}>
 					<h1 className="line-clamp-2">{title}</h1>
 					{titleExtra}
 					{status}

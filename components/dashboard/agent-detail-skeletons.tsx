@@ -1,16 +1,6 @@
 import { cn } from '@/lib/utils'
 import { HistoryCardSkeleton, Skeleton, SuggestionCardSkeleton } from '@/components/ui/skeleton'
 
-/** Mirrors BackButton: chevron disc + destination label. */
-export function BackRowSkeleton({ delay = 0, className }: { delay?: number; className?: string }) {
-  return (
-    <div className={cn('flex min-h-10 items-center gap-2', className)}>
-      <Skeleton delay={delay} className="h-8 w-8 rounded-full" />
-      <Skeleton delay={delay} className="h-3.5 w-20 rounded-md" />
-    </div>
-  )
-}
-
 export function SettingSwitchRowSkeleton({ delay = 0 }: { delay?: number }) {
   return (
     <div className="flex min-h-[4.5rem] items-start gap-3 px-3.5 py-3">

@@ -146,6 +146,8 @@ export function PlanRing({
         <span
           aria-hidden="true"
           className={cn(
+            // The digit font centres digits only; the word for "ended" keeps the text font.
+            urgency !== 'expired' && 'num-center',
             'absolute -bottom-1.5 left-1/2 grid h-[1.1875rem] min-w-[1.5rem] -translate-x-1/2 place-items-center whitespace-nowrap rounded-full border-2 border-white px-1 text-[12px] font-extrabold leading-none tabular-nums',
             badgeTone,
             badgeClassName,

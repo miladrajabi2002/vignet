@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { ChipLabel } from '@/components/ui/chip-label'
 
 /**
  * One status chip for the whole product (ط۵). Tones follow the public
@@ -32,7 +33,7 @@ export function StatusChip({
 					<span className="ui-chip-dot relative" />
 				</span>
 			) : null}
-			{children}
+			<ChipLabel state={`${tone}:${typeof children === 'string' ? children : ''}`}>{children}</ChipLabel>
 		</span>
 	)
 }

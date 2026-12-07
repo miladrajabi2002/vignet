@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useId, useRef, useState } from 'react'
-import { AlertCircle, CheckCircle2, FileText, RotateCcw, UploadCloud, X } from '@/components/ui/icons'
-import { Spinner } from '@/components/ui/spinner'
+import { FileText, RotateCcw, UploadCloud, X } from '@/components/ui/icons'
+import { UploadProgressBadge } from '@/components/ui/upload-progress'
 import { cn } from '@/lib/utils'
 import { middleTruncate } from '@/lib/format'
 import { progressStyle } from '@/lib/motion'
@@ -124,6 +124,7 @@ export function UploadDropzone<T = unknown>({
   upload,
   onFileUploaded,
   onFileRemoved,
+  dismissOnSuccess = false,
   disabled = false,
   labels,
   locale = 'fa',
@@ -138,6 +139,9 @@ export function UploadDropzone<T = unknown>({
   onFileUploaded?: (item: UploadQueueItem<T>, result: T) => void
   /** Called when a row is dismissed by the user. */
   onFileRemoved?: (item: UploadQueueItem<T>) => void
+  /** Drop a row once its file uploads, when the caller already shows the
+   *  result (e.g. an image grid) and the row would only repeat it. */
+  dismissOnSuccess?: boolean
   disabled?: boolean
   labels: UploadDropzoneLabels
   locale?: 'fa' | 'en'
@@ -165,7 +169,8 @@ export function UploadDropzone<T = unknown>({
       patchItem(item.id, { status: 'uploading', progress: 0, error: undefined })
       try {
         const result = await upload(item.file, (percent) => patchItem(item.id, { progress: percent }))
-        patchItem(item.id, { status: 'done', progress: 100, result })
+        if (dismissOnSuccess) setItems((prev) => prev.filter((row) => row.id !== item.id))
+        else patchItem(item.id, { status: 'done', progress: 100, result })
         onFileUploaded?.({ ...item, status: 'done', progress: 100, result }, result)
       } catch (error) {
         // The caller's `upload` is expected to reject with a localized,
@@ -175,7 +180,7 @@ export function UploadDropzone<T = unknown>({
         patchItem(item.id, { status: 'error', error: message })
       }
     },
-    [labels.failed, onFileUploaded, patchItem, upload],
+    [dismissOnSuccess, labels.failed, onFileUploaded, patchItem, upload],
   )
 
   const addFiles = useCallback(
@@ -231,8 +236,9 @@ export function UploadDropzone<T = unknown>({
           if (disabled || atCapacity) return
           if (event.dataTransfer?.files?.length) addFiles(event.dataTransfer.files)
         }}
+        data-drag-over={dragOver ? '' : undefined}
         className={cn(
-          'flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors duration-150',
+          'ui-dropzone flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors duration-150',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2',
           dragOver
             ? 'border-[var(--text-primary)] bg-[var(--text-primary)]/[0.045]'
@@ -241,10 +247,7 @@ export function UploadDropzone<T = unknown>({
         )}
       >
         <UploadCloud
-          className={cn(
-            'h-7 w-7 transition-transform duration-150',
-            dragOver ? 'scale-110 text-[var(--text-primary)]' : 'text-[var(--text-hint)]',
-          )}
+          className={cn('ui-dropzone-icon h-7 w-7', dragOver ? 'text-[var(--text-primary)]' : 'text-[var(--text-hint)]')}
           aria-hidden="true"
         />
         <p className="text-sm font-medium text-[var(--text-secondary)]">{labels.dropHint}</p>
@@ -274,34 +277,22 @@ export function UploadDropzone<T = unknown>({
       {/* Independent per-file queue */}
       {items.length > 0 && (
         <ul className="mt-3 space-y-2" aria-live="polite">
-          {items.map((item) => {
+          {items.map((item, index) => {
             const Icon = fileKindIcon()
-            const uploading = item.status === 'uploading'
             return (
               <li
                 key={item.id}
-                className="flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-white px-3 py-2.5"
+                className="ui-upload-enter flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-white px-3 py-2.5"
+                // Files dropped together arrive one after another (50ms apart).
+                style={{ animationDelay: `${Math.min(index, 5) * 50}ms` }}
               >
-                <span
-                  className={cn(
-                    'grid h-10 w-10 shrink-0 place-items-center rounded-xl',
-                    item.status === 'error'
-                      ? 'bg-danger/10 text-danger'
-                      : item.status === 'done'
-                        ? 'bg-success/10 text-success'
-                        : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
-                  )}
-                >
-                  {item.status === 'done' ? (
-                    <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                  ) : item.status === 'error' ? (
-                    <AlertCircle className="h-5 w-5" aria-hidden="true" />
-                  ) : uploading ? (
-                    <Spinner size={20} />
-                  ) : (
+                {item.status === 'queued' ? (
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--bg-muted)] text-[var(--text-secondary)]">
                     <Icon className="h-5 w-5" aria-hidden="true" />
-                  )}
-                </span>
+                  </span>
+                ) : (
+                  <UploadProgressBadge state={item.status} progress={item.progress} />
+                )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <p dir="ltr" className="min-w-0 truncate text-start text-xs font-semibold text-[var(--text-primary)]" title={item.file.name}>

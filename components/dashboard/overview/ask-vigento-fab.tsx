@@ -16,16 +16,21 @@ import { Sparkles } from '@/components/ui/icons'
  * mark. The label takes turns between a few short invitations (a vertical
  * text swap every 3.6s) at the widest line's width, so the pill never jumps.
  *
- * A tap grows the pill itself into the page: a layer starts at the pill's
- * exact outline and colour, opens to the full screen while /vigento loads
- * under it, then fades to reveal the assistant. Reduced motion, or a
- * modified click (new tab), is a plain link. Styles: app/panel.css «Ask Vigento».
+ * A tap turns the pill into Vigento's composer (morphIntoComposer below).
+ * Reduced motion, or a modified click (new tab), is a plain link.
+ * Styles: app/panel.css «Ask Vigento».
  */
 
-const OPEN_MS = 440
-const REVEAL_MS = 220
-// iOS-like sheet curve: fast out of the button, long settle into the screen.
+const MORPH_MS = 520
+const SETTLE_MS = 180
+const REVEAL_MS = 200
+// The route can be slow; past this the layer gives way whatever is there.
+const HOLD_MAX_MS = 6000
+// Vigento's composer field: 40px button, 6px padding and a 1px border each side.
+const FIELD_H = 54
+// iOS-like sheet curve: fast out of the button, long settle into place.
 const EASE_SHEET = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 
 export function AskVigentoFab({ fa }: { fa: boolean }) {
 	const lines = fa
@@ -47,7 +52,7 @@ export function AskVigentoFab({ fa }: { fa: boolean }) {
 		if (!surface || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof surface.animate !== 'function') return
 		event.preventDefault()
-		growIntoPage(surface)
+		morphIntoComposer(surface, fa ? 'بپرسید یا بگویید چه کار کنم…' : 'Ask, or tell me what to do…')
 		router.push('/vigento')
 	}
 
@@ -78,72 +83,120 @@ export function AskVigentoFab({ fa }: { fa: boolean }) {
 	)
 }
 
+
 /**
+ * Design 1 (.design/fab-open-options.html): the pill becomes Vigento's
+ * composer. It stretches along the bottom of the screen into the exact
+ * spot of the message box, turns from ink to the field's white, and the
+ * spark hands over to the mic. A page-coloured layer and the dock rise
+ * behind it, so the screen never goes dark or blank.
+ *
  * The layer lives on <body>, outside React, because the overview (and this
- * button) unmounts as soon as /vigento commits; it removes itself once the
- * new page is there.
+ * button) unmounts as soon as /vigento commits. While the route loads, the
+ * ghost composer sits on the skeleton's composer; once the real field is in
+ * the DOM it settles onto it and the layer fades away.
  */
-function growIntoPage(surface: HTMLElement) {
+function morphIntoComposer(surface: HTMLElement, placeholder: string) {
 	// Folded (scrolling down), only the mark's square shows: the clip-path hides
 	// the rest of the pill, which getBoundingClientRect still counts.
 	const markBox = (surface.querySelector('.create-fab-btn') as HTMLElement | null)?.getBoundingClientRect()
 	const folded = document.documentElement.hasAttribute('data-shell-hidden')
-	const rect = folded && markBox ? markBox : surface.getBoundingClientRect()
+	const from = folded && markBox ? markBox : surface.getBoundingClientRect()
 	const style = getComputedStyle(surface)
-	const radius = style.borderTopLeftRadius || '18px'
-	const ink = style.backgroundColor
-	const page = getComputedStyle(document.documentElement).getPropertyValue('--bg-base').trim() || getComputedStyle(document.body).backgroundColor
+
+	// Where the field will be: «.vigento-dock» is 12px from the sides and
+	// max(12px, safe area) from the bottom, 10px of dock above a 54px pill.
+	const probe = document.createElement('div')
+	probe.style.cssText = 'position:fixed;bottom:0;height:max(0.75rem, env(safe-area-inset-bottom));visibility:hidden;pointer-events:none'
+	document.body.appendChild(probe)
+	const below = probe.getBoundingClientRect().height
+	probe.remove()
 	const vw = window.innerWidth
 	const vh = window.innerHeight
-	const from = `inset(${rect.top}px ${vw - rect.right}px ${vh - rect.bottom}px ${rect.left}px round ${radius})`
+	const to = { left: 12, top: vh - below - FIELD_H, width: vw - 24, height: FIELD_H }
 
-	const layer = document.createElement('div')
-	layer.className = 'ask-fab-morph'
-	layer.setAttribute('aria-hidden', 'true')
-	// The mark rides along from the pill's own spot to the middle of the screen.
-	const mark = surface.querySelector('svg')?.cloneNode(true) as SVGElement | undefined
-	if (mark) {
-		mark.removeAttribute('class')
-		layer.appendChild(mark)
+	const make = (className: string) => {
+		const node = document.createElement('div')
+		node.className = className
+		return node
 	}
-	document.body.appendChild(layer)
+	const root = make('ask-morph')
+	root.setAttribute('aria-hidden', 'true')
+	const page = make('ask-morph-page')
+	const dock = make('ask-morph-dock')
+	dock.style.height = `${FIELD_H + 10 + below}px`
+	const ghost = make('ask-morph-ghost')
+	const ink = make('ask-morph-ink')
+	ink.style.backgroundColor = style.backgroundColor
+	ink.style.backgroundImage = style.backgroundImage
+	ink.style.boxShadow = style.boxShadow
+	const face = make('ask-morph-face')
+	face.style.color = style.color
+	for (const child of Array.from(surface.children)) face.appendChild(child.cloneNode(true))
+	const hint = make('ask-morph-hint')
+	hint.textContent = placeholder
+	const mic = make('ask-morph-mic')
+	mic.innerHTML = MIC_SVG
+	ghost.append(ink, face, hint, mic)
+	root.append(page, dock, ghost)
+	document.body.appendChild(root)
+	surface.style.visibility = 'hidden'
 
-	const grow = layer.animate(
-		[
-			{ clipPath: from, backgroundColor: ink },
-			{ clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: ink, offset: 0.55 },
-			{ clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: page },
-		],
-		{ duration: OPEN_MS, easing: EASE_SHEET, fill: 'forwards' },
+	const box = (r: { left: number; top: number; width: number; height: number }) => ({
+		left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`,
+	})
+	const grow = ghost.animate(
+		[{ ...box(from), borderRadius: style.borderTopLeftRadius || '18px' }, { ...box(to), borderRadius: '24px' }],
+		{ duration: MORPH_MS, easing: EASE_SHEET, fill: 'both' },
 	)
-	if (mark) {
-		const origin = markBox ?? rect
-		const dx = origin.left + origin.width / 2 - vw / 2
-		const dy = origin.top + origin.height / 2 - vh / 2
-		mark.animate(
-			[
-				{ transform: `translate(${dx}px, ${dy}px) scale(0.72)`, opacity: 1 },
-				{ transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 0.6 },
-				{ transform: 'translate(0, 0) scale(0.92)', opacity: 0 },
-			],
-			{ duration: OPEN_MS, easing: EASE_SHEET, fill: 'forwards' },
-		)
-	}
+	ink.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: MORPH_MS, easing: 'ease-in-out', fill: 'both' })
+	face.querySelector('.create-fab-label')?.animate(
+		[{ opacity: 1, filter: 'blur(0px)', transform: 'none' }, { opacity: 0, filter: 'blur(3px)', transform: 'translateX(-10px)' }],
+		{ duration: 150, easing: 'ease-out', fill: 'both' },
+	)
+	face.querySelector('.create-fab-btn')?.animate(
+		[{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.7)' }],
+		{ duration: 200, delay: MORPH_MS - 200, easing: 'ease-in', fill: 'both' },
+	)
+	mic.animate([{ opacity: 0, transform: 'scale(0.7)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 220, delay: MORPH_MS - 220, easing: EASE_OUT, fill: 'both' })
+	hint.animate([{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: MORPH_MS - 60, easing: EASE_OUT, fill: 'both' })
+	page.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 60, easing: 'ease-out', fill: 'both' })
+	dock.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, delay: 80, easing: EASE_OUT, fill: 'both' })
 
 	let done = false
-	const reveal = () => {
+	const finish = (field: Element | null) => {
 		if (done) return
 		done = true
-		const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVEAL_MS, easing: 'ease-out', fill: 'forwards' })
-		fade.onfinish = () => layer.remove()
+		const fade = () => {
+			const out = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVEAL_MS, easing: 'ease-out', fill: 'forwards' })
+			out.onfinish = () => {
+				root.remove()
+				surface.style.visibility = ''
+			}
+		}
+		const r = field?.getBoundingClientRect()
+		if (!r || (Math.abs(r.top - to.top) < 1 && Math.abs(r.left - to.left) < 1 && Math.abs(r.width - to.width) < 1 && Math.abs(r.height - to.height) < 1)) return fade()
+		ghost.animate([box(to), box(r)], { duration: SETTLE_MS, easing: EASE_OUT, fill: 'forwards' }).finished.then(fade, fade)
 	}
-	// Reveal once the layer is open and the route has changed; never hold the screen longer than 2.5s.
 	grow.finished.then(() => {
 		const started = performance.now()
+		let skeletonShown = false
 		const wait = () => {
-			if (location.pathname.endsWith('/vigento') || performance.now() - started > 2500) reveal()
-			else requestAnimationFrame(wait)
+			if (done) return
+			const field = document.querySelector('.vigento-dock-field')
+			if (field) return finish(field)
+			// The route's skeleton is up (it mirrors the chat): let it show, the
+			// ghost stays on its composer until the real one arrives.
+			if (!skeletonShown && location.pathname.endsWith('/vigento')) {
+				skeletonShown = true
+				for (const layer of [page, dock]) layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: REVEAL_MS, easing: 'ease-out', fill: 'forwards' })
+			}
+			if (performance.now() - started > HOLD_MAX_MS) return finish(null)
+			requestAnimationFrame(wait)
 		}
 		wait()
-	}).catch(reveal)
+	}).catch(() => finish(null))
 }
+
+const MIC_SVG =
+	'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>'

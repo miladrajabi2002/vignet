@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import type { FeedCategory, FeedKind } from '@/lib/dashboard/overview'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 import { cn } from '@/lib/utils'
 import type { FeedItem } from './activity-feed'
 import { ArrowLink } from './parts'
@@ -29,10 +30,25 @@ const LIMIT = 4
  * events on the same rail, newest first, with a filter for chats and sales.
  * Capped so the hero stays as tall as «منتظر من» beside it.
  */
-export function HeroRecent({ lang, items, saleLabel }: { lang: 'fa' | 'en'; items: FeedItem[]; saleLabel: string }) {
+export function HeroRecent({ lang, items, saleLabel, saleLink }: {
+  lang: 'fa' | 'en'
+  items: FeedItem[]
+  saleLabel: string
+  /** Where the rest of the sales go (orders, calendar, courses); none hides the link on that filter. */
+  saleLink?: { href: string; label: string }
+}) {
   const fa = lang === 'fa'
   const [filter, setFilter] = useState<Filter>('all')
-  const shown = items.filter((item) => filter === 'all' || item.cat === filter).slice(0, LIMIT)
+  // Only a switch fades the list in; the first paint shows it as is.
+  const [switched, setSwitched] = useState(false)
+  const pick = (next: Filter) => {
+    setFilter(next)
+    setSwitched(true)
+  }
+  const matching = items.filter((item) => filter === 'all' || item.cat === filter)
+  const shown = matching.slice(0, LIMIT)
+  // «See the rest» follows the filter: sales go to their own list, the rest to the inbox.
+  const more = filter === 'sale' ? saleLink : { href: '/conversations', label: fa ? 'همهٔ گفتگوها' : 'All chats' }
   const filters: { key: Filter; label: string }[] = [
     { key: 'all', label: fa ? 'همه' : 'All' },
     { key: 'chat', label: fa ? 'گفتگو' : 'Chats' },
@@ -47,22 +63,24 @@ export function HeroRecent({ lang, items, saleLabel }: { lang: 'fa' | 'en'; item
         <span className="flex min-w-0 items-center gap-2.5">
         <h3 className="m-0 whitespace-nowrap text-[12.5px] font-bold text-[var(--signal-strong)]">{fa ? 'چه گذشت' : 'What happened'}</h3>
         <span aria-hidden className="h-px flex-1 border-t border-dashed border-[rgba(138,99,0,.4)]" />
-        <div role="group" aria-label={fa ? 'فیلتر رویدادها' : 'Filter events'} className="flex shrink-0 gap-0.5 rounded-[10px] bg-[var(--bg-hover)] p-[3px]">
+        <div role="group" aria-label={fa ? 'فیلتر رویدادها' : 'Filter events'} className="relative flex shrink-0 gap-0.5 rounded-[10px] bg-[var(--bg-hover)] p-[3px]">
           {filters.map((option) => (
             <button
               key={option.key}
               type="button"
               aria-pressed={filter === option.key}
-              onClick={() => setFilter(option.key)}
+              onClick={() => pick(option.key)}
               className="min-h-8 rounded-lg border-0 bg-transparent px-2.5 text-[12px] font-bold text-[var(--text-secondary)] aria-pressed:bg-white aria-pressed:text-[var(--text-primary)] aria-pressed:shadow-[0_1px_2px_rgba(0,0,0,.06)] lg:min-h-0 lg:py-[3px]"
             >
               {option.label}
             </button>
           ))}
+          <SegmentIndicator items="button" className="!rounded-lg !bg-white !shadow-[0_1px_2px_rgba(0,0,0,.06)]" />
         </div>
         </span>
       </div>
 
+      <div key={filter} className={switched ? 'agent-tab-fade' : undefined}>
       {shown.length ? (
         <div className="mt-1">
           {shown.map((item) => (
@@ -94,10 +112,11 @@ export function HeroRecent({ lang, items, saleLabel }: { lang: 'fa' | 'en'; item
             : (fa ? 'در این دسته رویدادی نیست.' : 'Nothing in this category.')}
         </p>
       )}
+      </div>
 
-      {items.length > LIMIT ? (
+      {more && matching.length > LIMIT ? (
         <div className="mt-1 flex justify-end">
-          <ArrowLink href="/conversations" className="max-lg:min-h-11">{fa ? 'همهٔ گفتگوها' : 'All chats'}</ArrowLink>
+          <ArrowLink href={more.href} className="max-lg:min-h-11">{more.label}</ArrowLink>
         </div>
       ) : null}
     </div>

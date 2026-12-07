@@ -12,7 +12,7 @@ export function NavStatusMark({ status, locale, className }: { status: NavStatus
 		<span className={cn('inline-flex shrink-0 items-center', className)}>
 			<span className="sr-only">{status.label}</span>
 			{status.tone === 'alert' && status.count ? (
-				<span aria-hidden className="grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1.5 text-[12px] font-bold leading-none text-white">
+				<span aria-hidden className="num-center grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1.5 text-[12px] font-bold leading-none text-white">
 					{status.count.toLocaleString(locale === 'en' ? 'en-US' : 'fa-IR')}
 				</span>
 			) : (

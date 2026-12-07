@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 import { ArrowLink, OvCard } from './parts'
 
 export interface TrendMark {
@@ -39,6 +40,11 @@ export function TrendCard({
   const avgFormat = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US', { maximumFractionDigits: 1 })
   const [range, setRange] = useState<15 | 30>(15)
   const [hover, setHover] = useState<number | null>(null)
+  // Switching 15 ↔ 30 days: the old plot fades out over the new one fading in.
+  const [leaving, setLeaving] = useState<{ key: number; area: string; line: string; today: string } | null>(null)
+  const leaveTimer = useRef(0)
+  const leaveKey = useRef(0)
+  useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
   const values = series.slice(-range)
   const days = labels.slice(-range)
   const offset = series.length - values.length
@@ -87,22 +93,33 @@ export function TrendCard({
     }
   })()
 
+  const switchRange = (value: 15 | 30) => {
+    if (value === range) return
+    leaveKey.current += 1
+    setLeaving({ key: leaveKey.current, area, line, today })
+    window.clearTimeout(leaveTimer.current)
+    leaveTimer.current = window.setTimeout(() => setLeaving(null), 200)
+    setRange(value)
+    setHover(null)
+  }
+
   return (
     <OvCard label={fa ? 'روند گفتگوها' : 'Chat trend'} className="p-3.5 lg:px-5 lg:py-[18px]">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="m-0 text-[15.5px] font-bold leading-6 text-[var(--text-primary)]">{fa ? 'روند گفتگوها' : 'Chat trend'}</h2>
-        <div role="group" aria-label={fa ? 'بازهٔ نمودار' : 'Chart range'} className="flex gap-0.5 rounded-[10px] bg-[var(--bg-hover)] p-[3px] max-lg:ms-auto">
+        <div role="group" aria-label={fa ? 'بازهٔ نمودار' : 'Chart range'} className="relative flex gap-0.5 rounded-[10px] bg-[var(--bg-hover)] p-[3px] max-lg:ms-auto">
           {([15, 30] as const).map((value) => (
             <button
               key={value}
               type="button"
               aria-pressed={range === value}
-              onClick={() => { setRange(value); setHover(null) }}
+              onClick={() => switchRange(value)}
               className="min-h-9 rounded-lg border-0 bg-transparent px-3 text-[12.5px] font-bold text-[var(--text-secondary)] aria-pressed:bg-white aria-pressed:text-[var(--text-primary)] aria-pressed:shadow-[0_1px_2px_rgba(0,0,0,.06)] lg:min-h-0 lg:px-2.5 lg:py-[3px] lg:text-[12px]"
             >
               {fa ? `${nf.format(value)} روز` : `${value} days`}
             </button>
           ))}
+          <SegmentIndicator items="button" className="!rounded-lg !bg-white !shadow-[0_1px_2px_rgba(0,0,0,.06)]" />
         </div>
         <ArrowLink href="/analytics" className="ms-auto max-lg:hidden">{fa ? 'گزارش کامل' : 'Full report'}</ArrowLink>
       </div>
@@ -132,9 +149,18 @@ export function TrendCard({
           >
             <svg viewBox="0 0 600 180" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={fa ? `نمودار گفتگوی روزانه، جمع ${nf.format(total)}` : `Daily chats, ${total} in total`}>
               <path d="M0 170H600M0 117H600M0 65H600M0 12H600" stroke="rgba(var(--ink-rgb),.06)" strokeWidth="1" fill="none" vectorEffect="non-scaling-stroke" />
-              {area ? <path d={area} fill="var(--chart-soft)" opacity={0.6} /> : null}
-              {line ? <path d={line} fill="none" stroke="var(--chart)" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
-              {today ? <path d={today} fill="none" stroke="var(--chart)" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> : null}
+              {leaving ? (
+                <g key={leaving.key} className="trend-plot-out" aria-hidden>
+                  {leaving.area ? <path d={leaving.area} fill="var(--chart-soft)" opacity={0.6} /> : null}
+                  {leaving.line ? <path d={leaving.line} fill="none" stroke="var(--chart)" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
+                  {leaving.today ? <path d={leaving.today} fill="none" stroke="var(--chart)" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> : null}
+                </g>
+              ) : null}
+              <g key={range} className={leaving ? 'trend-plot-in' : undefined}>
+                {area ? <path d={area} fill="var(--chart-soft)" opacity={0.6} /> : null}
+                {line ? <path d={line} fill="none" stroke="var(--chart)" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
+                {today ? <path d={today} fill="none" stroke="var(--chart)" strokeWidth="2" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> : null}
+              </g>
             </svg>
             {shown.map((mark) => (
               <span key={mark.index + mark.label} aria-hidden>

@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
  * (components/ui/button.tsx) draws from these same strings.
  */
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'danger-quiet'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 export const BUTTON_BASE =
@@ -24,9 +24,33 @@ export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
     'border border-[var(--border-default)] bg-transparent text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)] [--btn-fg:var(--text-primary)]',
   ghost:
     'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] [--btn-fg:var(--text-primary)]',
+  // Solid red: only the final confirm inside a dialog.
   danger:
     'bg-red-600 text-white shadow-sm hover:bg-red-500 focus-visible:ring-red-600 [--btn-fg:#fff]',
+  // Every button that starts a delete (bulk delete, clear logs, delete
+  // contact…), in the user panel and the admin: a secondary button whose
+  // icon is red; the whole button turns soft red on hover, press or while
+  // its menu is open.
+  'danger-quiet':
+    'border border-[var(--border-default)] bg-white text-[var(--text-primary)] shadow-[var(--shadow-xs)] [&_svg]:text-[var(--danger-ink)] ' +
+    'hover:border-[var(--danger-border)] hover:bg-[var(--danger-tint)] hover:text-[var(--danger-ink)] ' +
+    'active:border-[var(--danger-border)] active:bg-[var(--danger-tint)] active:text-[var(--danger-ink)] ' +
+    'aria-expanded:border-[var(--danger-border)] aria-expanded:bg-[var(--danger-tint)] aria-expanded:text-[var(--danger-ink)] [--btn-fg:var(--danger-ink)]',
 }
+
+/** The quiet delete look on a button that keeps its own layout (a tile, a full-width row). */
+export const DANGER_QUIET_TONE = BUTTON_VARIANTS['danger-quiet']
+
+/**
+ * Delete as an icon in a row or card: a 40px circle with a 44px hit area,
+ * grey until hover or press. Give it the 16px <Trash2> icon.
+ */
+export const DANGER_ICON_BUTTON =
+  'relative inline-grid size-10 shrink-0 place-items-center rounded-full text-[var(--text-muted)] transition-colors ' +
+  'before:absolute before:-inset-0.5 ' +
+  'hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:bg-[var(--danger-soft)] active:text-[var(--danger-ink)] ' +
+  'aria-expanded:bg-[var(--danger-soft)] aria-expanded:text-[var(--danger-ink)] ' +
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-40'
 
 export const BUTTON_SIZES: Record<ButtonSize, string> = {
   // One height scale shared with the public site: 36 / 44 / 52.

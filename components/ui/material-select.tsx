@@ -15,6 +15,8 @@ export type MaterialSelectOption = {
         label: string
         description?: string
         meta?: string | number
+        /** A small mark before the label in the desktop menu (e.g. a channel glyph). */
+        icon?: ReactNode
         disabled?: boolean
 }
 
@@ -38,6 +40,7 @@ export function MaterialSelect({
         className,
         buttonClassName,
         menuClassName,
+        renderTrigger,
 }: {
         value: string
         onValueChange: (value: string) => void
@@ -51,6 +54,8 @@ export function MaterialSelect({
         className?: string
         buttonClassName?: string
         menuClassName?: string
+        /** Replaces the trigger's own label, meta and chevron (shape it with `buttonClassName`). */
+        renderTrigger?: (selected: MaterialSelectOption | undefined, open: boolean) => ReactNode
 }) {
         const id = useId()
         const triggerRef = useRef<HTMLButtonElement>(null)
@@ -169,13 +174,17 @@ export function MaterialSelect({
                                         buttonClassName,
                                 )}
                         >
-                                {icon && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/[0.045] text-[var(--text-secondary)]">{icon}</span>}
-                                <span className="min-w-0 flex-1">
-                                        {label && <span className="block text-[12px] font-medium leading-3 text-[var(--text-muted)]">{label}</span>}
-                                        <span className={cn('block truncate text-xs font-medium leading-5', selected ? 'text-black/75' : 'text-[var(--text-muted)]')}>{selected?.label ?? placeholder ?? ariaLabel}</span>
-                                </span>
-                                {selected?.meta !== undefined && <span className="shrink-0 rounded-full bg-black/[0.045] px-2 py-0.5 text-[12px] tabular-nums text-[var(--text-muted)]">{selected.meta}</span>}
-                                <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-150', open && 'rotate-180')} />
+                                {renderTrigger ? renderTrigger(selected, open) : (
+                                        <>
+                                                {icon && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-black/[0.045] text-[var(--text-secondary)]">{icon}</span>}
+                                                <span className="min-w-0 flex-1">
+                                                        {label && <span className="block text-[12px] font-medium leading-3 text-[var(--text-muted)]">{label}</span>}
+                                                        <span className={cn('block truncate text-xs font-medium leading-5', selected ? 'text-black/75' : 'text-[var(--text-muted)]')}>{selected?.label ?? placeholder ?? ariaLabel}</span>
+                                                </span>
+                                                {selected?.meta !== undefined && <span className="shrink-0 rounded-full bg-black/[0.045] px-2 py-0.5 text-[12px] tabular-nums text-[var(--text-muted)]">{selected.meta}</span>}
+                                                <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-150', open && 'rotate-180')} />
+                                        </>
+                                )}
                         </button>
 
                         {/* The menu grows out of the trigger: from its top edge when it opens
@@ -232,6 +241,7 @@ export function MaterialSelect({
                                                                         active ? 'bg-black/[0.06] text-[var(--text-primary)]' : checked ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]',
                                                                 )}
                                                         >
+                                                                {option.icon && <span className="flex h-5 w-5 shrink-0 items-center justify-center text-[var(--text-primary)]" aria-hidden="true">{option.icon}</span>}
                                                                 <span className="min-w-0 flex-1"><span className={cn('block truncate text-xs', checked ? 'font-bold' : 'font-medium')}>{option.label}</span>{option.description && <span className="mt-0.5 block line-clamp-2 text-[12px] leading-4 text-[var(--text-muted)]">{option.description}</span>}</span>
                                                                 {option.meta !== undefined && <span className="shrink-0 rounded-full bg-black/[0.045] px-2 py-0.5 text-[12px] tabular-nums text-[var(--text-muted)]">{option.meta}</span>}
                                                                 <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center text-[var(--text-primary)]', !checked && 'opacity-0')}><Check className="h-4 w-4" strokeWidth={2.5} /></span>

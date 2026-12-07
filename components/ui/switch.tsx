@@ -65,11 +65,11 @@ export function SwitchTrack({ checked, pending }: { checked: boolean; pending?: 
                                         : 'border-[var(--border-default)] bg-[var(--bg-muted)]',
                         )}
                 >
+                        {/* Slides on the press curve; while pressed it stretches toward
+                            where it is going (.ui-switch-thumb, app/globals.css). */}
                         <span
-                                className={cn(
-                                        'grid h-[18px] w-[18px] place-items-center rounded-full bg-[var(--bg-base)] text-[var(--text-primary)] shadow-sm transition-transform duration-200 motion-reduce:transition-none',
-                                        checked ? 'translate-x-4' : 'translate-x-0',
-                                )}
+                                className="ui-switch-thumb grid h-[18px] w-[18px] place-items-center rounded-full bg-[var(--bg-base)] text-[var(--text-primary)] shadow-sm"
+                                data-on={checked ? '' : undefined}
                         >
                                 {pending && <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" />}
                         </span>

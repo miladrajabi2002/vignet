@@ -19,11 +19,16 @@ export async function Pagination({
   hasNext,
   totalPages,
   makeHref,
+  summary,
 }: {
   page: number
   hasNext: boolean
   totalPages?: number
   makeHref: (page: number) => string
+  /** Range line («نمایش ۱–۲۰ از ۱٬۲۷۲ مشتری»). When given, the pager becomes the
+   *  list footer: range at the start, round page buttons centred, icon-only
+   *  prev/next (artifact «لیست مشتریان دسکتاپ — طرح الف»). */
+  summary?: React.ReactNode
 }) {
   const t = await getTranslations('common')
   const numberLocale = (await getLocale()) === 'en' ? 'en-US' : 'fa-IR'
@@ -55,6 +60,41 @@ export async function Pagination({
         pages.push(tp)
       }
     }
+  }
+
+  if (summary) {
+    return (
+      <div className="grid grid-cols-1 items-center gap-2 pt-3 text-[13px] text-[var(--text-secondary)] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <span className="text-center md:text-start">{summary}</span>
+        <nav className="flex items-center justify-center gap-1.5" aria-label="pagination">
+          <RoundPageLink href={page > 1 ? makeHref(page - 1) : null} label={t('previous')} icon={<ChevronRight className="h-4 w-4" />} />
+          {pages.map((p, idx) =>
+            p === '…' ? (
+              <span key={`gap-${idx}`} aria-hidden="true" className="inline-flex h-10 w-7 items-center justify-center text-xs text-[var(--text-muted)]">…</span>
+            ) : (
+              <Link
+                key={p}
+                href={makeHref(p)}
+                aria-current={p === page ? 'page' : undefined}
+                className={
+                  p === page
+                    ? 'num-center inline-flex h-10 min-w-10 items-center justify-center rounded-full bg-[var(--text-primary)] px-3 text-[13px] font-semibold tabular-nums text-[var(--bg-base)]'
+                    : 'num-center inline-flex h-10 min-w-10 items-center justify-center rounded-full border border-black/[0.08] bg-[var(--bg-elevated)] px-3 text-[13px] tabular-nums text-[var(--text-primary)] shadow-[var(--elev-1)] transition-colors hover:border-black/[0.16]'
+                }
+              >
+                {p.toLocaleString(numberLocale)}
+              </Link>
+            ),
+          )}
+          <RoundPageLink
+            href={hasNext || (hasTotal && page < (totalPages as number)) ? makeHref(page + 1) : null}
+            label={t('next')}
+            icon={<ChevronLeft className="h-4 w-4" />}
+          />
+        </nav>
+        <span aria-hidden="true" className="hidden md:block" />
+      </div>
+    )
   }
 
   return (
@@ -120,8 +160,8 @@ function NumericLink({
       aria-current={current ? 'page' : undefined}
       className={
         current
-          ? 'inline-flex h-9 min-w-9 items-center justify-center rounded-xl bg-[var(--text-primary)] px-3 text-sm font-bold text-[var(--bg-base)] shadow-[var(--shadow-control)]'
-          : 'inline-flex h-9 min-w-9 items-center justify-center rounded-xl border border-[var(--border-default)] px-3 text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+          ? 'num-center inline-flex h-9 min-w-9 items-center justify-center rounded-xl bg-[var(--text-primary)] px-3 text-sm font-bold text-[var(--bg-base)] shadow-[var(--shadow-control)]'
+          : 'num-center inline-flex h-9 min-w-9 items-center justify-center rounded-xl border border-[var(--border-default)] px-3 text-sm text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
       }
     >
       {page.toLocaleString(numberLocale)}
@@ -161,6 +201,22 @@ function PageLink({
       {!iconAfter && icon}
       <span className="sr-only sm:not-sr-only">{label}</span>
       {iconAfter && icon}
+    </Link>
+  )
+}
+
+function RoundPageLink({ href, label, icon }: { href: string | null; label: string; icon: React.ReactNode }) {
+  const base = 'inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors'
+  if (!href) {
+    return (
+      <span aria-disabled="true" aria-label={label} className={`${base} cursor-not-allowed border-black/[0.06] text-[var(--text-muted)] opacity-40`}>
+        {icon}
+      </span>
+    )
+  }
+  return (
+    <Link href={href} aria-label={label} className={`${base} border-black/[0.08] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--elev-1)] hover:border-black/[0.16]`}>
+      {icon}
     </Link>
   )
 }

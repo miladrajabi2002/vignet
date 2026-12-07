@@ -20,9 +20,16 @@ export function DashboardHeaderSkeleton({
   delay = 0,
   actions = 2,
   compactOnMobile = false,
+  phoneActions,
+  back = false,
+  actionSlot,
   className,
 }: {
   delay?: number
+  /** A custom end slot instead of the pill actions (a period switch, say). */
+  actionSlot?: React.ReactNode
+  /** PageHeader's `back`: the round back control, a hairline, and the icon tile from 640px only. */
+  back?: boolean
   /** Number of action buttons the real header renders (0-4). */
   actions?: 0 | 1 | 2 | 3 | 4
   /**
@@ -30,34 +37,47 @@ export function DashboardHeaderSkeleton({
    * `sm+` (the `compactOnMobile` button pattern) — mirror that shrink.
    */
   compactOnMobile?: boolean
+  /** Below 768px only the first N actions show (the rest became a floating button). */
+  phoneActions?: number
   className?: string
 }) {
   return (
     <header className={cn('dashboard-page-header', className)}>
       <div className="grid grid-cols-[minmax(8rem,1fr)_auto] items-center gap-x-3 gap-y-2 sm:flex sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
         <div className="flex min-w-0 items-center gap-3 sm:min-w-[min(100%,17rem)] sm:flex-1 sm:gap-3.5">
-          <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-control sm:h-11 sm:w-11" />
+          {back && <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-full" />}
+          {back && <span aria-hidden className="hidden h-8 w-px shrink-0 bg-black/[0.08] sm:block" />}
+          <Skeleton delay={delay} className={cn('h-10 w-10 shrink-0 rounded-[13px] sm:h-11 sm:w-11 sm:rounded-control', back && 'max-sm:hidden')} />
           <div className="min-w-0">
-            <Skeleton delay={delay} className="h-7 w-44 max-w-full rounded-lg" />
-            <Skeleton delay={delay} className="mt-2 hidden h-4 w-56 max-w-full rounded-md sm:block" />
+            {/* The title line: 20px / 24px type at line-height 1.45. */}
+            <div className="flex h-[29px] items-center sm:h-[35px]">
+              <Skeleton delay={delay} className="h-6 w-44 max-w-full rounded-lg sm:h-7" />
+            </div>
+            <div className="mt-0.5 hidden h-[23px] items-center sm:flex">
+              <Skeleton delay={delay} className="h-3.5 w-56 max-w-full rounded-md" />
+            </div>
           </div>
         </div>
-        {actions > 0 && (
+        {actionSlot && <div className="flex min-w-0 items-center justify-end">{actionSlot}</div>}
+        {!actionSlot && actions > 0 && (
           <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] sm:flex-wrap sm:justify-end sm:overflow-visible sm:py-0">
             {Array.from({ length: actions }).map((_, index) => (
               <Skeleton
                 key={index}
                 delay={delay + index * 60}
                 className={cn(
-                  'h-11 shrink-0 rounded-xl',
+                  'h-11 shrink-0 rounded-btn',
                   compactOnMobile ? 'w-11 sm:w-32' : 'w-32',
+                  phoneActions !== undefined && index >= phoneActions && 'max-md:hidden',
                 )}
               />
             ))}
           </div>
         )}
         {/* Phones: the subtitle runs under the title and the actions at full width. */}
-        <Skeleton delay={delay} className="col-span-2 h-4 w-56 max-w-full rounded-md sm:hidden" />
+        <div className="col-span-2 flex h-[23px] items-center sm:hidden">
+          <Skeleton delay={delay} className="h-3.5 w-56 max-w-full rounded-md" />
+        </div>
       </div>
     </header>
   )
@@ -124,13 +144,13 @@ export function DashboardPanelSkeleton({
  * filters button) and the full row (search + selects) swap at the exact same
  * column width — not at a viewport guess.
  */
-export function CrmFiltersSkeleton({ delay = 0, selects = 4, filterButton = true }: { delay?: number; selects?: number; /** The compact row's filters button (the inbox has none). */ filterButton?: boolean }) {
+export function CrmFiltersSkeleton({ delay = 0, selects = 4, filterButton = true }: { delay?: number; selects?: number; /** The compact row's filters button; 'phone' = below 768px only (the inbox). */ filterButton?: boolean | 'phone' }) {
   return (
-    <div className="sticky-under-header z-20 rounded-t-card border-b border-[var(--border-subtle)] bg-white p-2.5 md:static md:z-auto md:rounded-none md:p-3">
+    <div className="sticky-under-header z-20 rounded-t-card border-b border-[var(--border-subtle)] bg-white p-2.5 md:rounded-none md:p-3">
       <div className="ui-fbar">
         <div className="ui-fbar-compact flex items-center gap-2">
-          <Skeleton delay={delay} className="h-11 min-w-0 flex-1 rounded-xl" />
-          {filterButton && <Skeleton delay={delay - 90} className="h-11 w-11 shrink-0 rounded-xl" />}
+          <Skeleton delay={delay} className="h-11 min-w-0 flex-1 rounded-control" />
+          {filterButton && <Skeleton delay={delay - 90} className={cn('h-11 w-11 shrink-0 rounded-control', filterButton === 'phone' && 'md:hidden')} />}
         </div>
         <div className="ui-fbar-full flex-wrap items-center gap-2">
           <Skeleton delay={delay} className="h-11 min-w-[12rem] flex-1 rounded-control" />
@@ -188,7 +208,7 @@ export function TipCardSkeleton({ delay = 0 }: { delay?: number }) {
 
 /* ─────────────────────────── contacts blocks ─────────────────────────── */
 
-/** Mirrors the desktop contacts list rows. */
+/** Mirrors the desktop contacts list (ListView, md+): the column header, then the rows. */
 export function ContactsListSkeleton({
   delay = 0,
   rows = 6,
@@ -199,120 +219,53 @@ export function ContactsListSkeleton({
   className?: string
 }) {
   return (
-    <div className={cn('divide-y divide-[var(--border-subtle)]', className)}>
-      {Array.from({ length: rows }).map((_, index) => (
-        <ContactRowSkeleton key={index} delay={delay + index * 60} />
-      ))}
-    </div>
-  )
-}
-
-/** Mirrors a desktop contacts row: checkbox + avatar + name/badges + meta + stage select. */
-export function ContactRowSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <span className="grid h-11 w-11 shrink-0 place-items-center">
-        <Skeleton delay={delay} className="h-4 w-4 rounded" />
-      </span>
-      <Skeleton delay={delay} className="h-9 w-9 shrink-0 rounded-full" />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Skeleton delay={delay} className="h-4 w-28 max-w-full rounded-md" />
-          <Skeleton delay={delay} className="h-5 w-14 shrink-0 rounded-md" />
-          <Skeleton delay={delay - 90} className="h-5 w-16 shrink-0 rounded-md" />
-        </div>
-        <Skeleton delay={delay} className="mt-1 h-3 w-48 max-w-full rounded-full" />
+    <div className={className}>
+      <div className="flex min-h-10 items-center gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-5">
+        <span className="h-[18px] w-[18px] shrink-0" />
+        <span className="min-w-0 flex-1"><Skeleton delay={delay} className="h-3 w-12 rounded-full" /></span>
+        <span className="w-[9.5rem] shrink-0"><Skeleton delay={delay - 30} className="h-3 w-12 rounded-full" /></span>
+        <span className="hidden w-44 shrink-0 xl:flex"><Skeleton delay={delay - 60} className="h-3 w-20 rounded-full" /></span>
+        <span className="hidden w-28 shrink-0 lg:flex"><Skeleton delay={delay - 90} className="h-3 w-14 rounded-full" /></span>
+        <span className="hidden w-16 shrink-0 xl:block"><Skeleton delay={delay - 120} className="h-3 w-12 rounded-full" /></span>
+        <span className="w-28 shrink-0"><Skeleton delay={delay - 150} className="h-3 w-16 rounded-full" /></span>
       </div>
-      <Skeleton delay={delay} className="h-11 w-20 shrink-0 rounded-xl" />
-    </div>
-  )
-}
-
-/** Mirrors a compact mobile customer row. */
-export function ContactCardSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="flex min-w-0 items-center gap-3 px-3.5 py-3">
-      <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-full" />
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          <Skeleton delay={delay} className="h-[15px] w-28 max-w-full rounded-md" />
-          <Skeleton delay={delay - 90} className="h-3 w-16 shrink-0 rounded-full" />
-        </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <Skeleton delay={delay - 130} className="h-5 w-24 rounded-full" />
-          <Skeleton delay={delay - 170} className="h-3 w-20 rounded-full" />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ─────────────────────────── analytics blocks ─────────────────────────── */
-
-/** Mirrors the analytics KPI card: icon + trending, big value, label, hint. */
-export function AnalyticsKpiSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-[var(--border-default)] bg-white p-4 shadow-[var(--shadow-soft)]">
-      <div className="flex items-center justify-between">
-        <Skeleton delay={delay} className="h-9 w-9 rounded-xl" />
-        <Skeleton delay={delay} className="h-3.5 w-3.5 rounded-full" />
-      </div>
-      <Skeleton delay={delay} className="mt-3 h-8 w-16 max-w-full rounded-lg" />
-      <Skeleton delay={delay} className="mt-0.5 h-3 w-24 max-w-full rounded-md" />
-      <Skeleton delay={delay - 90} className="mt-1 h-3 w-32 max-w-full rounded-md" />
-    </div>
-  )
-}
-
-/** Mirrors the agent-performance row: icon + name/% + progress bar + count. */
-export function AgentPerfRowSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div className="flex items-center gap-3 py-2.5">
-      <Skeleton delay={delay} className="h-9 w-9 shrink-0 rounded-xl" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <Skeleton delay={delay} className="h-3.5 w-28 max-w-full rounded-md" />
-          <Skeleton delay={delay} className="h-3 w-8 shrink-0 rounded-full" />
-        </div>
-        <Skeleton delay={delay - 90} className="mt-1.5 h-1.5 w-full rounded-full" />
-      </div>
-      <Skeleton delay={delay} className="h-4 w-8 shrink-0 rounded-md" />
-    </div>
-  )
-}
-
-/** Mirrors the funnel step row: label + value + h-7 progress track. */
-export function FunnelStepSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div>
-      <div className="mb-1 flex items-center justify-between">
-        <Skeleton delay={delay} className="h-3 w-32 rounded-md" />
-        <Skeleton delay={delay} className="h-3 w-14 rounded-full" />
-      </div>
-      <Skeleton delay={delay - 90} className="h-7 w-full rounded-lg" />
-    </div>
-  )
-}
-
-/** Mirrors the current-status three tiles + hint strip. */
-export function CurrentStatusSkeleton({ delay = 0 }: { delay?: number }) {
-  return (
-    <div>
-      <div className="grid grid-cols-3 gap-3 py-2">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div key={index} className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-center">
-            <Skeleton delay={delay + index * 60} className="mx-auto h-8 w-10 rounded-lg" />
-            <Skeleton delay={delay + index * 60} className="mx-auto mt-1 h-3 w-14 rounded-full" />
-          </div>
+      <div className="divide-y divide-[var(--border-subtle)]">
+        {Array.from({ length: rows }).map((_, index) => (
+          <ContactRowSkeleton key={index} delay={delay + index * 60} />
         ))}
       </div>
-      <div className="mt-3 flex items-center gap-2 rounded-xl bg-[var(--bg-surface)] p-3">
-        <Skeleton delay={delay} className="h-3.5 w-3.5 shrink-0 rounded" />
-        <Skeleton delay={delay - 90} className="h-3 w-64 max-w-full rounded-full" />
-      </div>
     </div>
   )
 }
+
+/** Mirrors a desktop contacts row: (hover) checkbox, picture, name over the handle, stage select, buying chance, channels, conversations, last seen. */
+export function ContactRowSkeleton({ delay = 0 }: { delay?: number }) {
+  return (
+    <div className="flex min-h-16 items-center gap-3 px-4 py-2.5 sm:px-5">
+      <span className="h-[18px] w-[18px] shrink-0" />
+      <span className="flex min-w-0 flex-1 items-center gap-3">
+        <Skeleton delay={delay} className="h-9 w-9 shrink-0 rounded-full" />
+        <span className="min-w-0 flex-1">
+          <Skeleton delay={delay} className="h-3.5 w-32 max-w-full rounded-md" />
+          <Skeleton delay={delay - 60} className="mt-2 h-3 w-24 max-w-full rounded-full" />
+        </span>
+      </span>
+      <span className="w-[9.5rem] shrink-0"><Skeleton delay={delay - 90} className="h-9 w-28 rounded-full" /></span>
+      <span className="hidden w-44 shrink-0 items-center gap-2 xl:flex">
+        <Skeleton delay={delay - 120} className="h-[5px] w-12 rounded-full" />
+        <Skeleton delay={delay - 120} className="h-3 w-16 rounded-full" />
+      </span>
+      <span className="hidden w-28 shrink-0 items-center lg:flex">
+        <Skeleton delay={delay - 150} className="h-[22px] w-[22px] rounded-full" />
+        <Skeleton delay={delay - 170} className="-ms-1.5 h-[22px] w-[22px] rounded-full" />
+      </span>
+      <span className="hidden w-16 shrink-0 xl:block"><Skeleton delay={delay - 190} className="h-3.5 w-6 rounded-md" /></span>
+      <span className="w-28 shrink-0"><Skeleton delay={delay - 210} className="h-3 w-16 rounded-full" /></span>
+    </div>
+  )
+}
+
+/* ─────────────────────────── appointments blocks ─────────────────────────── */
 
 /** Mirrors the day-picker strip: 7 day tiles. */
 export function DayPickerSkeleton({ delay = 0 }: { delay?: number }) {
@@ -363,22 +316,81 @@ export function PlanTileSkeleton({ delay = 0, featured = false }: { delay?: numb
 
 /* ─────────────────────────── products blocks ─────────────────────────── */
 
-/** Mirrors a section head card and its tab row (SectionHead + SectionTabs). */
-export function SectionHeadSkeleton({ delay = 0, tabs = 3 }: { delay?: number; tabs?: number }) {
+/**
+ * Mirrors SectionHead + SectionTabs (components/dashboard/section-head.tsx):
+ * no card — the ink tile, title and one-line summary sit on the canvas
+ * (`.pageh.tabbed`), the section's actions at the end (quiet round buttons
+ * on phones), then the tab strip with its own hairline (`.section-tabs`).
+ */
+export function SectionHeadSkeleton({
+  delay = 0,
+  tabs = 3,
+  actions = [],
+  tight = true,
+}: {
+  delay?: number
+  tabs?: number
+  /** One entry per action, from sm up: 'icon' (a 44px square), 'label' (a labelled pill) or 'desktop' (a labelled pill from 768px, gone on phones). */
+  actions?: Array<'icon' | 'label' | 'desktop'>
+  /** SectionTabs' `tight` (the commerce head). */
+  tight?: boolean
+}) {
   return (
     <div aria-hidden="true">
-      <div className="spatial-surface flex items-center gap-3 rounded-card p-3.5 sm:gap-4 sm:p-5">
-        <Skeleton delay={delay} className="h-11 w-11 shrink-0 rounded-2xl" />
-        <div className="min-w-0 flex-1">
-          <Skeleton delay={delay} className="h-5 w-28 rounded-md" />
-          <Skeleton delay={delay - 80} className="mt-2 h-3 w-48 max-w-full rounded-full" />
+      <div className="pageh tabbed">
+        <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-[13px] sm:h-11 sm:w-11 sm:rounded-[14px]" />
+        <div className="pageh-main">
+          <div className="flex h-[29px] items-center sm:h-[35px]">
+            <Skeleton delay={delay} className="h-6 w-28 rounded-lg sm:h-7" />
+          </div>
+          <div className="mt-0.5 flex h-[22px] items-center sm:h-[23px]">
+            <Skeleton delay={delay - 80} className="h-3 w-48 max-w-full rounded-full" />
+          </div>
         </div>
+        {actions.length > 0 && (
+          <div className="pageh-acts">
+            {actions.map((kind, index) => (
+              <Skeleton
+                key={index}
+                delay={delay + index * 60}
+                className={cn(
+                  'shrink-0 rounded-full',
+                  kind === 'desktop' ? 'hidden h-11 w-32 md:block' : 'h-10 w-10 sm:h-11',
+                  kind === 'icon' && 'sm:w-11',
+                  kind === 'label' && 'sm:w-32',
+                )}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      <div className="mt-1 flex gap-1 border-b border-[var(--border-subtle)] px-1">
+      <SectionTabStripSkeleton delay={delay} tabs={tabs} className={tight ? '!mt-1' : undefined} />
+    </div>
+  )
+}
+
+/** Mirrors SectionTabs: the strip of tabs over its hairline (`.section-tabs`, app/globals.css), each an optional icon, a label and an optional count. */
+export function SectionTabStripSkeleton({
+  delay = 0,
+  tabs = 2,
+  icons = true,
+  counts = false,
+  className,
+}: {
+  delay?: number
+  tabs?: number
+  icons?: boolean
+  counts?: boolean
+  className?: string
+}) {
+  return (
+    <div data-static="" aria-hidden="true" className={cn('section-tabs flex min-w-0 items-stretch', className)}>
+      <div className="section-tabs-row flex-1">
         {Array.from({ length: tabs }).map((_, index) => (
-          <span key={index} className="flex min-h-[2.875rem] items-center gap-1.5 px-3">
-            <Skeleton delay={delay + index * 60} className="size-4 shrink-0 rounded-md" />
+          <span key={index} className="section-tab">
+            {icons && <Skeleton delay={delay + index * 60} className="size-4 shrink-0 rounded-md" />}
             <Skeleton delay={delay + index * 60} className="h-3.5 w-14 rounded-full" />
+            {counts && <Skeleton delay={delay - 20 + index * 60} className="h-3 w-5 rounded-full" />}
           </span>
         ))}
       </div>
@@ -386,25 +398,31 @@ export function SectionHeadSkeleton({ delay = 0, tabs = 3 }: { delay?: number; t
   )
 }
 
-/** Mirrors the sales head card and its tabs (products / orders / requests). */
-export function CommerceTabsSkeleton({ delay = 0 }: { delay?: number }) {
-  return <SectionHeadSkeleton delay={delay} tabs={3} />
-}
-
-/** Mirrors the WooSetupCard: icon + title/desc + action. */
-export function SetupCardSkeleton({ delay = 0 }: { delay?: number }) {
+/** Mirrors KpiLine (components/ui/kpi-line.tsx): one framed row of numbers over their labels. */
+export function KpiLineSkeleton({ delay = 0, count = 3, className }: { delay?: number; count?: number; className?: string }) {
   return (
-    <div className="spatial-surface rounded-card p-4 sm:p-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <Skeleton delay={delay} className="h-11 w-11 shrink-0 rounded-2xl" />
-        <div className="min-w-0 flex-1">
-          <Skeleton delay={delay} className="h-4 w-44 max-w-full rounded-md" />
-          <Skeleton delay={delay - 90} className="mt-1.5 h-3 w-64 max-w-full rounded-full" />
+    <div aria-hidden="true" className={cn('kpi-line', className)}>
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="flex min-w-0 flex-col items-center px-1.5 py-2 sm:px-3 sm:py-2.5">
+          <span className="flex h-6 items-center sm:h-7">
+            <Skeleton delay={delay + index * 60} className="h-5 w-10 max-w-full rounded-md" />
+          </span>
+          <span className="flex h-[18px] items-center sm:h-5">
+            <Skeleton delay={delay - 40 + index * 60} className="h-3 w-14 max-w-full rounded-full" />
+          </span>
         </div>
-        <Skeleton delay={delay - 180} className="h-10 w-32 shrink-0 rounded-xl" />
-      </div>
+      ))}
     </div>
   )
+}
+
+/**
+ * Mirrors the sales head (products / orders / requests) with the tab's own
+ * buttons: products has New (from 768px; a floating button on phones),
+ * categories and the bulk-delete menu.
+ */
+export function CommerceTabsSkeleton({ delay = 0, actions = [] }: { delay?: number; actions?: Array<'icon' | 'label' | 'desktop'> }) {
+  return <SectionHeadSkeleton delay={delay} tabs={3} actions={actions} />
 }
 
 /** Mirrors a product card: image area + title + price + footer actions. */
@@ -437,27 +455,38 @@ export function ProductCardSkeleton({ delay = 0 }: { delay?: number }) {
 
 /**
  * /overview below the KPI strip, as OverviewLower draws it: the bank card
- * (300px, card ratio) on its own row, the trend beside the connections, then
- * the activity feed beside the agent permissions. Under lg the page's rows
- * dissolve into one column in this order: card, connections, permissions,
- * trend, activity.
+ * (300px, card ratio) beside the agent's permissions, then the trend beside
+ * the connections. Under lg the rows dissolve into one column in this
+ * order: card, permissions, connections, trend.
  */
 export function OverviewLowerSkeleton({ delay = 0, className }: { delay?: number; className?: string }) {
   return (
     <div aria-hidden className={cn('flex flex-col gap-3.5 lg:gap-4', className)}>
       <div className="flex flex-col gap-3.5 lg:flex-row lg:gap-4">
-        <div className="mx-auto w-[300px] max-w-full shrink-0 lg:mx-0">
+        <div className="mx-auto w-[300px] max-w-full shrink-0 lg:mx-0 lg:flex lg:flex-col lg:justify-center">
           <Skeleton delay={delay} className="aspect-[1.586] w-full rounded-[14px]" />
           <div className="mt-2 flex items-center justify-between gap-3 px-1">
             <Skeleton delay={delay - 60} className="h-3 w-28 rounded-full" />
             <Skeleton delay={delay - 60} className="h-3 w-12 rounded-full" />
           </div>
         </div>
-        <DashboardPanelSkeleton delay={delay - 130} rows={3} action={false} className="lg:flex-1" />
+        <DashboardPanelSkeleton delay={delay - 130} action={false} className="lg:flex-1">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index} className="flex items-center gap-3 rounded-2xl border border-[var(--border-subtle)] px-3 py-2.5">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <Skeleton delay={delay - 130 + index * 50} className="h-3.5 w-28 max-w-full rounded-md" />
+                  <Skeleton delay={delay - 150 + index * 50} className="h-3 w-36 max-w-full rounded-full" />
+                </div>
+                <Skeleton delay={delay - 170 + index * 50} className="h-6 w-11 shrink-0 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </DashboardPanelSkeleton>
       </div>
-      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-12 lg:gap-4">
+      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-12 lg:items-stretch lg:gap-4">
         <DashboardPanelSkeleton delay={delay - 200} chartHeight={190} className="max-lg:order-2 lg:col-span-7" />
-        <DashboardPanelSkeleton delay={delay - 260} rows={5} className="max-lg:order-1 lg:col-span-5" />
+        <DashboardPanelSkeleton delay={delay - 260} rows={4} className="max-lg:order-1 lg:col-span-5" />
       </div>
     </div>
   )

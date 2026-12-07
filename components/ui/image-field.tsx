@@ -3,7 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- uploaded image previews. */
 
 import { useRef, useState } from 'react'
-import { ImagePlus, Loader2, Trash2 } from '@/components/ui/icons'
+import { ImagePlus, Trash2 } from '@/components/ui/icons'
+import { UploadProgressBadge } from '@/components/ui/upload-progress'
 import { cn } from '@/lib/utils'
 import { uploadFileWithProgress } from '@/components/ui/upload-dropzone'
 
@@ -36,15 +37,15 @@ export function ImageField({ label, value, onChange, wide = false }: { label: st
       <div className={cn('relative grid place-items-center overflow-hidden rounded-2xl border border-dashed border-[var(--border-default)] bg-[var(--bg-base)]', wide ? 'aspect-[16/7]' : 'aspect-[16/7] sm:aspect-auto sm:h-full sm:min-h-[8.5rem]')}>
         {value ? (
           <>
-            <img src={value} alt="" className={cn('h-full w-full', wide ? 'object-cover' : 'object-contain p-3')} />
-            <button type="button" onClick={() => onChange('')} aria-label={`حذف ${label}`} className="absolute end-2 top-2 grid h-10 w-10 place-items-center rounded-xl bg-white/90 text-red-600 shadow-sm">
+            <img key={value} src={value} alt="" className={cn('ui-upload-reveal h-full w-full', wide ? 'object-cover' : 'object-contain p-3')} />
+            <button type="button" onClick={() => onChange('')} aria-label={`حذف ${label}`} className="absolute end-2 top-2 grid h-10 w-10 place-items-center rounded-full bg-white/90 text-[var(--danger-ink)] shadow-sm transition-colors hover:bg-[var(--danger-tint)] active:bg-[var(--danger-tint)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
               <Trash2 className="h-4 w-4" />
             </button>
           </>
         ) : (
-          <button type="button" onClick={() => input.current?.click()} className="flex min-h-11 flex-col items-center gap-1 p-4 text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-            {progress != null ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-            {progress != null ? `${Math.round(progress)}٪` : `انتخاب ${label}`}
+          <button type="button" onClick={() => input.current?.click()} disabled={progress != null} aria-busy={progress != null} className="flex min-h-11 flex-col items-center gap-1.5 p-4 text-[13px] text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:cursor-progress">
+            {progress != null ? <UploadProgressBadge state="uploading" progress={progress} size={36} label={label} /> : <ImagePlus className="h-5 w-5" />}
+            {progress != null ? <span className="tabular-nums">{`${Math.round(progress).toLocaleString('fa-IR')}٪`}</span> : `انتخاب ${label}`}
           </button>
         )}
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); event.target.value = '' }} />

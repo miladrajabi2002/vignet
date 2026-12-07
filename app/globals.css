@@ -37,6 +37,32 @@
         font-display: swap;
 }
 
+/* IRANSansNum: IRANSansWeb's digits only (4 KB a weight), with its line box
+   centred on the digits. IRANSansWeb's own line box is taller below the
+   baseline than above, so a number centred in a pill sat 1–3px high. Used by `.num-center` (below); built by
+   scripts/gen-number-font.py. */
+@font-face {
+        font-family: 'IRANSansNum';
+        src: url('/fonts/IRANSansNum.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+}
+@font-face {
+        font-family: 'IRANSansNum';
+        src: url('/fonts/IRANSansNum_Medium.woff2') format('woff2');
+        font-weight: 500;
+        font-style: normal;
+        font-display: swap;
+}
+@font-face {
+        font-family: 'IRANSansNum';
+        src: url('/fonts/IRANSansNum_Bold.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+}
+
 /* ───────────────────────────────────────────────────────────────
    VIGENT SPATIAL UI — quiet content, tactile controls, deliberate depth.
    White remains the primary brand surface and near-black the primary
@@ -389,7 +415,7 @@
                 .admin-scroll { scrollbar-width: thin; scrollbar-color: rgba(17, 17, 17, 0.2) transparent; }
         }
 
-        /* Search + filters above a list. Sticks under the header on phones. */
+        /* Search + filters above a list. Sticks under the header. */
         .admin-toolbar {
                 display: flex;
                 align-items: center;
@@ -400,9 +426,8 @@
                 padding: 0.5rem;
                 box-shadow: var(--elev-1);
         }
-        @media (max-width: 767px) {
-                .admin-toolbar { position: sticky; top: calc(var(--sfx-under-header) + 0.5rem); z-index: 20; }
-        }
+        /* Sticks under the header at every width (artifact «نوارهای چسبان»). */
+        .admin-toolbar { position: sticky; top: var(--sfx-under-header); z-index: 20; }
 
         /* One record as a card — the phone layout of every admin table. */
         .admin-record {
@@ -521,15 +546,6 @@
                 box-shadow: var(--shadow-control);
         }
 
-
-        /* Faint blueprint grid on the ink half of the admin sign-in. */
-        .admin-vigento-grid {
-                background-image:
-                        linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
-                        linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-                background-size: 34px 34px;
-                mask-image: radial-gradient(circle at center, black 20%, transparent 78%);
-        }
 
         .admin-vigento-composer {
                 background: rgba(250, 250, 250, 0.82);
@@ -687,7 +703,6 @@
         @media (hover: hover) and (pointer: fine) {
                 .ui-card-hover:hover {
                         box-shadow: var(--shadow-hover);
-                        transform: translateY(-1px);
                 }
         }
 
@@ -783,18 +798,30 @@
            inline box it sat in a line box as tall as the inherited line-height
            (1.8 on the dashboard; tailwind-merge drops a pill's leading-none when
            its className sets text-[…]), so the pill centred that line box and the
-           digit landed low. As a flex box it is exactly one digit row tall.
-           IRANSans digits sit ~0.11em above the middle of a 1.2em row, so the
-           Persian UI nudges the row down by that much; Geist (English) is centred
-           as is. */
+           digit landed low. As a flex box it is exactly one digit row tall, and
+           `.num-center` (below) puts the digit in the middle of that row. */
         .rolling-number-pill {
                 display: inline-flex;
                 align-items: center;
                 line-height: 1;
         }
 
-        html[dir='rtl'] .rolling-number-pill .rolling-number {
-                transform: translateY(0.11em);
+        /* A number in the middle of a pill, circle or ring. IRANSansWeb's line
+           box is taller below the baseline than above, so its digits sat 1–3px
+           high in any box they were centred in, by an amount that varies with
+           size and screen (the 0.1em/0.11em nudges tried before kept missing).
+           These boxes draw their text in IRANSansNum instead: the same digits,
+           with a line box centred on them, so no nudge is needed.
+           Persian UI only: Geist (English) is centred as is.
+           Add `num-center` to any new count pill or step circle; the pill
+           classes styled in CSS are listed here. */
+        :is(html[dir='rtl'], html[lang='fa']) body :is(.num-center, .shell-count, .rail-count, .days-ring, .rolling-number-pill, .conv-new-count, .conv-bar-count, .op-tray-count, .cv-inbox:not(.cv-inbox-pane) .filter-chip-count[data-alert], .ls-steps li > i, .vigent-doran-calendar .doran-day, .vigent-date-calendar .rdp-day_button),
+        :is(html[dir='rtl'], html[lang='fa']) body :is(.num-center, .shell-count, .rail-count, .days-ring, .rolling-number-pill, .conv-new-count, .conv-bar-count, .op-tray-count, .cv-inbox:not(.cv-inbox-pane) .filter-chip-count[data-alert], .ls-steps li > i, .vigent-doran-calendar .doran-day, .vigent-date-calendar .rdp-day_button) * {
+                font-family: 'IRANSansNum', var(--font-fa), system-ui, sans-serif !important;
+        }
+
+        :is(html[dir='rtl'], html[lang='fa']) body :is(.num-center, .shell-count, .rail-count, .days-ring, .conv-new-count, .conv-bar-count, .op-tray-count, .cv-inbox:not(.cv-inbox-pane) .filter-chip-count[data-alert], .ls-steps li > i) {
+                line-height: 1;
         }
 
         .rn-col[data-fresh] {
@@ -1036,12 +1063,15 @@
         }
 
         @media (hover: hover) and (pointer: fine) {
-                /* Only real controls lift; a static card that rises on hover
-                   promises a click that does nothing. A pressed control drops
-                   the lift, so the press scale above shows under a mouse too. */
-                :where(a, button, summary, label, [role='button']).spatial-press:where(:not(.spatial-press--flat, :active)):hover {
-                        box-shadow: var(--shadow-float);
-                        transform: translateY(-1px);
+                /* Controls stay put on hover: no lift, no extra shadow. Each
+                   button answers with its own colour tint (see
+                   components/ui/button-styles.ts). A control that sets no
+                   hover of its own gets a faint mid-grey film instead, which
+                   reads on ink, white and tinted buttons in both themes, so
+                   every control still reacts. The press scale above is the
+                   only movement. */
+                :where(a, button, summary, label, [role='button']).spatial-press:not([class*='hover:'], .spatial-press--flat, .spatial-press--surface, :disabled, :active):hover {
+                        box-shadow: inset 0 0 0 100vmax rgba(128, 128, 128, 0.12);
                 }
 
                 /* Flush rows and accordion headers sit inside a clipped card: a lift
@@ -1416,6 +1446,45 @@
         :where(label):has(> .input:focus) {
                 color: var(--text-primary);
         }
+        /* Search: one look everywhere (the conversations list's inset field).
+           A grey pill with no frame; on focus it turns white with a quiet border.
+           `input.search-field` sits on an <input> (with or without .input);
+           `.search-box` is a wrapper holding the icon and a bare <input>.
+           Specificity is raised to beat .input:hover / .input:focus. */
+        input.search-field,
+        .search-box {
+                border: 1px solid transparent;
+                border-radius: var(--radius-pill, 999px);
+                background: rgba(var(--ink-rgb), 0.055);
+                box-shadow: none;
+                color: var(--text-primary);
+                transition: border-color 0.16s ease, background-color 0.16s ease;
+        }
+        input.search-field::placeholder,
+        .search-box input::placeholder {
+                color: var(--text-muted);
+        }
+        input.search-field:hover:not(:disabled):not(:focus),
+        .search-box:hover:not(:focus-within) {
+                border-color: transparent;
+                background: rgba(var(--ink-rgb), 0.075);
+        }
+        input.search-field:focus,
+        input.search-field:focus-within,
+        .search-box:focus-within {
+                border-color: var(--border-default);
+                background: var(--bg-elevated);
+                box-shadow: none;
+        }
+        .search-box input {
+                min-width: 0;
+                flex: 1;
+                border: 0;
+                background: transparent;
+                color: var(--text-primary);
+                outline: none;
+        }
+
         /* Grey fill means "cannot be edited"; every writable field stays white. */
         .input:disabled {
                 background: var(--bg-muted);
@@ -1580,6 +1649,16 @@
         to {
                 background-position: -200% 0;
         }
+}
+
+/* The band travels the way the line it stands for is read: right to left in
+   Persian, left to right in English (an LTR island inside RTL included). */
+[dir='rtl'] .skeleton-shimmer {
+        animation-direction: reverse;
+}
+
+[dir='rtl'] [dir='ltr'] .skeleton-shimmer {
+        animation-direction: normal;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1900,6 +1979,7 @@ html[dir='rtl'] .blog-content td {
 @layer components {
 	/* ── ط۱ Segmented tabs ─────────────────────────────────────────────── */
 	.ui-seg {
+		position: relative;
 		display: grid;
 		gap: 0.25rem;
 		padding: 0.25rem;
@@ -1936,6 +2016,30 @@ html[dir='rtl'] .blog-content td {
 		background: var(--bg-elevated);
 		color: var(--text-primary);
 		box-shadow: 0 1px 1px rgba(17, 17, 17, 0.04), 0 6px 16px rgba(17, 17, 17, 0.08);
+	}
+	/* The pill as one element (SegmentIndicator, components/ui/
+	   segment-indicator.tsx): it slides to the option you pick. Options draw
+	   their own pill until it has measured. */
+	.ui-seg-indicator {
+		position: absolute;
+		top: 0;
+		left: 0;
+		z-index: 0;
+		pointer-events: none;
+		border-radius: var(--radius-chip);
+		background: var(--bg-elevated);
+		box-shadow: 0 1px 1px rgba(17, 17, 17, 0.04), 0 6px 16px rgba(17, 17, 17, 0.08);
+		opacity: 0;
+		transition: transform var(--motion-enter) var(--ease-move), width var(--motion-enter) var(--ease-move), height var(--motion-enter) var(--ease-move), opacity var(--motion-press) ease;
+	}
+	.ui-seg-indicator[data-instant] { transition: none; }
+	[data-indicator] > .ui-seg-indicator { opacity: 1; }
+	[data-seg][data-indicator] > :not(.ui-seg-indicator) { position: relative; z-index: 1; }
+	[data-seg][data-indicator] > :not(.ui-seg-indicator):is([aria-selected='true'], [aria-checked='true'], [aria-pressed='true'], [aria-current='page'], [data-active='true'], [data-seg-on]) { background: transparent; box-shadow: none; }
+	[data-seg][data-indicator] > [data-seg-on] { color: var(--text-primary); }
+	[data-seg][data-indicator] > [aria-current='page']:not([data-seg-on]) { color: var(--text-secondary); }
+	@media (prefers-reduced-motion: reduce) {
+		.ui-seg-indicator { transition: none; }
 	}
 	@media (hover: hover) and (pointer: fine) {
 		.ui-seg-tab:not([aria-selected='true']):not([aria-checked='true']):not([aria-current='page']):not([data-active='true']):hover {
@@ -2040,6 +2144,38 @@ html[dir='rtl'] .blog-content td {
 	.ui-chip-live { background: var(--text-primary); color: var(--on-ink); }
 	.ui-chip-neutral { background: rgba(var(--ink-rgb), 0.06); color: var(--text-secondary); }
 	.ui-chip-dot { width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: currentColor; }
+	/* A chip whose state changes in place (a payment approved, an order
+	   delivered) carries the change over 280ms instead of in one frame. The
+	   first paint has nothing to transition from, so it stays still. */
+	.ui-chip {
+		transition: background-color var(--motion-enter) var(--ease-spatial), color var(--motion-enter) var(--ease-spatial);
+	}
+	.ui-chip-label { display: inline-flex; align-items: center; gap: inherit; }
+
+	/* Switch thumb (components/ui/switch.tsx · SwitchTrack). The track is
+	   always LTR, so the off side is the left. While the control is held the
+	   thumb stretches toward where it is going, keeping the edge it rests
+	   against: the press is heard before the release. One origin (left) for
+	   every state, so the release never hops; on the right the stretch is
+	   offset by its own extra width (0.2 × 18px). */
+	.ui-switch-thumb {
+		transform-origin: left center;
+		transition: transform var(--motion-press) var(--ease-spatial);
+	}
+	.ui-switch-thumb[data-on] { transform: translateX(1rem); }
+	:is(button, label, [role='switch']):not(:disabled):active .ui-switch-thumb { transform: scaleX(1.2); }
+	:is(button, label, [role='switch']):not(:disabled):active .ui-switch-thumb[data-on] { transform: translateX(calc(1rem - 3.6px)) scaleX(1.2); }
+	.ui-chip-label[data-changed] { animation: ui-chip-label-in var(--motion-press) var(--ease-spatial) backwards; }
+	@keyframes ui-chip-label-in {
+		from { opacity: 0; transform: translateY(3px); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ui-switch-thumb { transition: none; }
+		:is(button, label, [role='switch']):not(:disabled):active .ui-switch-thumb { transform: none; }
+		:is(button, label, [role='switch']):not(:disabled):active .ui-switch-thumb[data-on] { transform: translateX(1rem); }
+		.ui-chip { transition: none; }
+		.ui-chip-label[data-changed] { animation: none; }
+	}
 
 	/* Keep ordinary text links identifiable at rest, including on touch. */
 	.ui-link {
@@ -2411,7 +2547,7 @@ html[dir='rtl'] .blog-content td {
 		background: radial-gradient(90% 70% at 50% 110%, var(--ls-t), transparent 72%);
 		animation: ls-breathe 6s calc(var(--i, 0) * -3s) ease-in-out infinite;
 	}
-	a.ls-stat:hover { border-color: var(--border-hover); border-color: color-mix(in srgb, var(--ls-c) 30%, transparent); transform: translateY(-2px); box-shadow: 0 16px 30px -22px var(--ls-c); }
+	a.ls-stat:hover { border-color: var(--border-hover); border-color: color-mix(in srgb, var(--ls-c) 30%, transparent); box-shadow: 0 16px 30px -22px var(--ls-c); }
 	.ls-stat-ic { display: grid; width: 32px; height: 32px; place-items: center; margin-bottom: 6px; border-radius: 11px; background: var(--ls-t); color: var(--ls-c); }
 	.ls-stat b { display: inline-block; white-space: nowrap; font-size: 26px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 	.ls-stat small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-muted); }
@@ -3157,6 +3293,27 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                         transition: transform 280ms var(--sfx-ease);
                 }
                 .shell-bar-icon { transition: transform 280ms var(--sfx-ease); }
+                /* The pill behind the current icon (BarIndicator, components/
+                   dashboard/rail-motion.tsx) slides to the tab you tap before the
+                   page has loaded; tabs draw their own pill until it has measured. */
+                .shell-bar > :is(a, button) { position: relative; z-index: 1; }
+                .shell-bar-indicator {
+                        position: absolute;
+                        top: 0;
+                        left: 0;
+                        z-index: 0;
+                        border-radius: 9999px;
+                        background: rgba(0, 0, 0, 0.07);
+                        pointer-events: none;
+                        opacity: 0;
+                        transition: transform var(--motion-enter) var(--ease-move), opacity var(--motion-press) ease;
+                }
+                .shell-bar-indicator[data-instant] { transition: none; }
+                .shell-bar[data-indicator] .shell-bar-indicator { opacity: 1; }
+                .shell-bar[data-indicator] > :is([aria-current='page'], [data-active='true'], [data-bar-on]) > .shell-bar-icon { background-color: transparent; }
+                .shell-bar[data-indicator] > [data-bar-on] { color: var(--text-primary); font-weight: 700; }
+                .shell-bar[data-indicator] > :is([aria-current='page'], [data-active='true']):not([data-bar-on]) { color: var(--text-muted); font-weight: 500; }
+                .shell-bar[data-indicator] > :is([aria-current='page'], [data-active='true']):not([data-bar-on]) > .shell-bar-icon { color: inherit; }
                 .shell-bar-label { transition: opacity 160ms ease-out 60ms; }
                 /* Each icon slides toward the middle by its share of the
                    narrower pill: (its slot − the middle slot) × 4.4% of the bar. */
@@ -3265,7 +3422,8 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 .section-marker,
                 [data-mobile-nav],
                 .shell-bar::before,
-                .shell-bar-icon { transition: none !important; }
+                .shell-bar-icon,
+                .shell-bar-indicator { transition: none !important; }
                 .sfx-pill,
                 .sfx-pill[data-show],
                 .sfx-pill[data-show]:active { transform: translateX(-50%); }
@@ -3357,8 +3515,8 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
 
         /* SH-E2 — one row of section tabs for every section that has them:
            ink text over a 2px ink line that slides to the tab you pick. It
-           sticks under the header; once stuck it becomes a white bar that
-           floats under the header card. */
+           sticks under the header; once stuck it joins the header's solid
+           surface (artifact «نوارهای چسبان», design 1, further down). */
         /* Under the header (z-30), clear of its canvas fade, so the header's
            own menus always open over it. */
         /* SH-D2 on phones: the head card's icon actions are quiet round
@@ -3401,8 +3559,8 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
         @media (min-width: 1024px) { :root { --content-pad: 3rem; } }
         @media (min-width: 1280px) { :root { --content-pad: 4rem; } }
         /* A strip, not a card: on the canvas it is just the tabs over a
-           hairline; stuck, it runs edge to edge right under the header and
-           turns white. */
+           hairline; stuck, it runs edge to edge right under the header in
+           the header's own solid page colour. */
         .section-tabs {
                 position: sticky;
                 top: calc(var(--sfx-under-header) + 0.25rem);
@@ -3418,25 +3576,13 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 inset: 0;
                 z-index: -1;
                 border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-                background: var(--bg-elevated);
+                background: var(--bg-base);
                 box-shadow: 0 10px 18px -16px rgba(17, 17, 17, 0.28);
                 opacity: 0;
                 transition: opacity 160ms ease-out;
                 pointer-events: none;
         }
         .section-tabs[data-stuck]::before { opacity: 1; }
-        /* The sliver between the header and the stuck strip is canvas, so
-           content never shows faded through it. */
-        .section-tabs[data-stuck]::after {
-                content: "";
-                position: absolute;
-                inset-inline: 0;
-                bottom: 100%;
-                height: 0.75rem;
-                z-index: -1;
-                background: var(--bg-base);
-                pointer-events: none;
-        }
         .section-tabs-row {
                 position: relative;
                 display: flex;
@@ -3520,91 +3666,64 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 top: calc(var(--sfx-under-header) + 0.25rem + var(--tabs-h));
         }
 
-        /* Artifact «هدر چسبان و جستجو», option A («نوار یکپارچه») — phones.
-           The section tabs and a list's search bar stick as ONE edge-to-edge
-           surface: once the bar is stuck (data-stuck, set by ScrollFx) its
-           own card chrome steps back and one frosted strip in the page
-           colour runs the full width, flush with the tabs' and the
-           header's, so no list row ever shows
-           between them or around a card's corners. When the header steps
-           away (html[data-shell-head-hidden]) the tabs and the bar slide up
-           to the top of the screen with it: their sticky line changes at
-           once and ScrollFx plays the move as a transform, in step with the
-           header (never a `top` transition — that stutters on phones). */
-        @media (max-width: 767px) {
-                .dashboard-shell-content { overflow-x: clip; }
-                .admin-toolbar { top: var(--sfx-under-header); }
-                html:has(.section-tabs:not([data-static])) .admin-toolbar {
-                        top: calc(var(--sfx-under-header) + 0.25rem + var(--tabs-h));
-                }
-                html[data-shell-head-hidden] .section-tabs:not([data-static]) { top: var(--sfx-under-header); }
-                html[data-shell-head-hidden]:has(.section-tabs:not([data-static])) :is(.sticky-under-header, .admin-toolbar) {
-                        top: calc(var(--sfx-under-header) + var(--tabs-h));
-                }
-
-                :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg) {
-                        isolation: isolate;
-                        border-color: transparent !important;
-                        border-radius: 0 !important;
-                        background: transparent !important;
-                        box-shadow: none !important;
-                        -webkit-backdrop-filter: none !important;
-                        backdrop-filter: none !important;
-                }
-                :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)::before {
-                        content: "";
-                        position: absolute;
-                        z-index: -1;
-                        top: 0;
-                        bottom: 0;
-                        left: 50%;
-                        width: 100vw;
-                        transform: translateX(-50%);
-                        border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-                        background: var(--bg-base);
-                        box-shadow: 0 10px 18px -16px rgba(17, 17, 17, 0.28);
-                        pointer-events: none;
-                }
-                /* The stuck tabs' strip is the same surface: in the page
-                   colour, from the header's bottom edge down to the bar's top
-                   (no sliver of opaque canvas, no seam). */
-                .section-tabs:not([data-static])::before {
-                        top: -0.25rem;
-                        bottom: auto;
-                        height: calc(var(--tabs-h) + 0.25rem);
-                        background: var(--bg-base);
-                }
-                html[data-shell-head-hidden] .section-tabs:not([data-static])::before { top: 0; height: var(--tabs-h); }
-                .section-tabs[data-stuck]::after { display: none; }
-                @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, blue)) {
-                        .section-tabs:not([data-static])::before,
-                        :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)::before {
-                                background: color-mix(in srgb, var(--bg-base) var(--sfx-glass-mix, 90%), transparent);
-                                -webkit-backdrop-filter: var(--sfx-glass-fx, saturate(1.6) blur(18px));
-                                backdrop-filter: var(--sfx-glass-fx, saturate(1.6) blur(18px));
-                        }
-                }
-                :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg) > .spatial-surface {
-                        border-color: transparent !important;
-                        background: transparent !important;
-                        box-shadow: none !important;
-                }
-                /* One surface: the tabs drop their own shadow and hairline
-                   while the bar under them carries the edge. */
-                html:has(:is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)) .section-tabs[data-stuck]::before {
-                        border-bottom-color: transparent;
-                        box-shadow: none;
-                }
+        /* Artifact «نوارهای چسبان», design 1 («شیشهٔ یکپارچه») — every width
+           (it grew out of «هدر چسبان و جستجو» option A, which was phones only).
+           The header, the stuck section tabs and whatever sticks under them —
+           a list's search bar, a form's section chips, the day strip — are
+           ONE solid surface in the page colour (no glass: nothing shows
+           through, and Windows with transparency effects off looks the same). Once a bar is stuck
+           (data-stuck, set by ScrollFx and SectionTabs) its own card chrome
+           steps back and a strip runs edge to edge across the page column
+           (clipped by main), flush with the header's, so no row ever shows
+           between them or around a card's corners. Only the lowest stuck bar
+           draws the edge; the header and the menus never hide. */
+        main.dashboard-shell-content { overflow-x: clip; }
+        html:has(.section-tabs:not([data-static])) .admin-toolbar {
+                top: calc(var(--sfx-under-header) + 0.25rem + var(--tabs-h));
         }
-        @media (max-width: 767px) and (prefers-reduced-transparency: reduce) {
-                .section-tabs:not([data-static])::before,
-                :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg)::before {
-                        background: var(--bg-base);
-                        -webkit-backdrop-filter: none;
-                        backdrop-filter: none;
-                }
+        :is(.sticky-under-header, .admin-toolbar, .section-chips)[data-stuck]:not(.ui-seg) {
+                isolation: isolate;
+                border-color: transparent !important;
+                border-radius: 0 !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                -webkit-backdrop-filter: none !important;
+                backdrop-filter: none !important;
         }
-
+        :is(.sticky-under-header, .admin-toolbar, .section-chips)[data-stuck]:not(.ui-seg)::before {
+                content: "";
+                position: absolute;
+                z-index: -1;
+                top: 0;
+                bottom: 0;
+                left: 50%;
+                width: 100vw;
+                transform: translateX(-50%);
+                border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+                background: var(--bg-base);
+                box-shadow: 0 10px 18px -16px rgba(17, 17, 17, 0.28);
+                pointer-events: none;
+        }
+        /* The stuck tabs' strip is the same surface: in the page colour,
+           from the header's bottom edge down to the bar's top (no sliver of
+           opaque canvas, no seam, no white bar). */
+        .section-tabs:not([data-static])::before {
+                top: -0.25rem;
+                bottom: auto;
+                height: calc(var(--tabs-h) + 0.25rem);
+                background: var(--bg-base);
+        }
+        :is(.sticky-under-header, .admin-toolbar)[data-stuck]:not(.ui-seg) > .spatial-surface {
+                border-color: transparent !important;
+                background: transparent !important;
+                box-shadow: none !important;
+        }
+        /* One surface: the tabs drop their own shadow and hairline while the
+           bar under them carries the edge. */
+        html:has(:is(.sticky-under-header, .admin-toolbar, .section-chips)[data-stuck]:not(.ui-seg)) .section-tabs[data-stuck]::before {
+                border-bottom-color: transparent;
+                box-shadow: none;
+        }
         /* SH-I2 — a long form's section chips stick under the header, or
            under the section tabs when the page has them (AG-x1). */
         :root { --tabs-h: 0px; }
@@ -3613,9 +3732,32 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 position: sticky;
                 top: calc(var(--sfx-under-header) + 0.25rem + var(--tabs-h));
         }
+        /* Without section tabs above, the stuck chips' strip also covers the
+           0.25rem between it and the header. */
+        html:not(:has(.section-tabs:not([data-static]))) .section-chips[data-stuck]::before { top: -0.25rem; }
         @media (min-width: 1024px) {
                 .section-chips-side { top: calc(var(--sfx-under-header) + 1rem + var(--tabs-h)); }
         }
+        /* Desktop and tablets: nothing sticks under the header. The section
+           tabs, Instagram's direct / comment / story row, a list's search and filters, a form's
+           section chips and the day strip all scroll away with the page;
+           only the header stays. Phones keep them stuck. ScrollFx and
+           SectionTabs only mark a bar stuck while it is position: sticky,
+           so none of them draws the strip here. */
+        @media (min-width: 768px) {
+                .section-tabs:not([data-static]) { position: relative; top: auto; }
+                .sticky-under-header,
+                .admin-toolbar,
+                .section-chips { position: static; }
+                :root,
+                html:has(.section-tabs:not([data-static])) { --tabs-h: 0px; }
+        }
+        /* From 1024px a form's section chips are a side list beside the
+           form, which follows the page like the other side columns. */
+        @media (min-width: 1024px) {
+                .section-chips-side { position: sticky; }
+        }
+
         .section-anchor { scroll-margin-top: calc(var(--sfx-under-header) + var(--tabs-h) + 4.25rem); }
         @media (min-width: 1024px) {
                 html:has(.section-chips-side) .section-anchor { scroll-margin-top: calc(var(--sfx-under-header) + var(--tabs-h) + 1.25rem); }
@@ -3746,13 +3888,66 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 pointer-events: none;
                 transition: opacity 140ms ease-out, transform 300ms var(--ease-spatial), filter 140ms ease-out;
         }
-        html[data-shell-hidden] .create-fab-btn svg { transform: rotate(90deg); }
+        html[data-shell-hidden] .create-fab-btn[data-spin='mark'] svg { transform: rotate(90deg); }
+        /* «Add person» (Solar user-plus): its second path is the + badge at the
+           corner. Only that turns, about its own centre; the person stays
+           upright. The badge is square, so it lands looking the same. */
+        .create-fab-btn[data-spin='badge'] svg path:nth-child(2) {
+                transform-box: fill-box;
+                transform-origin: center;
+                transition: transform 300ms var(--ease-spatial);
+        }
+        html[data-shell-hidden] .create-fab-btn[data-spin='badge'] svg path:nth-child(2) { transform: rotate(90deg); }
         .create-fab-surface:active { transform: scale(0.97); }
+        /* A button that leads to a page grows into it (fab-page.ts drives it
+           with WAAPI): the cover sits over everything, bottom bar included,
+           and swallows taps until the new page is in. Under the ink is the
+           page canvas; the mark and words ride at the top on the mark's side,
+           as on the button, and fade as it grows. */
+        .fab-page-cover {
+                position: fixed;
+                z-index: 120;
+                overflow: hidden;
+                background: var(--bg-base);
+                contain: strict;
+        }
+        .fab-page-ink { position: absolute; inset: 0; }
+        .fab-page-face { --fab-size: 3.25rem; position: absolute; right: 0; top: 0; display: flex; align-items: center; height: var(--fab-size); }
+        html[dir='ltr'] .fab-page-face { flex-direction: row-reverse; }
+        /* Only when the page is slow: three soft dots breathing in the middle. */
+        .fab-page-pulse {
+                position: absolute;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.4rem;
+                opacity: 0;
+                transition: opacity 240ms ease-out;
+        }
+        .fab-page-pulse.is-on { opacity: 1; }
+        .fab-page-pulse i {
+                width: 0.45rem;
+                height: 0.45rem;
+                border-radius: 999px;
+                background: var(--text-primary);
+                opacity: 0.18;
+                animation: fab-page-pulse 1.1s ease-in-out infinite;
+        }
+        .fab-page-pulse i:nth-child(2) { animation-delay: 140ms; }
+        .fab-page-pulse i:nth-child(3) { animation-delay: 280ms; }
+        @keyframes fab-page-pulse {
+                0%, 100% { opacity: 0.18; transform: translateY(0); }
+                40% { opacity: 0.55; transform: translateY(-3px); }
+        }
+        /* The old page's button stays put under the cover: no second shadow. */
+        html[data-fab-page] .create-fab { visibility: hidden; }
         .create-fab-surface { transition: clip-path 300ms var(--ease-spatial), transform 140ms var(--ease-spatial); }
         @media (prefers-reduced-motion: reduce) {
                 .create-fab, .create-fab-surface, .create-fab-label { animation: none; }
                 .create-fab-surface { transition: none; }
-                .create-fab-btn svg { transition: none; }
+                .create-fab-btn svg,
+                .create-fab-btn svg path { transition: none !important; }
                 .create-fab-label { transition: opacity 150ms ease; transform: none !important; filter: none !important; }
         }
         /* The back-to-top pill would sit on the same line: it moves up. */
@@ -3760,6 +3955,12 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
         @media (max-width: 767px) {
                 /* The last rows of a list scroll clear of the button. */
                 html:has(.create-fab) #dashboard-main { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+                /* Focus forms (scenario, new agent) hide the bottom nav and end
+                   in their own sticky save bar (`data-focus-dock`): the room
+                   kept for the nav would only leave an empty tail under the
+                   bar. Keyed on the dock, not on the nav's absence, because
+                   the nav only mounts after hydration. */
+                html:has([data-focus-dock]) #dashboard-main { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
         }
         @media (min-width: 768px) {
                 .create-fab { display: none; }

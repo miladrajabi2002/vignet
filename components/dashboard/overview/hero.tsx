@@ -1,4 +1,4 @@
-import { CheckCircle2, CreditCard, Inbox, Package, PackageCheck, PackageMinus, Plus, ShoppingBag, type LucideIcon } from '@/components/ui/icons'
+import { CheckCircle2, CreditCard, Crown, Globe, Inbox, Link2, Package, PackageCheck, PackageMinus, Plus, ShoppingBag, Sparkles, type LucideIcon } from '@/components/ui/icons'
 import type { StageBookingRow, StageBookings, StageCourses, StageStore } from '@/lib/dashboard/stage-modules'
 import {
   TEHRAN_TZ,
@@ -19,6 +19,7 @@ import {
 } from '@/lib/dashboard/overview'
 import { ChannelAvatarMark, channelLabel } from '@/components/crm/channel-badge'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
+import { ProductImage } from '@/components/products/product-image'
 import type { ChannelKey } from '@/components/ui/channel-mark'
 import { cn } from '@/lib/utils'
 import { ArrowLink, Chip, OvButton, OvCard, type Tone } from './parts'
@@ -56,6 +57,7 @@ type TimeRow = {
 type Lead =
   | { kind: 'icon'; icon: LucideIcon; tone: 'neutral' | 'warn' | 'ok' }
   | { kind: 'person'; channel: ChannelKey; src: string | null }
+  | { kind: 'photo'; src: string }
   | { kind: 'initial'; text: string }
   | { kind: 'date'; day: string; month: string }
   | { kind: 'none'; text: string }
@@ -68,7 +70,11 @@ type ItemRow = {
   title: string
   /** Muted beside the title: an order code. */
   note?: string
+  /** A small label after the title: the product's category, «اعتبار», «اشتراک». */
+  tag?: string
   sub: string
+  /** An order code's tail after the sub line, read left to right. */
+  code?: string
   /** A sum or a time at the end of the row, with a line under it. */
   value?: { main: string; under?: string; warn?: boolean; /** A time, not a sum: lighter. */ soft?: boolean }
   chip?: { tone: Tone; text: string }
@@ -161,12 +167,23 @@ export function OverviewHero(props: HeroProps) {
         </div>
       ) : null}
 
-      {props.recent ? <HeroRecent lang={props.lang} items={props.recent.items} saleLabel={props.recent.saleLabel} /> : null}
+      {/* On phones the header link drops below the rows. With «چه گذشت»
+          under them it stays here, with its own rows, not after the timeline. */}
+      {view.link && props.recent ? (
+        <div className="mt-1 flex justify-end lg:hidden">
+          <ArrowLink href={view.link.href} className="min-h-11">{view.link.label}</ArrowLink>
+        </div>
+      ) : null}
 
-      {view.footer || view.link || view.footerLink ? (
-        <p className="m-0 mt-auto flex items-center gap-2.5 pt-2.5 text-[12.5px] leading-5 text-[var(--text-muted)] max-lg:min-h-11">
+      {props.recent ? <HeroRecent lang={props.lang} items={props.recent.items} saleLabel={props.recent.saleLabel} saleLink={view.link} /> : null}
+
+      {view.footer || (view.link && !props.recent) || view.footerLink ? (
+        <p className={cn(
+          'm-0 mt-auto flex items-center gap-2.5 pt-2.5 text-[12.5px] leading-5 text-[var(--text-muted)] max-lg:min-h-11',
+          !view.footer && !(view.link && !props.recent) && 'max-lg:hidden',
+        )}>
           <span className="min-w-0 flex-1">{view.footer}</span>
-          {view.link ? <ArrowLink href={view.link.href} className="lg:hidden">{view.link.label}</ArrowLink> : null}
+          {view.link && !props.recent ? <ArrowLink href={view.link.href} className="lg:hidden">{view.link.label}</ArrowLink> : null}
           {view.footerLink ? <ArrowLink href={view.footerLink.href} className="max-lg:hidden">{view.footerLink.label}</ArrowLink> : null}
         </p>
       ) : null}
@@ -208,6 +225,13 @@ function LeadMark({ lead }: { lead: Lead }) {
   if (lead.kind === 'icon') {
     const Icon = lead.icon
     return <span aria-hidden className={cn(box, LEAD_TONE[lead.tone])}><Icon className="h-4 w-4" strokeWidth={2} /></span>
+  }
+  if (lead.kind === 'photo') {
+    return (
+      <span aria-hidden className={cn(box, 'overflow-hidden border border-[rgba(17,17,17,.08)] bg-[var(--bg-base)]')}>
+        <ProductImage src={lead.src} alt="" width={72} height={72} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      </span>
+    )
   }
   if (lead.kind === 'person') {
     // The customer as the inbox draws them: their photo, the app on its corner.
@@ -253,8 +277,12 @@ function ItemLine({ row, first }: { row: ItemRow; first: boolean }) {
         <span className="flex min-w-0 items-baseline gap-1.5">
           <b className={cn('min-w-0 truncate text-[13.5px] leading-[22px]', row.quiet ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]')}>{row.title}</b>
           {row.note ? <span className="shrink-0 text-[11.5px] tabular-nums text-[var(--text-muted)] max-sm:hidden" dir="ltr">{row.note}</span> : null}
+          {row.tag ? <span className="shrink-0 self-center whitespace-nowrap rounded-md bg-[var(--bg-hover)] px-1.5 text-[11px] font-medium leading-[18px] text-[var(--text-secondary)]">{row.tag}</span> : null}
         </span>
-        <span className="block truncate text-[12px] leading-[19px] text-[var(--text-muted)]">{row.sub}</span>
+        <span className="flex min-w-0 items-baseline gap-1.5">
+          <span className="min-w-0 truncate text-[12px] leading-[19px] text-[var(--text-muted)]">{row.sub}</span>
+          {row.code ? <span className="shrink-0 text-[11px] leading-[19px] tabular-nums text-[var(--text-muted)] opacity-80 max-sm:hidden" dir="ltr">#{row.code}</span> : null}
+        </span>
       </span>
       <span className="flex items-center gap-3 lg:gap-4">
         {row.value ? (
@@ -438,6 +466,15 @@ function bookingsView(props: HeroProps): View {
   }
 }
 
+// The section says they were sent; each row shows what it was instead (lib/dashboard/overview HeroSentLead).
+const SENT_ICON: Record<'credit' | 'plan' | 'site' | 'link' | 'chat', LucideIcon> = {
+  credit: Sparkles,
+  plan: Crown,
+  site: Globe,
+  link: Link2,
+  chat: ShoppingBag,
+}
+
 function productsView(props: HeroProps): View {
   const { lang } = props
   const fa = lang === 'fa'
@@ -490,10 +527,12 @@ function productsView(props: HeroProps): View {
         ...(products?.recent ?? []).map((item): Row => ({
           type: 'item',
           key: item.id,
-          lead: { kind: 'icon', icon: CheckCircle2, tone: 'ok' },
-          ...order(item.who, item.code, item.items),
+          lead: item.lead.kind === 'photo' || item.lead.kind === 'person' ? item.lead : { kind: 'icon', icon: SENT_ICON[item.lead.kind], tone: 'neutral' },
+          title: item.title,
+          tag: item.tag ?? undefined,
+          sub: item.who,
+          code: item.code || undefined,
           value: { main: toman(item.amount, lang), under: dayClock(item.at, now, lang) },
-          quiet: true,
         })),
         ...(!products?.recent.length && store?.latest.length ? [{ type: 'section' as const, key: 'latest', label: fa ? 'آخرین سفارش‌ها' : 'Latest orders' }] : []),
         ...(!products?.recent.length ? store?.latest ?? [] : []).map((item, index): Row => ({
@@ -558,7 +597,8 @@ function productsView(props: HeroProps): View {
   return {
     title: fa ? 'سفارش‌های آمادهٔ ارسال' : 'Orders ready to send',
     subtitle: awaitingCount > 1 ? (fa ? 'قدیمی‌ترین اول' : 'Oldest first') : undefined,
-    link,
+    // No order has ever come in: «همهٔ سفارش‌ها» would open an empty list.
+    link: hadOrders ? link : undefined,
     cta: awaitingCount ? { href: '/products/orders', label: fa ? 'ثبت ارسال' : 'Mark sent' } : undefined,
     band: {
       lead: awaitingCount

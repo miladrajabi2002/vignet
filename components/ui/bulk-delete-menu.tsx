@@ -27,6 +27,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import { AlertTriangle, ChevronDown, Loader2, Trash2 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { buttonClass, DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 import { ActionSheet, type ActionSheetAction } from '@/components/ui/action-sheet'
 import { queueUndo, type UndoKind } from '@/lib/undo-queue'
 import { cn } from '@/lib/utils'
@@ -378,14 +379,19 @@ export function BulkDeleteMenu({
         aria-label={triggerLabel}
         title={triggerLabel}
         className={iconOnly
-          ? 'grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-red-500/[0.08] hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] aria-expanded:bg-red-500/[0.08] aria-expanded:text-red-700'
-          : cn(
-            'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
-            // Phones: a quiet round icon, like every head's icon actions.
-            compactOnMobile ? 'w-11 px-0 max-sm:h-10 max-sm:min-h-10 max-sm:w-10 max-sm:rounded-full max-sm:border-transparent max-sm:bg-red-500/[0.08] sm:w-auto sm:px-3' : 'px-3',
+          // The conversation pane's header is 32px tall; same look, smaller circle.
+          ? cn(DANGER_ICON_BUTTON, 'size-8 before:-inset-1.5')
+          : buttonClass(
+            'danger-quiet',
+            'md',
+            cn(
+              'gap-1.5',
+              // Phones: a quiet round icon (still red), like every head's icon actions.
+              compactOnMobile && 'max-sm:size-10 max-sm:min-h-10 max-sm:border-transparent max-sm:bg-transparent max-sm:px-0 max-sm:shadow-none',
+            ),
           )}
       >
-        <Trash2 className={iconOnly ? 'h-4 w-4' : 'h-3.5 w-3.5'} aria-hidden />
+        <Trash2 className="h-4 w-4" aria-hidden />
         {!iconOnly && (
           <>
             <span className={compactOnMobile ? 'hidden sm:inline' : undefined}>{triggerLabel}</span>

@@ -2,7 +2,9 @@
 
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { ChevronLeft, type LucideIcon } from '@/components/ui/icons'
+import { type LucideIcon } from '@/components/ui/icons'
+// Back keeps Lucide's line chevron, as before the Solar swap.
+import { ChevronLeft } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**

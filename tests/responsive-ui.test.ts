@@ -53,7 +53,8 @@ describe('shared adaptive mobile UI contract', () => {
     expect(productForm).toContain('grid gap-4 sm:grid-cols-2')
     expect(productForm).toContain('mt-3 grid gap-2 sm:grid-cols-3')
     expect(productForm).toContain('<SaveButton')
-    expect(productForm).toContain('className="shrink-0"')
+    // Phones: the save button takes the dock's width beside Cancel.
+    expect(productForm).toContain("'shrink-0 max-md:flex-1'")
   })
 
   it('aligns orders with the shared commerce and customer mobile patterns', () => {
@@ -118,8 +119,8 @@ describe('shared adaptive mobile UI contract', () => {
 
     const contacts = source('components/crm/contacts-view.tsx')
     const database = source('app/(app)/admin/(dash)/database/page.tsx')
-    expect(contacts).toMatch(/divide-y[^"']*rounded-b-card[^"']*md:hidden/)
-    expect(contacts).toMatch(/hidden divide-y[^"']*md:block/)
+    expect(contacts).toMatch(/cv-mlist divide-y[^"']*md:hidden/)
+    expect(contacts).toMatch(/hidden[^"']*rounded-b-card[^"']*md:block/)
     expect(database).toContain('<DatabaseMobileRows')
     expect(database).toMatch(/hidden[^"']*md:block/)
   })

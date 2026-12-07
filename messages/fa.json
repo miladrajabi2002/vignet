@@ -105,7 +105,7 @@
     "verifyCode": "بررسی دوبارهٔ کد",
     "verifying": "در حال بررسی…",
     "resend": "ارسال دوبارهٔ کد",
-    "resendIn": "ارسال دوباره تا {seconds} ثانیهٔ دیگر",
+    "resendIn": "ارسال دوباره تا {time}",
     "digitLabel": "رقم {n}",
     "changeNumber": "تغییر شماره",
     "errors": {
@@ -1232,8 +1232,8 @@
       "deleteAll": "حذف همهٔ سفارش‌ها"
     },
     "form": {
-      "create": "ساخت محصول",
-      "creating": "در حال ساخت…",
+      "create": "افزودن محصول",
+      "creating": "در حال افزودن…",
       "save": "ذخیره",
       "name": "نام محصول",
       "namePlaceholder": "مثلاً کفش ورزشی",

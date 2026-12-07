@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import {
   ArrowLeft,
@@ -18,6 +18,11 @@ import {
   type LucideIcon,
 } from '@/components/ui/icons'
 import { progressStyle } from '@/lib/motion'
+import { RollingNumber } from '@/components/ui/rolling-number'
+
+/** The setup steps this device has already seen done, per agent (the owner
+ *  console can switch accounts), so each is marked once. */
+const SEEN_KEY = 'vg:setup-seen:'
 
 export interface SetupGap {
   key: 'products' | 'services' | 'knowledge' | 'channel'
@@ -154,6 +159,40 @@ export function DashboardCompletionChecklist({
     ...items.filter((item) => !item.done),
     ...items.filter((item) => item.done),
   ]
+
+  // A step finished since this device last saw the overview: the ring fills
+  // from where it was, the count rolls up and a check settles in its middle,
+  // once. The first visit on a device only records what is already done.
+  const doneSignature = requiredItems.filter((item) => item.done).map((item) => item.key).join(',')
+  const [from, setFrom] = useState<number | null>(null)
+  const [cheer, setCheer] = useState(false)
+  // The count remounts at the old value, then rolls up to the new one.
+  const [rollKey, setRollKey] = useState(0)
+  const seenKey = SEEN_KEY + (facts.agentId ?? 'none')
+  useEffect(() => {
+    const done = doneSignature ? doneSignature.split(',') : []
+    let seen: unknown = null
+    try { seen = JSON.parse(window.localStorage.getItem(seenKey) ?? 'null') } catch {}
+    try { window.localStorage.setItem(seenKey, JSON.stringify(done)) } catch {}
+    if (!Array.isArray(seen)) return
+    const fresh = done.filter((key) => !seen.includes(key))
+    if (!fresh.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    setFrom(done.length - fresh.length)
+    setRollKey((key) => key + 1)
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        setFrom(null)
+        setCheer(true)
+      })
+    })
+    const end = window.setTimeout(() => setCheer(false), 2400)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(end)
+    }
+  }, [doneSignature, seenKey])
+  const shownCount = from ?? completedCount
+  const shownProgress = Math.round((shownCount / requiredItems.length) * 100)
 
   async function dismiss() {
     if (dismissing) return
@@ -292,18 +331,24 @@ export function DashboardCompletionChecklist({
           aria-haspopup="dialog"
           className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-card px-3.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
         >
-          <svg viewBox="0 0 36 36" className="h-9 w-9 shrink-0 -rotate-90" aria-hidden="true">
-            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--bg-muted)" strokeWidth="3.5" />
-            <circle cx="18" cy="18" r="15" fill="none" stroke="var(--text-primary)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={ring} strokeDashoffset={ring * (1 - progress / 100)} />
-          </svg>
+          <span className="relative grid h-9 w-9 shrink-0 place-items-center">
+            <svg viewBox="0 0 36 36" className="h-9 w-9 -rotate-90" aria-hidden="true">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="var(--bg-muted)" strokeWidth="3.5" />
+              <circle className="setup-ring-fill" data-instant={from !== null ? '' : undefined} cx="18" cy="18" r="15" fill="none" stroke="var(--text-primary)" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={ring} strokeDashoffset={ring * (1 - shownProgress / 100)} />
+            </svg>
+            <span aria-hidden className="setup-cheer" data-show={cheer ? '' : undefined}>
+              <Check className="h-3 w-3" strokeWidth={3} />
+            </span>
+          </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13.5px] font-bold text-[var(--text-primary)]">
               {next ? (fa ? `کار بعدی: ${next.title}` : `Next: ${next.title}`) : (fa ? 'راه‌اندازی' : 'Setup')}
             </span>
             <span className="block text-[12px] tabular-nums text-[var(--text-muted)]">
+              <RollingNumber key={rollKey} value={shownCount} locale={fa ? 'fa-IR' : 'en-US'} />
               {fa
-                ? `${completedCount.toLocaleString('fa-IR')} از ${requiredItems.length.toLocaleString('fa-IR')} کار راه‌اندازی`
-                : `${completedCount} of ${requiredItems.length} setup tasks`}
+                ? ` از ${requiredItems.length.toLocaleString('fa-IR')} کار راه‌اندازی`
+                : ` of ${requiredItems.length} setup tasks`}
             </span>
           </span>
           <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />

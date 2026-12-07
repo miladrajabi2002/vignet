@@ -321,7 +321,7 @@ function TimePickerPanel({
         <button
           type="button"
           onClick={() => { onChange(draft); onClose() }}
-          className="spatial-press min-h-12 w-full rounded-2xl bg-[var(--text-primary)] text-sm font-bold text-white"
+          className="spatial-press min-h-12 w-full rounded-full bg-[var(--text-primary)] text-sm font-bold text-white"
         >
           {fa ? `تأیید ${formatClock(draft, true)}` : `Set ${formatClock(draft)}`}
         </button>

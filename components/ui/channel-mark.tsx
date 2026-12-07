@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, CSSProperties } from 'react'
 import { Globe, Link2, MessagesSquare, Webhook } from '@/components/ui/icons'
 import { BaleIcon, InstagramIcon, RubikaIcon, TelegramIcon } from '@/components/marketing/social-links'
 import { cn } from '@/lib/utils'
@@ -39,8 +39,10 @@ export function ChannelMark({
 	return (
 		<span
 			aria-hidden
-			className={cn('inline-grid shrink-0 place-items-center', box, className)}
-			style={{ background: tone.tint, color: tone.color }}
+			// The tint and colour are fixed per channel; app/theme-dark.css derives
+			// darker ones from them, so a mark never glows on the dark canvas.
+			className={cn('channel-mark inline-grid shrink-0 place-items-center', box, className)}
+			style={{ '--cm-t': tone.tint, '--cm-c': tone.color } as CSSProperties}
 		>
 			<Icon className={glyph} strokeWidth={1.8} />
 		</span>

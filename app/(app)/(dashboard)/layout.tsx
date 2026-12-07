@@ -79,8 +79,14 @@ export default async function DashboardLayout({
   // the onboarding flow, full-screen, with its own progress indicator.
   // No menu, no "شروع به کار" link — just the step-by-step setup.
   if (!onboardingDone) {
+    // Setup wears the panel's theme too, so html[data-theme] (pill controls,
+    // card radii, the dark tokens) reaches it. A new sign-up has no cookie
+    // yet and lands light, the same as the sign-in card it morphs from.
+    const setupTheme = readTheme((await cookies()).get(THEME_COOKIE)?.value)
     return (
       <ScopedIntlProvider messagePaths={DASHBOARD_CLIENT_MESSAGE_PATHS}>
+        <ThemeScript theme={setupTheme} />
+        <ThemeScope theme={setupTheme} />
         <OnboardingShell
           // Onboarding has no dashboard header, so the owner's switcher sits in the setup header.
           headerExtra={userSwitcher ? <UserSwitcher key={userSwitcher.currentUserId} fa={(await getLocale()) === 'fa'} {...userSwitcher} /> : undefined}
@@ -139,18 +145,9 @@ export default async function DashboardLayout({
       : { tone: 'live', label: fa ? 'فروشگاه ووکامرس وصل است' : 'The WooCommerce store is connected' }
   }
 
-  // D-10: payments and the store are tabs of «فروش» (the products row) when
-  // the business sells products, so that row carries their marks too.
-  {
-    const parts = [navStatus.products, navStatus.payments, navStatus.store].filter((part): part is NonNullable<typeof part> => Boolean(part))
-    const alerts = parts.filter((part) => part.tone === 'alert')
-    if (alerts.length) {
-      const count = alerts.reduce((sum, part) => sum + (part.count ?? 0), 0)
-      navStatus.products = { tone: 'alert', ...(count ? { count } : {}), label: alerts.map((part) => part.label).join(fa ? '؛ ' : '; ') }
-    } else if (!navStatus.products && parts.length) {
-      navStatus.products = parts.find((part) => part.tone === 'setup') ?? parts[0]
-    }
-  }
+  // «فروش» carries only its own work (orders and requests). The gateway and
+  // the WooCommerce store have their own rows (see CommerceTabs), so their
+  // marks stay there instead of being repeated on the sales row.
 
   // The name the owner typed in the business profile wins over the workspace's own name (same as the overview).
   const rawProfile = workspace?.businessProfile
