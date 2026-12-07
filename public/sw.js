@@ -13,7 +13,7 @@
  *     badge, and a tap opens (or focuses) the panel on the alert's link.
  */
 
-const VERSION = 'v2'
+const VERSION = 'v3'
 const STATIC_CACHE = `vigent-static-${VERSION}`
 const PRIVATE_CACHE = 'vigent-pages'
 const SESSION_KEY = '/__vigent/session'
@@ -26,7 +26,7 @@ const CACHEABLE = [
   /^\/fonts\//,
   /^\/brands\//,
   /^\/icons?\//,
-  /^\/android-chrome-/,
+  /^\/android-(chrome|maskable)-/,
   /^\/favicon/,
   /^\/apple-touch-icon/,
   /^\/logo(-white)?\.svg$/,
@@ -39,7 +39,12 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) => cache.addAll([OFFLINE_URL, '/android-chrome-192x192.png', '/android-chrome-512x512.png']))
+      .then((cache) => cache.addAll([
+        OFFLINE_URL,
+        '/android-chrome-192x192.png',
+        '/android-chrome-512x512.png',
+        '/android-maskable-512x512.png',
+      ]))
       .catch(() => undefined)
       .then(() => self.skipWaiting()),
   )
