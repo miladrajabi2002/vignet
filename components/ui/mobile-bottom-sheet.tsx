@@ -90,6 +90,22 @@ const STACK_SPRING = { type: 'spring' as const, stiffness: 380, damping: 36, mas
 /** Resize steps: an `auto` sheet springs to its new content height. */
 const FIT_SPRING = { type: 'spring' as const, stiffness: 420, damping: 38, mass: 0.9 }
 
+/**
+ * Whether the touch began inside something already scrolled down: the content
+ * itself or any scroller nested in it (e.g. a list that scrolls on its own
+ * below a fixed search field). A pull-down there scrolls back up instead of
+ * moving the sheet.
+ */
+function scrolledFromTop(target: EventTarget | null, content: HTMLElement | null) {
+  if (!content) return false
+  let node = target instanceof Element ? target : null
+  while (node && node !== content) {
+    if (node.scrollTop > 0) return true
+    node = node.parentElement
+  }
+  return content.scrollTop > 0
+}
+
 function rubberBand(offset: number) {
   return offset >= 0 ? offset : -Math.min(24, Math.sqrt(-offset) * 2)
 }
@@ -202,6 +218,7 @@ export function MobileBottomSheet({
 
   const dragRef = useRef<{ startY: number; startX: number; lastY: number; lastT: number; velocity: number; active: boolean; crossed: boolean } | null>(null)
   const dragEnabledRef = useRef(false)
+  const touchTargetRef = useRef<EventTarget | null>(null)
 
   const [askDiscard, setAskDiscard] = useState(false)
   const guardRef = useRef(discardGuard)
@@ -363,7 +380,7 @@ export function MobileBottomSheet({
     if (!drag.active) {
       if (Math.abs(dy) < DRAG_SLOP || Math.abs(dy) < Math.abs(x - drag.startX)) return false
       // Content only hands over a downward pull that starts at the very top.
-      if (fromContent && (dy < 0 || (contentRef.current?.scrollTop ?? 0) > 0)) {
+      if (fromContent && (dy < 0 || scrolledFromTop(touchTargetRef.current, contentRef.current))) {
         dragRef.current = null
         return false
       }
@@ -417,6 +434,7 @@ export function MobileBottomSheet({
     const onTouchStart = (event: TouchEvent) => {
       if (!dragEnabledRef.current || event.touches.length !== 1) return
       const touch = event.touches[0]
+      touchTargetRef.current = event.target
       beginDrag(touch.clientX, touch.clientY)
     }
     const onTouchMove = (event: TouchEvent) => {
