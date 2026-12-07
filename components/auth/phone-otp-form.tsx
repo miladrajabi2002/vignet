@@ -112,8 +112,8 @@ const AuthPanel = forwardRef<HTMLDivElement, { turn: number; complete: boolean; 
   },
 )
 
-const fieldClass = 'w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--text-hint)] focus:border-black/25 focus:bg-white focus:ring-[3px] focus:ring-black/[0.06]'
-const buttonClass = 'marketing-pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--text-primary)] px-4 text-sm font-medium text-white hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-busy:disabled:opacity-100'
+const fieldClass = 'w-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] outline-none transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-[var(--text-hint)] hover:border-[var(--border-hover)] focus:border-[var(--focus-field)] focus:bg-[var(--bg-elevated)] focus:shadow-[0_0_0_3px_var(--focus-field-halo)]'
+const buttonClass = 'marketing-pressable flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--text-primary)] px-4 text-sm font-medium text-[var(--on-ink)] hover:bg-[var(--accent-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-busy:disabled:opacity-100'
 const headingClass = 'text-start text-[1.625rem] font-bold leading-tight tracking-tight text-[var(--text-primary)] lg:text-2xl'
 const labelClass = 'mb-2 block text-sm font-medium text-[var(--text-secondary)]'
 
@@ -413,14 +413,15 @@ export function PhoneOtpForm({
   const errorText = error ? t(`errors.${error}` as 'errors.GENERIC') : null
   const turn = reduce ? 0 : (locale === 'fa' ? -1 : 1) * direction
   const [measureRef, contentHeight] = useMeasuredHeight<HTMLDivElement>()
+  const localDigits = (value: string) => locale === 'fa' ? value.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]) : value
   const changeContactButton = (
     <button
       type="button"
       disabled={busy}
       onClick={changeContact}
-      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] disabled:opacity-50"
+      className="spatial-press inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[rgba(var(--ink-rgb),0.055)] px-3.5 text-[13px] text-[var(--text-secondary)] transition-colors hover:bg-[rgba(var(--ink-rgb),0.09)] hover:text-[var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50"
     >
-      <ArrowLeft aria-hidden className="h-4 w-4 rtl:rotate-180" />
+      <ArrowLeft aria-hidden className="h-3.5 w-3.5 rtl:rotate-180" />
       {byEmail ? t('changeEmail') : t('changeNumber')}
     </button>
   )
@@ -492,7 +493,7 @@ export function PhoneOtpForm({
                   value={contact}
                   onChange={(event) => setContact(byEmail ? event.target.value : toEnglishDigits(event.target.value))}
                   placeholder={byEmail ? t('emailPlaceholder') : t('phonePlaceholder')}
-                  className={`${fieldClass} px-4 py-3 text-center font-mono text-lg ${byEmail ? 'tracking-normal' : 'tracking-wider'}`}
+                  className={`${fieldClass} rounded-full px-5 py-3 text-center font-mono text-lg ${byEmail ? 'tracking-normal' : 'tracking-wider'}`}
                 />
               </AuthItem>
               {errorText && <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} role="alert" className="mt-3 text-sm text-danger">{errorText}</motion.p>}
@@ -520,7 +521,7 @@ export function PhoneOtpForm({
                   {t(fromProfile ? 'profileTitle' : 'otpTitle')}
                 </h1>
                 <p className="mt-2 break-words text-start text-sm leading-6 text-[var(--text-muted)]">
-                  {fromProfile ? t('profileSubtitle') : byEmail ? t('emailOtpSubtitle', { email: contact.trim() }) : t('otpSubtitle', { phone: contact })}
+                  {fromProfile ? t('profileSubtitle') : byEmail ? t('emailOtpSubtitle', { email: contact.trim() }) : t('otpSubtitle', { phone: localDigits(contact) })}
                 </p>
               </AuthItem>
               {fromProfile && <AuthItem className="-ms-2 mt-1 text-start">{changeContactButton}</AuthItem>}
@@ -540,7 +541,7 @@ export function PhoneOtpForm({
                           readOnly={busy}
                           value={firstName}
                           onChange={(event) => setFirstName(event.target.value)}
-                          className={`${fieldClass} min-h-12 px-3 text-base`}
+                          className={`${fieldClass} min-h-12 rounded-full px-4 text-base`}
                         />
                       </AuthItem>
                       <AuthItem className="min-w-0">
@@ -555,7 +556,7 @@ export function PhoneOtpForm({
                           readOnly={busy}
                           value={lastName}
                           onChange={(event) => setLastName(event.target.value)}
-                          className={`${fieldClass} min-h-12 px-3 text-base`}
+                          className={`${fieldClass} min-h-12 rounded-full px-4 text-base`}
                         />
                       </AuthItem>
                     </div>
@@ -605,7 +606,7 @@ export function PhoneOtpForm({
                           }}
                           aria-label={t('digitLabel', { n: index + 1 })}
                           aria-invalid={error === 'INVALID_CODE' || undefined}
-                          className={`${fieldClass} h-12 min-w-0 text-center font-mono text-xl sm:h-14 sm:text-2xl ${error === 'INVALID_CODE' ? '!border-danger' : ''}`}
+                          className={`${fieldClass} h-12 min-w-0 rounded-control text-center font-mono text-xl sm:h-14 sm:text-2xl ${error === 'INVALID_CODE' ? '!border-danger' : ''}`}
                         />
                       ))}
                     </div>
@@ -622,7 +623,7 @@ export function PhoneOtpForm({
                       )}
                       {resendIn > 0 ? (
                         <p className="flex min-h-11 items-center justify-center text-[var(--text-muted)]">
-                          {t('resendIn', { seconds: resendIn })}
+                          {t('resendIn', { time: localDigits(`${Math.floor(resendIn / 60)}:${String(resendIn % 60).padStart(2, '0')}`) })}
                         </p>
                       ) : (
                         <button type="button" disabled={busy} onClick={() => void requestOtp()} className="min-h-11 rounded-lg px-3 text-[var(--text-secondary)] underline underline-offset-4 disabled:opacity-50">

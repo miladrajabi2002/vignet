@@ -130,7 +130,7 @@ async function readConnection(workspaceId: string): Promise<SetupConnection | nu
       agentId: channel.agentId,
       type: channel.type,
       handle: text(config.botUsername),
-      avatarUrl: avatar && /^https:\/\//.test(avatar) ? avatar : null,
+      avatarUrl: avatar && avatar.startsWith('https://') ? avatar : null,
       followers: typeof config.igFollowersCount === 'number' ? config.igFollowersCount : null,
       url: null,
     }

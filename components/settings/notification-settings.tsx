@@ -33,6 +33,7 @@ import {
 } from '@/lib/push/client'
 import { detectDevice, deviceLabel, type GuideKind } from '@/lib/push/platform'
 import type { GuideStatus } from '@/components/pwa/install-guide'
+import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 
 /**
  * Settings → «اعلان‌ها»: whether this device gets push notifications (and the
@@ -341,7 +342,7 @@ export function NotificationSettings({
                         disabled={busy !== null}
                         onClick={() => void remove(row.id)}
                         aria-label={fa ? 'حذف این دستگاه' : 'Remove this device'}
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-black/[0.04] hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+                        className={DANGER_ICON_BUTTON}
                       >
                         {busy === row.id ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />}
                       </button>

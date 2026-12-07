@@ -22,12 +22,12 @@ export function OnboardingShell({ headerExtra, children }: { headerExtra?: React
     <div className="onboarding-shell min-h-dvh bg-[var(--bg-base)]">
       <SetupHeader
         fa={fa}
-        className={away ? 'bg-[var(--bg-base)]/95 shadow-[0_1px_0_rgb(0_0_0/0.05)] backdrop-blur-sm' : undefined}
+        className={away ? 'bg-[var(--bg-base)] shadow-[0_1px_0_var(--border-subtle)]' : undefined}
         action={(
           <>
             {headerExtra}
             {away && (
-              <Link href="/onboarding" className="spatial-press me-1 inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-btn bg-black px-3 text-[12px] font-semibold text-white shadow-[var(--shadow-control)]">
+              <Link href="/onboarding" className="spatial-press me-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--text-primary)] px-3.5 text-[13px] font-semibold text-[var(--on-ink)] shadow-[var(--shadow-control)]">
                 {fa ? 'ادامه راه‌اندازی' : 'Continue setup'}
                 <ChevronLeft className="h-3.5 w-3.5 ltr:rotate-180" />
               </Link>

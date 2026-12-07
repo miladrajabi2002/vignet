@@ -23,14 +23,14 @@ export function SetupHeader({ fa, action, className }: { fa: boolean; action?: R
   return (
     <header className={cn(styles.header, className)}>
       <Link href="/onboarding" aria-label={fa ? 'ویجنت' : 'Vigent'} className="inline-flex min-h-11 items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
-        <Logo priority className="h-7 w-24 lg:h-10 lg:w-36" />
+        <Logo priority className={cn(styles.logo, 'h-7 w-24 lg:h-10 lg:w-36')} />
       </Link>
       <div className="flex items-center gap-1 text-[13px] font-medium text-[var(--text-secondary)] lg:gap-3">
         {action}
         <LoginSupport locale={fa ? 'fa' : 'en'} align="end" plain />
         <form action={async () => window.location.assign(await logout())} data-vigent-logout="">
-          <button type="submit" className="spatial-press inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full bg-transparent text-[var(--text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] lg:w-auto lg:rounded-xl lg:border lg:border-[var(--border-default)] lg:bg-white lg:px-3.5 lg:text-sm lg:font-medium lg:hover:bg-[var(--bg-surface)] lg:hover:text-[var(--text-primary)]" aria-label={fa ? 'خروج' : 'Sign out'}>
-            <LogOut aria-hidden className="size-5 rtl:rotate-180 lg:size-4" strokeWidth={1.75} />
+          <button type="submit" className={styles.headerButton} aria-label={fa ? 'خروج' : 'Sign out'}>
+            <LogOut aria-hidden className="size-[1.125rem] rtl:rotate-180 lg:size-4" strokeWidth={1.75} />
             <span className="hidden lg:inline">{fa ? 'خروج' : 'Sign out'}</span>
           </button>
         </form>
@@ -75,11 +75,11 @@ export function SetupTopBar({ fa, step, total, onBack, backLabel, backDisabled =
       </button>
       <div className="flex flex-1 items-center gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step} aria-label={fa ? 'پیشرفت راه‌اندازی' : 'Setup progress'}>
         {Array.from({ length: total }, (_, index) => (
-          <span key={index} className="relative h-1 flex-1 overflow-hidden rounded-full bg-[#ecebe7]">
+          <span key={index} className="relative h-1 flex-1 overflow-hidden rounded-full bg-[var(--bg-muted)]">
             <motion.span
-              className="absolute inset-0 origin-right rounded-full bg-[var(--signal)] ltr:origin-left"
+              className={cn('absolute inset-0 origin-right rounded-full transition-colors duration-300 ltr:origin-left', index === step - 1 ? 'bg-[var(--signal)]' : 'bg-[var(--text-primary)]')}
               initial={false}
-              animate={{ scaleX: index < step ? 1 : 0, opacity: index === step - 1 ? 1 : 0.85 }}
+              animate={{ scaleX: index < step ? 1 : 0 }}
               transition={reduce ? { duration: 0 } : { duration: 0.55, ease: SETUP_EASE, delay: index === step - 1 ? 0.12 : 0 }}
             />
           </span>
@@ -113,8 +113,8 @@ export function SetupContentSkeleton() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <LoadingBlock className="flex-1" minHeight={280} size={22} />
-      <div aria-hidden className="flex justify-end border-t border-black/[0.06] px-4 py-3 lg:px-8 lg:py-4">
-        <span className="h-12" />
+      <div aria-hidden className="flex justify-end border-t border-[var(--border-subtle)] px-4 py-3 lg:px-8 lg:py-4">
+        <span className="h-[52px]" />
       </div>
     </div>
   )

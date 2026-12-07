@@ -105,15 +105,15 @@ export function WooConnectWizard({ storeUrl, onConnected }: {
       <motion.div
         initial={reduce ? false : { opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+        transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
         role="status"
         className="flex flex-col items-center gap-3 py-6 text-center"
       >
         <motion.span
-          initial={reduce ? false : { scale: 0 }}
-          animate={{ scale: 1 }}
+          initial={reduce ? false : { opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
           transition={SETTLE}
-          className="grid h-14 w-14 place-items-center rounded-full bg-[var(--text-primary)] text-white"
+          className="grid h-14 w-14 place-items-center rounded-full bg-[var(--text-primary)] text-[var(--on-ink)]"
         >
           <Check className="h-7 w-7" strokeWidth={3} />
         </motion.span>
@@ -135,7 +135,7 @@ export function WooConnectWizard({ storeUrl, onConnected }: {
   if (status === 'error') {
     return (
       <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
-        <p className="max-w-sm text-[13px] font-medium text-red-600">{error}</p>
+        <p className="max-w-sm text-[13px] font-medium text-[var(--danger-ink)]">{error}</p>
         <button type="button" onClick={() => void create()} className={cn(WOO_BTN_SECONDARY, 'min-h-10 px-4 text-[13px]')}>
           <RefreshCw className="h-3.5 w-3.5" />
           {fa ? 'دوباره امتحان کنید' : 'Try again'}
@@ -151,7 +151,7 @@ export function WooConnectWizard({ storeUrl, onConnected }: {
       // While waiting, the card's footer button carries the spinner; a
       // second "waiting" row would only push the guide below the fold.
       status={status === 'waiting' ? <span className="hidden" /> : (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--bg-base)] px-3.5 py-3">
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-[var(--bg-base)] px-3.5 py-3">
           <span className="text-[13px] text-[var(--text-secondary)]">
             {fa ? 'هنوز خبری از افزونه نرسیده. بعد از زدن «اتصال» در وردپرس، دوباره بررسی کنید.' : 'No word from the plugin yet. After pressing “Connect” in WordPress, check again.'}
           </span>

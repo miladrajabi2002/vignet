@@ -15,6 +15,34 @@
 	padding-block-start: env(safe-area-inset-top);
 }
 
+/* The wordmark is near-black; on the dark canvas it turns light. */
+:global(html[data-theme='dark']) .logo {
+	filter: invert(1) hue-rotate(180deg);
+}
+
+/* Sign-out: the panel's quiet round button (.shell-qbtn) on phones and its
+   bordered pill (.shell-ibtn) with a label on desktop. */
+.headerButton {
+	display: inline-grid;
+	place-items: center;
+	inline-size: 2.5rem;
+	block-size: 2.5rem;
+	flex: none;
+	border-radius: 999px;
+	background: rgba(var(--ink-rgb), 0.055);
+	color: var(--text-secondary);
+	transition: transform 160ms var(--ease-spatial), background-color 160ms ease, color 160ms ease;
+}
+
+.headerButton:active {
+	transform: scale(0.94);
+}
+
+.headerButton:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
 .stage {
 	min-block-size: 100dvh;
 	/* Same canvas as the sign-in page, so the hand-off has nothing to fade. */
@@ -22,6 +50,11 @@
 		radial-gradient(circle at 50% 0%, rgb(255 255 255 / 0.95), transparent 32rem),
 		var(--bg-base);
 	padding-block-start: var(--setup-header-h);
+}
+
+/* No white glow on the dark canvas. */
+:global(html[data-theme='dark']) .stage {
+	background: var(--bg-base);
 }
 
 .card {
@@ -33,8 +66,8 @@
 	overflow: hidden;
 	border-start-start-radius: var(--setup-radius);
 	border-start-end-radius: var(--setup-radius);
-	background: white;
-	box-shadow: 0 -1px 0 rgb(0 0 0 / 0.04);
+	background: var(--bg-elevated);
+	box-shadow: 0 -1px 0 var(--border-subtle);
 }
 
 .topBar {
@@ -69,8 +102,8 @@
 	justify-content: space-between;
 	gap: 0.75rem;
 	padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
-	border-block-start: 1px solid rgb(0 0 0 / 0.06);
-	background: white;
+	border-block-start: 1px solid var(--border-subtle);
+	background: var(--bg-elevated);
 }
 
 .inner {
@@ -84,6 +117,29 @@
 		padding-inline: 2rem;
 	}
 
+	.headerButton {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		inline-size: auto;
+		block-size: 2.375rem;
+		padding-inline: 0.875rem;
+		border: 1px solid var(--border-default);
+		background: var(--bg-elevated);
+		box-shadow: var(--shadow-xs);
+		font-size: 0.8125rem;
+		font-weight: 500;
+	}
+
+	.headerButton:hover {
+		background: var(--bg-hover);
+		color: var(--text-primary);
+	}
+
+	.headerButton:active {
+		transform: scale(0.97);
+	}
+
 	.stage {
 		display: grid;
 		place-items: center;
@@ -92,7 +148,7 @@
 
 	.card {
 		border-radius: var(--setup-radius);
-		border: 1px solid rgb(0 0 0 / 0.05);
+		border: 1px solid var(--border-subtle);
 		box-shadow: var(--elev-1, 0 1px 2px rgb(0 0 0 / 0.04)), 0 24px 48px -24px rgb(17 17 17 / 0.12);
 	}
 

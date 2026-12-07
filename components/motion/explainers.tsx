@@ -248,7 +248,7 @@ export function LearningLoopMotion({ locale, className }: { locale: MotionLocale
 			<ol className="flex items-center gap-1">
 				{stages.map((stage, i) => (
 					<li key={stage.label} className="flex min-w-0 grow items-center gap-1">
-						<span className="relative inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[11px] font-bold text-vg-cap">
+						<span className="num-center relative inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[11px] font-bold text-vg-cap">
 							{locale === 'fa' ? '۱۲۳۴'[i] : i + 1}
 							<span className={cn(`vg-t${stage.step}`, 'absolute inset-0 inline-flex items-center justify-center rounded-full bg-vg-ink text-white')}><Check className="size-3" strokeWidth={3} /></span>
 						</span>

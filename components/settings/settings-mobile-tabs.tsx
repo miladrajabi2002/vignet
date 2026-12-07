@@ -3,10 +3,12 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
+import { ChevronLeft as BackChevron } from 'lucide-react'
 import { BellRing, Building2, ChevronLeft, CreditCard, EyeOff, LogOut, SlidersHorizontal, UserRound, type LucideIcon } from '@/components/ui/icons'
 import { setUserView } from '@/app/actions/user-view'
 import { logout } from '@/app/actions/auth'
 import { cn } from '@/lib/utils'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 type SettingsTab = 'business' | 'capabilities' | 'notifications' | 'account'
 
@@ -161,7 +163,7 @@ export function SettingsMobileTabs({
             aria-label={fa ? 'برگشت به تنظیمات' : 'Back to settings'}
             className="spatial-press grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[var(--border-default)] bg-white text-[var(--text-primary)]"
           >
-            <ChevronLeft className="h-4 w-4 rotate-180 ltr:rotate-0" aria-hidden="true" />
+            <BackChevron className="h-4 w-4 rotate-180 ltr:rotate-0" aria-hidden="true" />
           </button>
           <h2 className="text-[16px] font-bold text-[var(--text-primary)]">{labels[active]}</h2>
         </div>
@@ -187,6 +189,7 @@ export function SettingsMobileTabs({
               <span className="max-w-full truncate">{labels[key]}</span>
             </button>
           ))}
+          <SegmentIndicator />
         </div>
         {userViewExit && <UserViewExit fa={fa} className="mt-3" />}
       </div>

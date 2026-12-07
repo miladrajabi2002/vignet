@@ -1,6 +1,7 @@
 .body {
-	--intro-heading-size: clamp(1.25rem, 3.6dvh, 1.5rem);
-	--intro-heading-leading: 1.35;
+	/* The panel's title scale (20 / 24, line 1.45), as on every setup step. */
+	--intro-heading-size: 1.25rem;
+	--intro-heading-leading: 1.45;
 	--intro-gap: clamp(0.5rem, 2.2dvh, 1.5rem);
 	--intro-timeline-height: 2.75rem;
 	container-type: size;
@@ -58,7 +59,7 @@
 	aspect-ratio: 16 / 9;
 	min-block-size: 0;
 	overflow: hidden;
-	border-radius: clamp(0.875rem, 2.5vw, 1.75rem);
+	border-radius: 18px;
 	background: var(--player-background);
 }
 
@@ -233,24 +234,42 @@
 }
 
 .continueButton {
+	/* «رد کردن ویدیو»: the panel's secondary pill. */
 	inline-size: min(100%, 16rem);
 	min-block-size: 2.75rem;
 	margin-inline: auto;
 	padding: 0.5rem 1rem;
+	border: 1px solid var(--border-default);
 	border-radius: 999px;
-	background: var(--bg-muted);
-	color: var(--text-primary);
+	background: var(--bg-elevated);
+	color: var(--text-secondary);
+	box-shadow: var(--shadow-xs);
 	font-size: 0.875rem;
 	font-weight: 600;
+	transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-spatial);
 }
 
 .continueButton:hover {
 	background: var(--bg-hover);
+	color: var(--text-primary);
 }
 
+.continueButton:active {
+	transform: scale(0.97);
+}
+
+/* «ادامه»: the same primary pill as every other step (52px). */
 .continueButton[data-primary='true'] {
+	min-block-size: 3.25rem;
+	border-color: transparent;
 	background: var(--text-primary);
-	color: white;
+	color: var(--on-ink);
+	box-shadow: var(--shadow-control);
+	font-size: 0.9375rem;
+}
+
+.continueButton[data-primary='true']:hover {
+	background: rgba(var(--ink-rgb), 0.85);
 }
 
 .continueButton:focus-visible {
@@ -265,7 +284,7 @@
 
 @media (min-width: 1024px) {
 	.body {
-		--intro-heading-size: clamp(1.5rem, 3.6dvh, 2rem);
+		--intro-heading-size: 1.5rem;
 		padding-inline: 2rem;
 	}
 }
