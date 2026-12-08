@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { forwardRef, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { signIn } from 'next-auth/react'
 import Link from 'next/link'
@@ -587,7 +587,7 @@ export function PhoneOtpForm({
                       distributeDigits(digits)
                     }}
                   >
-                    {/* Six calm boxes (طرح ۱): the next one wears the focus ring and a
+                    {/* Six calm boxes (طرح ۱), no divider: the next one wears the focus ring and a
                         blinking caret, a digit settles in with a small pop, the boxes
                         ripple while the code is checked, then turn green or shake red. */}
                     <div ref={otpRowRef} dir="ltr" className="relative">
@@ -624,9 +624,7 @@ export function PhoneOtpForm({
                                   ? 'border-[var(--border-default)] bg-[var(--bg-elevated)]'
                                   : 'border-transparent bg-[var(--bg-muted)]'
                           return (
-                            <Fragment key={index}>
-                              {index === OTP_LENGTH / 2 && <span className="h-0.5 w-2 shrink-0 rounded-full bg-[var(--border-default)]" />}
-                              <motion.div variants={digitVariants} className="min-w-0 max-w-14 flex-1">
+                              <motion.div key={index} variants={digitVariants} className="min-w-0 max-w-14 flex-1">
                                 <motion.div
                                   animate={loading && !error && !reduce ? { y: [0, -4, 0] } : { y: 0 }}
                                   transition={loading && !error && !reduce
@@ -648,7 +646,6 @@ export function PhoneOtpForm({
                                   ) : null}
                                 </motion.div>
                               </motion.div>
-                            </Fragment>
                           )
                         })}
                       </div>
