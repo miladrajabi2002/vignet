@@ -11,7 +11,7 @@ async function main() {
     ['conversations', '../app/(app)/(dashboard)/conversations/(list)/loading'],
     ['overview', '../app/(app)/(dashboard)/overview/loading'],
     ['billing', '../app/(app)/(dashboard)/billing/loading'],
-    ['products', '../app/(app)/(dashboard)/products/(list)/loading'],
+    ['products', '../app/(app)/(dashboard)/products/(sales)/(tabs)/skeleton'],
     ['courses', '../app/(app)/(dashboard)/courses/loading'],
     ['services', '../app/(app)/(dashboard)/services/loading'],
     ['appointments', '../app/(app)/(dashboard)/appointments/loading'],

@@ -42,7 +42,7 @@ describe('shared adaptive mobile UI contract', () => {
   it('uses sticky mobile product search and sheet filters', () => {
     const products = source('components/products/product-grid.tsx')
     const productForm = source('components/products/product-form.tsx')
-    const page = source('app/(app)/(dashboard)/products/(list)/page.tsx')
+    const page = source('app/(app)/(dashboard)/products/(sales)/(tabs)/page.tsx')
 
     expect(products).toContain('sticky-under-header')
     expect(source('app/globals.css')).toMatch(/\.sticky-under-header \{[^}]*position: sticky;[^}]*top: var\(--sfx-under-header\)/)
@@ -103,10 +103,10 @@ describe('shared adaptive mobile UI contract', () => {
     const pairedViews = [
       'components/products/orders-view.tsx',
       'app/(app)/admin/(dash)/users/page.tsx',
-      'app/(app)/admin/(dash)/payments/page.tsx',
+      'app/(app)/admin/(dash)/(finance)/(tabs)/payments/page.tsx',
       'app/(app)/admin/(dash)/conversations/page.tsx',
-      'app/(app)/admin/(dash)/revenue/page.tsx',
-      'app/(app)/admin/(dash)/ai/page.tsx',
+      'app/(app)/admin/(dash)/(finance)/(tabs)/revenue/page.tsx',
+      'app/(app)/admin/(dash)/(ai)/(tabs)/ai/page.tsx',
       'components/blog/admin-blog-manager.tsx',
       'components/admin/service-health-panel.tsx',
     ]
@@ -131,7 +131,7 @@ describe('shared adaptive mobile UI contract', () => {
     const orderSearch = source('components/products/orders-search-form.tsx')
     const orderDetail = source('components/products/order-entry.tsx')
     const adminUsers = source('app/(app)/admin/(dash)/users/page.tsx')
-    const adminPayments = source('app/(app)/admin/(dash)/payments/page.tsx')
+    const adminPayments = source('app/(app)/admin/(dash)/(finance)/(tabs)/payments/page.tsx')
     const adminConversations = source('app/(app)/admin/(dash)/conversations/page.tsx')
     const adminBlog = source('components/blog/admin-blog-manager.tsx')
 
@@ -181,7 +181,7 @@ describe('shared adaptive mobile UI contract', () => {
     const contacts = source('components/crm/contacts-view.tsx')
     const orders = source('components/products/orders-view.tsx')
     const analytics = source('app/(app)/(dashboard)/analytics/page.tsx')
-    const agentAnalytics = source('app/(app)/(dashboard)/agents/[agentId]/analytics/page.tsx')
+    const agentAnalytics = source('app/(app)/(dashboard)/agents/[agentId]/(shell)/(tabs)/analytics/page.tsx')
 
     expect(contacts).toContain('/api/contacts/export')
     expect(existsSync('app/api/contacts/export/route.ts')).toBe(true)

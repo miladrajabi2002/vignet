@@ -7,7 +7,7 @@ function source(path: string) {
 
 describe('omnichannel CRM user-visible contract', () => {
   it('keeps customer search server-backed, debounced, and phone-normalized', () => {
-    const page = source('app/(app)/(dashboard)/contacts/(list)/page.tsx')
+    const page = source('app/(app)/(dashboard)/contacts/(list)/(view)/page.tsx')
     const view = source('components/crm/contacts-view.tsx')
 
     expect(page).toContain('contactPhoneLookupVariants(query)')
@@ -126,7 +126,7 @@ describe('omnichannel CRM user-visible contract', () => {
 
 describe('CRM avatar and customer deletion contract', () => {
   it('uses the internal Instagram avatar proxy and marks the channel on the avatar', () => {
-    const contacts = source('app/(app)/(dashboard)/contacts/(list)/page.tsx')
+    const contacts = source('app/(app)/(dashboard)/contacts/(list)/(view)/page.tsx')
     const conversations = source('components/crm/conversation-inbox.tsx')
     const avatar = source('components/crm/contact-avatar.tsx')
 

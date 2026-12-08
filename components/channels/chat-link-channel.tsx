@@ -1,5 +1,6 @@
 'use client'
 
+import { useTabReveal } from '@/components/ui/tab-panel'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -108,6 +109,7 @@ export function ChatLinkChannel({
                 initialLink?.settings ?? normalizeChatLinkSettings(null),
         )
         const [tab, setTab] = useState<Tab>('look')
+        useTabReveal(tab, TABS, () => document.getElementById('chat-link-panel'))
         const [screen, setScreen] = useState<ChatLinkPreviewState>('intro')
         const [busy, setBusy] = useState<'create' | 'slug' | 'pause' | 'remove' | null>(null)
         const [error, setError] = useState<string | null>(null)

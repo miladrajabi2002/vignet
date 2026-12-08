@@ -156,13 +156,13 @@ describe('admin panel Toman-only price display (v3.5)', () => {
   })
 
   it('revenue page quotes the USD rate in Toman', () => {
-    const src = source('app/(app)/admin/(dash)/revenue/page.tsx')
+    const src = source('app/(app)/admin/(dash)/(finance)/(tabs)/revenue/page.tsx')
     expect(src).toContain('Math.round(finance.usdToIRR / 10)')
     expect(src).not.toContain('} ریال')
   })
 
   it('AI usage page no longer advertises rial amounts', () => {
-    const src = source('app/(app)/admin/(dash)/ai/page.tsx')
+    const src = source('app/(app)/admin/(dash)/(ai)/(tabs)/ai/page.tsx')
     expect(src).not.toContain('مجموع مبلغ ریالی')
   })
 

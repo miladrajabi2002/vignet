@@ -3566,6 +3566,22 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 padding-inline: calc(var(--content-pad) - 0.25rem);
         }
         .section-tabs[data-static] { position: relative; top: auto; z-index: auto; }
+        /* Where a tab switch brings the row back to (SectionTabs reads it). */
+        .section-tabs { scroll-margin-top: calc(var(--sfx-under-header) + 0.25rem); }
+        /* The next tab is on its way: the page under the row stays, dimmed and
+           inert, and the line pulses until the new page lands. */
+        [data-tab-wait] {
+                opacity: 0.5;
+                pointer-events: none;
+                transition: opacity 180ms ease-out;
+        }
+        .section-tabs[data-wait] .section-tabs-line { animation: section-tabs-wait 900ms ease-in-out infinite; }
+        /* A link whose page is on the way (LinkPending). */
+        a:has(> .link-pending) { cursor: progress; animation: section-tabs-wait 900ms ease-in-out infinite; }
+        @keyframes section-tabs-wait {
+                0%, 100% { opacity: 1; }
+                50% { opacity: 0.3; }
+        }
         .section-tabs::before {
                 content: "";
                 position: absolute;
@@ -3654,8 +3670,6 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 box-shadow: 0 0 0 2px #fff;
                 pointer-events: none;
         }
-        /* A tab's content fades in when the tab changes (ط۱۶, opacity only). */
-        .section-panel { animation: ui-page-in 160ms ease-out backwards; }
 
         /* A list's search bar sticks under the section tabs when the page has them. */
         html:has(.section-tabs:not([data-static])) .sticky-under-header {
@@ -3984,8 +3998,8 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 .shell-plan-title,
                 .shell-greet,
                 .section-tabs-line,
+                [data-tab-wait],
                 .create-fab,
                 .create-fab-surface { transition: none !important; }
-                .section-panel { animation: none; }
         }
 }

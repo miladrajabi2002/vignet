@@ -1,5 +1,6 @@
 'use client'
 
+import { useTabReveal } from '@/components/ui/tab-panel'
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CustomerFormNote } from '@/components/channels/customer-form-note'
@@ -107,6 +108,7 @@ export function WebWidgetChannel({
         const [busy, setBusy] = useState(false)
         const [disableOpen, setDisableOpen] = useState(false)
         const [tab, setTab] = useState<Tab>('install')
+        useTabReveal(tab, TABS, () => document.getElementById('web-widget-panel'))
         // Phones have no room for the preview beside the form, so it takes a tab there.
         const [mobilePreview, setMobilePreview] = useState(false)
         const [error, setError] = useState<string | null>(null)

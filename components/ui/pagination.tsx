@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { ChevronRight, ChevronLeft } from '@/components/ui/icons'
+import { LinkPending } from '@/components/ui/link-pending'
 
 /**
  * Server-rendered pagination with numeric page links.
@@ -83,6 +84,7 @@ export async function Pagination({
                 }
               >
                 {p.toLocaleString(numberLocale)}
+                <LinkPending />
               </Link>
             ),
           )}
@@ -165,6 +167,7 @@ function NumericLink({
       }
     >
       {page.toLocaleString(numberLocale)}
+      <LinkPending />
     </Link>
   )
 }
@@ -201,6 +204,7 @@ function PageLink({
       {!iconAfter && icon}
       <span className="sr-only sm:not-sr-only">{label}</span>
       {iconAfter && icon}
+      <LinkPending />
     </Link>
   )
 }
@@ -217,6 +221,7 @@ function RoundPageLink({ href, label, icon }: { href: string | null; label: stri
   return (
     <Link href={href} aria-label={label} className={`${base} border-black/[0.08] bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-[var(--elev-1)] hover:border-black/[0.16]`}>
       {icon}
+      <LinkPending />
     </Link>
   )
 }

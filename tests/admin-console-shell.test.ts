@@ -27,8 +27,14 @@ const ADMIN_UI_FILES = [
 describe('owner console shell', () => {
   it('lists every admin page in the one navigation registry', () => {
     const nav = source(`${ADMIN_DIR}/nav-items.ts`)
-    const sections = readdirSync(ADMIN_DIR).filter((name) => {
-      const page = path.join(ADMIN_DIR, name, 'page.tsx')
+    // Tab pages sit inside route groups ((finance)/(tabs)/revenue, …): look through them.
+    const folders = (dir: string): string[] =>
+      readdirSync(dir).flatMap((name) => {
+        const full = path.join(dir, name)
+        return /^\(.+\)$/.test(name) && statSync(full).isDirectory() ? folders(full) : [full]
+      })
+    const sections = folders(ADMIN_DIR).map((dir) => path.relative(ADMIN_DIR, dir)).filter((dir) => {
+      const page = path.join(ADMIN_DIR, dir, 'page.tsx')
       try {
         // Redirect-only routes (errors, notifications, workspaces) are not destinations.
         return statSync(page).isFile() && !/^\s*redirect\(/m.test(source(page))
@@ -38,7 +44,8 @@ describe('owner console shell', () => {
     })
 
     expect(sections.length).toBeGreaterThan(10)
-    for (const section of sections) {
+    for (const dir of sections) {
+      const section = path.basename(dir)
       // Vigento is the rail's gold pill and the phone header's button, not a menu row.
       if (section === 'vigento') continue
       expect(nav, `/admin/${section} is missing from nav-items.ts`).toContain(`'/admin/${section}`)

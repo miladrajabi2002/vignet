@@ -1,5 +1,6 @@
 'use client'
 
+import { useTabReveal } from '@/components/ui/tab-panel'
 import { formatPhone } from '@/lib/phone'
 import Link from 'next/link'
 import { useRef, useState, type MouseEvent } from 'react'
@@ -23,6 +24,8 @@ import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
 type Tone = 'default' | 'info' | 'muted' | 'success' | 'warning' | 'danger'
 
+
+const USER_TABS = ['overview', 'relations'] as const
 export interface AdminMobileUser {
   id: string
   name: string
@@ -53,6 +56,7 @@ function StatusBadge({ label, tone }: { label: string; tone: Tone }) {
 export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'overview' | 'relations'>('overview')
+  useTabReveal(activeTab, USER_TABS, () => document.querySelector<HTMLElement>('[data-user-tabpanel]'))
   const triggerRef = useRef<HTMLButtonElement>(null)
   const selected = users.find((user) => user.id === selectedId) ?? null
 
@@ -156,7 +160,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
             </div>
 
             {activeTab === 'overview' ? (
-              <div role="tabpanel" className="space-y-3">
+              <div role="tabpanel" data-user-tabpanel className="space-y-3">
                 <section className="rounded-2xl border border-[var(--border-default)] bg-white p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -183,7 +187,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
                 )}
               </div>
             ) : (
-              <div role="tabpanel" className="grid grid-cols-2 gap-3">
+              <div role="tabpanel" data-user-tabpanel className="grid grid-cols-2 gap-3">
                 {selected.workspace ? (
                   <>
                     <RelationCard icon={Cable} label="اتصالات" value={selected.workspace.counts.connections} />

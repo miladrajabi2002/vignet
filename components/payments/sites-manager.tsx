@@ -1,5 +1,6 @@
 'use client'
 
+import { useTabReveal } from '@/components/ui/tab-panel'
 import { AnimatePresence } from 'framer-motion'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -169,6 +170,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 		{ key: 'verify', icon: ShieldCheck, label: fa ? '۲. تأیید' : '2. Verify' },
 		{ key: 'callback', icon: Webhook, label: fa ? 'کالبک' : 'Callback' },
 	]
+	useTabReveal(doc, docTabs.map((item) => item.key), () => document.getElementById('gateway-doc-panel'))
 
 	return (
 		<div className="space-y-4">
@@ -264,7 +266,7 @@ export function SitesManager({ sites }: { sites: SiteRow[] }) {
 						</button>
 					))}
 				</div>
-				<div role="tabpanel" className="grid grid-cols-[minmax(0,1fr)] gap-3 p-4 sm:p-5">
+				<div id="gateway-doc-panel" role="tabpanel" className="grid grid-cols-[minmax(0,1fr)] gap-3 p-4 sm:p-5">
 					{doc === 'create' && (
 						<>
 							<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'پاسخ، payment_link می‌دهد؛ مشتری را به آن بفرستید. pay_amount همان مبلغ به‌اضافهٔ چند رقم شناسه است که مشتری دقیقاً واریز می‌کند. order_id تکراری، همان پرداخت باز را برمی‌گرداند.' : 'The answer carries payment_link; send the customer there. pay_amount is the amount plus a few identifying digits the customer transfers exactly. A repeated order_id returns the same open payment.'}</p>

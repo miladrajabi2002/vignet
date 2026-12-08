@@ -1,9 +1,11 @@
 'use client'
 
 import { type KeyboardEvent, type ReactNode, useId, useState } from 'react'
+import { useTabReveal } from '@/components/ui/tab-panel'
 import { cn } from '@/lib/utils'
 
 type SideTab = 'summary' | 'customer' | 'sales'
+const SIDE_TABS: readonly SideTab[] = ['summary', 'customer', 'sales']
 
 /**
  * The conversation's side column as three tabs. One question per tab: what is
@@ -26,6 +28,7 @@ export function ConversationSideTabs({
   const id = useId()
   const fa = locale === 'fa'
   const [active, setActive] = useState<SideTab>('summary')
+  useTabReveal(active, SIDE_TABS, () => document.getElementById(`${id}-${active}-panel`))
   const tabs: Array<{ key: SideTab; label: string; content: ReactNode }> = [
     { key: 'summary', label: fa ? 'خلاصه' : 'Summary', content: summary },
     { key: 'customer', label: fa ? 'مشتری' : 'Customer', content: customer },

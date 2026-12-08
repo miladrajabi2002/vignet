@@ -48,8 +48,8 @@ describe('admin reporting scope', () => {
       'app/(app)/admin/(dash)/users/page.tsx',
       'app/(app)/admin/(dash)/agents/page.tsx',
       'app/(app)/admin/(dash)/conversations/page.tsx',
-      'app/(app)/admin/(dash)/payments/page.tsx',
-      'app/(app)/admin/(dash)/usage/page.tsx',
+      'app/(app)/admin/(dash)/(finance)/(tabs)/payments/page.tsx',
+      'app/(app)/admin/(dash)/(finance)/(tabs)/usage/page.tsx',
       'app/api/admin/vigento/route.ts',
       'app/api/admin/notifications/route.ts',
       'lib/admin/revenue.ts',
@@ -65,7 +65,7 @@ describe('admin reporting scope', () => {
   })
 
   it('uses scoped usage logs instead of provider-wide daily and monthly totals', async () => {
-    const page = await readFile(path.join(process.cwd(), 'app/(app)/admin/(dash)/ai/page.tsx'), 'utf8')
+    const page = await readFile(path.join(process.cwd(), 'app/(app)/admin/(dash)/(ai)/(tabs)/ai/page.tsx'), 'utf8')
     const health = await readFile(path.join(process.cwd(), 'app/api/admin/health/route.ts'), 'utf8')
 
     expect(page).toContain('getCurrentDayAiSpendUSD()')

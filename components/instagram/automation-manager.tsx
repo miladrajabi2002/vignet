@@ -1,5 +1,6 @@
 'use client'
 
+import { useTabReveal } from '@/components/ui/tab-panel'
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -118,6 +119,7 @@ export function InstagramAutomationManager({
         const [activeTab, setActiveTab] = useState<AutomationType>(
                 TABS.some((tab) => tab.key === initialTab) ? (initialTab as AutomationType) : 'DIRECT_MESSAGE',
         )
+        useTabReveal(activeTab, TABS.map((tab) => tab.key), () => document.getElementById(`scenario-panel-${activeTab}`))
         // Mirror the tab into the URL so a refresh (or returning with the
         // browser's back button) reopens the family the operator was on.
         const selectTab = (key: AutomationType) => {

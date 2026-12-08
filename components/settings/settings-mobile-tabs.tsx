@@ -9,6 +9,7 @@ import { setUserView } from '@/app/actions/user-view'
 import { logout } from '@/app/actions/auth'
 import { cn } from '@/lib/utils'
 import { SegmentIndicator } from '@/components/ui/segment-indicator'
+import { useTabReveal } from '@/components/ui/tab-panel'
 
 type SettingsTab = 'business' | 'capabilities' | 'notifications' | 'account'
 
@@ -66,6 +67,8 @@ export function SettingsMobileTabs({
     { key: 'account', content: account },
   ]
   const activePanel = active === 'capabilities' ? 'business' : active
+  // The tabs are a list beside the panel here, so the new panel only fades in.
+  useTabReveal(activePanel, [], () => document.getElementById(`settings-panel-${activePanel}`))
 
   // Deep links such as /settings#notifications point at an element inside
   // one panel. On mobile only the active panel is visible, so open the panel

@@ -42,6 +42,7 @@ import { PurchaseCard, type PurchaseView } from '@/components/payments/purchase-
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { cn } from '@/lib/utils'
 import { SegmentIndicator } from '@/components/ui/segment-indicator'
+import { TabPanel } from '@/components/ui/tab-panel'
 
 type DetailTab = 'overview' | 'conversations' | 'edit'
 
@@ -461,7 +462,7 @@ export function ContactDetailSheet({
       )}
 
       {detail && !loading && !error && (
-        <div className="mt-4" role="tabpanel">
+        <TabPanel tabKey={tab} order={tabs.map((item) => item.key)} className="mt-4" role="tabpanel">
           {tab === 'overview' && (
             <div className="space-y-3">
               <PurchasesSummary contactId={detail.id} entries={purchaseEntries} locale={locale} onAdd={() => setAddingOrder(true)} />
@@ -662,7 +663,7 @@ export function ContactDetailSheet({
               />
             </div>
           )}
-        </div>
+        </TabPanel>
       )}
     </MobileBottomSheet>
     <AnimatePresence>
