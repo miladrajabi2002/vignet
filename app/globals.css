@@ -3288,10 +3288,17 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                         border-radius: var(--radius-card);
                         border: 1px solid rgba(0, 0, 0, 0.08);
                         background: var(--bg-elevated);
-                        box-shadow: var(--elev-2);
+                        box-shadow: var(--shell-bar-shadow);
                         transform-origin: 50% 100%;
                         transition: transform 280ms var(--sfx-ease);
                 }
+                /* The bar sits 12px above the edge iOS Safari clips fixed layers
+                   at (its toolbar). --elev-2 reached ~30px below the card, so
+                   Safari cut it into a hard grey band under the bar. This shadow
+                   ends 6px below the card, inside the gap, and leans upward
+                   onto the content the bar floats over. */
+                .shell-bar { --shell-bar-shadow: 0 -4px 16px -6px rgba(17, 17, 17, 0.1), 0 2px 6px -2px rgba(17, 17, 17, 0.08); }
+                html[data-theme='dark'] .shell-bar { --shell-bar-shadow: 0 -6px 20px -8px rgba(0, 0, 0, 0.6), 0 2px 6px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06); }
                 .shell-bar-icon { transition: transform 280ms var(--sfx-ease); }
                 /* The pill behind the current icon (BarIndicator, components/
                    dashboard/rail-motion.tsx) slides to the tab you tap before the
