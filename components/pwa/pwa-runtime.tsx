@@ -8,9 +8,11 @@ import { InstallGuideSheet } from '@/components/pwa/install-guide'
 import { notify } from '@/lib/notify'
 import {
   INSTALL_AVAILABLE_EVENT,
+  installPromptAvailable,
   OPEN_INSTALL_GUIDE_EVENT,
   PUSH_ARRIVED_EVENT,
   PUSH_STATE_EVENT,
+  promptInstall,
   readDeviceStatus,
   sendTestPush,
   subscribePush,
@@ -38,6 +40,26 @@ import type { GuideKind } from '@/lib/push/platform'
 const DISMISS_DAYS = 7
 const PWA_TOAST_ID = 'vigent-pwa-offer'
 const KEY_DISMISSED = 'vigent:push-guide-dismissed'
+// Desktop: the app install is offered on its own, once alerts are on.
+const KEY_INSTALL_DISMISSED = 'vigent:desktop-install-dismissed'
+const INSTALL_DISMISS_DAYS = 30
+
+function installDismissedRecently(): boolean {
+  try {
+    const at = Number(window.localStorage.getItem(KEY_INSTALL_DISMISSED) || 0)
+    return at > 0 && Date.now() - at < INSTALL_DISMISS_DAYS * 86_400_000
+  } catch {
+    return false
+  }
+}
+
+function rememberInstallDismiss() {
+  try {
+    window.localStorage.setItem(KEY_INSTALL_DISMISSED, String(Date.now()))
+  } catch {
+    // Private mode: offered again next visit.
+  }
+}
 
 function dismissedRecently(): boolean {
   try {
@@ -84,9 +106,18 @@ type Card = { kind: CardKind; mobile: boolean } | { kind: 'success' } | null
 function cardCopy(kind: CardKind, mobile: boolean, fa: boolean): { icon: LucideIcon; title: string; body: string; action: string } {
   const where = mobile ? (fa ? 'گوشی' : 'phone') : (fa ? 'کامپیوتر' : 'computer')
   switch (kind) {
+    case 'desktop-install':
+      // Shown only once alerts are already on (see decide()).
+      return {
+        icon: Download,
+        title: fa ? 'ویجنت را روی کامپیوترتان نصب کنید' : 'Install Vigent on your computer',
+        body: fa
+          ? 'اعلان‌ها روشن است. با نصب، پنل در پنجرهٔ خودش و با یک کلیک از نوار وظیفه باز می‌شود.'
+          : 'Notifications are on. Installed, the panel opens in its own window, one click from your taskbar.',
+        action: fa ? 'نصب' : 'Install',
+      }
     case 'ios-install':
     case 'android-install':
-    case 'desktop-install':
       return {
         icon: mobile ? Smartphone : Download,
         title: fa ? `ویجنت را روی ${where}تان نصب کنید` : `Install Vigent on your ${where}`,
@@ -199,7 +230,10 @@ export function PwaRuntime({ userId, fa }: { userId: string; fa: boolean }) {
         return
       }
       if (status.kind === 'done' || status.kind === 'unsupported') {
-        setCard((current) => (current?.kind === 'success' ? current : null))
+        // Desktop, alerts on, not installed yet: now offer the app itself.
+        const offerInstall = status.kind === 'done' && status.device.os === 'desktop' && !status.standalone
+          && installPromptAvailable() && !installDismissedRecently() && !guideOpenRef.current
+        setCard((current) => (current?.kind === 'success' ? current : offerInstall ? { kind: 'desktop-install', mobile: false } : null))
         return
       }
       if (status.permission === 'granted') return
@@ -231,12 +265,19 @@ export function PwaRuntime({ userId, fa }: { userId: string; fa: boolean }) {
   }, [])
 
   const dismiss = useCallback(() => {
-    if (card && card.kind !== 'success') rememberDismiss()
+    if (card?.kind === 'desktop-install') rememberInstallDismiss()
+    else if (card && card.kind !== 'success') rememberDismiss()
     setCard(null)
   }, [card])
 
   async function act(trigger: HTMLElement) {
     if (!card || card.kind === 'success') return
+    // The browser's own install dialog, straight from the tap.
+    if (card.kind === 'desktop-install' && installPromptAvailable()) {
+      setCard(null)
+      if (!(await promptInstall())) rememberInstallDismiss()
+      return
+    }
     // Allowing needs this very tap on iOS: ask right here, no sheet first.
     // The toast's button shows a spinner while this promise is pending.
     if (card.kind === 'enable') {

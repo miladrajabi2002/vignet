@@ -139,7 +139,7 @@ export interface DeviceStatus {
  *   ios-update       iOS older than 16.4 (no Web Push at all)
  *   open-in-browser  an Android in-app browser (no push there)
  *   android-install  Android browser: install, then allow
- *   desktop-install  desktop Chrome/Edge: install, then allow
+ *   desktop-install  desktop Chrome/Edge, alerts already on: offer the app install
  *   enable           installed (or push works in this tab): just allow
  *   blocked          permission denied: re-enable in settings
  *   unsupported      nothing to offer
@@ -181,7 +181,8 @@ export function chooseGuide(status: DeviceStatus): GuideKind {
   if (!pushSupported) return 'unsupported'
   if (standalone) return 'enable'
   if (device.os === 'android') return 'android-install'
-  if (device.browser === 'chrome' || device.browser === 'edge') return 'desktop-install'
+  // Desktop browsers show notifications from a normal tab: ask for them first.
+  // Installing is offered afterwards, on its own (pwa-runtime: 'desktop-install').
   return 'enable'
 }
 

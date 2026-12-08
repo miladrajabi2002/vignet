@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BellRing } from '@/components/ui/icons'
-import { OPEN_INSTALL_GUIDE_EVENT, PUSH_STATE_EVENT, readPushState, type PushState } from '@/lib/push/client'
+import { BellRing, LoaderCircle } from '@/components/ui/icons'
+import { OPEN_INSTALL_GUIDE_EVENT, PUSH_STATE_EVENT, readPushState, sendTestPush, subscribePush, type PushState } from '@/lib/push/client'
+import { detectDevice } from '@/lib/push/platform'
 
 /** States one tap can still fix; «denied» needs the browser's own settings. */
 const FIXABLE: PushState[] = ['default', 'needs-install', 'granted']
@@ -17,6 +18,7 @@ const FIXABLE: PushState[] = ['default', 'needs-install', 'granted']
 export function NotifyRow({ lang }: { lang: 'fa' | 'en' }) {
   const fa = lang === 'fa'
   const [state, setState] = useState<PushState | null>(null)
+  const [asking, setAsking] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -28,6 +30,23 @@ export function NotifyRow({ lang }: { lang: 'fa' | 'en' }) {
       window.removeEventListener(PUSH_STATE_EVENT, read)
     }
   }, [])
+
+  // Desktop browsers notify from a normal tab: the tap asks right away (the
+  // permission prompt needs this very click in Safari). Installing is offered
+  // later, once alerts are on. Phones still go through the guide.
+  async function turnOn() {
+    const desktop = detectDevice(navigator.userAgent, navigator.maxTouchPoints).os === 'desktop'
+    if (!desktop || state !== 'default') {
+      window.dispatchEvent(new Event(OPEN_INSTALL_GUIDE_EVENT))
+      return
+    }
+    setAsking(true)
+    try {
+      if ((await subscribePush()) === 'subscribed') void sendTestPush()
+    } finally {
+      setAsking(false)
+    }
+  }
 
   if (!state || !FIXABLE.includes(state)) return null
   return (
@@ -45,9 +64,11 @@ export function NotifyRow({ lang }: { lang: 'fa' | 'en' }) {
       </span>
       <button
         type="button"
-        onClick={() => window.dispatchEvent(new Event(OPEN_INSTALL_GUIDE_EVENT))}
-        className="spatial-press inline-flex min-h-9 shrink-0 items-center rounded-chip border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[13px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+        onClick={() => void turnOn()}
+        disabled={asking}
+        className="spatial-press inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-chip border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[13px] font-bold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
       >
+        {asking && <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />}
         {fa ? 'روشن کردن' : 'Turn on'}
       </button>
     </div>
