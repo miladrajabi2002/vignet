@@ -89,9 +89,9 @@ describe('chooseGuide', () => {
     expect(chooseGuide(status(UA.androidChrome, { standalone: true }))).toBe('enable')
     expect(chooseGuide(status(UA.androidWebView, { pushSupported: false }))).toBe('open-in-browser')
   })
-  it('desktop: Chrome and Edge install, others just allow', () => {
-    expect(chooseGuide(status(UA.windowsChrome))).toBe('desktop-install')
-    expect(chooseGuide(status(UA.windowsEdge))).toBe('desktop-install')
+  it('desktop: every browser asks for notifications first (install is offered later)', () => {
+    expect(chooseGuide(status(UA.windowsChrome))).toBe('enable')
+    expect(chooseGuide(status(UA.windowsEdge))).toBe('enable')
     expect(chooseGuide(status(UA.windowsChrome, { standalone: true }))).toBe('enable')
     expect(chooseGuide(status(UA.macSafari))).toBe('enable')
     expect(chooseGuide(status(UA.linuxFirefox))).toBe('enable')

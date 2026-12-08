@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
 export function ConversationRowBody({
 	who,
 	avatarSrc,
+	letter = null,
 	channel,
 	time,
 	timeTitle,
@@ -41,6 +42,8 @@ export function ConversationRowBody({
 }: {
 	who: string
 	avatarSrc?: string | null
+	/** A site or chat-link visitor with no picture: their letter avatar. */
+	letter?: { initial: string; tone: { bg: string; fg: string } } | null
 	channel: ChannelType
 	time: string
 	timeTitle?: string
@@ -67,7 +70,7 @@ export function ConversationRowBody({
 	return (
 		<span className="relative flex min-w-0 flex-1 items-center gap-3">
 			<span className="cv-row-av relative shrink-0">
-				<ContactAvatar src={avatarSrc} alt="" size={size === 'sm' ? 'sm' : 'md'} />
+				<ContactAvatar src={avatarSrc} alt="" size={size === 'sm' ? 'sm' : 'md'} letter={letter} />
 				<ChannelAvatarMark type={channel} />
 			</span>
 			<span className="min-w-0 flex-1">

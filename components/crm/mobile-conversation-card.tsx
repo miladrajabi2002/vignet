@@ -28,6 +28,7 @@ export function MobileConversationCard({
   conversationId,
   who,
   avatarSrc,
+  letter = null,
   channelHandle,
   followers = null,
   sourceTag,
@@ -49,6 +50,7 @@ export function MobileConversationCard({
   conversationId: string
   who: string
   avatarSrc?: string | null
+  letter?: { initial: string; tone: { bg: string; fg: string } } | null
   channelHandle?: string | null
   /** Instagram: the sender's follower count beside the name. */
   followers?: number | null
@@ -161,6 +163,7 @@ export function MobileConversationCard({
           <ConversationRowBody
             who={who}
             avatarSrc={avatarSrc}
+            letter={letter}
             channel={channel}
             followers={followers}
             time={relativeTimeLabel}
@@ -264,7 +267,7 @@ export function MobileConversationCard({
           </section>
 
           <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-[var(--border-default)] bg-white p-4">
-            <ContactAvatar src={avatarSrc} alt={who} size="lg" />
+            <ContactAvatar src={avatarSrc} alt={who} size="lg" letter={letter} />
             <div className="min-w-0 flex-1">
               <p dir="auto" className="ui-name truncate text-base font-bold text-[var(--text-primary)]">
                 {who}

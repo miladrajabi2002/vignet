@@ -154,6 +154,7 @@ export function PhoneOtpForm({
   const contactRef = useRef<HTMLInputElement>(null)
   const otpRefs = useRef<(HTMLInputElement | null)[]>([])
   const otpRowRef = useRef<HTMLDivElement>(null)
+  const [otpFocused, setOtpFocused] = useState(false)
   const profileHeading = useRef<HTMLHeadingElement>(null)
 
   const busy = loading || changingContact || destination !== null
@@ -359,21 +360,16 @@ export function PhoneOtpForm({
   }, [step, byEmail])
 
   function distributeDigits(digits: string) {
-    const next = EMPTY_CODE.map((_, index) => digits[index] ?? '')
-    setCode(next)
-    otpRefs.current[Math.min(digits.length, OTP_LENGTH) - 1]?.focus()
+    setCode(EMPTY_CODE.map((_, index) => digits[index] ?? ''))
+    otpRefs.current[0]?.focus()
   }
 
-  function handleOtpChange(index: number, raw: string) {
+  // One real field under the six boxes: typing, deleting, paste and the
+  // phone's SMS autofill all edit the same string (Persian digits too).
+  function handleOtpChange(raw: string) {
     if (pending.current || busy) return
     setError(null)
-    const digits = toEnglishDigits(raw).replace(/\D/g, '')
-    if (digits.length > 1) {
-      distributeDigits(digits)
-      return
-    }
-    setCode((previous) => previous.map((digit, position) => position === index ? digits : digit))
-    if (digits) otpRefs.current[index + 1]?.focus()
+    distributeDigits(toEnglishDigits(raw).replace(/\D/g, '').slice(0, OTP_LENGTH))
   }
 
   async function changeContact() {
@@ -524,7 +520,7 @@ export function PhoneOtpForm({
                   {t(fromProfile ? 'profileTitle' : 'otpTitle')}
                 </h1>
                 <p className="mt-2 break-words text-start text-sm leading-6 text-[var(--text-muted)]">
-                  {fromProfile ? t('profileSubtitle') : byEmail ? t('emailOtpSubtitle', { email: contact.trim() }) : t('otpSubtitle', { phone: localDigits(contact) })}
+                  {fromProfile ? t('profileSubtitle') : byEmail ? t('emailOtpSubtitle', { email: contact.trim() }) : t('otpSubtitle', { phone: `\u2066${localDigits(groupPhone(contact))}\u2069` })}
                 </p>
               </AuthItem>
               {fromProfile && <AuthItem className="-ms-2 mt-1 text-start">{changeContactButton}</AuthItem>}
@@ -591,27 +587,68 @@ export function PhoneOtpForm({
                       distributeDigits(digits)
                     }}
                   >
-                    <div ref={otpRowRef} dir="ltr" className="grid grid-cols-6 gap-1.5 sm:gap-2">
-                      {code.map((digit, index) => (
-                        <motion.input
-                          key={index}
-                          variants={digitVariants}
-                          ref={(element) => { otpRefs.current[index] = element }}
-                          type="text"
-                          inputMode="numeric"
-                          autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                          maxLength={OTP_LENGTH}
-                          readOnly={busy}
-                          value={digit}
-                          onChange={(event) => handleOtpChange(index, event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Backspace' && !digit) otpRefs.current[index - 1]?.focus()
-                          }}
-                          aria-label={t('digitLabel', { n: index + 1 })}
-                          aria-invalid={error === 'INVALID_CODE' || undefined}
-                          className={`${fieldClass} h-12 min-w-0 rounded-control text-center font-mono text-xl sm:h-14 sm:text-2xl ${error === 'INVALID_CODE' ? '!border-danger' : ''}`}
-                        />
-                      ))}
+                    {/* Six calm boxes (طرح ۱), no divider: the next one wears the focus ring and a
+                        blinking caret, a digit settles in with a small pop, the boxes
+                        ripple while the code is checked, then turn green or shake red. */}
+                    <div ref={otpRowRef} dir="ltr" className="relative">
+                      <input
+                        ref={(element) => { otpRefs.current[0] = element }}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9۰-۹]*"
+                        maxLength={OTP_LENGTH * 2}
+                        readOnly={busy}
+                        value={fullCode}
+                        onChange={(event) => handleOtpChange(event.target.value)}
+                        onFocus={(event) => {
+                          setOtpFocused(true)
+                          const end = event.currentTarget.value.length
+                          event.currentTarget.setSelectionRange(end, end)
+                        }}
+                        onBlur={() => setOtpFocused(false)}
+                        aria-label={t('otpTitle')}
+                        aria-invalid={error === 'INVALID_CODE' || undefined}
+                        className="absolute inset-0 z-10 h-full w-full cursor-text appearance-none border-0 bg-transparent p-0 text-transparent caret-transparent opacity-0 outline-none [font-size:16px]"
+                      />
+                      <div aria-hidden className="flex items-center justify-center gap-1.5 sm:gap-2">
+                        {code.map((digit, index) => {
+                          const active = otpFocused && !busy && index === Math.min(fullCode.length, OTP_LENGTH - 1) && fullCode.length < OTP_LENGTH
+                          const tone = error === 'INVALID_CODE'
+                            ? 'border-danger text-danger bg-[var(--bg-elevated)]'
+                            : destination
+                              ? 'border-success text-success bg-[var(--bg-elevated)]'
+                              : active
+                                ? 'border-[var(--focus-field)] bg-[var(--bg-elevated)] shadow-[0_0_0_3px_var(--focus-field-halo)]'
+                                : digit
+                                  ? 'border-[var(--border-default)] bg-[var(--bg-elevated)]'
+                                  : 'border-transparent bg-[var(--bg-muted)]'
+                          return (
+                              <motion.div key={index} variants={digitVariants} className="min-w-0 max-w-14 flex-1">
+                                <motion.div
+                                  animate={loading && !error && !reduce ? { y: [0, -4, 0] } : { y: 0 }}
+                                  transition={loading && !error && !reduce
+                                    ? { duration: 0.7, repeat: Infinity, ease: 'easeInOut', delay: index * 0.06 }
+                                    : { duration: 0.16 }}
+                                  className={`relative grid aspect-[5/6] w-full place-items-center rounded-control border-[1.5px] text-xl font-bold tabular-nums text-[var(--text-primary)] transition-[border-color,background-color,box-shadow,color] duration-press sm:text-2xl ${tone}`}
+                                >
+                                  {digit ? (
+                                    <motion.span
+                                      key={digit}
+                                      initial={reduce ? false : { opacity: 0, y: 6, scale: 0.6 }}
+                                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                                      transition={{ type: 'spring', stiffness: 520, damping: 28 }}
+                                    >
+                                      {localDigits(digit)}
+                                    </motion.span>
+                                  ) : active ? (
+                                    <span className="h-[40%] w-0.5 rounded-full bg-[var(--text-primary)] motion-safe:animate-[blink_1s_step-end_infinite]" />
+                                  ) : null}
+                                </motion.div>
+                              </motion.div>
+                          )
+                        })}
+                      </div>
                     </div>
 
                     <AuthItem className="mt-2 text-center text-sm">

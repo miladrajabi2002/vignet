@@ -3,7 +3,7 @@ import { readCustomerSeenAt } from '@/lib/conversations/seen'
 import { analyzeSalesConversation } from '@/lib/ai/sales-intelligence'
 import { currentSessionMessages } from '@/lib/conversations/session'
 import { inboundSourceTag, readInboundSource } from '@/lib/conversations/source'
-import { channelAvatarFor, channelHandleFor, contactDisplayName } from '@/lib/crm/display'
+import { channelAvatarFor, channelHandleFor, contactDisplayName, visitorIdentity } from '@/lib/crm/display'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { parseConversationWorkingState } from '@/lib/ai/conversation-state'
 import { buildLiveSummary } from '@/lib/conversations/live-summary'
@@ -112,6 +112,10 @@ export async function loadConversationView(params: {
         })
         // Instagram DMs only carry a sender id, so the name falls back per channel
         // ("کاربر اینستاگرام") instead of "ناشناس" until the visitor types a name.
+        // D-8: the same visitor label and letter avatar as the inbox row.
+        const visitorSeed = conversation.contact?.id ?? conversation.externalId ?? conversation.id
+        const visitor = visitorIdentity({ channel: conversation.channel, name: conversation.contact?.name, phone: conversation.contact?.phone, seed: visitorSeed, locale: params.locale })
+        const letter = visitor && !avatar ? { initial: visitor.initial, tone: visitor.tone } : null
         const who = contactDisplayName({
                 name: conversation.contact?.name,
                 phone: conversation.contact?.phone,
@@ -119,6 +123,8 @@ export async function loadConversationView(params: {
                 channel: conversation.channel,
                 channelId: conversation.contact ? conversation.channel : null,
                 anonymousLabel: params.anonymousLabel,
+                visitorSeed,
+                locale: params.locale,
         })
 
         const latestAlert = conversation.handoffAlerts[0] ?? null
@@ -159,6 +165,7 @@ export async function loadConversationView(params: {
                 liveSummary,
                 handle,
                 avatar,
+                letter,
                 who,
                 // Instagram only: the sender's follower count, when the profile gave one.
                 followers: conversation.channel === 'INSTAGRAM' ? conversation.contact?.instagramFollowers ?? null : null,

@@ -18,6 +18,7 @@ export function ContactAvatar({
   size = 'sm',
   loading = 'lazy',
   className,
+  letter,
 }: {
   src?: string | null
   fallbackSrc?: string | null
@@ -25,6 +26,8 @@ export function ContactAvatar({
   size?: keyof typeof SIZES
   loading?: 'eager' | 'lazy'
   className?: string
+  /** No picture: a letter in this visitor's own colour instead of the grey person. */
+  letter?: { initial: string; tone: { bg: string; fg: string } } | null
 }) {
   const [broken, setBroken] = useState(false)
   const [usingFallback, setUsingFallback] = useState(false)
@@ -74,6 +77,19 @@ export function ContactAvatar({
           className,
         )}
       />
+    )
+  }
+
+  if (letter) {
+    return (
+      <span
+        role="img"
+        aria-label={alt}
+        className={cn(dimensions.frame, 'inline-flex shrink-0 select-none items-center justify-center rounded-full font-bold', size === 'lg' ? 'text-[22px]' : size === 'xs' ? 'text-[12px]' : 'text-[15px]', className)}
+        style={{ backgroundColor: letter.tone.bg, color: letter.tone.fg }}
+      >
+        {letter.initial}
+      </span>
     )
   }
 
