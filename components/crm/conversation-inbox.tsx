@@ -7,7 +7,7 @@ import { ConversationFilters } from '@/components/dashboard/conversation-filters
 import { CrmFiltersSkeleton } from '@/components/dashboard/dashboard-skeletons'
 import { smartTime, formatDateTime } from '@/lib/format'
 import { conversationPreviewText } from '@/lib/conversations/preview'
-import { contactDisplayName, channelHandleFor, channelAvatarFor } from '@/lib/crm/display'
+import { contactDisplayName, channelHandleFor, channelAvatarFor, visitorIdentity } from '@/lib/crm/display'
 import { Pagination } from '@/components/ui/pagination'
 import { inboundSourceTag, readInboundSource } from '@/lib/conversations/source'
 import { isStandaloneInstagramReaction, presentConversationMessages } from '@/lib/conversations/reactions'
@@ -289,6 +289,9 @@ export async function ConversationInbox({
 			instagramAvatarUrl: conversation.contact?.instagramAvatarUrl,
 		})
 		const channelAvatarSrc = contactAvatarSrc({ contactId: conversation.contact?.id, channel: conversation.channel, rawUrl: channelAvatar })
+		// D-8: a site or chat-link visitor with no name gets a stable label and letter avatar.
+		const visitorSeed = conversation.contact?.id ?? conversation.externalId ?? conversation.id
+		const visitor = visitorIdentity({ channel: conversation.channel, name: conversation.contact?.name, phone: conversation.contact?.phone, seed: visitorSeed, locale })
 		const who = contactDisplayName({
 			name: conversation.contact?.name,
 			phone: conversation.contact?.phone,
@@ -296,6 +299,8 @@ export async function ConversationInbox({
 			channel: conversation.channel,
 			channelId: conversation.contact ? conversation.channel : null,
 			anonymousLabel: t('anonymous'),
+			visitorSeed,
+			locale,
 		})
 		const attention = conversation.handedOff && conversation.status !== 'RESOLVED'
 		const displayStatus: ConvStatus = attention ? 'HANDED_OFF' : conversation.status
@@ -312,6 +317,7 @@ export async function ConversationInbox({
 			sourceTag,
 			channelHandle,
 			channelAvatarSrc,
+			letter: visitor && !channelAvatarSrc ? { initial: visitor.initial, tone: visitor.tone } : null,
 			followers: conversation.channel === 'INSTAGRAM' ? conversation.contact?.instagramFollowers ?? null : null,
 			who,
 			when: conversation.lastMessageAt ?? conversation.createdAt,
@@ -378,6 +384,7 @@ export async function ConversationInbox({
 						conversationId={c.id}
 						who={item.who}
 						avatarSrc={item.channelAvatarSrc}
+						letter={item.letter}
 						channelHandle={item.channelHandle}
 						followers={item.followers}
 						sourceTag={item.sourceTag}
@@ -423,6 +430,7 @@ export async function ConversationInbox({
 							<ConversationRowBody
 								who={item.who}
 								avatarSrc={item.channelAvatarSrc}
+								letter={item.letter}
 								channel={c.channel}
 								handle={mode === 'page' ? item.channelHandle : null}
 								followers={item.followers}

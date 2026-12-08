@@ -30,6 +30,62 @@ export function cleanContactName(name?: string | null): string | null {
 	return trimmed
 }
 
+const VISITOR_CHANNELS = new Set<ChannelType>(['WEB_WIDGET', 'CHAT_LINK'])
+
+/** Soft letter-avatar tones, ink and gold family; one per visitor, always the same. */
+const VISITOR_TONES = [
+	{ bg: '#f3e7c4', fg: '#5f4400' },
+	{ bg: '#e7e5df', fg: '#3f3c36' },
+	{ bg: '#fde2d4', fg: '#8a3b12' },
+	{ bg: '#dbeee3', fg: '#1f5b3a' },
+	{ bg: '#dfe8f3', fg: '#28466b' },
+	{ bg: '#efe0ef', fg: '#6b2f6b' },
+	{ bg: '#f6ecd0', fg: '#6b5310' },
+	{ bg: '#e2ecec', fg: '#2c5555' },
+] as const
+
+function hash(seed: string): number {
+	let h = 0x811c9dc5
+	for (let i = 0; i < seed.length; i++) {
+		h ^= seed.charCodeAt(i)
+		h = Math.imul(h, 0x01000193)
+	}
+	return h >>> 0
+}
+
+export type VisitorIdentity = { label: string; initial: string; tone: { bg: string; fg: string } }
+
+/**
+ * A site-widget or chat-link visitor who left no name or number: instead of
+ * «کاربر ناشناس» they get a stable label («بازدیدکنندهٔ سایت ۴۲۷۱») and a
+ * letter avatar in a colour of their own, so the same visitor is recognisable
+ * across the inbox, the conversation and the contacts list. The number comes
+ * from the seed (the contact id, else the visitor's session id), not a
+ * counter: it never changes and needs no column. Other channels always carry
+ * a name or handle, so they keep theirs.
+ */
+export function visitorIdentity(params: {
+	channel?: ChannelType | null
+	name?: string | null
+	phone?: string | null
+	seed?: string | null
+	locale?: 'fa' | 'en'
+}): VisitorIdentity | null {
+	const { channel, seed, locale = 'fa' } = params
+	if (!channel || !VISITOR_CHANNELS.has(channel) || !seed) return null
+	if (cleanContactName(params.name) || displayPhone(params.phone)) return null
+	const h = hash(seed)
+	const number = 1000 + (h % 9000)
+	const fa = locale === 'fa'
+	const shown = fa ? number.toLocaleString('fa-IR', { useGrouping: false }) : String(number)
+	const site = channel === 'WEB_WIDGET'
+	return {
+		label: fa ? `${site ? 'بازدیدکنندهٔ سایت' : 'بازدیدکنندهٔ چت‌لینک'} ${shown}` : `${site ? 'Site visitor' : 'Chat link visitor'} ${shown}`,
+		initial: fa ? (site ? 'س' : 'چ') : (site ? 'S' : 'C'),
+		tone: VISITOR_TONES[(h >>> 8) % VISITOR_TONES.length],
+	}
+}
+
 export function contactDisplayName(params: {
 	name?: string | null
 	phone?: string | null
@@ -37,6 +93,9 @@ export function contactDisplayName(params: {
 	channel?: ChannelType | null
 	channelId?: string | null
 	anonymousLabel: string
+	/** Site and chat-link visitors: what keeps their number stable (see visitorIdentity). */
+	visitorSeed?: string | null
+	locale?: 'fa' | 'en'
 }): string {
 	const { phone, handle, channel, channelId, anonymousLabel } = params
 	const name = cleanContactName(params.name)
@@ -44,6 +103,8 @@ export function contactDisplayName(params: {
 	const formattedPhone = displayPhone(phone)
 	if (formattedPhone) return formattedPhone
 	if (handle && handle.trim()) return handle.trim()
+	const visitor = visitorIdentity({ channel, name, phone, seed: params.visitorSeed, locale: params.locale })
+	if (visitor) return visitor.label
 	// Per-channel fallback when we at least know the platform (i.e. the
 	// contact exists on that channel even without a display name).
 	if (channelId) {
@@ -59,9 +120,9 @@ export function contactDisplayName(params: {
 			case 'WHATSAPP':
 				return 'کاربر واتساپ'
 			case 'WEB_WIDGET':
-				return 'کاربر ویجت سایت'
+				return 'بازدیدکنندهٔ سایت'
 			case 'CHAT_LINK':
-				return 'کاربر لینک‌چت'
+				return 'بازدیدکنندهٔ چت‌لینک'
 			default:
 				return anonymousLabel
 		}

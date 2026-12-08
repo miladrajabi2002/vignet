@@ -42,6 +42,7 @@ export function ConversationDetails({
         copiedLabel,
         who,
         avatar,
+        letter = null,
         followers = null,
 }: {
         locale: 'fa' | 'en'
@@ -61,6 +62,8 @@ export function ConversationDetails({
         /** The customer's name and picture: the head of the details column. */
         who?: string
         avatar?: string | null
+        /** A site or chat-link visitor with no picture: their letter avatar. */
+        letter?: { initial: string; tone: { bg: string; fg: string } } | null
         /** Instagram: the sender's follower count, under the name. */
         followers?: number | null
 }) {
@@ -75,7 +78,7 @@ export function ConversationDetails({
                 {/* Artifact «پنل طلایی» · note 23: who it is, then round quick actions with their name under them, no frame. */}
                 {who && (
                         <div className="cv-who">
-                                <ContactAvatar src={avatar ?? null} alt="" size="lg" />
+                                <ContactAvatar src={avatar ?? null} alt="" size="lg" letter={letter} />
                                 <b dir="auto">{who}</b>
                                 <span>{sourceTag ?? (fa ? 'مشتری' : 'Customer')}{agentName ? ` · ${agentName}` : ''}</span>
                                 {typeof followers === 'number' && <FollowerCount value={followers} locale={locale} label className="text-[12px] text-[var(--text-muted)]" />}
