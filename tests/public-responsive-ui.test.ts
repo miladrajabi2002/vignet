@@ -44,11 +44,10 @@ describe('public adaptive UI contracts', () => {
     expect(auth).toContain('min-h-11 items-center')
   })
 
-  it('keeps every mobile status row separated without changing the desktop grid', () => {
+  it('keeps every status row separated and at least a comfortable tap height', () => {
     const status = source('app/(marketing)/vg-site/[variant]/(chrome)/status/page.tsx')
 
-    expect(status).toContain('index < report.checks.length - 1')
-    expect(status).toContain('index >= report.checks.length - 2')
-    expect(status).toContain('md:border-b-0')
+    expect(status).toContain('divide-y divide-black/[0.06]')
+    expect(status).toContain('min-h-[72px]')
   })
 })
