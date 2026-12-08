@@ -20,7 +20,7 @@ import {
 } from '../ui'
 import { getRevenueKPIs } from '@/lib/admin/revenue'
 import { ADMIN_VISIBLE_RELATED_WHERE } from '@/lib/admin/reporting-scope'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { AdminFilterSheet } from '@/components/admin/admin-filter-sheet'
 import { AdminUsersSearchForm } from '@/components/admin/admin-users-search-form'
 import { buttonClass } from '@/components/ui/button-styles'
@@ -261,7 +261,7 @@ export default async function AdminPaymentsPage(
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-[var(--text-primary)]">
-                      {user ? (user.name || displayPhone(user.phone)) : 'کاربر نامشخص'}
+                      {user ? (user.name || formatPhone(user.phone)) : 'کاربر نامشخص'}
                     </p>
                     <p dir="ltr" className="mt-1 truncate text-start text-[12px] text-[var(--text-muted)]">#{payment.id}</p>
                   </div>
@@ -303,7 +303,7 @@ export default async function AdminPaymentsPage(
                 <Td>
                   {user ? (
                     <Link href={`/admin/users/${user.id}`} className="font-medium text-[var(--text-primary)] transition-colors hover:text-[var(--signal-strong)]">
-                      {user.name || displayPhone(user.phone)}
+                      {user.name || formatPhone(user.phone)}
                     </Link>
                   ) : (
                     <span className="text-[var(--text-muted)]">—</span>

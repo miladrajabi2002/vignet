@@ -39,7 +39,7 @@ import { MaterialSelect } from '@/components/ui/material-select'
 import { StatusChip } from '@/components/ui/status-chip'
 import { dateKeyInTimeZone } from '@/lib/bookings/time'
 import { dateLocaleTag, formatDateKey } from '@/lib/localized-date'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { BookingMotion } from '@/components/bookings/booking-motion'
 import { formatClock } from '@/components/ui/time-picker'
 import { BookingDialog } from '@/components/bookings/booking-dialog'
@@ -783,7 +783,7 @@ function AppointmentItem({
           <span className="inline-flex items-center gap-1.5"><span className={cn('h-2 w-2 rounded-full', accent.bar)} aria-hidden />{appointment.serviceName}</span>
           {appointment.partySize > 1 && <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{fa ? `${num(appointment.partySize, true)} نفر` : `${appointment.partySize} people`}</span>}
           {appointment.customerPhone && (
-            <a href={`tel:${appointment.customerPhone}`} dir="ltr" className="inline-flex items-center gap-1 tabular-nums hover:text-[var(--text-primary)]"><Phone className="h-3.5 w-3.5" />{displayPhone(appointment.customerPhone)}</a>
+            <a href={`tel:${appointment.customerPhone}`} dir="ltr" className="inline-flex items-center gap-1 tabular-nums hover:text-[var(--text-primary)]"><Phone className="h-3.5 w-3.5" />{formatPhone(appointment.customerPhone)}</a>
           )}
           {appointment.serviceLocation && <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{appointment.serviceLocation}</span></span>}
         </p>

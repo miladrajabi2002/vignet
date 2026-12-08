@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { cn } from '@/lib/utils'
 import { CommerceTabs } from '@/components/products/commerce-tabs'
 import { Pagination } from '@/components/ui/pagination'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { BulkDeleteMenu } from '@/components/ui/bulk-delete-menu'
 import { OrdersSearchForm } from '@/components/products/orders-search-form'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -185,7 +185,7 @@ export async function OrdersView({
       orderNumber: order.externalOrderId,
       storeLabel: shortStoreUrl(order.integration.storeUrl),
       customerName: order.customerName || t('unknownCustomer'),
-      customerContact: order.customerPhone ? displayPhone(order.customerPhone) : order.customerEmail || null,
+      customerContact: order.customerPhone ? formatPhone(order.customerPhone) : order.customerEmail || null,
       itemsLabel: order.itemsSummary || t('itemsCount', { count: order.itemCount }),
       itemsCountLabel: order.itemsSummary ? t('itemsCount', { count: order.itemCount }) : null,
       statusLabel: statusLabel(order.status),
@@ -211,7 +211,7 @@ export async function OrdersView({
         ? (locale === 'en' ? `Vigent gateway · ${order.siteName ?? 'connected site'}` : `درگاه ویجنت · ${order.siteName ?? 'سایت متصل'}`)
         : locale === 'en' ? 'Vigent · card transfer' : 'ویجنت · کارت‌به‌کارت',
       customerName: order.customerName || t('unknownCustomer'),
-      customerContact: order.customerPhone ? displayPhone(order.customerPhone) : null,
+      customerContact: order.customerPhone ? formatPhone(order.customerPhone) : null,
       itemsLabel: items || t('itemsCount', { count }),
       itemsCountLabel: items ? t('itemsCount', { count }) : null,
       statusLabel: order.handledAt
@@ -264,7 +264,7 @@ export async function OrdersView({
           <dt className="text-[var(--text-muted)]">{t('customer')}</dt>
           <dd className="mt-1 font-medium text-[var(--text-primary)]">{order.customerName || t('unknownCustomer')}</dd>
           {order.customerPhone && (
-            <dd dir="ltr" className="mt-0.5 truncate text-start tabular-nums text-[var(--text-secondary)]">{displayPhone(order.customerPhone)}</dd>
+            <dd dir="ltr" className="mt-0.5 truncate text-start tabular-nums text-[var(--text-secondary)]">{formatPhone(order.customerPhone)}</dd>
           )}
           {order.customerEmail && (
             <dd dir="ltr" className="mt-0.5 truncate text-start text-[var(--text-secondary)]">{order.customerEmail}</dd>

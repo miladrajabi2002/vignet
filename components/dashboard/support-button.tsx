@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPhone } from '@/lib/phone'
 import { AnimatePresence } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -14,7 +15,6 @@ import {
   SUPPORT_PHONE_E164,
   SUPPORT_TELEGRAM_URL,
 } from '@/lib/marketing/contact'
-import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
 import { IconSwap } from '@/components/ui/icon-swap'
 import { OPEN_SUPPORT_EVENT } from '@/lib/shell-events'
 
@@ -38,7 +38,7 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
   const [active, setActive] = useState(false)
   // Read when the sheet opens (not during render): the server can't know the hour.
   const [online, setOnline] = useState(true)
-  const phone = fa ? SUPPORT_PHONE_DISPLAY.replace(LATIN_DIGIT_RE, latinDigitToPersian) : SUPPORT_PHONE_DISPLAY
+  const phone = formatPhone(SUPPORT_PHONE_DISPLAY, fa ? 'fa' : 'en')
 
   useEffect(() => {
     const query = window.matchMedia(variant === 'phone' ? '(max-width: 767px)' : '(min-width: 768px)')

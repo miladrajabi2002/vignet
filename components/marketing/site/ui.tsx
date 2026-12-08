@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react'
+import { formatPhone } from '@/lib/phone'
 import Link from '@/components/marketing/marketing-link'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { SUPPORT_PHONE_DISPLAY, SUPPORT_PHONE_E164, UK_PHONE_DISPLAY, UK_PHONE_E164 } from '@/lib/marketing/contact'
@@ -25,7 +26,7 @@ export function supportTel(locale: SiteLocale): string {
 	return `tel:${locale === 'en' ? UK_PHONE_E164 : SUPPORT_PHONE_E164}`
 }
 export function supportPhoneDisplay(locale: SiteLocale): string {
-	return locale === 'en' ? UK_PHONE_DISPLAY : SUPPORT_PHONE_DISPLAY
+	return locale === 'en' ? UK_PHONE_DISPLAY : formatPhone(SUPPORT_PHONE_DISPLAY) ?? SUPPORT_PHONE_DISPLAY
 }
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {

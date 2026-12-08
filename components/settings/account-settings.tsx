@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPhone } from '@/lib/phone'
 import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import { ArrowLeft, Languages, LogOut, Store, WalletCards } from '@/components/ui/icons'
@@ -26,7 +27,7 @@ export function AccountSettings({
   const fa = useLocale() !== 'en'
   const rows = [
     { label: fa ? 'نام' : 'Name', value: name },
-    { label: fa ? 'شمارهٔ ورود' : 'Sign-in number', value: phone, ltr: true },
+    { label: fa ? 'شمارهٔ ورود' : 'Sign-in number', value: formatPhone(phone, fa ? 'fa' : 'en'), ltr: true },
     { label: fa ? 'ایمیل' : 'Email', value: email, ltr: true },
   ].filter((row) => row.value)
   const links = [

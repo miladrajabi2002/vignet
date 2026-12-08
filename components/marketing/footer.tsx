@@ -1,4 +1,5 @@
 import Link from '@/components/marketing/marketing-link'
+import { formatPhone } from '@/lib/phone'
 import { getLocale } from 'next-intl/server'
 import { ExternalLink, Mail, Phone } from 'lucide-react'
 import { InstagramGlyph, SOCIAL_URLS, TelegramIcon } from '@/components/marketing/social-links'
@@ -146,7 +147,7 @@ function PersianFooter() {
 						<nav aria-label={c.nav} className="mt-2.5 flex flex-col items-center lg:mt-0 lg:flex-row lg:justify-between">
 							<NavLinks links={c.links} />
 							<a href={`tel:${SUPPORT_PHONE_E164}`} aria-label={`${c.call} ${faNum('fa', SUPPORT_PHONE_DISPLAY)}`} className="mt-3 inline-flex min-h-10 items-center gap-2 text-[15px] font-medium text-vg-ink lg:mt-0">
-								<bdi dir="ltr">{faNum('fa', SUPPORT_PHONE_DISPLAY)}</bdi>
+								<bdi dir="ltr">{formatPhone(SUPPORT_PHONE_DISPLAY)}</bdi>
 								<Phone aria-hidden className="size-4 text-vg-cap" strokeWidth={1.8} />
 							</a>
 						</nav>

@@ -29,7 +29,7 @@ import { ADMIN_VISIBLE_USER_WHERE } from '@/lib/admin/reporting-scope'
 import { cn } from '@/lib/utils'
 import { getEffectivePlanDefs, isUnlimitedPlanLimit } from '@/lib/billing/plans'
 import { getActiveChannelConnectionCount } from '@/lib/billing/entitlements'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { readBusinessProfile } from '@/lib/verticals/profile'
 import { getVerticalPack } from '@/lib/verticals/registry'
 import { getOnboardingProgress } from '@/lib/onboarding-progress'
@@ -611,7 +611,7 @@ export default async function AdminUserDetailPage(
     return { day: dayFmt.format(d), value }
   })
 
-  const userName = user.name ?? displayPhone(user.phone) ?? user.phone
+  const userName = user.name ?? formatPhone(user.phone) ?? user.phone
   const memberSince = fmtDay(user.createdAt)
   const knowledgeDetail = journeySignals.knowledge
     ? `${journeySignals.knowledge.name} · ${journeySignals.knowledge.status}`
@@ -827,7 +827,7 @@ export default async function AdminUserDetailPage(
                     <SectionLabel>اطلاعات کاربر</SectionLabel>
                     <div className="divide-y divide-[var(--border-subtle)]">
                       <KV label="نام">{user.name ?? '—'}</KV>
-                      <KV label="تلفن" mono><span dir="ltr">{displayPhone(user.phone)}</span></KV>
+                      <KV label="تلفن" mono><span dir="ltr">{formatPhone(user.phone)}</span></KV>
                       <KV label="آخرین ورود به پنل">{lastLoginDisplay}</KV>
                       <KV label="دسترسی">
                         <Badge tone={user.platformRole === 'ADMIN' ? 'danger' : 'muted'}>
@@ -1263,7 +1263,7 @@ export default async function AdminUserDetailPage(
               {/* SMS sent to this number — full delivery report */}
               <Panel
                 title="پیامک‌های ارسال‌شده به این شماره"
-                subtitle={`گزارش تحویل پیامک‌های سیستم به ${displayPhone(user.phone)}`}
+                subtitle={`گزارش تحویل پیامک‌های سیستم به ${formatPhone(user.phone)}`}
               >
                 {overviewSms.length === 0 ? (
                   <EmptyState icon={<Smartphone className="h-7 w-7" />}>
@@ -1589,7 +1589,7 @@ export default async function AdminUserDetailPage(
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-[var(--text-primary)]">سفارش #{o.externalOrderId}</p>
-                          <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{o.customerName || displayPhone(o.customerPhone) || 'مشتری ناشناس'}</p>
+                          <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{o.customerName || formatPhone(o.customerPhone) || 'مشتری ناشناس'}</p>
                         </div>
                         <Badge tone={st.tone}>{st.label}</Badge>
                       </div>
@@ -1621,7 +1621,7 @@ export default async function AdminUserDetailPage(
                       return (
                         <tr key={o.id}>
                           <Td className="font-mono text-[var(--text-primary)]"><span dir="ltr">#{o.externalOrderId}</span></Td>
-                          <Td className="max-w-[200px] truncate text-[var(--text-secondary)]">{o.customerName || displayPhone(o.customerPhone) || 'مشتری ناشناس'}</Td>
+                          <Td className="max-w-[200px] truncate text-[var(--text-secondary)]">{o.customerName || formatPhone(o.customerPhone) || 'مشتری ناشناس'}</Td>
                           <Td className="max-w-[300px] truncate text-[var(--text-muted)]">{o.itemsSummary ?? '—'}</Td>
                           <Td className="tabular-nums font-semibold text-[var(--text-primary)]">{fmtStoreMoney(o.total, o.currency)}</Td>
                           <Td><Badge tone={st.tone}>{st.label}</Badge></Td>

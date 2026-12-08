@@ -53,6 +53,19 @@ export function displayPhone(input: string | null | undefined): string | null {
 }
 
 /**
+ * A phone as people read it (L-2): an Iranian mobile in national form, grouped
+ * 4-3-4 — «۰۹۱۲ ۸۳۵ ۲۲۷۱» in Persian, «0912 835 2271» in English. Other
+ * numbers keep their own spelling (digits localised). Display only: never
+ * store, compare or dial this value.
+ */
+export function formatPhone(input: string | null | undefined, locale: 'fa' | 'en' = 'fa'): string | null {
+  const plain = displayPhone(input)
+  if (!plain) return null
+  const grouped = /^09\d{9}$/.test(plain) ? `${plain.slice(0, 4)} ${plain.slice(4, 7)} ${plain.slice(7)}` : plain
+  return locale === 'fa' ? grouped.replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]) : grouped
+}
+
+/**
  * Canonical phone value used by CRM identity matching.
  *
  * Iranian mobile numbers are stored in national form (`09XXXXXXXXX`) so

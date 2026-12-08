@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Camera, ExternalLink } from '@/components/ui/icons'
 import type { InstagramAccessStatus } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { readBusinessProfile } from '@/lib/verticals/profile'
 import { InstagramRequestActions } from '@/components/admin/instagram-request-actions'
 import { INSTAGRAM_TESTER_STEPS } from '@/lib/instagram/access-shared'
@@ -164,7 +164,7 @@ function RequestRow({ row, connected = false }: { row: Row; connected?: boolean 
             <Link href={`/admin/users/${owner.id}`} className="font-semibold text-[var(--text-secondary)] hover:underline">{business}</Link>
           ) : business}
           {owner?.name ? ` · ${owner.name}` : ''}
-          {owner?.phone ? <> · <bdi dir="ltr">{displayPhone(owner.phone)}</bdi></> : owner?.email ? ` · ${owner.email}` : ''}
+          {owner?.phone ? <> · <bdi dir="ltr">{formatPhone(owner.phone)}</bdi></> : owner?.email ? ` · ${owner.email}` : ''}
           {' · '}
           {row.status === 'APPROVED' && row.approvedAt ? `ثبت: ${fmtDate(row.approvedAt)}` : `درخواست: ${fmtDate(row.requestedAt)}`}
         </p>

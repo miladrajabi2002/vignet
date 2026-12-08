@@ -8,7 +8,7 @@ import { ConversationActions, HandoffAlertResolve } from '@/components/crm/conve
 import { ConversationSideTabs } from '@/components/crm/conversation-side-tabs'
 import { SalesInsightCard, type SalesInsightView } from '@/components/crm/sales-insight'
 import { CopyButton } from '@/components/ui/copy-button'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { relativeTime } from '@/lib/format'
 import { summaryFields, summaryFieldView } from '@/lib/conversations/summary-view'
 
@@ -165,7 +165,7 @@ export function ConversationDetails({
                                                 <Row label={fa ? 'شماره' : 'Phone'}>
                                                         {contact?.phone ? (
                                                                 <span dir="ltr" className="inline-flex items-center gap-1 tabular-nums text-[var(--text-primary)]">
-                                                                        {displayPhone(contact.phone)}
+                                                                        {formatPhone(contact.phone)}
                                                                         <CopyButton value={contact.phone} label={copyLabel} copiedLabel={copiedLabel} className={copyClass} />
                                                                 </span>
                                                         ) : '—'}

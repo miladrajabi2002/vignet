@@ -17,7 +17,7 @@ import { planUrgency } from '@/lib/billing/plan-standing'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { PLAN_SHORT_NAME, PlanRing } from '@/components/ui/plan-ring'
 import { relativeTime } from '@/lib/format'
-import { displayPhone, toEnglishDigits } from '@/lib/phone'
+import { displayPhone, toEnglishDigits, formatPhone } from '@/lib/phone'
 import { cn } from '@/lib/utils'
 import { SegmentIndicator } from '@/components/ui/segment-indicator'
 
@@ -260,7 +260,7 @@ export function UserSwitcher({
           <ul className="space-y-0.5">
             {visible.map((user) => {
               const isCurrent = user.id === currentUserId
-              const phone = displayPhone(user.phone) ?? user.phone
+              const phone = formatPhone(user.phone, fa ? 'fa' : 'en') ?? user.phone
               return (
                 <li key={user.id}>
                   <form action={(formData) => switchTo(() => startUserImpersonation(formData))} onSubmit={() => setPendingId(user.id)}>
@@ -282,15 +282,18 @@ export function UserSwitcher({
                       className="h-10 w-10"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-bold leading-5 text-[var(--text-primary)]">
-                        {user.name ?? user.workspaceName}
-                      </span>
-                      <span className="flex min-w-0 items-center gap-1.5 text-[12px] leading-4 text-[var(--text-muted)]">
-                        {user.name && user.workspaceName !== user.name && (
-                          <span className="truncate">{user.workspaceName}</span>
+                      {/* The number is a small chip beside the name, spaced 4-3-4. */}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-[13px] font-bold leading-5 text-[var(--text-primary)]">
+                          {user.name ?? user.workspaceName}
+                        </span>
+                        {phone && (
+                          <bdi dir="ltr" className="shrink-0 rounded-full bg-[var(--bg-muted)] px-2 py-px text-[12px] leading-[18px] tabular-nums text-[var(--text-secondary)]">{phone}</bdi>
                         )}
-                        <span dir="ltr" className="shrink-0 tabular-nums">{phone}</span>
                       </span>
+                      {user.name && user.workspaceName !== user.name && (
+                        <span className="block truncate text-[12px] leading-4 text-[var(--text-muted)]">{user.workspaceName}</span>
+                      )}
                     </span>
                     <span className="grid shrink-0 justify-items-end gap-0.5 text-[12px] leading-4 text-[var(--text-muted)]">
                       <span className={cn('font-bold', hasEnded(user) ? 'text-red-700' : 'text-[var(--text-secondary)]')}>

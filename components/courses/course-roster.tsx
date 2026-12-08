@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Bot, CheckCircle2, Loader2, MessagesSquare, Phone, Trash2, UserPlus, XCircle } from '@/components/ui/icons'
 import { LoadingBlock } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { StatusChip } from '@/components/ui/status-chip'
 import {
@@ -175,7 +175,7 @@ export function CourseRoster({
                           {row.source === 'agent' && <StatusChip tone="signal"><Bot className="h-3 w-3" />{fa ? 'ایجنت' : 'Agent'}</StatusChip>}
                         </div>
                         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[var(--text-muted)]">
-                          {row.phone && <a href={`tel:${row.phone}`} dir="ltr" className="inline-flex items-center gap-1 tabular-nums hover:text-[var(--text-primary)]"><Phone className="h-3.5 w-3.5" />{displayPhone(row.phone)}</a>}
+                          {row.phone && <a href={`tel:${row.phone}`} dir="ltr" className="inline-flex items-center gap-1 tabular-nums hover:text-[var(--text-primary)]"><Phone className="h-3.5 w-3.5" />{formatPhone(row.phone)}</a>}
                           {row.conversationId && <Link href={`/conversations/${row.conversationId}`} className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"><MessagesSquare className="h-3.5 w-3.5" />{fa ? 'گفتگو' : 'Chat'}</Link>}
                           <span>{new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-US', { dateStyle: 'medium' }).format(new Date(row.createdAt))}</span>
                         </p>

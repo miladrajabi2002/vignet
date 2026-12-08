@@ -8,7 +8,7 @@ import { PageHeader, Card, Panel, Badge, fa, fmtDate } from '../../ui'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
 import { parseProductShowcaseContent } from '@/components/products/product-showcase'
 import { ProductShowcaseRail } from '@/components/products/product-showcase-rail'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { conversationSessionBoundaries } from '@/lib/conversations/session'
 import { ConversationSessionDivider } from '@/components/crm/conversation-session-divider'
 import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
@@ -50,7 +50,7 @@ export default async function AdminConversationDetailPage({ params }: { params: 
   const conversationUSD = usageRows.reduce((sum, row) => sum + (row._sum.cost ?? 0), 0)
   const conversationRequests = usageRows.reduce((sum, row) => sum + row._count, 0)
   const conversationCharged = usageRows.reduce((sum, row) => sum + (row._sum.chargedIRR ?? 0), 0)
-  const contactName = conversation.contact?.name || displayPhone(conversation.contact?.phone) || 'مخاطب ناشناس'
+  const contactName = conversation.contact?.name || formatPhone(conversation.contact?.phone) || 'مخاطب ناشناس'
   const sessionBoundaries = conversationSessionBoundaries(conversation.messages)
 
   const statusTone = conversation.status === 'RESOLVED' ? 'success' : conversation.status === 'HANDED_OFF' ? 'warning' : 'info'

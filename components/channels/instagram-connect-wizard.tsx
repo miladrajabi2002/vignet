@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPhone } from '@/lib/phone'
 import type { InstagramConnectChoice } from '@/lib/instagram/accounts'
 
 import { useState, useEffect, useRef, type ReactNode } from 'react'
@@ -36,10 +37,9 @@ import {
   SUPPORT_TELEGRAM_URL,
   SUPPORT_TELEGRAM_USERNAME,
 } from '@/lib/marketing/contact'
-import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
 import { IconSwap } from '@/components/ui/icon-swap'
 
-const SUPPORT_PHONE_FA = SUPPORT_PHONE_DISPLAY.replace(LATIN_DIGIT_RE, latinDigitToPersian)
+const SUPPORT_PHONE_FA = formatPhone(SUPPORT_PHONE_DISPLAY) ?? SUPPORT_PHONE_DISPLAY
 const CONTACT_ACTION =
   'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-4 text-xs font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
 

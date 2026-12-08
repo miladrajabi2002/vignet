@@ -1,5 +1,6 @@
 'use client'
 
+import { formatPhone } from '@/lib/phone'
 import { Check, ChevronLeft, Copy, ExternalLink, Headset, Mail, Phone } from '@/components/ui/icons'
 import { useEffect, useId, useRef, useState, type ComponentType } from 'react'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
@@ -28,10 +29,7 @@ type Channel = {
   icon: ComponentType<{ className?: string }>
 }
 
-const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
-const faDigits = (value: string) => value.replace(/\d/g, (digit) => FA_DIGITS[Number(digit)])
 /** 09128352271 → ۰۹۱۲ ۸۳۵ ۲۲۷۱ */
-const faPhone = (value: string) => faDigits(value.replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3'))
 
 const copy: Record<'fa' | 'en', {
   label: string
@@ -56,7 +54,7 @@ const copy: Record<'fa' | 'en', {
     hours: true,
     channels: [
       { title: 'پیام در تلگرام', detail: `@${SUPPORT_TELEGRAM_USERNAME}`, ltr: true, href: SUPPORT_TELEGRAM_URL, external: true, icon: TelegramIcon },
-      { title: 'تماس تلفنی', detail: faPhone(SUPPORT_PHONE_DISPLAY), href: `tel:${SUPPORT_PHONE_E164}`, copy: SUPPORT_PHONE_DISPLAY, icon: Phone },
+      { title: 'تماس تلفنی', detail: formatPhone(SUPPORT_PHONE_DISPLAY) ?? SUPPORT_PHONE_DISPLAY, href: `tel:${SUPPORT_PHONE_E164}`, copy: SUPPORT_PHONE_DISPLAY, icon: Phone },
     ],
   },
   en: {

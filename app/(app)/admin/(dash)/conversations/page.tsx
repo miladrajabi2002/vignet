@@ -16,7 +16,7 @@ import {
   Toolbar,
 } from '../ui'
 import { ADMIN_VISIBLE_RELATED_WHERE } from '@/lib/admin/reporting-scope'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { AdminConversationFilters } from '@/components/admin/admin-conversation-filters'
 import { buttonClass } from '@/components/ui/button-styles'
 
@@ -209,7 +209,7 @@ export default async function AdminConversationsPage(
               <article key={conversation.id} className="admin-record">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-[var(--text-primary)]">{conversation.contact?.name || displayPhone(conversation.contact?.phone) || 'مخاطب ناشناس'}</p>
+                    <p className="truncate text-sm font-bold text-[var(--text-primary)]">{conversation.contact?.name || formatPhone(conversation.contact?.phone) || 'مخاطب ناشناس'}</p>
                     <p className="mt-1 truncate text-xs text-[var(--text-muted)]">ایجنت: {conversation.agent.name}</p>
                   </div>
                   <Badge tone={status.tone}>{status.label}</Badge>
@@ -217,7 +217,7 @@ export default async function AdminConversationsPage(
                 <dl className="admin-record-facts">
                   <div><dt>کانال</dt><dd><Badge tone="muted">{CHANNEL_LABEL[conversation.channel] ?? conversation.channel}</Badge></dd></div>
                   <div><dt>تعداد پیام</dt><dd className="font-bold tabular-nums text-[var(--text-primary)]">{fa(conversation.messageCount)}</dd></div>
-                  <div className="col-span-2"><dt>کاربر پنل</dt><dd className="truncate font-medium text-[var(--text-secondary)]">{user ? (user.name || displayPhone(user.phone)) : conversation.workspace.name}</dd></div>
+                  <div className="col-span-2"><dt>کاربر پنل</dt><dd className="truncate font-medium text-[var(--text-secondary)]">{user ? (user.name || formatPhone(user.phone)) : conversation.workspace.name}</dd></div>
                 </dl>
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <span className="text-[12px] text-[var(--text-muted)]">{fmtDate(conversation.lastMessageAt ?? conversation.createdAt)}</span>
@@ -253,7 +253,7 @@ export default async function AdminConversationsPage(
                   <Td>
                     {user ? (
                       <Link href={`/admin/users/${user.id}`} className="font-medium text-[var(--text-primary)] transition-colors hover:text-[var(--signal-strong)]">
-                        {user.name || displayPhone(user.phone)}
+                        {user.name || formatPhone(user.phone)}
                       </Link>
                     ) : (
                       <span className="text-[var(--text-muted)]">{c.workspace.name}</span>
@@ -261,7 +261,7 @@ export default async function AdminConversationsPage(
                   </Td>
                   <Td>{c.agent.name}</Td>
                   <Td className="text-[var(--text-secondary)]">
-                    {c.contact?.name || displayPhone(c.contact?.phone) || '—'}
+                    {c.contact?.name || formatPhone(c.contact?.phone) || '—'}
                   </Td>
                   <Td>
                     <Badge tone="muted">

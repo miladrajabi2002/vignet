@@ -15,7 +15,7 @@ import { relativeTime } from '@/lib/format'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { ContactDeleteAction } from '@/components/crm/contact-delete-action'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { formatContactAddress, readContactAddress } from '@/lib/crm/contact-address'
 import { loadContactPurchases } from '@/lib/payments/card/fulfilment'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
@@ -255,7 +255,7 @@ export default async function ContactDetailPage(
               {contact.phone && (
                 <span dir="ltr" className="inline-flex items-center gap-1 tabular-nums">
                   <Phone className="h-3.5 w-3.5" />
-                  {displayPhone(contact.phone)}
+                  {formatPhone(contact.phone)}
                 </span>
               )}
             </p>

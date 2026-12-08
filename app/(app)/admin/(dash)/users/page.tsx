@@ -20,7 +20,7 @@ import {
 } from '../ui'
 import { Sparkline } from '@/components/admin/sparkline'
 import { conversationsDailyByWorkspace } from '@/lib/admin/charts'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { readBusinessProfile } from '@/lib/verticals/profile'
 import { getOnboardingProgress } from '@/lib/onboarding-progress'
 import { intakeDoneFor } from '@/lib/onboarding/business-intake-server'
@@ -260,7 +260,7 @@ export default async function AdminUsersPage(
       return {
         id: user.id,
         name: user.name ?? 'بدون نام',
-        phone: displayPhone(user.phone) ?? '—',
+        phone: formatPhone(user.phone) ?? '—',
         joinedAt: fmtDay(user.createdAt),
         workspace: null,
       }
@@ -273,7 +273,7 @@ export default async function AdminUsersPage(
     return {
       id: user.id,
       name: user.name ?? 'بدون نام',
-      phone: displayPhone(user.phone) ?? '—',
+      phone: formatPhone(user.phone) ?? '—',
       joinedAt: fmtDay(user.createdAt),
       workspace: {
         id: workspace.id,
@@ -311,7 +311,7 @@ export default async function AdminUsersPage(
             users={messageUsers.map((user) => ({
               id: user.id,
               name: user.name || 'بدون نام',
-              phone: displayPhone(user.phone) ?? user.phone ?? '—',
+              phone: formatPhone(user.phone) ?? user.phone ?? '—',
               workspace: user.workspace.name,
               plan: user.workspace.plan,
             }))}
@@ -415,7 +415,7 @@ export default async function AdminUsersPage(
                   </Td>
                   <Td className="text-right text-[var(--text-secondary)]">
                     <span dir="ltr" className="inline-block">
-                      {displayPhone(u.phone)}
+                      {formatPhone(u.phone)}
                     </span>
                   </Td>
                   <Td>

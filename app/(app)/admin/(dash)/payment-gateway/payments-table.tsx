@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { formatPhone } from '@/lib/phone'
 import type { CardPayment } from '@prisma/client'
 import { BankMark } from '@/components/payments/bank-card'
 import { GatewayPaymentActions } from '@/components/admin/gateway-admin-controls'
@@ -59,7 +60,7 @@ export function AdminPaymentsTable({ rows, showBusiness }: { rows: AdminPaymentR
               </Td>
               <Td>
                 <span className="block">{payment.customerName ?? '—'}</span>
-                {payment.customerPhone ? <span dir="ltr" className="block text-[12px] text-[var(--text-muted)]">{payment.customerPhone}</span> : null}
+                {payment.customerPhone ? <span dir="ltr" className="block text-[12px] text-[var(--text-muted)]">{formatPhone(payment.customerPhone)}</span> : null}
               </Td>
               <Td>
                 <span className="inline-flex items-center gap-1.5"><BankMark bankKey={payment.card.bankKey} size={22} /><span dir="ltr" className="font-mono">…{payment.card.last4}</span></span>

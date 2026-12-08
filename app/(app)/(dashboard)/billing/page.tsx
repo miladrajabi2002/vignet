@@ -1,4 +1,5 @@
 import { instagramAccountCharge, instagramChargeInUsd, PRIVATE_INSTAGRAM_EXTRA_SLOTS } from '@/lib/instagram/accounts'
+import { formatPhone } from '@/lib/phone'
 import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
 import { getTranslations, getLocale } from 'next-intl/server'
 import { Cpu, Wallet, Check, Sparkles, CircleAlert, RefreshCw } from '@/components/ui/icons'
@@ -365,7 +366,7 @@ export default async function BillingPage(
                 {locale === 'fa' ? 'هماهنگی در تلگرام' : 'Message support on Telegram'}
               </a>
               <a href={`tel:${SUPPORT_PHONE_E164}`} dir="ltr" className="inline-flex min-h-10 items-center rounded-btn border border-amber-300 bg-white px-4 text-[13px] font-semibold tabular-nums">
-                {SUPPORT_PHONE_DISPLAY}
+                {formatPhone(SUPPORT_PHONE_DISPLAY, locale === 'fa' ? 'fa' : 'en')}
               </a>
             </div>
           </div>

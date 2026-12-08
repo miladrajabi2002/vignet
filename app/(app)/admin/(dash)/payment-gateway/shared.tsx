@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { formatPhone } from '@/lib/phone'
 import { ChevronLeft } from '@/components/ui/icons'
 import type { GatewayBusinessRow, GatewayBusinessState } from '@/lib/admin/payment-gateway'
 import { Badge, Progress, TableShell, Td, Th, fa, fmtDate } from '../ui'
@@ -80,7 +81,7 @@ export function GatewayBusinessesTable({ rows }: { rows: GatewayBusinessRow[] })
               <Td>
                 <Link href={`/admin/payment-gateway/${row.workspaceId}`} className="block min-w-0">
                   <span className="block truncate font-bold text-[var(--text-primary)]">{row.name}</span>
-                  <span className="mt-0.5 block text-[12px] text-[var(--text-muted)]"><span dir="ltr">{row.ownerPhone ?? '—'}</span> · {PLAN_FA[row.plan] ?? row.plan}</span>
+                  <span className="mt-0.5 block text-[12px] text-[var(--text-muted)]"><span dir="ltr">{formatPhone(row.ownerPhone) ?? '—'}</span> · {PLAN_FA[row.plan] ?? row.plan}</span>
                 </Link>
               </Td>
               <Td><Badge tone={state.tone}>{state.label}</Badge></Td>

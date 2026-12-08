@@ -8,7 +8,7 @@ import { CHART_ACCENT } from '@/components/admin/chart-palette'
 import { StatusChip } from '@/components/ui/status-chip'
 import { PageHeader, StatCard, Panel, Badge, fa, fmtDate, fmtIRR } from '../../ui'
 import { PERSIAN_DATE_LOCALE } from '@/lib/localized-date'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 
 export const dynamic = 'force-dynamic'
 
@@ -112,7 +112,7 @@ export default async function AdminAgentDetailPage({ params }: { params: Promise
                 <Link href={`/admin/conversations/${conversation.id}`} className="flex min-h-14 items-center gap-3 rounded-control px-2 text-xs transition-colors hover:bg-[var(--bg-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]">
                   <MessageSquare className="h-4 w-4 shrink-0 text-[var(--text-hint)]" aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[13px] font-medium text-[var(--text-primary)]">{conversation.contact?.name || displayPhone(conversation.contact?.phone) || 'مخاطب ناشناس'}</div>
+                    <div className="truncate text-[13px] font-medium text-[var(--text-primary)]">{conversation.contact?.name || formatPhone(conversation.contact?.phone) || 'مخاطب ناشناس'}</div>
                     <div className="mt-0.5 text-[var(--text-muted)]">{CHANNEL_LABEL[conversation.channel] ?? conversation.channel} · {fa(conversation.messageCount)} پیام</div>
                   </div>
                   <span className="shrink-0 text-[var(--text-muted)]">{fmtDate(conversation.lastMessageAt ?? conversation.createdAt)}</span>

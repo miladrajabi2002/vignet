@@ -11,7 +11,7 @@ import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'
 import { ChannelAvatarMark, ChannelDot, SourceTagBadges } from '@/components/crm/channel-badge'
 import { relativeTime, smartTime, formatDateTime } from '@/lib/format'
 import { contactDisplayName } from '@/lib/crm/display'
-import { displayPhone } from '@/lib/phone'
+import { formatPhone } from '@/lib/phone'
 import { cn } from '@/lib/utils'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { SectionTabs } from '@/components/ui/section-tabs'
@@ -891,7 +891,7 @@ function ListView({
                                         const name = rowDisplayName(c, t('anonymous'))
                                         const normalizedStage = STAGES.includes(c.stage as Stage) ? c.stage as Stage : 'lead'
                                         const firstChannel = c.channels[0]
-                                        const phoneLine = c.phone && name !== c.phone ? displayPhone(c.phone) : null
+                                        const phoneLine = c.phone && name !== c.phone ? formatPhone(c.phone) : null
                                         const secondLine = c.lastMessage
                                                 || phoneLine
                                                 || (firstChannel ? CHANNEL_LABEL[firstChannel]?.[locale === 'fa' ? 0 : 1] : null)
@@ -958,7 +958,7 @@ function ListView({
                                         const name = rowDisplayName(c, t('anonymous'))
                                         const firstChannel = c.channels[0]
                                         const handle = firstChannel ? c.channelUsernames?.[firstChannel] : null
-                                        const phoneLine = c.phone ? displayPhone(c.phone) : null
+                                        const phoneLine = c.phone ? formatPhone(c.phone) : null
                                         const subLine = handle && `@${handle}` !== name && handle !== name
                                                 ? `@${handle}`
                                                 : phoneLine && phoneLine !== name && c.phone !== name
