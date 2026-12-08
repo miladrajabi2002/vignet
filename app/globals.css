@@ -3326,20 +3326,9 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 html[dir="ltr"] .shell-bar > :nth-child(2) { --bar-slot: 1; }
                 html[dir="ltr"] .shell-bar > :nth-child(4) { --bar-slot: -1; }
                 html[dir="ltr"] .shell-bar > :nth-child(5) { --bar-slot: -2; }
-                /* The bar floats above the bottom edge. Fill the strip under it
-                   with the canvas so page content does not peek out between the
-                   bar and the browser toolbar; it moves with the bar. */
-                [data-mobile-nav]::after {
-                        content: "";
-                        position: absolute;
-                        top: calc(100% + 1px);
-                        left: 50%;
-                        width: 100vw;
-                        height: calc(max(0.75rem, env(safe-area-inset-bottom)) + 2px);
-                        transform: translateX(-50%);
-                        background: var(--bg-base);
-                        pointer-events: none;
-                }
+                /* Nothing fills the strip under the bar: a full-width band of
+                   canvas there touched the bottom edge, and iOS 26 Safari then
+                   painted its toolbar solid instead of glass. */
         }
 
         /* ۸ — horizontal rows fade 24px at an edge that has more to show. */
