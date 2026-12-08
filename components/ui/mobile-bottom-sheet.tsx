@@ -99,11 +99,13 @@ const FIT_SPRING = { type: 'spring' as const, stiffness: 420, damping: 38, mass:
 function scrolledFromTop(target: EventTarget | null, content: HTMLElement | null) {
   if (!content) return false
   let node = target instanceof Element ? target : null
+  // `!== 0`: iOS reports a negative scrollTop while a list bounces at its top;
+  // grabbing the sheet then fights the bounce and the list stutters.
   while (node && node !== content) {
-    if (node.scrollTop > 0) return true
+    if (node.scrollTop !== 0) return true
     node = node.parentElement
   }
-  return content.scrollTop > 0
+  return content.scrollTop !== 0
 }
 
 function rubberBand(offset: number) {

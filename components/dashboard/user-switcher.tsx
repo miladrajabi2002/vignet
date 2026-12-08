@@ -244,7 +244,8 @@ export function UserSwitcher({
         </div>
       )}
 
-      <div className="-mx-1 mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
+      {/* Its own compositor layer, so a long list scrolls without repainting the sheet. */}
+      <div className="-mx-1 mt-2 min-h-0 flex-1 transform-gpu overflow-y-auto overscroll-contain px-1">
         {failed ? (
           <p role="alert" className="px-2 py-6 text-center text-[13px] text-red-600">
             {fa ? 'انجام نشد. دوباره تلاش کنید.' : 'Something went wrong. Try again.'}
@@ -262,7 +263,10 @@ export function UserSwitcher({
               const isCurrent = user.id === currentUserId
               const phone = formatPhone(user.phone, fa ? 'fa' : 'en') ?? user.phone
               return (
-                <li key={user.id}>
+                // Rows off screen skip layout and paint until scrolled near: the
+                // admin list runs to hundreds of users, and painting them all
+                // made a fling on phones stutter.
+                <li key={user.id} className="[contain-intrinsic-size:auto_56px] [content-visibility:auto]">
                   <form action={(formData) => switchTo(() => startUserImpersonation(formData))} onSubmit={() => setPendingId(user.id)}>
                   <input type="hidden" name="userId" value={user.id} />
                   <button
@@ -270,8 +274,10 @@ export function UserSwitcher({
                     disabled={isCurrent || pendingId !== null}
                     aria-current={isCurrent ? 'true' : undefined}
                     className={cn(
-                      'flex min-h-14 w-full items-center gap-2.5 rounded-control px-2 py-1.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-default',
-                      isCurrent ? 'bg-[var(--nav-on)]' : 'hover:bg-[var(--bg-hover)]',
+                      'flex min-h-14 w-full items-center gap-2.5 rounded-control px-2 py-1.5 text-start outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-default',
+                      // Hover only where there is a pointer: on phones every row a
+                      // swipe crosses used to flash its hover tint.
+                      isCurrent ? 'bg-[var(--nav-on)]' : 'transition-colors [@media(hover:hover)]:hover:bg-[var(--bg-hover)]',
                       pendingId !== null && pendingId !== user.id && 'opacity-50',
                     )}
                   >
