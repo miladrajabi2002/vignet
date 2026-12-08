@@ -16,7 +16,6 @@ import {
 } from '@/lib/marketing/contact'
 import { Logo } from '@/components/ui/logo'
 import { EnamadSeal } from '@/components/marketing/enamad-seal'
-import { SisterSiteLink } from '@/components/marketing/sister-site-link'
 import { faNum, toSiteLocale } from '@/components/marketing/site/ui'
 
 const COPY = {
@@ -68,7 +67,6 @@ const COPY = {
 		email: 'Email Vigent at',
 		instagram: 'Vigent on Instagram',
 		telegram: 'Vigent on Telegram',
-		persian: 'فارسی',
 		registered: 'Registered in England and Wales',
 		companyNo: 'Company No.',
 		office: 'Registered office',
@@ -162,7 +160,6 @@ function PersianFooter() {
 						<Link href="/privacy" className={legalLink}>{c.privacy}</Link>
 						<Link href="/terms" className={legalLink}><span className="lg:hidden">{c.termsShort}</span><span className="hidden lg:inline">{c.terms}</span></Link>
 						<Link href="/data-deletion" className={legalLink}>{c.dataDeletion}</Link>
-						<SisterSiteLink lang="en" className={legalLink}>English</SisterSiteLink>
 					</span>
 					<a href={COMPANY_URL} target="_blank" rel="noopener noreferrer" aria-label={c.companyLabel} className="vg-flink inline-flex min-h-10 items-center gap-1.5 lg:min-h-0">
 						<span dir="ltr">{COMPANY_NAME}</span>
@@ -229,7 +226,6 @@ function EnglishFooter() {
 						<Link href="/terms" className={legalLink}><span className="lg:hidden">{c.termsShort}</span><span className="hidden lg:inline">{c.terms}</span></Link>
 						<Link href="/data-deletion" className={legalLink}>{c.dataDeletion}</Link>
 					</span>
-					<SisterSiteLink lang="fa" className={legalLink}>{c.persian}</SisterSiteLink>
 				</div>
 			</div>
 		</footer>

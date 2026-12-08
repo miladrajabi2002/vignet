@@ -174,7 +174,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 				)}
 			>
 				<div className="col-start-1 row-start-1 flex items-center justify-start md:hidden">
-					{/* Two hairlines that fold into an X; the language link lives in the menu. */}
+					{/* Two hairlines that fold into an X. */}
 					<button
 						ref={menuButtonRef}
 						type="button"
@@ -281,10 +281,18 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 					)}
 				</div>
 
-				{/* Phones: the theme switch mirrors the menu button, so the wordmark
-				    stays truly centred; Home is in the menu and on the wordmark itself. */}
-				<div className="col-start-3 row-start-1 flex justify-end md:hidden">
+				{/* Phones: theme and language sit opposite the menu button, in the same
+				    order as on desktop but without the capsule, so they weigh no more than
+				    the bare menu button and the wordmark stays truly centred. */}
+				<div className="col-start-3 row-start-1 flex items-center justify-end md:hidden">
 					<ThemeToggle locale={locale} />
+					<SisterSiteLink
+						lang={locale === 'en' ? 'fa' : 'en'}
+						aria-label={copy.langAria}
+						className="vg-navlink vg-press inline-flex size-11 items-center justify-center rounded-xl text-[13px] font-semibold text-vg-sub [-webkit-tap-highlight-color:transparent] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+					>
+						{copy.lang}
+					</SisterSiteLink>
 				</div>
 			</nav>
 
