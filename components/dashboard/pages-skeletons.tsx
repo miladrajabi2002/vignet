@@ -241,28 +241,6 @@ export function OnboardingFlowSkeleton({ delay = 0 }: { delay?: number }) {
 
 /* ── Products ── */
 
-/** Mirrors CategoryTree rows: indent + name + count + actions. */
-export function CategoryRowSkeleton({ delay = 0, depth = 0 }: { delay?: number; depth?: number }) {
-  return (
-    <div
-      className="flex min-w-0 items-center gap-2 rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 shadow-[var(--elev-1)] sm:p-3"
-      style={{ marginInlineStart: Math.min(depth, 3) * 10 }}
-    >
-      <Skeleton delay={delay} className="h-10 w-10 shrink-0 rounded-xl" />
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <Skeleton delay={delay} className="h-4 w-28 max-w-full rounded-md" />
-        <Skeleton delay={delay} className="h-3 w-20 rounded-md" />
-      </div>
-      <span className="grid h-11 w-11 shrink-0 place-items-center">
-        <Skeleton delay={delay} className="h-5 w-5 rounded-md" />
-      </span>
-      <span className="grid h-11 w-11 shrink-0 place-items-center">
-        <Skeleton delay={delay - 70} className="h-5 w-5 rounded-md" />
-      </span>
-    </div>
-  )
-}
-
 /**
  * Mirrors components/products/product-form.tsx: the section chips (phones
  * and tablets), then on wide screens two columns: photos and details beside

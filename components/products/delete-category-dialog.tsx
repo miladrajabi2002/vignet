@@ -6,7 +6,7 @@ import { AlertTriangle, FolderInput, Loader2, RefreshCw, Trash2 } from '@/compon
 import { Spinner } from '@/components/ui/spinner'
 import { DialogShell } from '@/components/ui/dialog-shell'
 import { MaterialSelect } from '@/components/ui/material-select'
-import type { CategoryNode } from '@/components/products/category-tree'
+import type { CategoryNode } from '@/components/products/categories-sheet'
 
 type Impact = { products: number; activeProducts: number; children: string[]; synced: boolean }
 

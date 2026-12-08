@@ -1,9 +1,10 @@
 import { LowStockCard } from '@/components/products/low-stock-card'
+import { CategoriesSheetButton } from '@/components/products/categories-sheet'
 import Link from 'next/link'
 import { Fragment } from 'react'
 import { cookies } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { Plus, Package, FolderTree } from '@/components/ui/icons'
+import { Plus, Package } from '@/components/ui/icons'
 import type { Prisma } from '@prisma/client'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
@@ -38,7 +39,7 @@ const PAGE_SIZE = 20
 
 export default async function ProductsPage(
   props: {
-    searchParams: Promise<{ q?: string; sort?: string; categoryId?: string; stock?: string; page?: string; view?: string }>
+    searchParams: Promise<{ categories?: string; q?: string; sort?: string; categoryId?: string; stock?: string; page?: string; view?: string }>
   }
 ) {
   const searchParams = await props.searchParams;
@@ -105,8 +106,8 @@ export default async function ProductsPage(
     }),
     prisma.productCategory.findMany({
       where: { workspaceId: user.workspaceId },
-      orderBy: { sortOrder: 'asc' },
-      select: { id: true, name: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, name: true, parentId: true, _count: { select: { products: { where: { deletedAt: null } } } } },
     }),
     prisma.product.count({ where: productWhere }),
     prisma.product.findMany({
@@ -297,15 +298,11 @@ export default async function ProductsPage(
                 <CreateFab href="/products/new" label={t('new')} />
               </>
             )}
-            <Link
-              href="/products/categories"
-              aria-label={t('manageCategories')}
-              title={t('manageCategories')}
-              className="spatial-press inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-btn border border-[var(--border-default)] bg-white px-0 text-sm font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:w-auto sm:px-4"
-            >
-              <FolderTree className="h-4 w-4" />
-              <span className="hidden sm:inline">{t('manageCategories')}</span>
-            </Link>
+            <CategoriesSheetButton
+              label={t('manageCategories')}
+              initialOpen={searchParams.categories === '1'}
+              categories={categories.map((category) => ({ id: category.id, name: category.name, parentId: category.parentId, products: category._count.products }))}
+            />
             <BulkDeleteMenu
               endpoint="/api/products/bulk"
               undoKind="product"
@@ -347,7 +344,7 @@ export default async function ProductsPage(
       ) : (
         <>
           <ProductsToolbar
-            categories={categories}
+            categories={categories.map(({ id, name }) => ({ id, name }))}
             defaultQuery={q}
             defaultSort={sort}
             defaultCategory={categoryId}

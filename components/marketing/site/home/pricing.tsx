@@ -4,12 +4,8 @@ import { Check, InstagramGlyph, Sparkles } from '@/components/marketing/site/spr
 import { ShieldCheck } from 'lucide-react'
 import { getEffectivePlanDefs, isUnlimitedPlanLimit, PAID_PLANS, type PaidPlan } from '@/lib/billing/plans'
 import { cn } from '@/lib/utils'
-import { planPriceLabel, replyPriceUsd } from '@/lib/marketing/prices'
-import { discountedReplyPriceIRR } from '@/lib/billing/credit-estimates'
-import { getPlatformCommercialConfig } from '@/lib/platform/commercial-config'
-import { DEFAULT_MODEL } from '@/lib/ai/models'
-import { CreditCalculator, type CalcPlan } from './credit-calculator'
-import { Container, SIGNUP_HREF, SectionHead, btnDark, btnGhost, type SiteLocale } from '../ui'
+import { planPriceLabel } from '@/lib/marketing/prices'
+import { Container, ForwardArrow, SIGNUP_HREF, SectionHead, btnDark, btnGhost, type SiteLocale } from '../ui'
 import { PlanLimits, PlanTabs, type PlanView } from './plan-tabs'
 
 const PLAN_KEY: Record<PaidPlan, 'starter' | 'pro' | 'business'> = { STARTER: 'starter', PRO: 'pro', BUSINESS: 'business' }
@@ -32,7 +28,6 @@ const COPY = {
 		toman: 'تومان',
 		limitsLabel: 'سقف‌های پلن',
 		all: 'همهٔ قابلیت‌ها در هر پلن',
-		same: 'همهٔ قابلیت‌ها در هر سه پلن یکسان است؛ پلن‌ها فقط در سقف اتصال‌ها، محصولات، سفارش‌ها و مشتری‌ها فرق دارند. هر وقت به سقف برسید، پنل خودش پلن مناسب بعدی را پیشنهاد می‌دهد.',
 		pick: (name: string) => `انتخاب ${name}`,
 		badge: 'پیشنهاد ما',
 		tabs: 'انتخاب پلن',
@@ -58,7 +53,6 @@ const COPY = {
 		toman: 'USD',
 		limitsLabel: 'Plan limits',
 		all: 'Every feature on every plan',
-		same: 'Every plan has every feature; plans differ only in their limits on apps, products, orders and customers. When you reach a limit, the panel suggests the right next plan.',
 		pick: (name: string) => `Choose ${name}`,
 		badge: 'Recommended',
 		tabs: 'Choose a plan',
@@ -71,7 +65,7 @@ const COPY = {
 
 export async function Pricing({ locale }: { locale: SiteLocale }) {
 	const c = COPY[locale]
-	const [t, defs, commercial] = await Promise.all([getTranslations('marketing.pricing'), getEffectivePlanDefs(), getPlatformCommercialConfig()])
+	const [t, defs] = await Promise.all([getTranslations('marketing.pricing'), getEffectivePlanDefs()])
 	const number = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
 	const plans: PlanView[] = PAID_PLANS.map((plan) => {
 		const def = defs[plan]
@@ -100,16 +94,6 @@ export async function Pricing({ locale }: { locale: SiteLocale }) {
 		}
 	})
 
-	// C-4: the calculator multiplies these server prices; toman on vigent.ir, dollars on vigent.me.
-	const baseReplyIRR = commercial.replyPricesIRR[DEFAULT_MODEL]
-	const calcPlans: CalcPlan[] = PAID_PLANS.map((plan) => {
-		const def = defs[plan]
-		const replyIRR = discountedReplyPriceIRR(baseReplyIRR, def.replyDiscountBps)
-		return locale === 'fa'
-			? { id: plan, name: t(`plans.${PLAN_KEY[plan]}.name`), price: def.priceIRR / 10, reply: replyIRR / 10 }
-			: { id: plan, name: t(`plans.${PLAN_KEY[plan]}.name`), price: def.priceUSD, reply: replyPriceUsd(replyIRR, defs.PRO) }
-	})
-
 	return (
 		<section id="pricing" aria-labelledby="pricing-title" className="vg-cv scroll-mt-24 pt-14 md:pt-20 lg:border-y lg:border-black/[0.06] lg:bg-white lg:py-[120px]">
 			<Container>
@@ -131,7 +115,11 @@ export async function Pricing({ locale }: { locale: SiteLocale }) {
 							<p className="text-[13px] leading-[1.9] text-vg-sub lg:mt-0.5 lg:text-[15px]">{c.trialBody}</p>
 						</div>
 					</div>
-					<Link href={SIGNUP_HREF} className={cn(btnDark, 'hidden h-12 rounded-control px-[22px] text-[15px] shadow-none lg:inline-flex')}>{c.trialCta}</Link>
+					{/* A quiet gold link, not a second filled button: the header keeps the page's one primary action. */}
+					<Link href={SIGNUP_HREF} className="vg-press group mt-1 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2 text-[15px] font-semibold text-vg-signal transition-colors hover:text-vg-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] lg:mt-0">
+						{c.trialCta}
+						<ForwardArrow locale={locale} className="transition-transform duration-press group-hover:-translate-x-0.5 ltr:group-hover:translate-x-0.5" />
+					</Link>
 				</div>
 
 				<div className="vg-rv mt-3.5 lg:hidden">
@@ -164,14 +152,7 @@ export async function Pricing({ locale }: { locale: SiteLocale }) {
 					))}
 				</div>
 
-				<CreditCalculator plans={calcPlans} locale={locale} defaultPlan="PRO" />
-
-				<p className="vg-rv mx-auto mt-4 flex max-w-[860px] items-start justify-center gap-2 px-2 text-center text-[13px] leading-[1.9] text-vg-sub lg:mt-6 lg:text-[15px]">
-					<Check aria-hidden className="mt-[5px] size-4 shrink-0 text-vg-ok" strokeWidth={2.2} />
-					<span>{c.same}</span>
-				</p>
-
-				<ul className="vg-rv-group mt-2.5 flex flex-col gap-2 text-start text-[13px] lg:mt-4 lg:flex-row lg:gap-4 lg:text-[15px]">
+				<ul className="vg-rv-group mt-4 flex flex-col gap-2 text-start text-[13px] lg:mt-4 lg:flex-row lg:gap-4 lg:text-[15px]">
 					<li className="flex grow basis-0 items-center gap-2.5 rounded-2xl border border-black/[0.06] bg-white p-3.5 lg:gap-3 lg:rounded-card lg:border-0 lg:bg-vg-bg lg:px-5 lg:py-[18px]">
 						<span aria-hidden className="inline-flex size-[18px] shrink-0 text-[#be185d] lg:size-5"><InstagramGlyph className="size-full" /></span>
 						<span><b className="font-normal lg:font-bold">{c.noteA}</b> <span className="hidden text-vg-cap lg:inline">{c.noteASub}</span></span>
