@@ -4,6 +4,7 @@ import { requireUser } from '@/lib/session'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { PaymentReviewStrip } from '@/components/payments/payment-review'
 import { ConversationInbox, InboxBulkMenu, type InboxSearchParams } from '@/components/crm/conversation-inbox'
+import { InboxWelcome } from '@/components/crm/inbox-first-run'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import { prisma } from '@/lib/prisma'
 
@@ -22,9 +23,11 @@ export default async function ConversationsPage(props: { searchParams: Promise<I
 	const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
 	const isFa = locale === 'fa'
 	// Phones: who waits for you and how many apps feed the inbox, as in the artifact («۴ منتظر شما · ۶ اتصال»).
-	const [waiting, connections] = await Promise.all([
+	const [waiting, connections, anyConversation] = await Promise.all([
 		prisma.conversation.count({ where: { workspaceId: user.workspaceId, status: 'HANDED_OFF', handedOff: true } }),
 		prisma.agentChannel.count({ where: { active: true, agent: { workspaceId: user.workspaceId } } }),
+		// Desktop: a workspace that never had a conversation gets the first-run pane, not «none selected».
+		prisma.conversation.findFirst({ where: { workspaceId: user.workspaceId }, select: { id: true } }),
 	])
 	const nf = new Intl.NumberFormat(isFa ? 'fa-IR' : 'en-US')
 	const subtitle = isFa
@@ -45,11 +48,15 @@ export default async function ConversationsPage(props: { searchParams: Promise<I
 					mode="page"
 					bulkMenu={<InboxBulkMenu isFa={isFa} deleteAllLabel={t('deleteAll')} pane />}
 				/>
-				<section className="cv-thread cv-thread-empty" aria-hidden="true">
-					<span className="cv-empty-orb"><MessagesSquare className="h-5 w-5" /></span>
-					<b>{isFa ? 'گفتگویی انتخاب نشده' : 'No conversation selected'}</b>
-					<span>{isFa ? 'یکی از گفتگوهای فهرست را باز کنید.' : 'Open one from the list.'}</span>
-				</section>
+				{anyConversation ? (
+					<section className="cv-thread cv-thread-empty" aria-hidden="true">
+						<span className="cv-empty-orb"><MessagesSquare className="h-5 w-5" /></span>
+						<b>{isFa ? 'گفتگویی انتخاب نشده' : 'No conversation selected'}</b>
+						<span>{isFa ? 'یکی از گفتگوهای فهرست را باز کنید.' : 'Open one from the list.'}</span>
+					</section>
+				) : (
+					<InboxWelcome isFa={isFa} connections={connections} />
+				)}
 			</div>
 		</div>
 	)

@@ -27,6 +27,7 @@ import { ConversationLink } from '@/components/crm/conversation-link'
 import { InboxConversationActions } from '@/components/crm/inbox-conversation-actions'
 import { searchVariants } from '@/lib/search/persian'
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
+import { InboxListEmpty } from '@/components/crm/inbox-first-run'
 import { ConversationSelectCheckbox, ConversationSelectRow, ConversationSelectionProvider } from '@/components/crm/conversation-selection'
 import { InboxRowPending } from '@/components/crm/inbox-row-pending'
 import { readCustomerSeenAt } from '@/lib/conversations/seen'
@@ -532,7 +533,11 @@ export async function ConversationInbox({
 						{pageItems.length > 0 ? (
 							<div className="cv-rows">{desktopRows}</div>
 						) : (
-							<div className="cv-rows-empty">{emptyInbox}</div>
+							<div className="cv-rows-empty">
+								{/* Tablets: the full empty card. Desktop: the 300px list column gets a quiet note (the pane beside it explains). */}
+								<div className="cv-empty-wide">{emptyInbox}</div>
+								<InboxListEmpty isFa={isFa} filtered={filtered} />
+							</div>
 						)}
 					</div>
 				</ConversationSelectionProvider>
