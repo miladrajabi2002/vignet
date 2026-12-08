@@ -204,17 +204,21 @@ async function InstagramAutomationContent({
                                 {/* Same header as every panel page: the ink tile (gold design). */}
                                 <PageHeader icon={Camera} title={tc('igConnectTitle')} subtitle={tc('igConnectHint')} />
                                 {/* Until Meta's review is through: the page's username goes to
-                                    support first and the connect flow opens once it is approved. */}
-                                <InstagramAccessGate
-                                        initialAccess={await readInstagramAccess(user.workspaceId)}
-                                        connectionGuide={instagramApprovalRequired() ? 'tester' : 'standard'}
-                                >
-                                        <InstagramConnectFlow
-                                                agentId={agent.id}
-                                                returnTo={returnTo}
-                                                inlineActions
-                                        />
-                                </InstagramAccessGate>
+                                    support first and the connect flow opens once it is approved.
+                                    Capped to a reading width: across the whole panel the steps ran
+                                    one line each and the connect button became a page-wide bar. */}
+                                <div className="max-w-2xl">
+                                        <InstagramAccessGate
+                                                initialAccess={await readInstagramAccess(user.workspaceId)}
+                                                connectionGuide={instagramApprovalRequired() ? 'tester' : 'standard'}
+                                        >
+                                                <InstagramConnectFlow
+                                                        agentId={agent.id}
+                                                        returnTo={returnTo}
+                                                        inlineActions
+                                                />
+                                        </InstagramAccessGate>
+                                </div>
                         </div>
                 )
         }
