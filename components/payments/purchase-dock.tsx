@@ -1,14 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, ShoppingBag } from '@/components/ui/icons'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-button'
 import { DecisionStamp, SheetCloseButton, STAMP_BEAT_MS, formatToman, useAgo, useLater } from '@/components/payments/payment-review-sheet'
-import { useMediaQuery } from '@/lib/hooks/use-media-query'
-import { cn } from '@/lib/utils'
+import { AttentionBar, DockPeek, FOLD_MS, usePeekSlot } from '@/components/payments/dock-peek'
 
 export interface DockPurchase {
 	/** The card payment behind it: «رسیدگی شد» marks this one. */
@@ -16,6 +14,8 @@ export interface DockPurchase {
 	/** Display code, without the leading #. */
 	code: string
 	total: number
+	/** What was bought, one line («پلن حرفه‌ای ×۲، …»). */
+	summary: string
 	/** ISO string: when the money was confirmed. */
 	paidAt: string
 	customerName: string | null
@@ -23,42 +23,31 @@ export interface DockPurchase {
 	card: ReactNode
 }
 
-/** Phones dock what waits for the owner above the reply box (as PaymentReviewSheet does). */
-const PEEK_QUERY = '(max-width: 767px)'
-
 async function markHandled(paymentId: string) {
 	const response = await fetch(`/api/payments/${paymentId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'handled' }) })
 	if (!response.ok) throw new Error('failed')
 }
 
 /**
- * «خرید موفق» on phones: a paid order waits for the owner to deliver it, so
- * instead of a banner at the top of a long thread it docks over the reply box
- * as a tab, «خرید موفق · منتظر رسیدگی · مبلغ», the same tab «منتظر تأیید شما»
- * uses for a payment review. A tap opens the receipt in a sheet with
- * «رسیدگی شد»; once every order is handled the tab takes the stamp and the
- * page refreshes without it. Wider screens keep the banner (the server
- * renders it with `data-dock`, which only phones hide).
+ * «خرید موفق» in a conversation: paid orders the owner still has to deliver.
+ * One row at the top of the thread (desktop, tablet) or, on phones when
+ * `dock`, one tab over the reply box, «خرید موفق · منتظر رسیدگی · مبلغ».
+ * Either opens the receipt (a dialog on desktop, a sheet on phones) with
+ * «رسیدگی شد». When every order is handled the row or tab takes the stamp,
+ * folds away, and the page refreshes without it.
  */
-export function PurchaseDock({ purchases, locale }: { purchases: DockPurchase[]; locale: 'fa' | 'en' }) {
+export function PurchaseDock({ purchases, locale, dock }: { purchases: DockPurchase[]; locale: 'fa' | 'en'; dock: boolean }) {
 	const fa = locale !== 'en'
 	const router = useRouter()
 	const later = useLater()
-	const triggerRef = useRef<HTMLButtonElement>(null)
-	const phone = useMediaQuery(PEEK_QUERY)
-	const [slot, setSlot] = useState<HTMLElement | null>(null)
+	const barRef = useRef<HTMLButtonElement>(null)
+	const peekRef = useRef<HTMLButtonElement>(null)
+	const slot = usePeekSlot(dock)
 	const [open, setOpen] = useState(false)
 	const [handled, setHandled] = useState<string[]>([])
+	const [leaving, setLeaving] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
-
-	useEffect(() => {
-		setSlot(phone ? document.querySelector<HTMLElement>('[data-composer-peek]') : null)
-	}, [phone])
-
-	const left = purchases.filter((purchase) => !handled.includes(purchase.paymentId))
-	const allDone = purchases.length > 0 && left.length === 0
-	const single = purchases.length === 1 ? purchases[0] : null
 
 	// Read when a timer fires, so two quick taps still agree on which was last.
 	const handledRef = useRef<string[]>([])
@@ -69,6 +58,12 @@ export function PurchaseDock({ purchases, locale }: { purchases: DockPurchase[];
 		later(ms, () => router.refresh())
 	}
 
+	const left = purchases.filter((purchase) => !handled.includes(purchase.paymentId))
+	const allDone = left.length === 0
+	const single = purchases.length === 1 ? purchases[0] : null
+	const shown = left.length ? left : purchases
+	const total = shown.reduce((sum, purchase) => sum + purchase.total, 0)
+
 	async function handle(paymentId: string) {
 		setError(null)
 		await markHandled(paymentId)
@@ -78,56 +73,65 @@ export function PurchaseDock({ purchases, locale }: { purchases: DockPurchase[];
 			setHandled(handledRef.current)
 			if (handledRef.current.length < purchases.length) return
 			setOpen(false)
-			refreshSoon(STAMP_BEAT_MS)
+			later(STAMP_BEAT_MS, () => {
+				setLeaving(true)
+				refreshSoon(FOLD_MS)
+			})
 		})
 	}
 
 	function close() {
 		setOpen(false)
 		// Some handled, some not: the banner and the inbox flag catch up.
-		if (handledRef.current.length) refreshSoon(0)
+		if (handledRef.current.length && handledRef.current.length < purchases.length) refreshSoon(0)
 	}
 
-	if (!slot || !purchases.length) return null
-	const total = left.reduce((sum, purchase) => sum + purchase.total, 0)
+	const title = allDone
+		? (fa ? 'رسیدگی شد' : 'Handled')
+		: left.length > 1 ? (fa ? `${nf.format(left.length)} خرید موفق` : `${left.length} paid orders`) : (fa ? 'خرید موفق' : 'Paid order')
+	const detail = shown.length === 1 ? <><span dir="ltr" className="font-mono">#{shown[0].code}</span> · {shown[0].summary}</> : (fa ? 'منتظر رسیدگی شما' : 'Waiting for you to deliver')
+	const docked = Boolean(slot)
 
 	return (
 		<>
-			{createPortal(
-				<button
-					ref={triggerRef}
-					type="button"
-					data-tone="ok"
+			<AttentionBar
+				ref={barRef}
+				tone="ok"
+				fa={fa}
+				icon={allDone ? <Check className="size-4" strokeWidth={3} /> : <ShoppingBag className="size-4" />}
+				title={title}
+				detail={detail}
+				amount={formatToman(total, fa)}
+				cta={fa ? 'رسیدگی' : 'Handle'}
+				onClick={() => setOpen(true)}
+				expanded={open}
+				stamp={allDone}
+				dock={dock}
+				leaving={leaving}
+			/>
+
+			{slot ? (
+				<DockPeek
+					ref={peekRef}
+					slot={slot}
+					tone="ok"
+					stateKey={allDone ? 'done' : 'wait'}
+					icon={allDone ? <Check className="size-[15px] shrink-0" strokeWidth={3} aria-hidden /> : <ShoppingBag className="size-[15px] shrink-0" aria-hidden />}
+					title={title}
+					meta={allDone ? null : `· ${fa ? 'منتظر رسیدگی' : 'to deliver'} · ${formatToman(total, fa)}`}
+					label={allDone ? (fa ? 'رسیدگی شد' : 'Handled') : `${fa ? 'خرید موفق، منتظر رسیدگی شما' : 'Paid order, waiting for you to deliver'} ${formatToman(total, fa)}`}
 					onClick={() => setOpen(true)}
 					disabled={allDone}
-					aria-haspopup="dialog"
-					aria-expanded={open}
-					aria-label={allDone
-						? (fa ? 'رسیدگی شد' : 'Handled')
-						: `${fa ? 'خرید موفق، منتظر رسیدگی شما' : 'Paid order, waiting for you to deliver'} ${formatToman(total, fa)}`}
-					className="conv-peek"
-				>
-					<span aria-hidden className="conv-peek-grab" />
-					{allDone ? (
-						<span role="status" className="conv-peek-line conv-peek-done">
-							<Check className="size-[15px] shrink-0" strokeWidth={3} aria-hidden />
-							<b>{fa ? 'رسیدگی شد' : 'Handled'}</b>
-						</span>
-					) : (
-						<span className="conv-peek-line">
-							<ShoppingBag className="size-[15px] shrink-0" aria-hidden />
-							<b>{left.length > 1 ? (fa ? `${nf.format(left.length)} خرید موفق` : `${left.length} paid orders`) : (fa ? 'خرید موفق' : 'Paid order')}</b>
-							<span className="conv-peek-amt tabular-nums">· {fa ? 'منتظر رسیدگی' : 'to deliver'} · {formatToman(total, fa)}</span>
-						</span>
-					)}
-				</button>,
-				slot,
-			)}
+					expanded={open}
+					leaving={leaving}
+				/>
+			) : null}
 
 			<MobileBottomSheet
 				open={open}
 				onClose={close}
-				triggerRef={triggerRef}
+				triggerRef={docked ? peekRef : barRef}
+				mobileOnly={false}
 				title={single ? (fa ? 'خرید موفق' : 'Paid order') : (fa ? `${nf.format(purchases.length)} خرید موفق` : `${purchases.length} paid orders`)}
 				description={fa ? 'منتظر رسیدگی شما' : 'Waiting for you to deliver'}
 				closeLabel={fa ? 'بستن خرید موفق' : 'Close paid order'}
@@ -207,7 +211,7 @@ function HandleButton({ onHandle, onError, fa, size = 'md', className }: { onHan
 			label={fa ? 'رسیدگی شد' : 'Mark handled'}
 			savingLabel={fa ? 'در حال ثبت…' : 'Saving…'}
 			savedLabel={fa ? 'ثبت شد' : 'Done'}
-			className={cn(className)}
+			className={className}
 		/>
 	)
 }

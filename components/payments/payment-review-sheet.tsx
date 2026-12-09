@@ -1,10 +1,9 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Check, ChevronLeft, ChevronRight, Flag, Loader2, MessageSquareText, TriangleAlert, X } from '@/components/ui/icons'
 import { BankMark } from '@/components/payments/bank-card'
 import { CustomerCardPaySwitch } from '@/components/payments/payment-actions'
@@ -14,7 +13,7 @@ import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-bu
 import { bankByKey } from '@/lib/payments/card/bins'
 import { relativeTime } from '@/lib/format'
 import { SETTLE } from '@/lib/motion'
-import { useMediaQuery } from '@/lib/hooks/use-media-query'
+import { AttentionBar, DockPeek, FOLD_MS, usePeekSlot } from '@/components/payments/dock-peek'
 import { cn } from '@/lib/utils'
 
 export interface ReviewPayment {
@@ -275,115 +274,86 @@ function PaymentReviewDialog({
 	)
 }
 
-/** Phones dock the payment that waits for the owner above the reply box. */
-const PEEK_QUERY = '(max-width: 767px)'
-
 /**
  * «بررسی پرداخت» in a conversation: a customer says they paid and no bank SMS
- * matched. A quiet bar opens the review sheet; after the decision the bar
- * takes the stamp, then the page refreshes into the paid-order banner.
+ * matched. A row at the top of the thread opens the review (a dialog on
+ * desktop, a sheet on phones); after the decision the row takes the stamp,
+ * then the page refreshes into the paid order («خرید موفق»).
  *
- * Phones (`dock`): the bar leaves the top of the thread and docks over the
- * reply box as a tab, «منتظر تأیید شما · مبلغ» (artifact «پنل طلایی»), drawn
- * into the composer's peek slot; a tap opens the same review sheet.
+ * Phones (`dock`): it docks over the reply box as a tab instead,
+ * «منتظر تأیید شما · مبلغ» (artifact «پنل طلایی»). The decision lands on
+ * the tab itself; a confirmed payment then swaps in place for the paid
+ * order's tab, a rejected one folds the tab away.
  */
 export function PaymentReviewSheet({ payment, locale, dock = false }: { payment: ReviewPayment; locale: 'fa' | 'en'; dock?: boolean }) {
 	const fa = locale !== 'en'
 	const router = useRouter()
-	const reduceMotion = useReducedMotion()
-	const triggerRef = useRef<HTMLButtonElement>(null)
+	const barRef = useRef<HTMLButtonElement>(null)
+	const peekRef = useRef<HTMLButtonElement>(null)
 	const later = useLater()
 	const [open, setOpen] = useState(false)
 	const [outcome, setOutcome] = useState<ReviewOutcome | null>(null)
+	const [leaving, setLeaving] = useState(false)
 	const money = formatToman(payment.payAmount, fa)
-	const Chevron = fa ? ChevronLeft : ChevronRight
-	const phone = useMediaQuery(PEEK_QUERY)
-	const [peekSlot, setPeekSlot] = useState<HTMLElement | null>(null)
-	useEffect(() => {
-		setPeekSlot(dock && phone ? document.querySelector<HTMLElement>('[data-composer-peek]') : null)
-	}, [dock, phone])
-	const docked = Boolean(peekSlot) && !outcome
+	const slot = usePeekSlot(dock)
+
+	const stampTitle = outcome === 'confirmed' ? (fa ? 'پرداخت تأیید شد' : 'Payment confirmed') : (fa ? 'پرداخت رد شد' : 'Payment rejected')
+	const stampDetail = outcome === 'confirmed' ? (fa ? 'به مشتری خبر داده می‌شود' : 'The customer is told') : (fa ? 'ایجنت از مشتری رسید می‌خواهد' : 'The agent asks the customer for proof')
+	const tone = outcome === 'confirmed' ? 'ok' : outcome === 'rejected' ? 'bad' : 'amber'
+	const stampIcon = (size: string) => outcome === 'confirmed'
+		? <Check className={size} strokeWidth={3} aria-hidden />
+		: <X className={size} strokeWidth={3} aria-hidden />
 
 	return (
 		<>
-			{docked && peekSlot ? createPortal(
-				<button
-					ref={triggerRef}
-					type="button"
+			<AttentionBar
+				ref={barRef}
+				tone={tone}
+				fa={fa}
+				icon={outcome ? stampIcon('size-4') : <TriangleAlert className="size-4" />}
+				title={outcome ? stampTitle : (fa ? 'منتظر تأیید شما' : 'Waiting for you')}
+				detail={outcome ? <><span dir="ltr" className="font-mono">#{payment.code}</span> · {stampDetail}</> : <>{fa ? 'بررسی پرداخت' : 'Payment review'} · <span dir="ltr" className="font-mono">#{payment.code}</span></>}
+				amount={money}
+				cta={fa ? 'بررسی' : 'Review'}
+				onClick={() => setOpen(true)}
+				expanded={open}
+				stamp={Boolean(outcome)}
+				dock={dock}
+				leaving={leaving}
+			/>
+
+			{slot ? (
+				<DockPeek
+					ref={peekRef}
+					slot={slot}
+					tone={tone}
+					stateKey={outcome ?? 'wait'}
+					icon={outcome ? stampIcon('size-[15px] shrink-0') : <Flag className="size-[15px] shrink-0" aria-hidden />}
+					title={outcome ? stampTitle : (fa ? 'منتظر تأیید شما' : 'Waiting for you')}
+					meta={`· ${money}`}
+					label={outcome ? stampTitle : `${fa ? 'منتظر تأیید شما، بررسی پرداخت' : 'Waiting for you, payment review'} ${money}`}
 					onClick={() => setOpen(true)}
-					aria-haspopup="dialog"
-					aria-expanded={open}
-					aria-label={`${fa ? 'منتظر تأیید شما، بررسی پرداخت' : 'Waiting for you, payment review'} ${money}`}
-					className="conv-peek"
-				>
-					<span aria-hidden className="conv-peek-grab" />
-					<span className="conv-peek-line">
-						<Flag className="size-[15px] shrink-0" aria-hidden />
-						<b>{fa ? 'منتظر تأیید شما' : 'Waiting for you'}</b>
-						<span className="conv-peek-amt tabular-nums">· {money}</span>
-					</span>
-				</button>,
-				peekSlot,
+					disabled={Boolean(outcome)}
+					expanded={open}
+					leaving={leaving}
+				/>
 			) : null}
-			<AnimatePresence initial={false} mode="wait">
-				{outcome ? (
-					<motion.div
-						key="stamp"
-						role="status"
-						initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.12, filter: 'blur(3px)' }}
-						animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-						transition={reduceMotion ? { duration: 0.12 } : SETTLE}
-						className={cn(
-							'flex min-h-12 shrink-0 items-center gap-2.5 rounded-card border px-3.5 py-2.5 text-[13px]',
-							outcome === 'confirmed' ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-900',
-						)}
-					>
-						<span className={cn('grid size-6 shrink-0 place-items-center rounded-full text-white', outcome === 'confirmed' ? 'bg-emerald-600' : 'bg-red-600')}>
-							{outcome === 'confirmed' ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : <X className="size-3.5" strokeWidth={3} aria-hidden />}
-						</span>
-						<b className="text-[15px]">{outcome === 'confirmed' ? (fa ? 'پرداخت تأیید شد' : 'Payment confirmed') : (fa ? 'پرداخت رد شد' : 'Payment rejected')}</b>
-						<span dir="ltr" className="font-mono text-[13px] font-bold">#{payment.code}</span>
-						<span className="font-bold tabular-nums">{money}</span>
-						<span className="min-w-0 flex-1 truncate opacity-80">
-							· {outcome === 'confirmed' ? (fa ? 'به مشتری خبر داده می‌شود' : 'the customer is told') : (fa ? 'ایجنت از مشتری رسید می‌خواهد' : 'the agent asks the customer for proof')}
-						</span>
-					</motion.div>
-				) : docked ? null : (
-					<motion.button
-						key="bar"
-						ref={triggerRef}
-						data-dock={dock ? '' : undefined}
-						type="button"
-						onClick={() => setOpen(true)}
-						aria-haspopup="dialog"
-						aria-expanded={open}
-						exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-						transition={{ duration: 0.14 }}
-						className="pay-review-bar spatial-press group flex min-h-12 w-full shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-card border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-start transition-colors hover:border-amber-300 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-					>
-						<TriangleAlert className="size-[17px] shrink-0 text-amber-600" aria-hidden />
-						<b className="text-[15px] text-amber-900">{fa ? 'منتظر تأیید شما' : 'Waiting for you'}</b>
-						<span className="text-[13px] text-amber-800">{fa ? 'بررسی پرداخت' : 'Payment review'}</span>
-						<span dir="ltr" className="font-mono text-[13px] font-bold text-amber-950">#{payment.code}</span>
-						<span className="text-[13px] font-bold tabular-nums text-amber-950">{money}</span>
-						<span className="ms-auto inline-flex min-h-8 items-center gap-0.5 rounded-full bg-white/80 pe-2 ps-3 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors group-hover:bg-white">
-							{fa ? 'بررسی' : 'Review'}
-							<Chevron className="size-4" aria-hidden />
-						</span>
-					</motion.button>
-				)}
-			</AnimatePresence>
 
 			<PaymentReviewDialog
 				payment={payment}
 				locale={locale}
 				open={open}
 				onClose={() => setOpen(false)}
-				triggerRef={triggerRef}
+				triggerRef={slot ? peekRef : barRef}
 				onDecided={(result) => {
 					setOpen(false)
 					setOutcome(result)
-					later(STAMP_BEAT_MS, () => router.refresh())
+					// Confirmed: the paid order takes the same place. Rejected: nothing follows, so it folds away first.
+					later(STAMP_BEAT_MS, () => {
+						if (result === 'confirmed') return router.refresh()
+						setLeaving(true)
+						later(FOLD_MS, () => router.refresh())
+					})
 				}}
 			/>
 		</>

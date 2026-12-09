@@ -102,3 +102,36 @@ export function compactFollowers(value: number): string {
         if (k < 1_000) return `${k}k`
         return `${short(n / 1_000_000)}M`
 }
+
+/** A message's clock in Tehran time: «۲۰:۰۳» (the day sits on the day pill above it). */
+export function formatClock(
+        date: Date | string | number,
+        locale: 'fa' | 'en' = 'fa',
+): string {
+        const d = asDate(date)
+        if (Number.isNaN(d.getTime())) return ''
+        return new Intl.DateTimeFormat(locale === 'fa' ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tehran' }).format(d)
+}
+
+/**
+ * The day pill over a conversation's messages (artifact «پنل طلایی», `.day`):
+ * «امروز», «دیروز», a weekday this week, then «۱۰ آذر» (with the year once it
+ * is not this one). Day keys are Tehran dates, `YYYY-MM-DD`.
+ */
+export function dayLabel(
+        dayKey: string,
+        todayKey: string,
+        locale: 'fa' | 'en' = 'fa',
+): string {
+        const fa = locale === 'fa'
+        const at = (key: string) => Date.parse(`${key}T12:00:00.000Z`)
+        const days = Math.round((at(todayKey) - at(dayKey)) / 86_400_000)
+        if (days === 0) return fa ? 'امروز' : 'Today'
+        if (days === 1) return fa ? 'دیروز' : 'Yesterday'
+        const tag = fa ? 'fa-IR-u-ca-persian' : 'en-US'
+        const day = new Date(at(dayKey))
+        if (days > 1 && days < 7) return new Intl.DateTimeFormat(tag, { weekday: 'long', timeZone: 'UTC' }).format(day)
+        const sameYear = new Intl.DateTimeFormat(tag, { year: 'numeric', timeZone: 'UTC' })
+        const withYear = sameYear.format(day) !== sameYear.format(new Date(at(todayKey)))
+        return new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', ...(withYear ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(day)
+}

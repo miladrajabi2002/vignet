@@ -1,7 +1,8 @@
 import Link from 'next/link'
-import { ChevronDown, CircleAlert, Hourglass, PartyPopper, ShoppingBag } from '@/components/ui/icons'
+import { ChevronLeft, ChevronRight, Hourglass, ShoppingBag, TriangleAlert } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
-import { PaymentActions, PaymentHandledButton } from '@/components/payments/payment-actions'
+import { PaymentActions } from '@/components/payments/payment-actions'
+import { AttentionBar } from '@/components/payments/dock-peek'
 import { PaymentReviewSheet } from '@/components/payments/payment-review-sheet'
 import { PurchaseCard } from '@/components/payments/purchase-card'
 import { PurchaseDock } from '@/components/payments/purchase-dock'
@@ -32,58 +33,17 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 	const purchases = await loadConversationPurchases(workspaceId, conversationId, { awaitingOnly: true }).catch(() => [])
 	if (!payments.length && !purchases.length) return null
 	const money = (value: number) => `${value.toLocaleString(fa ? 'fa-IR' : 'en-US')} ${fa ? 'تومان' : 'Toman'}`
-	const reviewDocks = payments.some((payment) => payment.status === 'CLAIMED')
-	const docked = reviewDocks ? [] : purchases.flatMap((purchase) => (purchase.paymentId ? [{ ...purchase, paymentId: purchase.paymentId }] : []))
+	// Phones have one tab over the reply box: the newest claim, else the paid orders.
+	const dockClaimId = payments.find((payment) => payment.status === 'CLAIMED')?.id ?? null
+	const toHandle = purchases.flatMap((purchase) => (purchase.paymentId ? [{ ...purchase, paymentId: purchase.paymentId }] : []))
+	const count = (value: number) => value.toLocaleString(fa ? 'fa-IR' : 'en-US')
 	return (
 		<div className="grid shrink-0 gap-2">
-			{docked.length ? (
-				<PurchaseDock
-					// A new thread brings a new reply box: look for its slot again.
-					key={`${conversationId}:${docked.map((purchase) => purchase.paymentId).join(',')}`}
-					locale={locale}
-					purchases={docked.map((purchase) => ({
-						paymentId: purchase.paymentId,
-						code: displayOrderCode(purchase.code),
-						total: purchase.total,
-						paidAt: purchase.paidAt.toISOString(),
-						customerName: purchase.customerName,
-						card: <PurchaseCard purchase={purchase} locale={locale} conversationLink={false} actions={false} variant="plain" />,
-					}))}
-				/>
-			) : null}
-			{purchases.map((purchase) => {
-				const lines = purchase.lines.map((line) => `${line.name}${line.quantity > 1 ? ` ×${line.quantity.toLocaleString(fa ? 'fa-IR' : 'en-US')}` : ''}`).join('، ')
-				return (
-					<details key={purchase.id} data-dock={docked.some((item) => item.id === purchase.id) ? '' : undefined} className="group rounded-card border border-emerald-300 bg-emerald-50">
-						<summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
-							<PartyPopper className="size-[18px] shrink-0 text-emerald-700" aria-hidden />
-							<span className="text-[15px] font-bold text-emerald-900">{fa ? 'خرید موفق' : 'Paid order'}</span>
-							<span dir="ltr" className="font-mono text-[13px] font-bold text-emerald-900">#{displayOrderCode(purchase.code)}</span>
-							<span className="text-[13px] font-bold text-emerald-900">{money(purchase.total)}</span>
-							<span className="min-w-0 flex-1 truncate text-[13px] text-emerald-800">· {lines}</span>
-							<span className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald-800">{fa ? 'جزئیات' : 'Details'}<ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden /></span>
-						</summary>
-						<div className="grid gap-3 border-t border-emerald-200 p-3">
-							<p className="flex items-start gap-2 text-[13px] leading-6 text-emerald-900">
-								<ShoppingBag className="mt-0.5 size-4 shrink-0" aria-hidden />
-								{fa
-									? 'مشتری پول را پرداخت کرده است. سفارش را آماده و ارسال کنید (یا خدمت را شروع کنید)، بعد «رسیدگی شد» را بزنید تا از فهرست «خرید موفق» بیرون برود.'
-									: 'The customer has paid. Prepare and send the order (or start the service), then mark it handled to take it off the «Paid order» list.'}
-							</p>
-							<PurchaseCard purchase={purchase} locale={locale} conversationLink={false} />
-						</div>
-						<div className="flex justify-end px-3.5 pb-2.5 group-open:hidden">
-							{purchase.paymentId ? <PaymentHandledButton paymentId={purchase.paymentId} handled={false} /> : null}
-						</div>
-					</details>
-				)
-			})}
-			{payments.map((payment) => payment.status === 'CLAIMED' ? (
+			{payments.filter((payment) => payment.status === 'CLAIMED').map((payment) => (
 				<PaymentReviewSheet
-					key={payment.id}
+					key={`${conversationId}:${payment.id}`}
 					locale={locale}
-					// Phones dock the newest claim over the reply box; any other stays here.
-					dock={payment.id === payments.find((item) => item.status === 'CLAIMED')?.id}
+					dock={payment.id === dockClaimId}
 					payment={{
 						id: payment.id,
 						code: displayOrderCode(payment.reference),
@@ -94,20 +54,45 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 						claimedAt: payment.claimedAt?.toISOString() ?? null,
 					}}
 				/>
-			) : (
-				<section key={payment.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-card border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
-					<Hourglass className="size-4 shrink-0 text-amber-700" aria-hidden />
-					<p className="min-w-0 flex-1 text-[13px] leading-7 text-amber-900">
-						{fa ? 'در انتظار واریز' : 'Waiting for the transfer'} <span dir="ltr" className="font-mono font-bold">#{displayOrderCode(payment.reference)}</span> · {money(payment.payAmount)} {fa ? 'به کارت' : 'to card'} <span dir="ltr" className="font-mono">…{payment.card.last4}</span>{fa ? '. با رسیدن پیامک بانک خودکار تأیید می‌شود.' : '. It confirms by itself when the bank SMS arrives.'}
-					</p>
-					<PaymentActions paymentId={payment.id} mode="pending" compact />
-				</section>
+			))}
+			{toHandle.length ? (
+				<PurchaseDock
+					// A new thread brings a new reply box: look for its slot again.
+					key={`${conversationId}:${toHandle.map((purchase) => purchase.paymentId).join(',')}`}
+					locale={locale}
+					dock={!dockClaimId}
+					purchases={toHandle.map((purchase) => ({
+						paymentId: purchase.paymentId,
+						code: displayOrderCode(purchase.code),
+						total: purchase.total,
+						summary: purchase.lines.map((line) => `${line.name}${line.quantity > 1 ? ` ×${count(line.quantity)}` : ''}`).join('، '),
+						paidAt: purchase.paidAt.toISOString(),
+						customerName: purchase.customerName,
+						card: <PurchaseCard purchase={purchase} locale={locale} conversationLink={false} actions={false} variant="plain" />,
+					}))}
+				/>
+			) : null}
+			{payments.filter((payment) => payment.status === 'PENDING').map((payment) => (
+				<AttentionBar
+					key={payment.id}
+					tone="quiet"
+					fa={fa}
+					icon={<Hourglass className="size-4" />}
+					title={fa ? 'در انتظار واریز' : 'Waiting for the transfer'}
+					detail={<><span dir="ltr" className="font-mono">#{displayOrderCode(payment.reference)}</span> · {fa ? 'به کارت' : 'to card'} <span dir="ltr" className="font-mono">…{payment.card.last4}</span> · {fa ? 'با پیامک بانک خودکار تأیید می‌شود' : 'confirms by itself with the bank SMS'}</>}
+					amount={money(payment.payAmount)}
+					end={<PaymentActions paymentId={payment.id} mode="pending" compact />}
+				/>
 			))}
 		</div>
 	)
 }
 
-/** Above the inbox: payments waiting for the owner's decision, each linking to its conversation. */
+/**
+ * Above the inbox: what waits for the owner, as one quiet list (the same row
+ * look as inside a conversation): each payment to review, linking to its
+ * chat, and the paid orders to deliver.
+ */
 export async function PaymentReviewStrip({ workspaceId, locale }: { workspaceId: string; locale: 'fa' | 'en' }) {
 	const fa = locale !== 'en'
 	const [payments, paidWaiting, paidWaitingInChats] = await Promise.all([
@@ -120,34 +105,36 @@ export async function PaymentReviewStrip({ workspaceId, locale }: { workspaceId:
 		prisma.cardPayment.count({ where: awaitingHandlingWhere(workspaceId) }).catch(() => 0),
 		prisma.cardPayment.count({ where: { ...awaitingHandlingWhere(workspaceId), conversationId: { not: null } } }).catch(() => 0),
 	])
+	if (!payments.length && !paidWaiting) return null
 	// Orders paid in a chat are flagged in the inbox; one paid by a link or a
 	// connected site has no chat, so the list goes to the orders page instead.
 	const paidHref = paidWaitingInChats === paidWaiting ? '/conversations?sales=PAID' : '/products/orders?status=processing'
-	const paidLine = paidWaiting > 0 ? (
-		<Link href={paidHref} className="flex min-h-11 items-center gap-2 rounded-card border border-emerald-300 bg-emerald-50 px-3.5 text-[13px] font-semibold text-emerald-900 hover:border-emerald-400">
-			<PartyPopper className="size-4 shrink-0 text-emerald-700" aria-hidden />
-			{fa ? `${paidWaiting.toLocaleString('fa-IR')} خرید موفق منتظر ارسال یا رسیدگی شماست` : `${paidWaiting} paid order${paidWaiting === 1 ? '' : 's'} waiting for you to deliver`}
-			<span className="ms-auto text-[13px] font-medium text-emerald-700">{fa ? 'نمایش' : 'Show'}</span>
-		</Link>
-	) : null
-	if (!payments.length) return paidLine
+	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
+	const Chevron = fa ? ChevronLeft : ChevronRight
 	return (
-		<>
-		{paidLine}
-		<section role="alert" className="rounded-card border border-red-300 bg-red-50 p-3.5">
-			<h2 className="flex items-center gap-2 text-sm font-bold text-red-800"><CircleAlert className="size-4" aria-hidden />{fa ? `${payments.length.toLocaleString('fa-IR')} پرداخت منتظر بررسی شماست` : `${payments.length} payment${payments.length === 1 ? '' : 's'} waiting for your review`}</h2>
-			<ul className="mt-2 flex flex-wrap gap-2">
-				{payments.map((payment) => (
-					<li key={payment.id}>
-						<Link href={payment.conversationId ? `/conversations/${payment.conversationId}` : '/payments'} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-red-200 bg-white px-3 text-[13px] text-red-900 hover:border-red-400">
-							<span dir="ltr" className="font-mono font-bold">#{displayOrderCode(payment.reference)}</span>
-							<span>{payment.payAmount.toLocaleString(fa ? 'fa-IR' : 'en-US')} {fa ? 'تومان' : 'Toman'}</span>
-							{payment.customerName ? <span className="text-red-700">· {payment.customerName}</span> : null}
-						</Link>
-					</li>
-				))}
-			</ul>
+		<section className="attn-list" aria-label={fa ? 'منتظر شما' : 'Waiting for you'}>
+			{payments.map((payment) => (
+				<Link key={payment.id} href={payment.conversationId ? `/conversations/${payment.conversationId}` : '/payments'} data-tone="amber" className="attn-row">
+					<span className="cv-attn-ic" aria-hidden><TriangleAlert className="size-4" /></span>
+					<span className="cv-attn-tx">
+						<b>{fa ? 'پرداخت منتظر تأیید شما' : 'Payment waiting for you'}</b>
+						<small><span dir="ltr" className="font-mono">#{displayOrderCode(payment.reference)}</span>{payment.customerName ? ` · ${payment.customerName}` : ''}</small>
+					</span>
+					<span className="cv-attn-amt">{nf.format(payment.payAmount)} {fa ? 'تومان' : 'Toman'}</span>
+					<Chevron className="size-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
+				</Link>
+			))}
+			{paidWaiting > 0 ? (
+				<Link href={paidHref} data-tone="ok" className="attn-row">
+					<span className="cv-attn-ic" aria-hidden><ShoppingBag className="size-4" /></span>
+					<span className="cv-attn-tx">
+						<b>{fa ? `${nf.format(paidWaiting)} خرید موفق` : `${paidWaiting} paid order${paidWaiting === 1 ? '' : 's'}`}</b>
+						<small>{fa ? 'منتظر ارسال یا رسیدگی شما' : 'Waiting for you to deliver'}</small>
+					</span>
+					<span className="attn-row-cta">{fa ? 'نمایش' : 'Show'}</span>
+					<Chevron className="size-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
+				</Link>
+			) : null}
 		</section>
-		</>
 	)
 }

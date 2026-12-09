@@ -31,7 +31,8 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
-import { formatDateTime } from '@/lib/format'
+import { dayLabel, formatClock } from '@/lib/format'
+import { dateKeyInTimeZone, todayDateKey } from '@/lib/localized-date'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
 import { parseProductShowcaseContent } from '@/components/products/product-showcase'
 import { ProductShowcaseRail } from '@/components/products/product-showcase-rail'
@@ -377,6 +378,20 @@ export function ConversationThread({
         const messages = allMessages.filter((message) =>
                 (visibleIds.has(message.id) || sessionBoundaries.has(message.id)) && !isOperatorReplyRow(message),
         )
+        // A day pill («امروز», «دیروز», «۱۰ آذر») opens each Tehran day, so the
+        // rows under it only carry their clock.
+        const todayKey = todayDateKey()
+        const dayPillBefore = new Map<string, string>()
+        let lastDayKey = ''
+        for (const message of messages) {
+                const key = dateKeyInTimeZone(message.createdAt)
+                if (key && key !== lastDayKey) dayPillBefore.set(message.id, dayLabel(key, todayKey, locale))
+                if (key) lastDayKey = key
+        }
+        const dayPill = (id: string) => {
+                const label = dayPillBefore.get(id)
+                return label ? <ConversationDayPill label={label} locale={locale} /> : null
+        }
         // Second tick: a read receipt where the channel reports one, else the
         // customer writing after a message (they had the chat open to answer).
         let seenUntil = seenAt ? new Date(seenAt).getTime() : null
@@ -399,7 +414,7 @@ export function ConversationThread({
                 : messages.find((message) => visibleIds.has(message.id) && new Date(message.createdAt).getTime() > handoffTime)?.id ?? 'END'
         const handoffMarker = handoff && handoffTime !== null ? (
                 <div dir={locale === 'fa' ? 'rtl' : 'ltr'}>
-                        <HandoffMarker locale={locale} reason={handoff.reason} dateLabel={formatDateTime(new Date(handoff.at), locale)} />
+                        <HandoffMarker locale={locale} reason={handoff.reason} dateLabel={formatClock(handoff.at, locale)} />
                 </div>
         ) : null
 
@@ -470,12 +485,13 @@ export function ConversationThread({
                         <div ref={scrollRef} onScroll={handleScroll} dir="ltr" className="relative min-h-0 flex-1 space-y-3 p-4 lg:overflow-y-auto">
                                 <AnimatePresence initial={false}>
                                 {messages.map((m) => {
-                                        if (!visibleIds.has(m.id)) return <ConversationSessionDivider key={m.id} locale={locale} />
+                                        if (!visibleIds.has(m.id)) return <Fragment key={m.id}>{dayPill(m.id)}<ConversationSessionDivider locale={locale} /></Fragment>
                                         const isUser = m.role === 'USER'
                                         const isLiveMessage = !initialMessageIdsRef.current.has(m.id)
                                         if (m.role === 'SYSTEM') {
                                                 return (
                                                         <Fragment key={m.id}>
+                                                        {dayPill(m.id)}
                                                         {handoffBeforeId === m.id && handoffMarker}
                                                         <motion.div
                                                                 id={`message-${m.id}`}
@@ -490,7 +506,7 @@ export function ConversationThread({
                                                         <ConversationTimelineActivity
                                                                 metadata={m.metadata}
                                                                 locale={locale}
-                                                                dateLabel={formatDateTime(new Date(m.createdAt), locale)}
+                                                                dateLabel={formatClock(m.createdAt, locale)}
                                                         />
                                                         </motion.div>
                                                         </Fragment>
@@ -538,6 +554,7 @@ export function ConversationThread({
                                         )
                                         return (
                                                 <Fragment key={m.id}>
+                                                {dayPill(m.id)}
                                                 {sessionBoundaries.has(m.id) && <ConversationSessionDivider locale={locale} />}
                                                 {handoffBeforeId === m.id && handoffMarker}
                                                 <motion.div
@@ -573,7 +590,7 @@ export function ConversationThread({
                                                                         <ScenarioReceiptView
                                                                                 receipt={scenarioReceipt}
                                                                                 locale={locale}
-                                                                                dateLabel={formatDateTime(new Date(m.createdAt), locale)}
+                                                                                dateLabel={formatClock(m.createdAt, locale)}
                                                                                 status={ticks}
                                                                                 productRail={hasShowcase ? (
                                                                                         <ProductShowcaseRail
@@ -772,10 +789,23 @@ export function ConversationThread({
 }
 
 /**
- * A message's time (and our ticks) on the message's own side: the
+ * The day over its messages (artifact «پنل طلایی», `.day`): a small quiet
+ * pill on the canvas, centered. «امروز» can differ between the server and
+ * the browser around midnight, so the label may settle after hydration.
+ */
+function ConversationDayPill({ label, locale }: { label: string; locale: 'fa' | 'en' }) {
+        return (
+                <div role="separator" aria-label={label} dir={locale === 'fa' ? 'rtl' : 'ltr'} className="conv-day flex justify-center pt-1">
+                        <span suppressHydrationWarning className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-0.5 text-[12px] leading-5 text-[var(--text-muted)]">{label}</span>
+                </div>
+        )
+}
+
+/**
+ * A message's clock (and our ticks) on the message's own side: the
  * customer's at the left edge, ours at the right with the ticks outermost.
- * The list is pinned LTR, so the date is isolated to read in its own
- * direction («۱۰ آذر ۱۴۰۵، ۱۹:۵۱», not scrambled by the LTR line).
+ * The day is on the pill above; the clock is isolated to read in its own
+ * direction inside the LTR-pinned list.
  */
 function MessageTime({
         at,
@@ -796,7 +826,7 @@ function MessageTime({
                 // dir="ltr": the bubble's text may be RTL, but left/right here are
                 // physical (customer left, us right), like the list itself.
                 <span dir="ltr" className={cn('flex items-center gap-1 text-[12px] leading-4 tabular-nums', side === 'end' ? 'justify-end' : 'justify-start', className)}>
-                        <bdi dir={locale === 'fa' ? 'rtl' : 'ltr'} className={cn(dim && 'opacity-40')}>{formatDateTime(new Date(at), locale)}</bdi>
+                        <bdi dir={locale === 'fa' ? 'rtl' : 'ltr'} suppressHydrationWarning className={cn(dim && 'opacity-40')}>{formatClock(at, locale)}</bdi>
                         {ticks}
                 </span>
         )

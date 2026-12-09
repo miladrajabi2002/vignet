@@ -2827,15 +2827,25 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
   .conv-composer::after { display: none; }
   /* A payment waiting for the owner: the box becomes the top of a white sheet
      whose tab («منتظر تأیید شما · مبلغ») opens the review (.mcomposer.has-peek). */
-  .conv-composer:has(.conv-peek) {
-    padding-top: 0;
+  .conv-composer:has(.conv-peek) { padding-top: 0; }
+  /* The white sheet lives on its own layer so it can fade in under a tab
+     that arrives and back out under one that folds away ([data-leaving]). */
+  .conv-composer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     border-radius: 1.75rem 1.75rem 0 0;
     background: var(--bg-elevated);
     box-shadow:
       0 -1px 0 var(--border-subtle),
       0 -18px 40px -24px rgba(0, 0, 0, 0.28),
       0 calc(50vh + 1.5rem) 0 50vh var(--bg-elevated);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms var(--ease-spatial);
   }
+  .conv-composer:has(.conv-peek:not([data-leaving]))::before { opacity: 1; }
 
   /* Vigento (user and admin) covers the screen on phones; its composer docks
      the same way, and the field inside is the same white pill as the
@@ -2848,13 +2858,59 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
   }
 }
 
-/* The docked «منتظر تأیید شما» tab over the reply box (phones). */
+/* What waits for the owner in a conversation (components/payments/dock-peek.tsx):
+   a quiet row at the top of the thread, or on phones a tab docked over the
+   reply box («منتظر تأیید شما», «خرید موفق»). */
+.cv-attn {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.625rem;
+  padding-inline-start: 0.625rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-xs);
+  text-align: start;
+  color: var(--text-primary);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--ease-spatial);
+}
+button.cv-attn { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.cv-attn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) { button.cv-attn:hover { border-color: var(--border-hover); } button.cv-attn:hover .cv-attn-cta { background: var(--bg-hover); } }
+button.cv-attn:active { transform: scale(0.995); }
+.cv-attn-ic { display: grid; width: 2rem; height: 2rem; flex: none; place-items: center; border-radius: 999px; }
+[data-tone='amber'] > .cv-attn-ic { background: var(--am-bg); color: var(--am-t2); }
+[data-tone='ok'] > .cv-attn-ic { background: var(--ok-soft); color: var(--ok-ink); }
+[data-tone='bad'] > .cv-attn-ic { background: color-mix(in srgb, var(--danger, #dc2626) 12%, transparent); color: var(--danger, #dc2626); }
+[data-tone='quiet'] > .cv-attn-ic { background: var(--bg-muted); color: var(--text-secondary); }
+.cv-attn-tx { display: grid; min-width: 0; flex: 1; line-height: 1.45; }
+.cv-attn-tx b { font-size: 14px; font-weight: 600; }
+.cv-attn-tx small { overflow: hidden; font-size: 12.5px; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.cv-attn-amt { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cv-attn-cta { display: inline-flex; min-height: 2rem; flex: none; align-items: center; gap: 0.125rem; padding-inline: 0.75rem 0.5rem; border-radius: 999px; background: var(--bg-muted); font-size: 13px; font-weight: 600; white-space: nowrap; transition: background-color 160ms ease; }
+.cv-attn-stamp .cv-attn-ic { animation: conv-count-pop 260ms var(--ease-spatial); }
+/* Above the inbox: the same rows grouped in one card, split by hairlines. */
+.attn-list { overflow: hidden; border: 1px solid var(--border-subtle); border-radius: var(--radius-card); background: var(--bg-elevated); box-shadow: var(--shadow-xs); }
+.attn-row { display: flex; min-height: 3.5rem; align-items: center; gap: 0.75rem; padding: 0.625rem 0.875rem; color: var(--text-primary); transition: background-color 160ms ease; -webkit-tap-highlight-color: transparent; }
+.attn-row + .attn-row { border-top: 1px solid var(--border-subtle); }
+@media (hover: hover) { .attn-row:hover { background: var(--bg-hover); } }
+.attn-row:active { background: var(--bg-hover); }
+.attn-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.attn-row-cta { flex: none; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+/* A row that is done folds to nothing before the page refreshes. */
+.cv-attn-wrap { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 260ms cubic-bezier(0.55, 0, 1, 0.45), opacity 200ms ease; }
+.cv-attn-wrap > div { min-height: 0; }
+.cv-attn-wrap[data-leaving] { grid-template-rows: 0fr; opacity: 0; }
+.cv-attn-wrap[data-leaving] > div { overflow: hidden; }
+
 .conv-peek-slot:empty { display: none; }
 @media (max-width: 767px) {
-  /* Docked below: the top bar never paints, and an emptied banner takes no room. */
-  .pay-review-bar[data-dock],
-  .cv-banner details[data-dock] { display: none; }
-  .cv-banner:not(:has(details:not([data-dock]), section, [role='status'], .pay-review-bar:not([data-dock]))) { display: none; }
+  /* Docked below: the row up top never paints, and an emptied banner takes no room. */
+  .cv-banner [data-dock] { display: none; }
+  .cv-banner:not(:has(> div > :not([data-dock]))) { display: none; }
 }
 .conv-peek {
   display: block;
@@ -2866,14 +2922,18 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
   -webkit-tap-highlight-color: transparent;
 }
 .conv-peek-grab { display: block; width: 2.25rem; height: 5px; margin: 0 auto 0.375rem; border-radius: 99px; background: var(--bg-muted); }
-.conv-peek-line { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; font-size: 13px; color: var(--am-t2, #c2410c); }
+.conv-peek-line { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; font-size: 13px; color: var(--am-t2, #c2410c); animation: conv-peek-line-in 220ms var(--ease-spatial); }
 .conv-peek-line b { font-weight: 500; }
 .conv-peek-amt { color: var(--text-secondary); }
-/* «خرید موفق · منتظر رسیدگی»: the same tab in the success ink. */
+/* «خرید موفق» and a confirmed payment in the success ink, a rejected one in red. */
 .conv-peek[data-tone='ok'] .conv-peek-line { color: var(--ok-ink, #166534); }
+.conv-peek[data-tone='bad'] .conv-peek-line { color: var(--danger, #dc2626); }
 .conv-peek:disabled { cursor: default; }
-.conv-peek-done { animation: conv-count-pop 260ms var(--ease-spatial); }
-@media (prefers-reduced-motion: reduce) { .conv-peek-done { animation: none; } }
+@keyframes conv-peek-line-in { from { opacity: 0; translate: 0 3px; } }
+@media (prefers-reduced-motion: reduce) {
+  .conv-peek-line, .cv-attn-stamp .cv-attn-ic { animation: none; }
+  .cv-attn-wrap, .conv-composer::before { transition: none; }
+}
 .conv-peek:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 @media (hover: hover) { .conv-peek:hover .conv-peek-line b { text-decoration: underline; text-underline-offset: 3px; } }
 
