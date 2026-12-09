@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check } from '@/components/ui/icons'
 import { BankCardFace } from '@/components/payments/bank-card'
 import { groupDigits } from '@/lib/payments/card/amount'
@@ -17,6 +17,20 @@ const TONE: Record<CardPayStatus, string> = {
 	EXPIRED: 'bg-zinc-100 text-zinc-600',
 	FAILED: 'bg-red-50 text-red-700',
 	CANCELLED: 'bg-zinc-100 text-zinc-600',
+}
+
+/** The owner's own words for each state (the panel's conversation), same colours as the customer's. */
+const OWNER_LABEL: Record<CardPayStatus, { fa: string; en: string }> = {
+	PENDING: { fa: 'منتظر واریز مشتری', en: 'Waiting for the customer' },
+	CLAIMED: { fa: 'مشتری گفت واریز کرده', en: 'The customer says they paid' },
+	PAID: { fa: 'پرداخت تأیید شد', en: 'Payment confirmed' },
+	EXPIRED: { fa: 'مهلت پرداخت تمام شد', en: 'The time to pay ran out' },
+	FAILED: { fa: 'رد شد؛ واریزی پیدا نشد', en: 'Rejected; no transfer found' },
+	CANCELLED: { fa: 'درخواست پرداخت لغو شد', en: 'Payment request withdrawn' },
+}
+/** A claim waits on the owner: the panel's calm amber («منتظر تأیید شما»), not the customer's red. */
+const OWNER_TONE: Partial<Record<CardPayStatus, string>> = {
+	CLAIMED: 'bg-[var(--am-bg,#fff7ed)] text-[var(--am-t1,#9a3412)]',
 }
 
 export async function copyText(text: string): Promise<boolean> {
@@ -149,6 +163,10 @@ export function CardPayCardView({
 	canClaim = true,
 	unit = 'rial',
 	onStatus,
+	owner = false,
+	status: controlled,
+	actions,
+	paidNote,
 }: {
 	card: CardPay
 	/** The chat's colours; the card itself stays neutral since «پرداخت کردم» is an outline button. */
@@ -160,9 +178,21 @@ export function CardPayCardView({
 	/** What the copy button gives: rials by default, since most bank apps take the amount in rials. */
 	unit?: 'toman' | 'rial'
 	onStatus?: (status: CardPayStatus) => void
+	/**
+	 * The owner's view in the panel: no card-number row (they do not transfer),
+	 * the states in their own words, `actions` under the state and `paidNote`
+	 * (how it was confirmed) in the paid panel.
+	 */
+	owner?: boolean
+	/** The state from outside (the owner's live payment); the card then does not ask by itself. */
+	status?: CardPayStatus
+	actions?: (status: CardPayStatus) => ReactNode
+	paidNote?: string
 }) {
 	const fa = card.lang !== 'en'
-	const { status, apply } = useCardPayStatus(card.authority, card.status, { live, onChange: (next) => onStatus?.(next) })
+	const own = useCardPayStatus(card.authority, card.status, { live: live && !controlled, onChange: (next) => onStatus?.(next) })
+	const status = controlled ?? own.status
+	const apply = own.apply
 	const [left, setLeft] = useState(() => minutesLeft(card.expiresAt))
 	const [claiming, setClaiming] = useState(false)
 	const claimAt = claimTime(card.expiresAt)
@@ -185,9 +215,11 @@ export function CardPayCardView({
 	}, [canClaim, card.claim, status, claimAt])
 
 	const open = OPEN.includes(status)
+	const label = (value: CardPayStatus) => (owner ? (fa ? OWNER_LABEL[value].fa : OWNER_LABEL[value].en) : cardPayStatusLabel(value, card.lang))
 	const stateText = status === 'PENDING' && left > 0
-		? `${cardPayStatusLabel('PENDING', card.lang)} · ${fa ? `${left.toLocaleString('fa-IR')} دقیقه مهلت` : `${left} min left`}`
-		: cardPayStatusLabel(status, card.lang)
+		? `${label('PENDING')} · ${fa ? `${left.toLocaleString('fa-IR')} دقیقه مهلت` : `${left} min left`}`
+		: label(status)
+	const tone = (owner && OWNER_TONE[status]) || TONE[status]
 
 	return (
 		<div
@@ -203,16 +235,18 @@ export function CardPayCardView({
 					<span className="grid size-12 place-items-center rounded-full bg-emerald-600 text-white shadow-[0_0_0_6px_rgba(16,185,129,.15)]"><Check className="size-6" strokeWidth={3} aria-hidden /></span>
 					<p className="mt-1 text-[15px] font-extrabold text-emerald-800">{fa ? 'پرداخت تأیید شد' : 'Payment confirmed'}</p>
 					<p className="text-[13px] text-emerald-900/80"><span dir="ltr" className="font-mono font-bold tabular-nums">{groupDigits(card.amount)}</span> {fa ? 'تومان' : 'Toman'}</p>
-					{card.needsDetails && canClaim ? (
+					{card.needsDetails && canClaim && !owner ? (
 						<p className="mt-1 text-[13px] leading-6 text-emerald-900/80">{fa ? 'حالا نام، شماره و آدرس ارسال رو همین‌جا بفرستید.' : 'Now send your name, phone and shipping address right here.'}</p>
 					) : null}
+					{owner && paidNote ? <p className="text-[12px] text-emerald-900/70">{paidNote}</p> : null}
 				</div>
 			) : (
 				<BankCardFace bankKey={card.bankKey} pan={card.pan} holder={card.holder} lang={card.lang} muted={!open} />
 			)}
 			{open && (
 				<>
-					<CopyRow label={fa ? 'شماره کارت' : 'Card number'} shown={formatPan(card.pan)} value={card.pan} fa={fa} />
+					{/* The owner does not transfer: the card face is enough, only the amount is to check. */}
+					{owner ? null : <CopyRow label={fa ? 'شماره کارت' : 'Card number'} shown={formatPan(card.pan)} value={card.pan} fa={fa} />}
 					{unit === 'rial' ? (
 						<>
 							<CopyRow label={fa ? 'مبلغ دقیق (ریال)' : 'Exact amount (Rial)'} shown={groupDigits(card.amount * 10)} value={String(card.amount * 10)} fa={fa} />
@@ -232,7 +266,7 @@ export function CardPayCardView({
 					)}
 				</>
 			)}
-			{status !== 'PAID' ? <div role="status" aria-live="polite" className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-center text-[13px] font-medium ${TONE[status]}`}>{status === 'PENDING' ? <PendingPulse /> : null}{stateText}</div> : <span role="status" aria-live="polite" className="sr-only">{stateText}</span>}
+			{status !== 'PAID' ? <div role="status" aria-live="polite" className={`flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-center text-[13px] font-medium ${tone}`}>{status === 'PENDING' || (owner && status === 'CLAIMED') ? <PendingPulse /> : null}{stateText}</div> : <span role="status" aria-live="polite" className="sr-only">{stateText}</span>}
 			{canClaim && card.claim && status === 'PENDING' && claimShown && (
 				<button
 					type="button"
@@ -253,6 +287,7 @@ export function CardPayCardView({
 					{claiming ? (fa ? 'در حال ارسال…' : 'Sending…') : (fa ? 'واریز کردم ولی تأیید نشد' : 'I paid, but it is not confirmed')}
 				</button>
 			)}
+			{actions ? actions(status) : null}
 		</div>
 	)
 }
