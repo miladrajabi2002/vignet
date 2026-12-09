@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   setCookie: vi.fn(),
+  currentUser: vi.fn(),
+  updateUser: vi.fn(),
 }))
+
+vi.mock('@/lib/session', () => ({ getCurrentUser: mocks.currentUser }))
+vi.mock('@/lib/prisma', () => ({ prisma: { user: { update: mocks.updateUser } } }))
 
 vi.mock('next/headers', () => ({
   cookies: vi.fn(async () => ({ set: mocks.setCookie })),
@@ -20,6 +25,8 @@ function request(body: string, contentType = 'application/json') {
 
 beforeEach(() => {
   mocks.setCookie.mockClear()
+  mocks.updateUser.mockClear()
+  mocks.currentUser.mockResolvedValue(null)
 })
 
 describe('locale preference route', () => {
@@ -47,5 +54,17 @@ describe('locale preference route', () => {
     expect((await POST(request('{'))).status).toBe(400)
     expect((await POST(request('{}', 'text/plain'))).status).toBe(415)
     expect(mocks.setCookie).not.toHaveBeenCalled()
+  })
+
+  it('saves a signed-in choice on the account, so it follows the user to every device', async () => {
+    mocks.currentUser.mockResolvedValue({ id: 'user-1', impersonatedByAdmin: false })
+    await POST(request(JSON.stringify({ locale: 'en' })))
+    expect(mocks.updateUser).toHaveBeenCalledExactlyOnceWith({ where: { id: 'user-1' }, data: { language: 'en' } })
+  })
+
+  it('never changes a customer\'s language while an admin views their panel', async () => {
+    mocks.currentUser.mockResolvedValue({ id: 'user-1', impersonatedByAdmin: true })
+    await POST(request(JSON.stringify({ locale: 'en' })))
+    expect(mocks.updateUser).not.toHaveBeenCalled()
   })
 })

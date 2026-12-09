@@ -111,6 +111,7 @@ export function SelectionBar({
       type="button"
       onClick={selection.clear}
       aria-label={fa ? 'لغو انتخاب' : 'Clear selection'}
+      title={fa ? 'لغو انتخاب · Esc' : 'Clear selection · Esc'}
       className="grid h-9 w-9 shrink-0 place-items-center rounded-btn transition-colors hover:bg-snow/[0.12] active:bg-snow/[0.18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-snow/60"
     >
       <X className="h-[18px] w-[18px]" aria-hidden />

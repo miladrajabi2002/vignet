@@ -316,7 +316,7 @@ export default async function ContactsPage(
       activeMonth, activePrevMonth, wroteThisWeek, total: totalCount,
       stages: { lead: stageCount('lead'), qualified: stageCount('qualified'), customer: stageCount('customer'), lost: stageCount('lost') },
       newMonth, waiting,
-      faces: (faces as typeof rows).map((row) => ({ id: row.id, name: row.name || row.phone || '؟', src: row.avatarUrl ?? null })),
+      faces: (faces as typeof rows).map((row) => ({ id: row.id, name: row.name || row.phone || '؟', src: row.avatarUrl ?? null, channel: row.channels[0] ?? null })),
     }
   })() : null
 

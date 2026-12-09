@@ -157,7 +157,7 @@ describe('verified registration', () => {
       expect.stringMatching(/authjs\.session-token=.+/),
     ]))
     expect(mocks.createUser).toHaveBeenCalledExactlyOnceWith({
-      data: { phone: '+989123456789', name, workspaceId: 'workspace-1', platformRole: 'USER' },
+      data: { phone: '+989123456789', language: 'fa', name, workspaceId: 'workspace-1', platformRole: 'USER' },
     })
     expect(mocks.verifyPhone).toHaveBeenCalledExactlyOnceWith('+989123456789', code)
     expect((await loginForm()).props.verifiedContact).toBeNull()
@@ -180,6 +180,18 @@ describe('verified registration', () => {
     await checkOtp({ email: 'Sara@Example.com' })
     expect((await loginForm()).props).toMatchObject({ channel: 'email', verifiedContact: 'sara@example.com' })
     expect(mocks.verifyEmail).toHaveBeenCalledExactlyOnceWith('sara@example.com', code)
+  })
+
+  it('starts an email account in Persian on an Iranian device clock and in English abroad', async () => {
+    mocks.host = 'panel.vigent.me'
+    await checkOtp({ email: 'sara@example.com' })
+    await submitName({ email: 'sara@example.com', timeZone: 'Asia/Tehran', languages: 'en-US,en' })
+    expect(mocks.createUser).toHaveBeenCalledWith({ data: expect.objectContaining({ email: 'sara@example.com', language: 'fa' }) })
+
+    mocks.createUser.mockClear()
+    await checkOtp({ email: 'john@example.com' })
+    await submitName({ email: 'john@example.com', timeZone: 'Europe/London', languages: 'en-GB' })
+    expect(mocks.createUser).toHaveBeenCalledWith({ data: expect.objectContaining({ email: 'john@example.com', language: 'en' }) })
   })
 
   it('uses the same SMS sign-in for the Persian version on vigent.me', async () => {

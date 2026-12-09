@@ -2,6 +2,8 @@ import { cookies } from 'next/headers'
 import { isLocale, LOCALE_COOKIE, LOCALE_MAX_AGE, SITE_LOCALE_COOKIE } from '@/lib/locale'
 import { SITE_LOCALE_DOMAIN } from '@/lib/marketing/language-preference'
 import { isEnglishHost } from '@/lib/marketing/site-urls'
+import { getCurrentUser } from '@/lib/session'
+import { prisma } from '@/lib/prisma'
 
 export async function POST(request: Request) {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
@@ -34,6 +36,14 @@ export async function POST(request: Request) {
     ...(currentSite ? { domain: SITE_LOCALE_DOMAIN } : {}),
     secure: process.env.NODE_ENV === 'production',
   })
+
+  // Signed in: the choice belongs to the account (i18n/request reads it first),
+  // so it follows the user to the phone, the PWA and the other domain. An
+  // admin viewing a customer's panel must not change the customer's language.
+  const user = await getCurrentUser()
+  if (user && !user.impersonatedByAdmin) {
+    await prisma.user.update({ where: { id: user.id }, data: { language: locale } })
+  }
 
   return Response.json(
     { locale },

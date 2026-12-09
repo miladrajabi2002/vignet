@@ -8,6 +8,7 @@ import { sendWelcomeSms, verifyOTP } from '@/lib/sms/ippanel'
 import { normalizeEmail, verifyEmailOTP } from '@/lib/auth/email-otp'
 import { endPendingSignup, getPendingSignup } from '@/lib/auth/pending-signup'
 import { normalizePhone } from '@/lib/phone'
+import { guessLocale } from '@/lib/locale-guess'
 import { generateSlug } from '@/lib/utils'
 import { TRIAL_SIGNUP_CREDIT_IRR } from '@/lib/billing/plans'
 import { isPlatformOwnerPhone } from '@/lib/admin/owner'
@@ -49,11 +50,16 @@ function withHost(host: string | null): NextAuthConfig {
   },
   logger: {
     error(error) {
-      if (error?.name === 'UnknownAction') return
+      // Match on Auth.js's `type`, not `name`: `name` is the class name, which
+      // the production bundle minifies (Sentry showed CredentialsSignin as "u").
+      const errorType = (error as Error & { type?: string })?.type ?? error?.name
+      if (errorType === 'UnknownAction') return
       // Missing CSRF is a rejected/malformed sign-in request (commonly an
       // expired tab or an internet scanner), not an application failure.
-      const errorType = (error as Error & { type?: string }).type
-      if (error?.name === 'MissingCSRF' || errorType === 'MissingCSRF') {
+      // CredentialsSignin is every authorize() that returned null: a mistyped
+      // or expired code, a rate-limited attempt. authorize logs the reason
+      // itself; this stays a warning so a wrong OTP never pages Sentry.
+      if (errorType === 'MissingCSRF' || errorType === 'CredentialsSignin') {
         captureWarning('auth:next-auth', error)
         return
       }
@@ -114,6 +120,9 @@ function withHost(host: string | null): NextAuthConfig {
         email: { label: 'Email', type: 'text' },
         code: { label: 'Code', type: 'text' },
         name: { label: 'Name', type: 'text' },
+        // Device hints for a new email account's panel language (lib/locale-guess).
+        timeZone: { label: 'Time zone', type: 'text' },
+        languages: { label: 'Languages', type: 'text' },
       },
       async authorize(credentials, request) {
         const startedAt = Date.now()
@@ -192,7 +201,18 @@ function withHost(host: string | null): NextAuthConfig {
             })
             return tx.user.create({
               data: {
-                ...(phone ? { phone } : { email: email!, language: 'en' }),
+                // A phone (SMS) account is Iranian: Persian. An email account
+                // follows the device: Persian for an Iranian time zone or a
+                // Persian browser, English for everyone else.
+                ...(phone
+                  ? { phone, language: 'fa' }
+                  : {
+                      email: email!,
+                      language: guessLocale({
+                        timeZone: typeof credentials?.timeZone === 'string' ? credentials.timeZone : null,
+                        languages: typeof credentials?.languages === 'string' ? credentials.languages.split(',') : null,
+                      }),
+                    }),
                 name,
                 workspaceId: workspace.id,
                 platformRole,

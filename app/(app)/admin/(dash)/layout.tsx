@@ -8,6 +8,7 @@ import { AdminRail } from './admin-nav'
 import { AdminHeader } from './admin-header'
 import { AdminMobileNav } from './mobile-nav'
 import { ScrollFx } from '@/components/dashboard/scroll-fx'
+import { PanelTips } from '@/components/ui/panel-tips'
 import { ThemeScope, ThemeScript } from '@/components/dashboard/theme'
 import { ScopedIntlProvider } from '@/components/i18n/scoped-intl-provider'
 import { ADMIN_CLIENT_MESSAGE_PATHS } from '@/lib/i18n/client-messages'
@@ -72,6 +73,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <AdminMobileNav badges={badges} />
         {/* Hide-on-scroll, sticking bars and the phone's back-to-top pill. */}
         <ScrollFx />
+        <PanelTips />
       </div>
     </ScopedIntlProvider>
   )

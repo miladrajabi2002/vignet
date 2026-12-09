@@ -47,8 +47,7 @@ export async function generateMetadata({ params }: { params: SiteParams }): Prom
         const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
         const copy = HOME_METADATA_COPY[locale]
 
-        // Each homepage is canonical on its own domain and names the other one
-        // through hreflang (vigent.ir ↔ vigent.me).
+        // Each homepage has its own canonical URL, with Persian as the hreflang default.
         const alternates = siteAlternates(locale, '/')
         const canonicalUrl = alternates.canonical
         const image = socialCard(locale)

@@ -107,6 +107,7 @@ export function ServicesBoard({
                   try { await onToggle(service, checked) } finally { setBusyId(null) }
                 }}
                 aria-label={fa ? (service.active ? 'غیرفعال کردن رزرو این خدمت' : 'فعال کردن رزرو این خدمت') : 'Toggle booking'}
+                title={fa ? (service.active ? 'غیرفعال کردن رزرو' : 'فعال کردن رزرو') : 'Toggle booking'}
               />
             </div>
 

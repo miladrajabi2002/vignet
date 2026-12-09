@@ -166,8 +166,8 @@ export function RubikaIcon({ className }: { className?: string }) {
 // apply a change); the literals are only fallbacks.
 export const SOCIAL_URLS = {
 	instagram:
-		process.env.NEXT_PUBLIC_INSTAGRAM_URL || 'https://instagram.com/vigent_ir',
-	telegram: process.env.NEXT_PUBLIC_TELEGRAM_URL || 'https://t.me/vigent_ir',
+		process.env.NEXT_PUBLIC_INSTAGRAM_URL || 'https://instagram.com/vigent.me',
+	telegram: process.env.NEXT_PUBLIC_TELEGRAM_URL || 'https://t.me/vigent_me',
 } as const
 
 const SOCIAL_LABELS = {

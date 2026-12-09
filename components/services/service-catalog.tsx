@@ -181,7 +181,7 @@ export function ServiceCatalog({
                         <h3 className="ui-h3 truncate">{service.name}</h3>
                         <p className="mt-0.5 line-clamp-2 min-h-[2.75rem] text-[13px] leading-[1.4rem] text-[var(--text-secondary)]">{service.description || <span className="text-[var(--text-muted)]">بدون توضیح؛ یک جمله کوتاه به ایجنت کمک می‌کند بهتر معرفی کند.</span>}</p>
                       </div>
-                      <Switch checked={service.active} onChange={(checked) => void toggle(service, checked)} aria-label={service.active ? 'غیرفعال کردن خدمت' : 'فعال کردن خدمت'} />
+                      <Switch checked={service.active} onChange={(checked) => void toggle(service, checked)} aria-label={service.active ? 'غیرفعال کردن خدمت' : 'فعال کردن خدمت'} title={service.active ? 'غیرفعال کردن خدمت' : 'فعال کردن خدمت'} />
                     </div>
 
                     {/* Length, price and place as one line; open days as seven dots. */}

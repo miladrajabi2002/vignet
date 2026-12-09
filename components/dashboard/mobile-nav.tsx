@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Headphones, LogOut, X } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { ThemeSegment } from '@/components/dashboard/theme'
+import { LanguageSegment } from '@/components/dashboard/panel-language'
 import { OPEN_SUPPORT_EVENT } from '@/lib/shell-events'
 import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav } from '@/components/dashboard/nav-items'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
@@ -445,6 +446,15 @@ export function MobileNav({
 										<p className="text-[12px] text-[var(--text-muted)]">{locale === 'en' ? 'Dark for night and low light' : 'تم تیره برای شب و نور کم'}</p>
 									</div>
 									<ThemeSegment fa={locale !== 'en'} />
+								</div>
+
+								{/* «زبان»: saved on the account, so it follows the user to every device. */}
+								<div className="dashboard-more-row mt-3 flex items-center gap-3" style={{ '--row': sheetNav.length + 2 } as CSSProperties}>
+									<div className="min-w-0 flex-1">
+										<p className="text-[13px] font-medium text-[var(--text-primary)]">{locale === 'en' ? 'Language' : 'زبان'}</p>
+										<p className="text-[12px] text-[var(--text-muted)]">{locale === 'en' ? 'Panel language on every device' : 'زبان پنل در همه‌ی دستگاه‌ها'}</p>
+									</div>
+									<LanguageSegment />
 								</div>
 
 								{/* Vigento moved out of «بیشتر»: it floats on the overview (AskVigentoFab). */}

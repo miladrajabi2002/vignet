@@ -89,10 +89,14 @@ export default async function proxy(req: NextRequest, event: NextFetchEvent) {
     !req.headers.get('sec-purpose')?.includes('prefetch') &&
     (req.headers.get('sec-fetch-mode') === 'navigate' || req.headers.get('accept')?.includes('text/html'))
   if (!documentRequest || req.nextUrl.pathname.startsWith('/api/')) response?.headers.delete('set-cookie')
+  // Remember the sign-in page's language for the site. Auth.js hands back a
+  // plain Response (not a NextResponse), so append the header itself: the
+  // old `instanceof NextResponse` check never matched and nothing was saved.
   const locale = loginLocale(req)
-  if (locale && documentRequest && response instanceof NextResponse) response.cookies.set(SITE_LOCALE_COOKIE, locale, {
-    domain: SITE_LOCALE_DOMAIN, path: '/', maxAge: LOCALE_MAX_AGE, sameSite: 'lax', secure: true,
-  })
+  if (locale && documentRequest && response) response.headers.append(
+    'set-cookie',
+    `${SITE_LOCALE_COOKIE}=${locale}; Domain=${SITE_LOCALE_DOMAIN}; Path=/; Max-Age=${LOCALE_MAX_AGE}; SameSite=Lax; Secure`,
+  )
   return response
 }
 

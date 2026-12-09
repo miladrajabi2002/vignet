@@ -26,6 +26,7 @@ import type { NavStatusMap } from '@/lib/dashboard/nav-status'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
 import { OfflineBanner, PwaRuntime } from '@/components/pwa/pwa-runtime'
 import { ThemeScope, ThemeScript } from '@/components/dashboard/theme'
+import { PanelTips } from '@/components/ui/panel-tips'
 import { PLAN_TITLE, type ShellAccount } from '@/components/dashboard/shell-plan'
 import { RAIL_COOKIE, THEME_COOKIE, readFlag, readTheme } from '@/lib/dashboard/ui-prefs'
 
@@ -93,6 +94,7 @@ export default async function DashboardLayout({
         >
           {children}
         </OnboardingShell>
+        <PanelTips />
       </ScopedIntlProvider>
     )
   }
@@ -238,6 +240,7 @@ export default async function DashboardLayout({
             user's exact position on back navigation. */}
         <GlobalUndoToast />
         <ScrollRestoration />
+        <PanelTips />
         {/* Install offer and push opt-in (the installed panel). */}
         <PwaRuntime userId={user.id} fa={fa} />
       </div>

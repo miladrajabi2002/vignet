@@ -1,7 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react'
 import { EASE } from '@/lib/motion'
 import { useSlidingIndicator } from '@/components/ui/sliding-indicator'
 
@@ -19,13 +18,11 @@ import { useSlidingIndicator } from '@/components/ui/sliding-indicator'
  *  - The open page's card is one element that slides to the row you pick as
  *    soon as you pick it (280ms, --ease-move, like SectionTabs' line), before
  *    the next page has loaded.
- *  - On the slim rail, names show in the panel's own tooltip: 400ms the first
- *    time, then at once while the pointer moves along the rail.
+ *  - On the slim rail, names show in the panel's tooltip
+ *    (components/ui/panel-tips.tsx), beside the icon.
  */
 
 const FOLD_MS = 280
-const TIP_DELAY = 400
-const TIP_WARM = 300
 const SPATIAL = `cubic-bezier(${EASE.enter.join(', ')})`
 
 function reducedMotion() {
@@ -108,107 +105,4 @@ export function BarIndicator({ barRef }: { barRef: RefObject<HTMLElement | null>
 	const cardRef = useRef<HTMLSpanElement>(null)
 	useSlidingIndicator(barRef, cardRef, { items: ':scope > a, :scope > button', anchor: '.shell-bar-icon', onAttr: 'data-bar-on' })
 	return <span ref={cardRef} className="shell-bar-indicator" aria-hidden="true" />
-}
-
-type Tip = { text: string; top: number; inline: number; side: 'left' | 'right'; warm: boolean }
-
-/**
- * The panel's tooltip for the rail. Any element in the rail with `data-tip`
- * gets it while the rail is slim; `data-tip-always` also on the full rail.
- * Mouse and keyboard focus only: touch has no hover.
- */
-export function RailTips({ railRef }: { railRef: RefObject<HTMLElement | null> }) {
-	const [tip, setTip] = useState<Tip | null>(null)
-	const [mounted, setMounted] = useState(false)
-
-	useEffect(() => setMounted(true), [])
-
-	useEffect(() => {
-		const rail = railRef.current
-		if (!rail) return
-		let timer = 0
-		let shownFor: HTMLElement | null = null
-		let hiddenAt = 0
-
-		const slim = () => rail.getAttribute('data-collapsed') === 'true' || window.matchMedia('(max-width: 1023px)').matches
-		const owner = (node: EventTarget | null) => {
-			const el = node instanceof Element ? node.closest<HTMLElement>('[data-tip]') : null
-			if (!el || !rail.contains(el)) return null
-			return el.hasAttribute('data-tip-always') || slim() ? el : null
-		}
-		const show = (el: HTMLElement, warm: boolean) => {
-			window.clearTimeout(timer)
-			const rect = el.getBoundingClientRect()
-			const towardLeft = rect.left + rect.width / 2 > window.innerWidth / 2
-			shownFor = el
-			setTip({
-				text: el.getAttribute('data-tip') ?? '',
-				top: rect.top + rect.height / 2,
-				inline: towardLeft ? window.innerWidth - rect.left + 8 : rect.right + 8,
-				side: towardLeft ? 'left' : 'right',
-				warm: warm || reducedMotion(),
-			})
-		}
-		const hide = () => {
-			window.clearTimeout(timer)
-			if (shownFor) hiddenAt = performance.now()
-			shownFor = null
-			setTip(null)
-		}
-		const enter = (el: HTMLElement) => {
-			if (el === shownFor) return
-			if (shownFor || performance.now() - hiddenAt < TIP_WARM) {
-				show(el, true)
-				return
-			}
-			window.clearTimeout(timer)
-			timer = window.setTimeout(() => show(el, false), TIP_DELAY)
-		}
-
-		const onOver = (event: PointerEvent) => {
-			if (event.pointerType !== 'mouse') return
-			const el = owner(event.target)
-			if (el) enter(el)
-		}
-		const onOut = (event: PointerEvent) => {
-			if (event.pointerType !== 'mouse') return
-			if (owner(event.relatedTarget)) return
-			window.clearTimeout(timer)
-			if (shownFor) hide()
-		}
-		const onFocus = (event: FocusEvent) => {
-			const el = owner(event.target)
-			if (el && el.matches(':focus-visible')) show(el, true)
-		}
-		rail.addEventListener('pointerover', onOver)
-		rail.addEventListener('pointerout', onOut)
-		rail.addEventListener('focusin', onFocus)
-		rail.addEventListener('focusout', hide)
-		rail.addEventListener('pointerdown', hide)
-		rail.addEventListener('scroll', hide, true)
-		return () => {
-			window.clearTimeout(timer)
-			rail.removeEventListener('pointerover', onOver)
-			rail.removeEventListener('pointerout', onOut)
-			rail.removeEventListener('focusin', onFocus)
-			rail.removeEventListener('focusout', hide)
-			rail.removeEventListener('pointerdown', hide)
-			rail.removeEventListener('scroll', hide, true)
-		}
-	}, [railRef])
-
-	if (!mounted) return null
-	return createPortal(
-		<span
-			role="tooltip"
-			className="rail-tip"
-			data-show={tip ? '' : undefined}
-			data-warm={tip?.warm ? '' : undefined}
-			data-side={tip?.side ?? 'left'}
-			style={tip ? { top: tip.top, [tip.side === 'left' ? 'right' : 'left']: tip.inline } : undefined}
-		>
-			{tip?.text}
-		</span>,
-		document.body,
-	)
 }

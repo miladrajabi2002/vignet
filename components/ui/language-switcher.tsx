@@ -4,58 +4,17 @@ import { useLocale } from 'next-intl'
 import { useState, type ReactNode } from 'react'
 import { Languages } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
+import { switchPanelLanguage } from '@/components/dashboard/panel-language'
 
 export function LanguageSwitcher({ className, children, bare = false }: { className?: string; children?: ReactNode; bare?: boolean }) {
   const locale = useLocale()
   const [isPending, setIsPending] = useState(false)
 
+  // Used inside the panel (settings), which has no /en URLs: save the choice
+  // on the account and reload in place (components/dashboard/panel-language).
   const toggle = async () => {
-    const next = locale === 'fa' ? 'en' : 'fa'
     setIsPending(true)
-
-    try {
-      const pathname = window.location.pathname
-      const search = window.location.search
-      const hash = window.location.hash
-      const onEnPrefix = pathname === '/en' || pathname.startsWith('/en/')
-
-      if (next === 'en' && !onEnPrefix) {
-        // English gets a shareable, indexable URL prefix. Middleware rewrites
-        // /en/<path> to <path> with an English locale override and persists
-        // the locale cookie — no separate API call needed. Query params and
-        // hash survive the switch (e.g. /login?next=/onboarding).
-        window.location.assign(`/en${pathname === '/' ? '' : pathname}${search}${hash}`)
-        return
-      }
-
-      if (next === 'fa' && onEnPrefix) {
-        // Back to Persian: flip the cookie, then drop the URL prefix.
-        await fetch('/api/locale', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ locale: 'fa' }),
-        })
-        window.location.assign(`${pathname.slice(3) || '/'}${search}${hash}`)
-        return
-      }
-
-      // Same-URL toggle (locale-cookie only, unchanged legacy behavior).
-      const response = await fetch('/api/locale', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ locale: next }),
-      })
-
-      if (!response.ok) throw new Error(`Locale update failed (${response.status})`)
-
-      // A full reload applies lang/dir at the document root and also guarantees
-      // that a tab left open across a deployment picks up the current client
-      // bundle instead of retaining references to old Server Action IDs.
-      window.location.reload()
-    } catch (error) {
-      console.error('[locale] Failed to switch language', error)
-      setIsPending(false)
-    }
+    if (!(await switchPanelLanguage(locale === 'fa' ? 'en' : 'fa'))) setIsPending(false)
   }
 
   return (

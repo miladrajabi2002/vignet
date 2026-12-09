@@ -304,39 +304,42 @@ html[data-theme] {
 	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[data-rail-on] svg { color: var(--text-primary); }
 	.rail:not([data-rail-fold]) .rail-nav[data-indicator] .rail-link[data-rail-on]:hover { background: transparent; }
 
-	/* The rail's tooltip (RailTips): beside the icon, toward the page. The
-	   first one waits 400ms and grows from the icon's side; moving along the
-	   rail, the next one is there at once. Leaving, it goes at once. */
-	.rail-tip {
+	/* The panel's tooltip (components/ui/panel-tips.tsx): a white card above
+	   the thing under the pointer (below it at the top of the window, beside it
+	   on the rail) that rises 4px as it fades in, and leaves the same way. */
+	.panel-tip {
 		position: fixed;
-		z-index: 140;
-		max-width: 16rem;
-		padding: 0.3125rem 0.625rem;
-		border-radius: 0.625rem;
-		background: var(--text-primary);
-		color: var(--on-ink);
-		font-size: 13px;
-		font-weight: 600;
-		line-height: 1.5;
-		white-space: nowrap;
+		z-index: 200;
+		width: max-content;
+		max-width: min(18rem, calc(100vw - 1rem));
+		padding: 0.4375rem 0.6875rem;
+		border-radius: 0.75rem;
+		background: var(--bg-elevated);
+		color: var(--text-primary);
+		font-size: 12px;
+		font-weight: 500;
+		line-height: 1.6;
+		text-align: center;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
 		pointer-events: none;
 		box-shadow: var(--elev-2);
+		visibility: hidden;
 		opacity: 0;
-		transform: translateY(-50%) scale(0.97);
-		transform-origin: right center;
+		transform: translateY(4px);
+		transition: opacity 140ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1), visibility 0s 140ms;
 	}
-	.rail-tip[data-side='right'] { transform-origin: left center; }
-	.rail-tip[data-show] {
+	.panel-tip[data-place='below'] { transform: translateY(-4px); }
+	.panel-tip[data-show] {
+		visibility: visible;
 		opacity: 1;
-		transform: translateY(-50%);
-		transition: opacity var(--motion-press) var(--ease-spatial), transform var(--motion-press) var(--ease-spatial);
+		transform: none;
+		transition: opacity 140ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 	}
-	.rail-tip[data-warm] { transition: none; }
-	.rail-tip:not([data-show]) { visibility: hidden; }
 	@media (prefers-reduced-motion: reduce) {
 		.rail,
 		.rail :is(.rail-ws, .rail-ws-text, .rail-ask, .rail-ask > *, .rail-nav, .rail-group, .rail-sep, .rail-link, .rail-link svg, .rail-label, .rail-count, .rail-new, .rail-foot, .rail-me, .rail-me-text, .rail-out, .rail-indicator) { transition: none; }
-		.rail-tip, .rail-tip[data-show] { transform: translateY(-50%); transition: none; }
+		.panel-tip, .panel-tip[data-place='below'], .panel-tip[data-show] { transform: none; transition: none; }
 	}
 	.rail-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity var(--motion-press) var(--ease-spatial) 90ms; }
 	.rail-count {

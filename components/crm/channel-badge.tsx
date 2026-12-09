@@ -9,7 +9,7 @@ import { WebhooksLogo } from '@phosphor-icons/react/dist/ssr/WebhooksLogo'
 import { WhatsappLogo } from '@phosphor-icons/react/dist/ssr/WhatsappLogo'
 import { useLocale } from 'next-intl'
 import { BaleIcon, TelegramIcon } from '@/components/marketing/social-links'
-import { CHANNEL_LABELS } from '@/lib/channels/labels'
+import { CHANNEL_LABELS, channelLabel } from '@/lib/channels/labels'
 import { cn } from '@/lib/utils'
 
 export { CHANNEL_LABELS, CHANNEL_LABELS_FA, channelLabel } from '@/lib/channels/labels'
@@ -70,7 +70,7 @@ const ICONS: Record<ChannelType, ChannelIcon> = {
 /** The app as a bare black mark, for dense rows where a labelled chip is noise. */
 export function ChannelGlyph({ type, className }: { type: ChannelType; className?: string }) {
   const Icon = ICONS[type]
-  const label = CHANNEL_LABELS[type]
+  const label = channelLabel(type, useLocale())
   return (
     <span role="img" aria-label={label} title={label} className={cn('inline-flex shrink-0 text-[var(--text-primary)]', className)}>
       <Icon className="h-3.5 w-3.5" />
@@ -101,7 +101,7 @@ export function ChannelDot({
   className?: string
 }) {
   const Icon = ICONS[type]
-  const label = CHANNEL_LABELS[type]
+  const label = channelLabel(type, useLocale())
   return (
     <span
       role="img"

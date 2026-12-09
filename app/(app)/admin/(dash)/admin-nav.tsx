@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { ExternalLink, LogOut, Sparkles } from '@/components/ui/icons'
 import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
-import { RailIndicator, RailTips, useRailFold } from '@/components/dashboard/rail-motion'
+import { RailIndicator, useRailFold } from '@/components/dashboard/rail-motion'
 import { ADMIN_RAIL_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
 import { adminLogout } from '@/app/actions/admin-session'
 import { ADMIN_NAV_GROUPS, isAdminNavActive, type AdminNavBadges } from './nav-items'
@@ -83,6 +83,7 @@ export function AdminRail({
         className="rail-ask"
         aria-current={vigentoActive ? 'page' : undefined}
         data-tip="Vigento AI · مدیریت هوشمند پلتفرم"
+        data-tip-always=""
         aria-label="Vigento AI، مدیریت هوشمند پلتفرم"
       >
         <span className="rail-ask-tile"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
@@ -128,7 +129,7 @@ export function AdminRail({
       </nav>
 
       <div className="rail-foot">
-        <div className="rail-me" data-tip={`${ownerName} · مالک پلتفرم`}>
+        <div className="rail-me" data-tip={`${ownerName} · مالک پلتفرم`} data-tip-always="">
           <span className="rail-avatar" aria-hidden="true">{ownerName.trim().slice(0, 1) || 'م'}</span>
           <span className="rail-me-text">
             <b>{ownerName}</b>
@@ -136,12 +137,11 @@ export function AdminRail({
           </span>
         </div>
         <form action={adminLogout}>
-          <button type="submit" className="rail-out" aria-label="خروج از پنل مدیریت" data-tip="خروج از پنل مدیریت">
+          <button type="submit" className="rail-out" aria-label="خروج از پنل مدیریت" data-tip="خروج از پنل مدیریت" data-tip-always="">
             <LogOut className="h-[17px] w-[17px] rtl:rotate-180" aria-hidden="true" />
           </button>
         </form>
       </div>
-      <RailTips railRef={railRef} />
     </aside>
   )
 }

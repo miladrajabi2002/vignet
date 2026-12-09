@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { SOLUTIONS, hasEnglishSolution } from '@/lib/marketing/solutions'
 import { DOCS_NAV, FA_ONLY_DOCS } from '@/lib/docs/nav'
 import { getMainWorkspaceId } from '@/lib/blog/workspace'
-import { siteHref } from '@/lib/marketing/site-urls'
+import { siteAlternates } from '@/lib/marketing/site-urls'
 import type { Locale } from '@/lib/locale'
 
 // Stays dynamic (a static sitemap would need the DB at build time), but the
@@ -46,15 +46,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         const entries: MetadataRoute.Sitemap = []
 
         /** One page of this site; `paired` adds its hreflang counterpart. */
-        const add = (path: string, changeFrequency: Freq, priority: number, paired = true, lastModified: Date = new Date()) => {
+        const add = (path: string, changeFrequency: Freq, priority: number, paired = true, lastModified?: Date) => {
                 const locales: Locale[] = paired ? ['fa', 'en'] : ['fa']
-                for (const locale of locales) entries.push({
-                        url: siteHref(locale, path),
-                        lastModified,
-                        changeFrequency,
-                        priority,
-                        ...(paired ? { alternates: { languages: { fa: siteHref('fa', path), en: siteHref('en', path) } } } : {}),
-                })
+                for (const locale of locales) {
+                        const { canonical, languages } = siteAlternates(locale, { fa: path, en: paired ? path : null })
+                        entries.push({
+                                url: canonical,
+                                ...(lastModified ? { lastModified } : {}),
+                                changeFrequency,
+                                priority,
+                                ...(languages ? { alternates: { languages } } : {}),
+                        })
+                }
         }
 
         add('/', 'weekly', 1)

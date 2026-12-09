@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
+import { channelLabel } from '@/lib/channels/labels'
 import type { TodayFace } from '@/lib/dashboard/today-faces'
 
 /* Bubble places (size, left %, top %) — the artifact's loose cluster. */
@@ -49,7 +50,7 @@ export function TodayChats({
 				{faces.slice(0, SPOTS.length).map((face, index) => {
 					const [size, left, top] = SPOTS[index]
 					return (
-						<span key={face.id} className="ov-bub" title={face.who} style={{ width: size, height: size, left: `${left}%`, top: `${top}%`, background: TINTS[index % TINTS.length], fontSize: size / 2.7 }}>
+						<span key={face.id} className="ov-bub" title={`${face.who} · ${channelLabel(face.channel, lang)}`} style={{ width: size, height: size, left: `${left}%`, top: `${top}%`, background: TINTS[index % TINTS.length], fontSize: size / 2.7 }}>
 							{face.src ? <ContactAvatar src={face.src} alt="" size="md" className="!h-full !w-full !border-0" /> : face.who.trim().slice(0, 1)}
 						</span>
 					)

@@ -9,7 +9,7 @@ import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
 import { getDashboardNavForProfile, getDashboardNavFromModules, groupDashboardNav, isDashboardNavActive, withStoreNav, type DashboardNavGroup } from '@/components/dashboard/nav-items'
 import { NavStatusMark } from '@/components/dashboard/nav-status-mark'
 import { NavGlyph } from '@/components/dashboard/nav-glyph'
-import { RailIndicator, RailTips, useRailFold } from '@/components/dashboard/rail-motion'
+import { RailIndicator, useRailFold } from '@/components/dashboard/rail-motion'
 import { DaysRing, planLine, planUrgent, type ShellAccount } from '@/components/dashboard/shell-plan'
 import type { NavStatusMap } from '@/lib/dashboard/nav-status'
 import { RAIL_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
@@ -136,7 +136,7 @@ export function Sidebar({
 				</button>
 			</div>
 
-			<Link href="/vigento" className="rail-ask" data-tip={`${t('vigentoName')} · ${t('vigentoTagline')}`} aria-label={`${t('assistantCta')} ${t('assistantCtaHint')}`}>
+			<Link href="/vigento" className="rail-ask" data-tip={`${t('vigentoName')} · ${t('vigentoTagline')}`} data-tip-always="" aria-label={`${t('assistantCta')} ${t('assistantCtaHint')}`}>
 				<span className="rail-ask-tile"><Sparkles className="h-4 w-4" aria-hidden="true" /></span>
 				<span>{t('assistantCta')}</span>
 				<small>{t('assistantCtaHint')}</small>
@@ -188,7 +188,7 @@ export function Sidebar({
 			</nav>
 
 			<div className="rail-foot">
-				<Link href="/billing" className="rail-me" data-tip={`${account.planTitle} · ${planText}`} aria-label={`${account.planTitle}، ${planText}`}>
+				<Link href="/billing" className="rail-me" data-tip={`${account.planTitle} · ${planText}`} data-tip-always="" aria-label={`${account.planTitle}، ${planText}`}>
 					<DaysRing account={account} size={34} />
 					<span className="rail-me-text">
 						<b>{account.planTitle}</b>
@@ -198,12 +198,11 @@ export function Sidebar({
 					</span>
 				</Link>
 				<form action={async () => window.location.assign(await logout())} data-vigent-logout="">
-					<button type="submit" className="rail-out" aria-label={t('logout')} data-tip={t('logout')}>
+					<button type="submit" className="rail-out" aria-label={t('logout')} data-tip={t('logout')} data-tip-always="">
 						<LogOut className="h-[17px] w-[17px] rtl:rotate-180" aria-hidden="true" />
 					</button>
 				</form>
 			</div>
-			<RailTips railRef={railRef} />
 		</aside>
 	)
 }

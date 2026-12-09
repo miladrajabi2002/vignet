@@ -83,7 +83,7 @@ export function SupportButton({ variant = 'bar', trigger = true }: { variant?: '
           setOpen(true)
         }}
         aria-label={fa ? 'پشتیبانی ویجنت' : 'Vigent support'}
-        title={fa ? 'پشتیبانی' : 'Support'}
+        title={fa ? 'پشتیبانی ویجنت' : 'Vigent support'}
         aria-haspopup="dialog"
         aria-expanded={open}
         className={variant === 'phone' ? 'shell-qbtn' : 'shell-ibtn'}

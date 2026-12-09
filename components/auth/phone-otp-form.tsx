@@ -294,6 +294,9 @@ export function PhoneOtpForm({
 
       const res = await signIn('credentials', {
         ...(finishingProfile ? input : { ...payload(), ...input }),
+        // A new email account starts in the device's language: Persian for an
+        // Iranian time zone (a VPN moves the IP, not the clock), else English.
+        ...deviceLocaleHints(),
         redirect: false,
       })
       if (res?.error === 'CredentialsSignin') {
@@ -682,4 +685,11 @@ export function PhoneOtpForm({
       </div>
     </motion.div>
   )
+}
+
+function deviceLocaleHints(): { timeZone: string; languages: string } {
+  let timeZone = ''
+  try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '' } catch { /* old browser */ }
+  const languages = (navigator.languages?.length ? navigator.languages : [navigator.language]).filter(Boolean).join(',')
+  return { timeZone, languages }
 }

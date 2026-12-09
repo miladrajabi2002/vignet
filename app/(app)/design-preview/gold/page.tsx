@@ -24,6 +24,7 @@ import { MobileConversationCard } from '@/components/crm/mobile-conversation-car
 import { CommerceTabs } from '@/components/products/commerce-tabs'
 import { ProductsToolbar } from '@/components/products/product-grid'
 import { ScrollFx } from '@/components/dashboard/scroll-fx'
+import { PanelTips } from '@/components/ui/panel-tips'
 
 export const metadata: Metadata = { title: 'Gold panel fixture', robots: { index: false, follow: false } }
 
@@ -83,6 +84,7 @@ export default async function GoldFixture({ searchParams }: { searchParams: Prom
 			<ThemeScript theme={theme === 'dark' ? 'dark' : 'light'} />
 			<ThemeScope theme={theme === 'dark' ? 'dark' : 'light'} />
 			<ScrollFx />
+			<PanelTips />
 			<div className="dashboard-canvas flex min-h-dvh bg-[var(--bg-base)]">
 				<Sidebar handedOffCount={4} account={account} instagramLive initialCollapsed={rail === 'min'} capabilities={['products', 'payments', 'instagram'] as never} />
 				<div className="flex min-w-0 flex-1 flex-col">
@@ -175,7 +177,7 @@ export default async function GoldFixture({ searchParams }: { searchParams: Prom
 										<TodayChats lang="fa" today={128} yesterdaySoFar={114} talkingNow={8} faces={faces} />
 									</div>
 									<PageHeader icon={MessagesSquare} title="مشتریان" subtitle="۲٬۸۴۷ نفر از ۴ اتصال" />
-									<ContactsSummary fa stats={{ activeMonth: 2184, activePrevMonth: 2018, wroteThisWeek: 312, total: 2847, stages: { lead: 1412, qualified: 806, customer: 482, lost: 147 }, newMonth: 186, waiting: 23, faces: faces.map((face) => ({ id: face.id, name: face.who, src: null })) }} />
+									<ContactsSummary fa stats={{ activeMonth: 2184, activePrevMonth: 2018, wroteThisWeek: 312, total: 2847, stages: { lead: 1412, qualified: 806, customer: 482, lost: 147 }, newMonth: 186, waiting: 23, faces: faces.map((face) => ({ id: face.id, name: face.who, src: null, channel: face.channel })) }} />
 								</>
 							)}
 						</div>

@@ -275,6 +275,7 @@ export function ProductTable({
                     checked={product.active}
                     onChange={(value) => void patch(product.id, { active: value })}
                     aria-label={fa ? `نمایش ${product.name} به مشتری` : `Show ${product.name} to customers`}
+                    title={fa ? 'نمایش به مشتری' : 'Show to customers'}
                   />
                 </div>
 

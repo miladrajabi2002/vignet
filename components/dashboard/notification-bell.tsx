@@ -550,6 +550,8 @@ function NotificationBellInner({ variant }: { variant: 'bar' | 'phone' }) {
 				type="button"
 				onClick={() => (open ? closePanel() : openPanel())}
 				aria-label={unread > 0 ? `${t('title')}${fa ? '، ' : ', '}${t('unreadCount', { count: unread })}` : t('title')}
+				// No tooltip over the open panel.
+				data-tip={open ? undefined : t('title')}
 				aria-expanded={open}
 				aria-haspopup="dialog"
 				className={variant === 'phone' ? 'shell-qbtn' : 'shell-ibtn'}

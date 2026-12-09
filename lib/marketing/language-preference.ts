@@ -1,5 +1,6 @@
 import { LOCALE_MAX_AGE, SITE_LOCALE_COOKIE, type Locale } from '@/lib/locale'
 import { EN_SITE_HOST } from '@/lib/marketing/site-urls'
+import { PERSIAN_TIME_ZONES } from '@/lib/locale-guess'
 
 export const SITE_LOCALE_DOMAIN = `.${EN_SITE_HOST.split(':')[0]}`
 
@@ -29,7 +30,7 @@ export const firstVisitLocaleScript = `(() => {
   let locale = saved;
   if (locale !== 'fa' && locale !== 'en') {
     const persianBrowser = (navigator.languages || [navigator.language]).some(lang => /^fa\\b/i.test(lang || ''));
-    try { locale = persianBrowser || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Tehran' ? 'fa' : 'en'; }
+    try { locale = persianBrowser || ${JSON.stringify(PERSIAN_TIME_ZONES)}.includes(Intl.DateTimeFormat().resolvedOptions().timeZone) ? 'fa' : 'en'; }
     catch { locale = 'en'; }
     save(locale);
   }

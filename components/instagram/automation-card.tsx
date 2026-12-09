@@ -213,6 +213,7 @@ export function AutomationCard({
                                 disabled={toggling}
                                 pending={toggling}
                                 aria-label={t('card.toggleAria')}
+				title={fa ? 'فعال/غیرفعال' : 'On / off'}
                                 className="m-0"
                         />
                         <div className="hidden items-center md:flex">

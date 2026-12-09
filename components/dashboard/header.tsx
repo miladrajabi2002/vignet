@@ -8,6 +8,7 @@ import { AdminPanelButton, UserSwitcher } from '@/components/dashboard/user-swit
 import { ImprovementActivityIndicator } from '@/components/dashboard/improvement-activity-indicator'
 import { SupportButton } from '@/components/dashboard/support-button'
 import { ThemeToggle } from '@/components/dashboard/theme'
+import { LanguageToggle } from '@/components/dashboard/panel-language'
 import { GlobalSearchButton } from '@/components/dashboard/global-search'
 import { DaysRing, planLine, planUrgent, type ShellAccount } from '@/components/dashboard/shell-plan'
 
@@ -16,7 +17,7 @@ import { DaysRing, planLine, planUrgent, type ShellAccount } from '@/components/
  *
  * Desktop: no card and no breadcrumb — the sidebar marks the page and the
  * title names it. Search takes the start of the bar (⌘K); the end holds the
- * theme switch, support and notifications. The plan lives at the foot of the
+ * language and theme switches, support and notifications. The plan lives at the foot of the
  * rail.
  *
  * Phones: no card and no bordered squares — a plan chip (days ring, plan,
@@ -111,6 +112,7 @@ export async function Header({
 						<AdminPanelButton fa={fa} />
 					</>
 				)}
+				<LanguageToggle />
 				<ThemeToggle fa={fa} />
 				<SupportButton />
 				<NotificationBell />
