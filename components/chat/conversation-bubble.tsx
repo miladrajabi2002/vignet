@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Markdown } from '@/lib/markdown'
 import { cn } from '@/lib/utils'
 
-export type ConversationBubbleTone = 'accent' | 'inverse' | 'surface' | 'muted' | 'light'
+export type ConversationBubbleTone = 'accent' | 'inverse' | 'surface' | 'muted' | 'light' | 'card'
 
 const TONES: Record<ConversationBubbleTone, string> = {
 	accent: '',
@@ -10,6 +10,7 @@ const TONES: Record<ConversationBubbleTone, string> = {
 	surface: 'border border-[var(--border-default)] bg-[var(--bg-base)] text-[var(--text-primary)]',
 	muted: 'bg-[var(--bg-muted)] text-[var(--text-primary)]',
 	light: 'border border-black/[0.07] bg-white text-zinc-800 shadow-sm',
+	card: 'border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)]',
 }
 
 /** Shared bubble shell for public chat, agent testing and the operator inbox. */

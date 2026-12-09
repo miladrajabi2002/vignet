@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
 import type { ChannelType } from '@prisma/client'
 import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
-import { Bell, Bot, CheckCheck, Headphones, Headset, Link2, MoreVertical, RotateCcw, ShieldCheck, Trash2, UserRound } from '@/components/ui/icons'
+import { Bot, CheckCheck, Headset, Link2, MoreVertical, RotateCcw, Trash2, UserRound } from '@/components/ui/icons'
 import { ActionSheet, type ActionSheetAction } from '@/components/ui/action-sheet'
 import { BackButton } from '@/components/dashboard/back-button'
 import { ChannelAvatarMark } from '@/components/crm/channel-badge'
@@ -13,9 +13,7 @@ import { FollowerCount } from '@/components/crm/follower-count'
 import { ConversationDeleteAction } from '@/components/crm/conversation-actions'
 import { useConversationPin } from '@/components/crm/conversation-pin'
 import { useConversationScreen } from '@/components/crm/conversation-screen'
-import { openAdminPanel } from '@/app/actions/impersonation'
 import { OPERATOR_TAKEOVER_EVENT, type OperatorTakeoverDetail } from '@/lib/conversations/takeover-event'
-import { NOTIFICATIONS_UNREAD_EVENT, OPEN_NOTIFICATIONS_EVENT, OPEN_SUPPORT_EVENT, readUnreadNotifications } from '@/lib/shell-events'
 import { notify } from '@/lib/notify'
 import { DESKTOP_QUERY, useMediaQuery } from '@/lib/hooks/use-media-query'
 import { haptic } from '@/lib/haptics'
@@ -47,7 +45,6 @@ export function ConversationBar({
 	contactHref,
 	backHref,
 	backLabel,
-	adminPanel,
 	pinned = false,
 }: {
 	conversationId: string
@@ -62,8 +59,6 @@ export function ConversationBar({
 	contactHref?: string | null
 	backHref: string
 	backLabel: string
-	/** The owner can switch accounts: the menu offers the admin panel instead of support. */
-	adminPanel: boolean
 	pinned?: boolean
 }) {
 	const fa = useLocale() !== 'en'
@@ -73,11 +68,10 @@ export function ConversationBar({
 	const [busy, setBusy] = useState<'resolve' | 'ai' | null>(null)
 	const [menuOpen, setMenuOpen] = useState(false)
 	const [deleteOpen, setDeleteOpen] = useState(false)
-	const [unread, setUnread] = useState(0)
 	const menuRef = useRef<HTMLButtonElement>(null)
 	const pin = useConversationPin(conversationId, pinned, fa)
-	// Desktop keeps the panel header (bell, admin/support), so the menu leaves
-	// those out; the customer's profile leaves too while the details pane is open.
+	// The menu holds only this conversation's actions (no bell, admin or
+	// support); the customer's profile leaves while the desktop details pane is open.
 	const desktop = useMediaQuery(DESKTOP_QUERY)
 
 	useEffect(() => setStatus(initialStatus), [initialStatus])
@@ -91,13 +85,6 @@ export function ConversationBar({
 		window.addEventListener(OPERATOR_TAKEOVER_EVENT, onTakeover)
 		return () => window.removeEventListener(OPERATOR_TAKEOVER_EVENT, onTakeover)
 	}, [conversationId])
-
-	useEffect(() => {
-		setUnread(readUnreadNotifications())
-		const onUnread = (event: Event) => setUnread(Number((event as CustomEvent<number>).detail) || 0)
-		window.addEventListener(NOTIFICATIONS_UNREAD_EVENT, onUnread)
-		return () => window.removeEventListener(NOTIFICATIONS_UNREAD_EVENT, onUnread)
-	}, [])
 
 	// The bar is flat and full width from the start (note 10): the tabs under it follow.
 	useEffect(() => {
@@ -152,7 +139,6 @@ export function ConversationBar({
 		}
 	}
 
-	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
 	const actions: ActionSheetAction[] = [
 		{
 			key: 'resolve',
@@ -176,19 +162,6 @@ export function ConversationBar({
 		},
 		...(contactHref && !(desktop && screen?.info) ? [{ key: 'profile', label: fa ? 'پروفایل مشتری' : 'Customer profile', icon: <UserRound aria-hidden />, onSelect: () => router.push(contactHref) }] : []),
 		{ key: 'pin', label: pin.label, icon: <pin.Icon aria-hidden />, disabled: pin.busy, onSelect: () => void pin.toggle() },
-		...(desktop ? [] : [
-			{
-				key: 'notifications',
-				label: fa ? 'اعلان‌ها' : 'Notifications',
-				icon: <Bell aria-hidden />,
-				trailing: unread > 0 ? <span className="conv-bar-count">{nf.format(Math.min(unread, 99))}</span> : undefined,
-				separated: true,
-				onSelect: () => window.dispatchEvent(new Event(OPEN_NOTIFICATIONS_EVENT)),
-			},
-			adminPanel
-				? { key: 'admin', label: fa ? 'پنل ادمین' : 'Admin panel', icon: <ShieldCheck aria-hidden />, onSelect: () => void openAdminPanel() }
-				: { key: 'support', label: fa ? 'پشتیبانی ویجنت' : 'Vigent support', icon: <Headphones aria-hidden />, onSelect: () => window.dispatchEvent(new Event(OPEN_SUPPORT_EVENT)) },
-		] satisfies ActionSheetAction[]),
 		{
 			key: 'link',
 			label: fa ? 'کپی لینک گفتگو' : 'Copy link',
@@ -236,12 +209,11 @@ export function ConversationBar({
 					onClick={() => setMenuOpen((open) => !open)}
 					aria-haspopup="menu"
 					aria-expanded={menuOpen}
-					aria-label={`${fa ? 'کارهای گفتگو' : 'Conversation actions'}${unread > 0 && !desktop ? (fa ? `، ${nf.format(unread)} اعلان تازه` : `, ${unread} new notifications`) : ''}`}
+					aria-label={fa ? 'کارهای گفتگو' : 'Conversation actions'}
 					title={fa ? 'کارهای گفتگو' : 'Conversation actions'}
 					className="conv-bar-menu"
 				>
 					<MoreVertical className="h-[18px] w-[18px]" aria-hidden="true" />
-					{unread > 0 && !desktop && <span aria-hidden="true" className="conv-bar-menu-dot" />}
 				</button>
 				{screen && (
 					<button

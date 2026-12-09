@@ -25,8 +25,6 @@
  * yanking the scroll position (matches Telegram/WhatsApp web behavior).
  */
 
-import { MessageSources } from '@/components/crm/message-sources'
-import { readTurnSources } from '@/lib/conversations/sources'
 import type { ChannelType } from '@prisma/client'
 import { Fragment, useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
@@ -612,12 +610,13 @@ export function ConversationThread({
                                                                                 transition={{ duration: reduceMotion ? 0.45 : 1.15, ease: [0.23, 1, 0.32, 1] }}
                                                                         />
                                                                 )}
-                                                                {/* Three voices, three looks: the customer is grey, the agent
-                                                                    is soft gold with the AI edge, a person is ink. */}
+                                                                {/* Voices as in the artifact «پنل طلایی»: the customer is a white
+                                                                    card, the agent is quiet grey (a gold name), a person is ink;
+                                                                    only an automation (scenario receipt) is soft gold. */}
                                                                 <ConversationBubble
                                                                         side={isUser ? 'start' : 'end'}
-                                                                        tone={isUser ? 'muted' : isOperator ? 'inverse' : 'accent'}
-                                                                        className={cn('relative z-[1] max-w-full py-2', !isUser && !isOperator && 'border border-[var(--signal-border)] bg-[var(--signal-soft)] text-[var(--text-primary)]')}
+                                                                        tone={isUser ? 'card' : isOperator ? 'inverse' : 'muted'}
+                                                                        className="relative z-[1] max-w-full py-2"
                                                                 >
                                                                         {!isUser && (
                                                                                 <span dir="auto" className={cn('mb-0.5 flex items-center gap-1 text-[12px] font-medium', isOperator ? 'opacity-60' : 'text-[var(--signal-strong)]')}>
@@ -698,10 +697,6 @@ export function ConversationThread({
                                                                                 locale={locale}
                                                                         />
                                                                 )}
-                                                                {/* C-5: the sources of an agent reply, on demand. */}
-                                                                {!isUser && m.role === 'ASSISTANT' && readTurnSources(m.metadata) && !m.id.startsWith('temp') && (
-                                                                        <MessageSources conversationId={conversationId} messageId={m.id} fa={locale === 'fa'} side="right" />
-                                                                )}
                                                         </div>
                                                 </motion.div>
                                                 </Fragment>
@@ -747,11 +742,14 @@ export function ConversationThread({
                         {/* Below lg the page itself scrolls, so the reply box sticks to the
                             bottom of the screen (the tab bar is hidden here) instead of
                             waiting at the end of the thread. Phones: no card around the
-                            thread, and the box is a sheet docked edge to edge whose white
-                            runs on under the home bar (.conv-composer). Tablets: its white
-                            runs on down past the box, since Safari's see-through toolbar
-                            sits under a sticky bottom-0. */}
+                            thread, and the box floats over the messages, which fade out
+                            under it (.conv-composer); a payment waiting for the owner
+                            docks above it as a tab («منتظر تأیید شما»), drawn into the
+                            peek slot by PaymentReviewSheet. Tablets: its white runs on
+                            down past the box, since Safari's see-through toolbar sits
+                            under a sticky bottom-0. */}
                         <div ref={composerRef} className={cn('sticky bottom-0 z-20 shrink-0 border-t border-[var(--border-subtle)] bg-white/95 p-3 backdrop-blur [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-[100dvh] after:bg-white lg:static lg:bg-transparent lg:backdrop-blur-none lg:after:hidden', !embedded && 'conv-composer')}>
+                                {!embedded && <div data-composer-peek className="conv-peek-slot" />}
                                 <OperatorReply
                                         conversationId={conversationId}
                                         channel={channel}

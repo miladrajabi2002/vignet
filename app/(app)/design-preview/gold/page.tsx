@@ -13,6 +13,8 @@ import { ConversationRowBody } from '@/components/crm/conversation-row-body'
 import { ConversationBar } from '@/components/crm/conversation-bar'
 import { ConversationScreen } from '@/components/crm/conversation-screen'
 import { DeliveryTicks, HandoffMarker } from '@/components/crm/conversation-activity'
+import { ConversationThread, type ThreadMessage } from '@/components/crm/conversation-thread'
+import { PaymentReviewSheet } from '@/components/payments/payment-review-sheet'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { OverviewHeader } from '@/components/dashboard/overview/header'
 import { Suspense } from 'react'
@@ -33,9 +35,9 @@ export const metadata: Metadata = { title: 'Gold panel fixture', robots: { index
  * data (no account, no database), for screenshots at several widths and in
  * both themes. /design-preview/gold?theme=dark&view=conversation (&short=1), view=inbox
  */
-export default async function GoldFixture({ searchParams }: { searchParams: Promise<{ theme?: string; view?: string; rail?: string; admin?: string; short?: string }> }) {
+export default async function GoldFixture({ searchParams }: { searchParams: Promise<{ theme?: string; view?: string; rail?: string; admin?: string; short?: string; pay?: string }> }) {
 	if (process.env.NODE_ENV !== 'development') notFound()
-	const { theme, view, rail, admin, short } = await searchParams
+	const { theme, view, rail, admin, short, pay } = await searchParams
 	const account: ShellAccount = { fa: true, plan: 'PRO', planTitle: 'پلن حرفه‌ای', daysLeft: 18, active: true, creditToman: 840_000, businessName: 'بوتیک ماهور' }
 	const faces = ['سارا محمدی', 'علی رضایی', 'نگار احمدی', 'مریم حسینی', 'امیر جعفری', 'الهام نوری', 'حامد صادقی'].map((who, index) => ({ id: String(index), who, src: null, channel: 'INSTAGRAM' as const }))
 	const rows = [
@@ -98,8 +100,9 @@ export default async function GoldFixture({ searchParams }: { searchParams: Prom
 									locale="fa"
 									initialInfo
 									inbox={inbox}
-									bar={<ConversationBar conversationId="x" status="HANDED_OFF" who="سارا محمدی" avatar={<span className="grid h-10 w-10 place-items-center rounded-full bg-[#eadfc8] font-bold text-[#2a2418]">س</span>} channel="INSTAGRAM" handle="sara.mhd" backHref="/conversations" backLabel="گفتگوها" adminPanel={false} />}
-									thread={
+									bar={<ConversationBar conversationId="x" status="HANDED_OFF" who="سارا محمدی" avatar={<span className="grid h-10 w-10 place-items-center rounded-full bg-[#eadfc8] font-bold text-[#2a2418]">س</span>} channel="INSTAGRAM" handle="sara.mhd" backHref="/conversations" backLabel="گفتگوها" />}
+									banner={pay ? <PaymentReviewSheet dock locale="fa" payment={{ id: 'p1', code: '1024', payAmount: 5_580_000, bankKey: 'mellat', last4: '4821', customerName: 'سارا', claimedAt: '2026-12-02T07:41:00Z' }} /> : undefined}
+									thread={short ? (
 										// The live thread's own classes (card, scroller, docked reply box); ?short=1 is a one-message chat.
 										<div className="conv-thread spatial-surface flex min-h-[36rem] min-w-0 flex-1 flex-col rounded-sheet lg:min-h-0">
 											<div className="relative min-h-0 flex-1 space-y-3 p-4" dir="ltr">
@@ -114,7 +117,17 @@ export default async function GoldFixture({ searchParams }: { searchParams: Prom
 												<div className="flex h-12 items-center rounded-full border border-[var(--border-default)] px-4 text-[13px] text-[var(--text-muted)]">پاسخ شما…</div>
 											</div>
 										</div>
-									}
+									) : (
+										// The real thread and reply box with sample messages (?pay=1 docks a payment review).
+										<ConversationThread
+											conversationId="fixture"
+											locale="fa"
+											channel="INSTAGRAM"
+											tools={{ payment: null, products: null }}
+											customerSeenAt={null}
+											initialMessages={SAMPLE_THREAD}
+										/>
+									)}
 									details={<div className="cv-who"><span className="grid h-14 w-14 place-items-center rounded-full bg-[#eadfc8] text-xl font-bold text-[#2a2418]">س</span><b>سارا محمدی</b><span>اینستاگرام · ایجنت فروش</span><div className="qacts"><a className="qa"><MessagesSquare />پروفایل</a><a className="qa"><MessagesSquare />سفارش‌ها</a></div></div>}
 								/>
 								</div>
@@ -187,3 +200,13 @@ export default async function GoldFixture({ searchParams }: { searchParams: Prom
 		</ScopedIntlProvider>
 	)
 }
+
+const at = (minute: number) => new Date(Date.UTC(2026, 11, 2, 7, minute)).toISOString()
+const SAMPLE_THREAD: ThreadMessage[] = [
+	{ id: 'm1', role: 'USER', content: 'سلام، قیمت این مانتو کتان چنده؟', createdAt: at(31), contentType: 'TEXT', metadata: null },
+	{ id: 'm2', role: 'ASSISTANT', content: 'سلام سارا جان، مانتو کتان ۱٬۸۶۰٬۰۰۰ تومان است و سایز ۳۸ شیری موجود است.', createdAt: at(32), contentType: 'TEXT', metadata: { vigentoReceipts: [{ kind: 'link_shared' }], delivery: { status: 'sent' } } },
+	{ id: 'm3', role: 'ASSISTANT', content: '', createdAt: at(33), contentType: 'TEXT', metadata: { vigentoOutbound: { scenario: { id: 's1', type: 'COMMENT', name: 'قیمت در دایرکت' }, parts: [{ kind: 'text', via: 'direct', text: 'قیمت و لینک خرید را در دایرکت فرستادیم 🌿' }] } } },
+	{ id: 'm4', role: 'USER', content: 'اگه ۳ تا بخرم تخفیف داره؟', createdAt: at(36), contentType: 'TEXT', metadata: null },
+	{ id: 'm5', role: 'ASSISTANT', content: 'برای ۳ عدد ۱۰٪ تخفیف می‌دهیم؛ جمع می‌شود ۵٬۵۸۰٬۰۰۰ تومان.', createdAt: at(39), contentType: 'TEXT', metadata: { operator: true, delivery: { status: 'sent' } } },
+	{ id: 'm6', role: 'USER', content: 'واریز کردم', createdAt: at(41), contentType: 'TEXT', metadata: null },
+]

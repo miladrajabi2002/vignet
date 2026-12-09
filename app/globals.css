@@ -2811,19 +2811,31 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
     min-height: 0;
   }
   .conv-thread-head { display: none; }
+  /* The reply box floats (artifact «پنل طلایی», .mcomposer): no white bar, the
+     messages fade into the canvas behind the pill, and the canvas runs on
+     under the home bar. */
   .conv-composer {
     margin-inline: calc(-1 * var(--conv-gutter));
     border-top: 0;
-    border-radius: 1.375rem 1.375rem 0 0;
-    background: var(--bg-elevated);
+    border-radius: 0;
+    background: linear-gradient(to bottom, transparent, var(--bg-base) 1.375rem);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     padding: 0.625rem 0.75rem max(0.75rem, env(safe-area-inset-bottom));
-    box-shadow:
-      0 -14px 32px -22px rgba(17, 17, 17, 0.38),
-      0 calc(50vh + 1.5rem) 0 50vh var(--bg-elevated);
+    box-shadow: 0 calc(50vh + 1.5rem) 0 50vh var(--bg-base);
   }
   .conv-composer::after { display: none; }
+  /* A payment waiting for the owner: the box becomes the top of a white sheet
+     whose tab («منتظر تأیید شما · مبلغ») opens the review (.mcomposer.has-peek). */
+  .conv-composer:has(.conv-peek) {
+    padding-top: 0;
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: var(--bg-elevated);
+    box-shadow:
+      0 -1px 0 var(--border-subtle),
+      0 -18px 40px -24px rgba(0, 0, 0, 0.28),
+      0 calc(50vh + 1.5rem) 0 50vh var(--bg-elevated);
+  }
 
   /* Vigento (user and admin) covers the screen on phones; its composer docks
      the same way, and the field inside is the same white pill as the
@@ -2835,6 +2847,29 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
     box-shadow: 0 -14px 32px -22px rgba(17, 17, 17, 0.38);
   }
 }
+
+/* The docked «منتظر تأیید شما» tab over the reply box (phones). */
+.conv-peek-slot:empty { display: none; }
+@media (max-width: 767px) {
+  /* Docked below: the top bar never paints, and an emptied banner takes no room. */
+  .pay-review-bar[data-dock] { display: none; }
+  .cv-banner:not(:has(details, section, [role='status'], .pay-review-bar:not([data-dock]))) { display: none; }
+}
+.conv-peek {
+  display: block;
+  width: calc(100% + 1.5rem);
+  margin: 0 -0.75rem 0.25rem;
+  padding: 0.5rem 1rem 0.625rem;
+  border-radius: 1.75rem 1.75rem 0 0;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.conv-peek-grab { display: block; width: 2.25rem; height: 5px; margin: 0 auto 0.375rem; border-radius: 99px; background: var(--bg-muted); }
+.conv-peek-line { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; font-size: 13px; color: var(--am-t2, #c2410c); }
+.conv-peek-line b { font-weight: 500; }
+.conv-peek-amt { color: var(--text-secondary); }
+.conv-peek:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+@media (hover: hover) { .conv-peek:hover .conv-peek-line b { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Conversation thread: the «new messages» pill rises 12px into place and its
    count pops as it grows; the agent's typing dots breathe in a slow wave. */

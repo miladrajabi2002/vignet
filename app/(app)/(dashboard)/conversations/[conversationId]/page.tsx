@@ -9,7 +9,6 @@ import {
         type ThreadMessage,
 } from '@/components/crm/conversation-thread'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
-import { canSwitchUsers } from '@/lib/admin/user-switcher'
 import { ConversationPaymentBanner } from '@/components/payments/payment-review'
 import { loadConversationView } from '@/lib/conversations/view'
 import { isInstagramCommentThread } from '@/lib/channels/delivery-errors'
@@ -83,7 +82,6 @@ export default async function ConversationThreadPage(props: {
                                                 contactHref={conversation.contact?.id ? `/contacts/${conversation.contact.id}` : null}
                                                 backHref={backHref}
                                                 backLabel={t('title')}
-                                                adminPanel={Boolean(canSwitchUsers(user))}
                                                 pinned={pinned}
                                         />
                                 }

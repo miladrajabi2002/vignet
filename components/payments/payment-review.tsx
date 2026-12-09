@@ -59,6 +59,8 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 				<PaymentReviewSheet
 					key={payment.id}
 					locale={locale}
+					// Phones dock the newest claim over the reply box; any other stays here.
+					dock={payment.id === payments.find((item) => item.status === 'CLAIMED')?.id}
 					payment={{
 						id: payment.id,
 						code: displayOrderCode(payment.reference),
