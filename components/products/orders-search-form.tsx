@@ -126,9 +126,9 @@ export function OrdersSearchForm({
     )
   }
 
-  // SL-x6 / SH-H2: status is one segmented track with each count on its
-  // option's corner (never a sideways scroll); statuses with nothing in them
-  // stay out of the track unless picked.
+  // SL-x6 / SH-H2: status is one segmented track with each count after its
+  // label (never a sideways scroll); statuses with nothing in them stay out
+  // of the track unless picked.
   const total = statusCounts ? Object.values(statusCounts).reduce((sum, n) => sum + n, 0) : null
   const chips = [
     { key: '', label: allStatuses, count: total },
@@ -167,7 +167,7 @@ export function OrdersSearchForm({
           active={statusInput}
           onSelect={(key) => setStatusInput(key)}
           items={chips}
-          className="mt-3.5 md:mt-0 md:shrink-0"
+          className="mt-2.5 md:mt-0 md:shrink-0"
         />
       </div>
     </form>

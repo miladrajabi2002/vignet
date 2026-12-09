@@ -64,8 +64,8 @@ describe('shared adaptive mobile UI contract', () => {
     const tabs = source('components/products/commerce-tabs.tsx')
 
     expect(search).toContain('sticky-under-header')
-    // SL-x6 / SH-H2: the status is one segmented track with its counts on the
-    // options' corners (never a sideways scroll), not a select behind a sheet.
+    // SL-x6 / SH-H2: the status is one segmented track with its counts after
+    // the labels (never a sideways scroll), not a select behind a sheet.
     expect(search).toContain('<FilterChips')
     expect(search).toContain('variant="segmented"')
     expect(search).not.toContain('<MaterialSelect')
