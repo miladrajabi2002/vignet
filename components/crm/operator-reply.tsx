@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { TYPING_PING_MS } from '@/lib/live/typing-store'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import type { ChannelType } from '@prisma/client'
@@ -160,6 +161,17 @@ export function OperatorReply({
   const [error, setError] = useState<string | null>(null)
   const [delivery, setDelivery] = useState<DeliveryFeedback | null>(null)
   const [noteMode, setNoteMode] = useState(false)
+  // T3: while a person types a reply, the customer sees «پشتیبانی در حال نوشتن…»
+  // (their own app's indicator on Telegram, Bale and Instagram). One ping per
+  // few seconds; an internal note or a public comment reply never pings.
+  const lastTypingPingRef = useRef(0)
+  const pingTyping = (value: string) => {
+    if (noteMode || commentThread || !value.trim()) return
+    const now = Date.now()
+    if (now - lastTypingPingRef.current < TYPING_PING_MS) return
+    lastTypingPingRef.current = now
+    void fetch(`/api/conversations/${conversationId}/typing`, { method: 'POST' }).catch(() => {})
+  }
   const [noteSaved, setNoteSaved] = useState(false)
   // Set for a few seconds after the reply that took the chat from the agent.
   const [tookOver, setTookOver] = useState(false)
@@ -553,6 +565,7 @@ export function OperatorReply({
           onChange={(value) => {
             setText(value)
             setToolsOpen(false)
+            pingTyping(value)
             if (noteSaved) setNoteSaved(false)
           }}
           onSend={() => void (noteMode ? saveNote() : payMode ? sendPayment() : send())}

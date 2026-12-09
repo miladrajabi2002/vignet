@@ -110,6 +110,7 @@ import { closingReplyFor, composeSpellingNote, composeTurnBrief } from '@/lib/ag
 import { recordCustomerReading } from '@/lib/agent/turn/customer-reading'
 import { buildSystemPrompt, defaultProviderFailureText, appendSalesGuidance } from '@/lib/agent/turn/prompt'
 import { buildDeterministicTurnReply, freshCardIds } from '@/lib/agent/turn/deterministic'
+import { withAgentTyping } from '@/lib/conversations/typing'
 import { loadCommerceFlags, orderPrefill, type CommerceTurn } from '@/lib/agent/turn/commerce'
 import { resetProviderFailureStreak, trackProviderFailureStreak } from '@/lib/agent/turn/provider-failure'
 import {
@@ -1819,7 +1820,8 @@ export async function startChat(input: StartChatParams): Promise<StartChatResult
                         // Clients append deltas, so only the growth of the visible text is sent.
                         let shownLength = 0
                         try {
-                                const result = await completeTurn(params, prep, {
+                                // The dashboard shows the agent's typing bubble from this mark.
+                                const result = await withAgentTyping(conversationId, () => completeTurn(params, prep, {
                                         stream: true,
                                         show: (text) => {
                                                 if (text.length <= shownLength) return
@@ -1828,7 +1830,7 @@ export async function startChat(input: StartChatParams): Promise<StartChatResult
                                         },
                                         onFinal: (text) => send({ type: 'replace', text }),
                                         onProviderStatus: (error) => send({ type: 'error', error }),
-                                })
+                                }))
                                 send(result.messageId ? { type: 'done', messageId: result.messageId } : { type: 'done' })
                         } catch (error) {
                                 // Every path in completeTurn settles the reservation; an
@@ -1887,11 +1889,11 @@ export async function generateReply(
         if ('error' in prep) return prep
         if ('directReply' in prep) return { conversationId: prep.conversationId, ...prep.directReply }
         try {
-                const result = await completeTurn(params, prep, {
+                const result = await withAgentTyping(prep.conversationId, () => completeTurn(params, prep, {
                         stream: Boolean(options.onTextUpdate),
                         onGenerationStart: options.onGenerationStart,
                         show: options.onTextUpdate,
-                })
+                }))
                 return { conversationId: prep.conversationId, ...result }
         } catch (error) {
                 // Releasing is always safe here: a redelivered inbound event reserves

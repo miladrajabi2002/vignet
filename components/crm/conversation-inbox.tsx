@@ -429,6 +429,7 @@ export async function ConversationInbox({
 							className="cv-row-link flex min-w-0 flex-1 items-center px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
 						>
 							<ConversationRowBody
+								conversationId={c.id}
 								who={item.who}
 								avatarSrc={item.channelAvatarSrc}
 								letter={item.letter}

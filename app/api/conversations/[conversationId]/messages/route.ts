@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { markOperatorSeen, readCustomerSeenAt } from '@/lib/conversations/seen'
+import { readTyping } from '@/lib/conversations/typing'
 
 type Params = { params: Promise<{ conversationId: string }> }
 
@@ -98,5 +99,11 @@ export async function GET(_req: Request, props: Params) {
     }))
 
   // Read receipts move without new messages; the thread's ticks follow this.
-  return NextResponse.json({ messages, customerSeenAt: readCustomerSeenAt(conversation.metadata) })
+  // Who is writing right now (the agent's turn, a typing web visitor).
+  const typing = await readTyping(conversation.id)
+  return NextResponse.json({
+    messages,
+    customerSeenAt: readCustomerSeenAt(conversation.metadata),
+    typing: { agent: typing.agent, customer: typing.customer },
+  })
 }

@@ -6,6 +6,7 @@ import { FollowerCount } from '@/components/crm/follower-count'
 import { ConversationStatusDot } from '@/components/crm/conversation-status-dot'
 import { PaidOrderTag } from '@/components/crm/sales-insight'
 import { cn } from '@/lib/utils'
+import { TypingPreview } from '@/components/crm/typing-preview'
 
 /**
  * CV-B2 / CV-x1 — one conversation row, as a messaging app draws it, shared
@@ -21,6 +22,7 @@ import { cn } from '@/lib/utils'
  * stored.
  */
 export function ConversationRowBody({
+	conversationId,
 	who,
 	avatarSrc,
 	letter = null,
@@ -40,6 +42,8 @@ export function ConversationRowBody({
 	trailing,
 	ticks = null,
 }: {
+	/** Lets the preview turn into «در حال نوشتن…» while a web visitor types. */
+	conversationId?: string
 	who: string
 	avatarSrc?: string | null
 	/** A site or chat-link visitor with no picture: their letter avatar. */
@@ -97,9 +101,14 @@ export function ConversationRowBody({
 						</svg>
 					)}
 					{reaction && <span dir="ltr" className="emoji-glyph shrink-0 text-[13px] leading-none" aria-label={locale === 'fa' ? 'واکنش مشتری' : 'Customer reaction'}>{reaction}</span>}
-					<span dir="auto" className={cn('cv-row-pv min-w-0 flex-1 truncate text-start leading-5', size === 'sm' ? 'text-[12px]' : 'text-[13px]', attention ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
-						{preview}
-					</span>
+					{(() => {
+						const line = (
+							<span dir="auto" className={cn('cv-row-pv min-w-0 flex-1 truncate text-start leading-5', size === 'sm' ? 'text-[12px]' : 'text-[13px]', attention ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
+								{preview}
+							</span>
+						)
+						return conversationId ? <TypingPreview conversationId={conversationId} locale={locale}>{line}</TypingPreview> : line
+					})()}
 					{attention ? (
 						<ConversationStatusDot attention open={false} label={statusLabel} />
 					) : (

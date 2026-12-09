@@ -17,6 +17,7 @@ import { scrollToPageTop } from '@/components/dashboard/scroll-fx'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Sparkles } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
+import { clearTypingSource, setTypingSource } from '@/lib/live/typing-store'
 
 type LiveResource = 'conversations' | 'contacts' | 'contact' | 'orders' | 'payments' | 'appointments' | 'overview'
 
@@ -176,7 +177,9 @@ export function LiveRefreshProbe({
         })
         if (!response.ok || cancelled) return
 
-        const data = (await response.json()) as { version?: unknown }
+        const data = (await response.json()) as { version?: unknown; typing?: unknown }
+        // Web visitors typing right now: the rows show «در حال نوشتن…».
+        if (Array.isArray(data.typing)) setTypingSource('inbox', data.typing.filter((id): id is string => typeof id === 'string'))
         if (
           typeof data.version !== 'string' ||
           data.version === versionRef.current
@@ -217,6 +220,7 @@ export function LiveRefreshProbe({
       activeProbes.set(resource, Math.max(0, (activeProbes.get(resource) ?? 1) - 1))
       document.removeEventListener('visibilitychange', handleVisibility)
       window.removeEventListener(POKE_EVENT, handlePoke)
+      if (resource === 'conversations') clearTypingSource('inbox')
     }
   }, [enabled, intervalMs, resource, query])
 

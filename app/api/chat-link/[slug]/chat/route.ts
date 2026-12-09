@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { customerUnseenCount, markCustomerSeen } from '@/lib/conversations/seen'
+import { clearTyping, readTyping } from '@/lib/conversations/typing'
 import { rateLimit } from '@/lib/ratelimit'
 import { startChat } from '@/lib/ai/chat-engine'
 import { normalizeChatLinkSettings, normalizeSourceKey } from '@/lib/chat-link/config'
@@ -101,8 +102,11 @@ export async function GET(req: Request, props: Params) {
                 }))
 
         // How many of the customer's latest messages still show one tick.
-        const unseen = await customerUnseenCount(conversation.id).catch(() => null)
-        return NextResponse.json({ messages, ...(unseen === null ? {} : { unseen }) })
+        const [unseen, typing] = await Promise.all([
+                customerUnseenCount(conversation.id).catch(() => null),
+                readTyping(conversation.id),
+        ])
+        return NextResponse.json({ messages, ...(unseen === null ? {} : { unseen }), operatorTyping: typing.operator })
 }
 
 // Public standalone chat page (/c/[slug]) — same engine as the web widget but
@@ -204,6 +208,8 @@ export async function POST(req: Request, props: Params) {
                 }
         }
 
+        // Their message is here: the dashboard stops showing «در حال نوشتن…».
+        if (authorizedConversationId) void clearTyping(authorizedConversationId, 'customer', agent.workspaceId)
         const result = await startChat({
                 workspaceId: agent.workspaceId,
                 agent: {

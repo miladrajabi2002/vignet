@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
+import { useCustomerTyping } from '@/lib/live/typing-store'
+import { TypingNow } from '@/components/crm/typing-preview'
 import type { ChannelType } from '@prisma/client'
 import { PanelToggleGlyph } from '@/components/ui/panel-toggle-glyph'
 import { Bot, CheckCheck, Headset, Link2, MoreVertical, RotateCcw, Trash2, UserRound } from '@/components/ui/icons'
@@ -176,6 +178,8 @@ export function ConversationBar({
 		{ key: 'delete', label: fa ? 'حذف گفتگو' : 'Delete conversation', icon: <Trash2 aria-hidden />, tone: 'danger', onSelect: () => setDeleteOpen(true) },
 	]
 
+	// T2: a web visitor typing right now replaces «شما پاسخ می‌دهید».
+	const customerTyping = useCustomerTyping(conversationId)
 	const replier = resolved ? (fa ? 'حل‌شده' : 'Resolved') : aiReplies ? (fa ? 'AI پاسخ می‌دهد' : 'AI replies') : (fa ? 'شما پاسخ می‌دهید' : 'You reply')
 	const infoLabel = screen?.info ? (fa ? 'بستن جزئیات مشتری' : 'Close customer details') : (fa ? 'جزئیات مشتری' : 'Customer details')
 
@@ -197,7 +201,11 @@ export function ConversationBar({
 				>
 					<span dir="auto" className="ui-name max-w-full truncate text-[15px] font-bold leading-6 text-[var(--text-primary)]">{who}</span>
 					<span className="conv-bar-sub">
-						<span>{busy === 'ai' ? (fa ? 'در حال تغییر…' : 'Switching…') : replier}</span>
+						{customerTyping && busy !== 'ai' ? (
+							<TypingNow locale={fa ? 'fa' : 'en'} />
+						) : (
+							<span>{busy === 'ai' ? (fa ? 'در حال تغییر…' : 'Switching…') : replier}</span>
+						)}
 						{handle && <><span aria-hidden="true">·</span><span dir="ltr" className="truncate">@{handle.replace(/^@/, '')}</span></>}
 						{typeof followers === 'number' && <><span aria-hidden="true">·</span><FollowerCount value={followers} locale={fa ? 'fa' : 'en'} label /></>}
 					</span>

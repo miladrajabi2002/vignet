@@ -24,6 +24,10 @@ vi.mock('@/lib/prisma', () => ({
     cardPayment: { findFirst: mocks.paymentFindFirst },
   },
 }))
+vi.mock('@/lib/conversations/typing', () => ({
+  readWorkspaceCustomerTyping: vi.fn(async () => ['conversation-9']),
+  readTyping: vi.fn(async () => ({ agent: true, customer: false, operator: false })),
+}))
 vi.mock('@/lib/widget/config', () => ({
   stripProductTokens: (value: string) => value,
 }))
@@ -67,6 +71,8 @@ describe('GET /api/crm/live', () => {
     expect(await response.json()).toEqual({
       version:
         '2|2026-07-18T10:00:00.000Z|conversation-2|2026-07-18T10:00:02.000Z|contact-2|no-insight',
+      // Web visitors typing right now, for the «در حال نوشتن…» rows.
+      typing: ['conversation-9'],
     })
     expect(response.headers.get('Cache-Control')).toContain('no-store')
     expect(mocks.conversationFindFirst).toHaveBeenCalledWith({
@@ -226,6 +232,8 @@ describe('GET /api/conversations/:id/messages live cursor', () => {
       ],
       // No read receipt stored on this conversation yet.
       customerSeenAt: null,
+      // Real typing state from the server (the operator's own is left out).
+      typing: { agent: true, customer: false },
     })
   })
 })

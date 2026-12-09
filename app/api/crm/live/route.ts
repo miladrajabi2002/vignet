@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { contactLiveVersion, conversationLiveVersion, LATEST_INSIGHT_ORDER } from '@/lib/crm/live-version'
 import { contactPageLiveVersion } from '@/lib/crm/contact-live'
+import { readWorkspaceCustomerTyping } from '@/lib/conversations/typing'
 import { PAGE_LIVE_RESOURCES, pageLiveVersion, type PageLiveResource } from '@/lib/live/page-version'
 
 type LiveResource = 'conversations' | 'contacts' | 'contact' | PageLiveResource
@@ -76,8 +77,10 @@ export async function GET(request: Request) {
     version = contactLiveVersion({ count, latest, latestInsight: insight })
   }
 
+  // The inbox rows show «در حال نوشتن…» for web visitors typing right now.
+  const typing = resource === 'conversations' ? await readWorkspaceCustomerTyping(user.workspaceId) : undefined
   return NextResponse.json(
-    { version },
+    { version, ...(typing ? { typing } : {}) },
     { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
   )
 }
