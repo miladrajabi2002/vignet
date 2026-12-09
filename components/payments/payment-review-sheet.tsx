@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronLeft, ChevronRight, Loader2, MessageSquareText, TriangleAlert, X } from '@/components/ui/icons'
+import { Check, ChevronLeft, ChevronRight, Flag, Loader2, MessageSquareText, TriangleAlert, X } from '@/components/ui/icons'
 import { BankMark } from '@/components/payments/bank-card'
 import { CustomerCardPaySwitch } from '@/components/payments/payment-actions'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
@@ -13,6 +14,7 @@ import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-bu
 import { bankByKey } from '@/lib/payments/card/bins'
 import { relativeTime } from '@/lib/format'
 import { SETTLE } from '@/lib/motion'
+import { useMediaQuery } from '@/lib/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 
 export interface ReviewPayment {
@@ -273,12 +275,19 @@ function PaymentReviewDialog({
 	)
 }
 
+/** Phones dock the payment that waits for the owner above the reply box. */
+const PEEK_QUERY = '(max-width: 767px)'
+
 /**
  * «بررسی پرداخت» in a conversation: a customer says they paid and no bank SMS
  * matched. A quiet bar opens the review sheet; after the decision the bar
  * takes the stamp, then the page refreshes into the paid-order banner.
+ *
+ * Phones (`dock`): the bar leaves the top of the thread and docks over the
+ * reply box as a tab, «منتظر تأیید شما · مبلغ» (artifact «پنل طلایی»), drawn
+ * into the composer's peek slot; a tap opens the same review sheet.
  */
-export function PaymentReviewSheet({ payment, locale }: { payment: ReviewPayment; locale: 'fa' | 'en' }) {
+export function PaymentReviewSheet({ payment, locale, dock = false }: { payment: ReviewPayment; locale: 'fa' | 'en'; dock?: boolean }) {
 	const fa = locale !== 'en'
 	const router = useRouter()
 	const reduceMotion = useReducedMotion()
@@ -288,9 +297,34 @@ export function PaymentReviewSheet({ payment, locale }: { payment: ReviewPayment
 	const [outcome, setOutcome] = useState<ReviewOutcome | null>(null)
 	const money = formatToman(payment.payAmount, fa)
 	const Chevron = fa ? ChevronLeft : ChevronRight
+	const phone = useMediaQuery(PEEK_QUERY)
+	const [peekSlot, setPeekSlot] = useState<HTMLElement | null>(null)
+	useEffect(() => {
+		setPeekSlot(dock && phone ? document.querySelector<HTMLElement>('[data-composer-peek]') : null)
+	}, [dock, phone])
+	const docked = Boolean(peekSlot) && !outcome
 
 	return (
 		<>
+			{docked && peekSlot ? createPortal(
+				<button
+					ref={triggerRef}
+					type="button"
+					onClick={() => setOpen(true)}
+					aria-haspopup="dialog"
+					aria-expanded={open}
+					aria-label={`${fa ? 'منتظر تأیید شما، بررسی پرداخت' : 'Waiting for you, payment review'} ${money}`}
+					className="conv-peek"
+				>
+					<span aria-hidden className="conv-peek-grab" />
+					<span className="conv-peek-line">
+						<Flag className="size-[15px] shrink-0" aria-hidden />
+						<b>{fa ? 'منتظر تأیید شما' : 'Waiting for you'}</b>
+						<span className="conv-peek-amt tabular-nums">· {money}</span>
+					</span>
+				</button>,
+				peekSlot,
+			) : null}
 			<AnimatePresence initial={false} mode="wait">
 				{outcome ? (
 					<motion.div
@@ -314,17 +348,18 @@ export function PaymentReviewSheet({ payment, locale }: { payment: ReviewPayment
 							· {outcome === 'confirmed' ? (fa ? 'به مشتری خبر داده می‌شود' : 'the customer is told') : (fa ? 'ایجنت از مشتری رسید می‌خواهد' : 'the agent asks the customer for proof')}
 						</span>
 					</motion.div>
-				) : (
+				) : docked ? null : (
 					<motion.button
 						key="bar"
 						ref={triggerRef}
+						data-dock={dock ? '' : undefined}
 						type="button"
 						onClick={() => setOpen(true)}
 						aria-haspopup="dialog"
 						aria-expanded={open}
 						exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
 						transition={{ duration: 0.14 }}
-						className="spatial-press group flex min-h-12 w-full shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-card border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-start transition-colors hover:border-amber-300 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+						className="pay-review-bar spatial-press group flex min-h-12 w-full shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-card border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-start transition-colors hover:border-amber-300 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
 					>
 						<TriangleAlert className="size-[17px] shrink-0 text-amber-600" aria-hidden />
 						<b className="text-[15px] text-amber-900">{fa ? 'منتظر تأیید شما' : 'Waiting for you'}</b>

@@ -30,7 +30,7 @@ const MEDIA_NOTE: Record<Locale, Record<'photo' | 'video' | 'audio', string>> = 
 	en: { photo: 'Image sent', video: 'Video sent', audio: 'Voice message sent' },
 }
 
-const BUBBLE = 'max-w-full border border-[var(--signal-border)] bg-white py-2 text-[var(--text-primary)]'
+const BUBBLE = 'max-w-full border border-[var(--signal-border)] bg-[var(--signal-tint)] py-2 text-[var(--text-primary)]'
 
 function PartLabel({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 	return (

@@ -1261,7 +1261,8 @@ html[data-theme] {
 			z-index: 20;
 			margin: 0 calc(-1 * var(--conv-gutter)) 0.75rem;
 			padding-inline: var(--conv-gutter);
-			background: var(--bg-base);
+			/* White, one piece with the bar above it (artifact «ctabs-flat»). */
+			background: var(--bg-elevated);
 			box-shadow: 0 1px 0 var(--border-subtle);
 		}
 		/* Desktop and tablets: the tabs scroll with the page; only the header stays. */

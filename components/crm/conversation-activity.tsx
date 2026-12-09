@@ -227,8 +227,10 @@ export function MessageActivityReceipts({
   locale: Locale
 }) {
   const raw = metadata?.vigentoReceipts
+  // Only a failure earns a chip under the reply; the agent's routine work
+  // (a link sent, knowledge read, stock checked) stays out of the thread.
   const receipts = Array.isArray(raw)
-    ? raw.map(asReceipt).filter((item): item is Receipt => item != null)
+    ? raw.map(asReceipt).filter((item): item is Receipt => item != null && item.kind === 'model_error')
     : []
   const deliveryRaw = metadata?.delivery
   const delivery = deliveryRaw && typeof deliveryRaw === 'object'
@@ -253,12 +255,7 @@ export function MessageActivityReceipts({
           <span
             key={`${receipt.kind}-${index}`}
             role="listitem"
-            className={cn(
-              'inline-flex min-h-7 items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] leading-4',
-              receipt.kind === 'model_error'
-                ? 'border border-amber-500/20 bg-amber-500/[0.08] text-amber-700'
-                : 'border border-emerald-500/15 bg-emerald-500/[0.07] text-emerald-700',
-            )}
+            className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/[0.08] px-2.5 py-1 text-[12px] leading-4 text-amber-700"
           >
             <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {receiptCopy(receipt, locale)}

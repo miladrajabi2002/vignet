@@ -60,7 +60,8 @@ const ICONS = [
 	// Line marks
 	['X', 'close'],
 	['Check', 'check'],
-	['CheckCheck', 'check-read'],
+	// Two hollow ticks (delivery state), not Solar's filled tile.
+	['CheckCheck', 'ph:Checks', 'bold'],
 	['Plus', 'add'],
 	['Minus', 'minus'],
 	['ChevronDown', 'alt-arrow-down'],
