@@ -13,6 +13,7 @@ import { CustomerCardPaySwitch } from '@/components/payments/payment-actions'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-button'
+import { buttonClass } from '@/components/ui/button-styles'
 import { bankByKey } from '@/lib/payments/card/bins'
 import { relativeTime } from '@/lib/format'
 import { SETTLE } from '@/lib/motion'
@@ -421,7 +422,6 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 	const [outcome, setOutcome] = useState<ReviewOutcome | null>(null)
 	const wait = reviewKind(payment.status) === 'pending'
 	const money = formatToman(payment.payAmount, fa)
-	const Chevron = fa ? ChevronLeft : ChevronRight
 	const phone = useMediaQuery(PEEK_QUERY)
 	const [peekSlot, setPeekSlot] = useState<HTMLElement | null>(null)
 	useEffect(() => {
@@ -514,9 +514,9 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 								<span dir="ltr" className="font-mono">#{payment.code}</span>
 							</span>
 						</span>
-						<span className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full bg-white pe-2 ps-3.5 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors group-hover:bg-[var(--bg-surface)]">
+						{/* The shared secondary button's look; the whole bar is the control. */}
+						<span className={buttonClass('secondary', 'sm', 'shrink-0 group-hover:bg-[var(--bg-hover)] group-hover:text-[var(--text-primary)]')}>
 							{wait ? (fa ? 'جزئیات' : 'Details') : (fa ? 'بررسی' : 'Review')}
-							<Chevron className="size-4" aria-hidden />
 						</span>
 					</motion.button>
 				)}

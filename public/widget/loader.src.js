@@ -715,7 +715,7 @@
                         '.vgt-cardpay{max-width:min(320px,86vw);display:flex;flex-direction:column;gap:9px;border:1px solid var(--vgt-border);border-radius:var(--vgt-r-bubble);background:var(--vgt-bg);' +
                         'box-shadow:var(--vgt-elev-1);padding:12px;animation:vgt-card-in .4s cubic-bezier(.2,.8,.3,1) both;}' +
                         '.vgt-cp-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--vgt-text);}' +
-                        '.vgt-cp-tag{font-size:11px;font-weight:500;color:var(--vgt-muted);border:1px solid var(--vgt-border);border-radius:999px;padding:1px 9px;}' +
+                        '.vgt-cp-tag{font-size:12px;font-weight:500;color:var(--vgt-muted);background:var(--vgt-surface);border-radius:999px;padding:2px 10px;}' +
                         '.vgt-cp-face{position:relative;overflow:hidden;aspect-ratio:1.586;border-radius:16px;padding:14px 16px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;' +
                         'box-shadow:inset 0 1px 0 rgba(255,255,255,.18);}' +
                         '.vgt-cp-face[data-off="1"]{filter:grayscale(1);opacity:.6;}' +
@@ -725,17 +725,29 @@
                         '.vgt-cp-holder{font-size:12px;min-height:1.5em;opacity:.92;}' +
                         '.vgt-cp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--vgt-border);border-radius:var(--vgt-r-ctl);padding:7px 8px 7px 11px;}' +
                         '[dir="rtl"] .vgt-cp-row{padding:7px 11px 7px 8px;}' +
-                        '.vgt-cp-row small{display:block;font-size:11px;color:var(--vgt-muted);line-height:1.5;}' +
+                        '.vgt-cp-row small{display:block;font-size:12px;color:var(--vgt-muted);line-height:1.5;}' +
                         '.vgt-cp-row b{display:block;direction:ltr;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;font-variant-numeric:tabular-nums;color:var(--vgt-text);white-space:nowrap;}' +
                         '.vgt-cp-copy{flex:0 0 auto;min-height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--vgt-border);background:transparent;color:var(--vgt-text);font:inherit;font-size:12px;cursor:pointer;}' +
                         '.vgt-cp-copy[data-done="1"]{background:var(--vgt-accent-soft);color:var(--vgt-accent-ink);border-color:transparent;}' +
-                        '.vgt-cp-note{font-size:11.5px;line-height:1.75;color:var(--vgt-muted);}' +
-                        '.vgt-cp-state{border-radius:var(--vgt-r-ctl);padding:9px 10px;text-align:center;font-size:12.5px;font-weight:700;background:var(--vgt-accent-soft);color:var(--vgt-text);box-shadow:inset 0 0 0 1px var(--vgt-accent-line);}' +
-                        '.vgt-cp-state[data-s="PAID"]{background:var(--vgt-accent);color:var(--vgt-on-accent);box-shadow:none;}' +
-                        '.vgt-cp-state[data-s="CLAIMED"],.vgt-cp-state[data-s="FAILED"]{background:var(--vgt-danger-soft);color:var(--vgt-danger);box-shadow:inset 0 0 0 1px var(--vgt-danger-line);}' +
-                        '.vgt-cp-state[data-s="EXPIRED"],.vgt-cp-state[data-s="CANCELLED"]{background:var(--vgt-accent-soft);color:var(--vgt-muted);}' +
+                        '.vgt-cp-note{font-size:12px;line-height:1.75;color:var(--vgt-muted);}' +
+                        // The live state, in the same colours as the chat-link card (components/commerce/card-pay-view.tsx):
+                        // amber with a live dot while waiting, red while checking or rejected, grey when closed.
+                        '.vgt-cp-state{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--vgt-r-ctl);padding:10px 12px;text-align:center;font-size:13px;font-weight:500;background:var(--vgt-warn-soft);color:var(--vgt-warn);}' +
+                        '.vgt-cp-state[data-s="CLAIMED"],.vgt-cp-state[data-s="FAILED"]{background:var(--vgt-danger-soft);color:var(--vgt-danger);}' +
+                        '.vgt-cp-state[data-s="EXPIRED"],.vgt-cp-state[data-s="CANCELLED"]{background:var(--vgt-surface);color:var(--vgt-muted);}' +
+                        '.vgt-cp-state[data-s="PAID"]{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}' +
+                        '.vgt-cp-dot{position:relative;flex:0 0 auto;width:8px;height:8px;border-radius:999px;background:currentColor;}' +
+                        '.vgt-cp-dot::before{content:"";position:absolute;inset:-4px;border-radius:999px;border:2px solid currentColor;opacity:0;animation:vgt-live 1.8s ease-out infinite;}' +
+                        '@keyframes vgt-live{from{transform:scale(.5);opacity:.7;}to{transform:scale(1.5);opacity:0;}}' +
+                        // Paid: a green panel takes the bank card's place, as on the chat link.
+                        '.vgt-cp-paid{display:grid;justify-items:center;gap:6px;border-radius:var(--vgt-r-ctl);background:var(--vgt-ok-soft);padding:20px 12px;text-align:center;color:var(--vgt-ok);}' +
+                        '.vgt-cp-paid i{display:grid;place-items:center;width:48px;height:48px;border-radius:999px;background:#059669;color:#fff;box-shadow:0 0 0 6px rgba(16,185,129,.15);}' +
+                        '.vgt-cp-paid i svg{width:24px;height:24px;stroke-width:3;}' +
+                        '.vgt-cp-paid b{margin-top:4px;font-size:15px;font-weight:800;}' +
+                        '.vgt-cp-paid span{font-size:13px;line-height:1.7;opacity:.85;}' +
+                        '.vgt-cp-paid em{font-style:normal;font-weight:700;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;}' +
                         // «پرداخت کردم»: an outline button that shows three minutes after the card, as on the payment page.
-                        '.vgt-cp-claim{min-height:44px;padding:0 12px;border:1px solid var(--vgt-border);border-radius:var(--vgt-r-ctl);background:transparent;color:var(--vgt-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}' +
+                        '.vgt-cp-claim{min-height:44px;padding:0 12px;border:1px solid var(--vgt-border-strong);border-radius:var(--vgt-r-ctl);background:transparent;color:var(--vgt-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}' +
                         '.vgt-cp-claim:hover{background:var(--vgt-accent-soft);}' +
                         '.vgt-cp-claim[disabled]{opacity:.6;cursor:progress;}' +
                         '.vgt-cp-copy:focus-visible,.vgt-cp-claim:focus-visible{outline:2px solid var(--vgt-focus);outline-offset:2px;}' +
@@ -1220,6 +1232,11 @@
                 s.setProperty('--vgt-danger', dark ? '#fecaca' : '#b91c1c')
                 s.setProperty('--vgt-danger-soft', dark ? 'rgba(239,68,68,.16)' : 'rgba(239,68,68,.12)')
                 s.setProperty('--vgt-danger-line', dark ? 'rgba(248,113,113,.36)' : 'rgba(239,68,68,.3)')
+                // Payment states (the chat-link card's amber and green), per theme.
+                s.setProperty('--vgt-warn', dark ? '#fcd34d' : '#92400e')
+                s.setProperty('--vgt-warn-soft', dark ? 'rgba(245,158,11,.14)' : '#fffbeb')
+                s.setProperty('--vgt-ok', dark ? '#6ee7b7' : '#065f46')
+                s.setProperty('--vgt-ok-soft', dark ? 'rgba(16,185,129,.14)' : '#ecfdf5')
                 // Elevation: resting cards / floating surfaces, one neutral tint.
                 s.setProperty('--vgt-elev-1', '0 1px 2px rgba(17,17,17,.06)')
                 s.setProperty('--vgt-elev-2', '0 2px 4px -1px rgba(17,17,17,.06),0 12px 28px -10px rgba(17,17,17,.18)')
@@ -1229,6 +1246,7 @@
                 s.setProperty('--vgt-text', dark ? '#f5f5f3' : '#111111')
                 s.setProperty('--vgt-muted', dark ? '#a1a1aa' : '#6b7280')
                 s.setProperty('--vgt-border', dark ? 'rgba(255,255,255,.10)' : 'rgba(17,17,17,.09)')
+                s.setProperty('--vgt-border-strong', dark ? 'rgba(255,255,255,.22)' : 'rgba(17,17,17,.2)')
                 s.setProperty('--vgt-font', resolvedFontFamily())
                 s.setProperty('--vgt-motion-control', '180ms')
                 s.setProperty('--vgt-motion-surface', '280ms')
@@ -2312,6 +2330,26 @@
                 face.appendChild(holder)
                 box.appendChild(face)
 
+                // Paid: a green panel in the bank card's place (and the address ask, pay first).
+                var paid = el('div', 'vgt-cp-paid', '<i>' + svg('tick') + '</i>')
+                var paidTitle = el('b')
+                paidTitle.textContent = fa ? 'پرداخت تأیید شد' : 'Payment confirmed'
+                var paidAmount = el('span')
+                var paidFigure = el('em')
+                paidFigure.textContent = grouped(c.amount)
+                paidAmount.appendChild(paidFigure)
+                paidAmount.appendChild(document.createTextNode(fa ? ' تومان' : ' Toman'))
+                paid.appendChild(paidTitle)
+                paid.appendChild(paidAmount)
+                if (c.needsDetails) {
+                        var after = el('span')
+                        after.textContent = fa
+                                ? 'حالا نام، شماره و آدرس ارسال رو همین‌جا بفرستید.'
+                                : 'Now send your name, phone and shipping address right here.'
+                        paid.appendChild(after)
+                }
+                box.appendChild(paid)
+
                 var details = el('div')
                 details.style.cssText = 'display:flex;flex-direction:column;gap:9px;'
                 function copyRow(label, shown, value) {
@@ -2346,24 +2384,20 @@
                 var note = el('div', 'vgt-cp-note')
                 // Rials only: a second figure in tomans gets typed into the bank app by mistake.
                 note.textContent = fa
-                        ? 'همین عدد را به ریال، بدون رُند کردن واریز کنید؛ پرداخت از روی همین عدد شناخته می‌شود.'
-                        : 'Transfer exactly this many rials, not rounded; the payment is recognised by it.'
+                        ? 'همین عدد را به ریال، بدون رُند کردن واریز کنید.'
+                        : 'Transfer exactly this many rials, not rounded.'
                 details.appendChild(note)
                 box.appendChild(details)
 
                 var state = el('div', 'vgt-cp-state')
                 state.setAttribute('role', 'status')
+                state.setAttribute('aria-live', 'polite')
+                var stateDot = el('span', 'vgt-cp-dot')
+                stateDot.setAttribute('aria-hidden', 'true')
+                var stateText = el('span')
+                state.appendChild(stateDot)
+                state.appendChild(stateText)
                 box.appendChild(state)
-                // Pay first: once paid, the address is the next message in this chat.
-                var after = null
-                if (c.needsDetails) {
-                        after = el('div', 'vgt-cp-note')
-                        after.style.textAlign = 'center'
-                        after.textContent = fa
-                                ? 'حالا نام، شماره و آدرس ارسال رو همین‌جا بفرستید.'
-                                : 'Now send your name, phone and shipping address right here.'
-                        box.appendChild(after)
-                }
                 var claim = null
                 if (c.claim) {
                         claim = el('button', 'vgt-cp-claim')
@@ -2385,13 +2419,15 @@
                                 var left = Math.max(0, Math.ceil((new Date(c.expiresAt).getTime() - Date.now()) / 60000))
                                 if (left) label += fa ? ' · ' + left.toLocaleString('fa-IR') + ' دقیقه مهلت' : ' · ' + left + ' min left'
                         }
-                        state.textContent = label
+                        stateText.textContent = label
+                        stateDot.style.display = status === 'PENDING' ? '' : 'none'
                         state.setAttribute('data-s', status)
                         details.style.display = open ? 'flex' : 'none'
-                        if (open || status === 'PAID') face.removeAttribute('data-off')
+                        face.style.display = status === 'PAID' ? 'none' : ''
+                        paid.style.display = status === 'PAID' ? '' : 'none'
+                        if (open) face.removeAttribute('data-off')
                         else face.setAttribute('data-off', '1')
                         if (claim) claim.style.display = status === 'PENDING' && Date.now() >= claimAt ? '' : 'none'
-                        if (after) after.style.display = status === 'PAID' ? '' : 'none'
                 }
                 function poll() {
                         // The card left the page (conversation cleared): stop asking.

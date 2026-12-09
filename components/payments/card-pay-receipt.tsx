@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronLeft, ChevronRight, Flag } from '@/components/ui/icons'
+import { ChevronLeft, ChevronRight } from '@/components/ui/icons'
 import { BankMark } from '@/components/payments/bank-card'
-import { PendingPulse } from '@/components/commerce/card-pay-view'
+import { PaymentStatusChip, paymentStatusLabel } from '@/components/payments/payment-status-chip'
+import { buttonClass } from '@/components/ui/button-styles'
 import { PaymentReviewDialog, formatToman, tehranClock, useLater, STAMP_BEAT_MS } from '@/components/payments/payment-review-sheet'
 import { reloadOwnerPayment, useOwnerPayment } from '@/components/payments/use-owner-payment'
 import { bankByKey } from '@/lib/payments/card/bins'
@@ -12,16 +13,6 @@ import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { PAY_TTL_MINUTES } from '@/lib/payments/card/settings'
 import type { CardPayStatus, CardPayView } from '@/lib/payments/card/pay-card'
 import { cn } from '@/lib/utils'
-
-type Tone = 'wait' | 'claim' | 'ok' | 'bad' | 'quiet'
-
-const CHIP: Record<Tone, string> = {
-	wait: 'bg-gold-100 text-gold-600',
-	claim: 'bg-gold-500 text-[#111111]',
-	ok: 'bg-emerald-50 text-emerald-700',
-	bad: 'bg-red-50 text-red-700',
-	quiet: 'bg-[var(--bg-muted)] text-[var(--text-secondary)]',
-}
 
 const TTL_MS = PAY_TTL_MINUTES * 60_000
 
@@ -44,8 +35,8 @@ function useMinutesLeft(expiresAt: string, running: boolean) {
  * the order code, where it stands, the amount in tomans, which card and when,
  * and a deadline bar that empties slowly. No card number, no copy buttons and
  * no decision buttons: the owner does not transfer the money. A tap opens the
- * decision sheet; while the customer says they paid, a gold band «بررسی»
- * sits at its foot.
+ * decision sheet; while the customer says they paid, a «بررسی» in the shared
+ * secondary button's look sits at its foot.
  */
 export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'fa' | 'en' }) {
 	const fa = locale !== 'en'
@@ -66,13 +57,7 @@ export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'f
 	const dim = status === 'EXPIRED' || status === 'FAILED' || status === 'CANCELLED'
 	const heldUntil = payment && Date.parse(payment.holdUntil) > Date.now() ? tehranClock(payment.holdUntil, fa) : null
 
-	const [tone, chip]: [Tone, string] = status === 'PENDING'
-		? ['wait', fa ? 'منتظر واریز مشتری' : 'Waiting for the customer']
-		: status === 'CLAIMED' ? ['claim', fa ? 'منتظر تأیید شما' : 'Waiting for you']
-		: status === 'PAID' ? ['ok', fa ? 'پرداخت شد' : 'Paid']
-		: status === 'FAILED' ? ['bad', fa ? 'رد شد' : 'Rejected']
-		: status === 'EXPIRED' ? ['quiet', fa ? 'مهلت تمام شد' : 'Expired']
-		: ['quiet', fa ? 'لغو شد' : 'Withdrawn']
+	const chip = paymentStatusLabel(status, fa)
 
 	const line = status === 'PENDING'
 		? <>{toCard}{sentAt ? (fa ? ` · فرستاده ${sentAt}` : ` · sent ${sentAt}`) : null}</>
@@ -102,10 +87,8 @@ export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'f
 				<span className="min-w-0 flex-1 truncate text-[12px] text-[var(--text-muted)]">
 					<span dir="ltr" className="font-mono">#{displayOrderCode(card.code)}</span>
 				</span>
-				<span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-bold', CHIP[tone])}>
-					{tone === 'wait' ? <PendingPulse className="text-gold-500" /> : tone === 'ok' ? <Check className="size-3" strokeWidth={3} aria-hidden /> : null}
-					{chip}
-				</span>
+				{/* The payments page's chip, so a state reads the same everywhere. */}
+				<PaymentStatusChip status={status} confirmedBy={payment?.confirmedBy} size="sm" className="shrink-0" />
 				{canOpen && status !== 'CLAIMED' ? <Chevron className="size-4 shrink-0 text-[var(--text-muted)] opacity-70 transition-opacity group-hover:opacity-100" aria-hidden /> : null}
 			</span>
 			<span className="text-[13px] text-[var(--text-muted)]">
@@ -129,14 +112,10 @@ export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'f
 					</span>
 				</span>
 			) : null}
-			{status === 'CLAIMED' ? (
-				<span className="-mx-3 -mb-3 mt-1 flex items-center gap-2 border-t border-gold-200 bg-gold-100 px-3 py-2 text-[12px] text-gold-600">
-					<Flag className="size-3.5 shrink-0" aria-hidden />
-					<span>{fa ? 'مشتری می‌گوید واریز کرده' : 'The customer says they paid'}</span>
-					<b className="ms-auto inline-flex items-center gap-0.5 whitespace-nowrap text-[13px] font-extrabold text-[var(--text-primary)]">
-						{fa ? 'بررسی' : 'Review'}
-						<Chevron className="size-3.5" aria-hidden />
-					</b>
+			{status === 'CLAIMED' && canOpen ? (
+				// The shared secondary button's look (the whole receipt is the control).
+				<span className={buttonClass('secondary', 'sm', 'mt-1.5 w-full group-hover:bg-[var(--bg-hover)] group-hover:text-[var(--text-primary)]')}>
+					{fa ? 'بررسی' : 'Review'}
 				</span>
 			) : null}
 		</>

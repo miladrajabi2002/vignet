@@ -9,7 +9,7 @@ import { useLocale } from 'next-intl'
 import { Check, ChevronLeft, Copy, MessageSquareText, PackageCheck, PackageX, ReceiptText, Trash2, X } from '@/components/ui/icons'
 import type { ChannelType } from '@prisma/client'
 import { SideSheet } from '@/components/ui/side-sheet'
-import { StatusChip, type ChipTone } from '@/components/ui/status-chip'
+import { PaymentStatusChip } from '@/components/payments/payment-status-chip'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { ChannelAvatarMark, ChannelDot, channelLabel } from '@/components/crm/channel-badge'
 import { BankMark } from '@/components/payments/bank-card'
@@ -54,32 +54,12 @@ export interface PaymentRowData {
 	storeOrder: { number: string | null; queued: boolean; error: string | null } | null
 }
 
-const STATUS: Record<string, { tone: ChipTone; fa: string; en: string }> = {
-	PENDING: { tone: 'warn', fa: 'در انتظار واریز', en: 'Waiting for transfer' },
-	CLAIMED: { tone: 'signal', fa: 'منتظر تأیید شما', en: 'Waiting for you' },
-	PAID: { tone: 'ok', fa: 'پرداخت‌شده', en: 'Paid' },
-	EXPIRED: { tone: 'neutral', fa: 'منقضی', en: 'Expired' },
-	FAILED: { tone: 'danger', fa: 'رد شد', en: 'Rejected' },
-	CANCELLED: { tone: 'neutral', fa: 'لغو شد', en: 'Cancelled' },
-}
-
 function useFormat() {
 	const fa = useLocale() !== 'en'
 	const numbers = fa ? 'fa-IR' : 'en-US'
 	const time = new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' })
 	const clock = new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-GB', { timeStyle: 'short', timeZone: 'Asia/Tehran' })
 	return { fa, numbers, time: (value: string) => time.format(new Date(value)), clock: (value: string) => clock.format(new Date(value)), num: (value: number) => value.toLocaleString(numbers) }
-}
-
-export function PaymentStatusChip({ status, confirmedBy, size = 'md' }: { status: string; confirmedBy?: string | null; size?: 'sm' | 'md' }) {
-	const { fa } = useFormat()
-	const tone = STATUS[status] ?? STATUS.CANCELLED
-	const byHand = status === 'PAID' && confirmedBy && confirmedBy !== 'AUTO'
-	return (
-		<StatusChip tone={tone.tone} dot pulse={status === 'PENDING' || status === 'CLAIMED'} className={size === 'sm' ? 'text-[12px]' : undefined}>
-			{fa ? tone.fa : tone.en}{byHand ? (fa ? ' · دستی' : ' · by hand') : ''}
-		</StatusChip>
-	)
 }
 
 /** Who the payment came from: the conversation's customer and their app. */
