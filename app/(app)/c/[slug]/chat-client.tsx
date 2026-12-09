@@ -31,6 +31,7 @@ import { CardPayCardView } from '@/components/commerce/card-pay-view'
 import type { CardPayView } from '@/lib/payments/card/pay-card'
 import { parseCheckoutDirective, type CheckoutCard } from '@/lib/commerce/checkout-card'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
+import { scrollBoxTo } from '@/lib/scroll-box'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -274,10 +275,7 @@ export function ChatLinkClient({
 			if (gap > 120) return
 		}
 		requestAnimationFrame(() => {
-			el.scrollTo({
-				top: el.scrollHeight,
-				behavior: smooth ? 'smooth' : 'auto',
-			})
+			scrollBoxTo(el, el.scrollHeight, smooth ? 'smooth' : 'auto')
 		})
 	}, [])
 

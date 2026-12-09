@@ -43,6 +43,7 @@ import { cn } from '@/lib/utils'
 import { LOCK_PX, useHoldToRecord } from '@/components/vigento/use-hold-to-record'
 import { IconSwap } from '@/components/ui/icon-swap'
 import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
+import { scrollBoxTo } from '@/lib/scroll-box'
 
 export type VigentoLocale = 'fa' | 'en'
 
@@ -345,7 +346,7 @@ export function VigentoChat({
   useEffect(() => {
     const el = scrollRef.current
     if (!el || !atBottom.current) return
-    el.scrollTo({ top: el.scrollHeight, behavior: reduce || messages.length <= 2 ? 'auto' : 'smooth' })
+    scrollBoxTo(el, el.scrollHeight, reduce || messages.length <= 2 ? 'auto' : 'smooth')
   }, [messages, busy, reduce])
 
   const loadConversations = useCallback(async () => {

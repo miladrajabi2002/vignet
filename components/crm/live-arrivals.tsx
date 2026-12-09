@@ -18,6 +18,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Sparkles } from '@/components/ui/icons'
 import { cn } from '@/lib/utils'
 import { clearTypingSource, setTypingSource } from '@/lib/live/typing-store'
+import { scrollBoxTo } from '@/lib/scroll-box'
 
 type LiveResource = 'conversations' | 'contacts' | 'contact' | 'orders' | 'payments' | 'appointments' | 'overview'
 
@@ -234,7 +235,7 @@ export function LiveRefreshProbe({
       onClick={() => {
         if (!scroller) return scrollToPageTop()
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        scroller.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+        scrollBoxTo(scroller, 0, reduce ? 'auto' : 'smooth')
       }}
       data-show={pending || undefined}
       data-in={inBox ? '' : undefined}
