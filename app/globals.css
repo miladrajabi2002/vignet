@@ -3932,6 +3932,82 @@ html[data-chat-instant] .conv-tabs-ind { transition: none !important; }
                 }
         }
 
+        /* The segmented status filter (FilterChips variant="segmented", the
+           orders list): one grey track with the picked option raised, never a
+           sideways scroll. Each count is a small badge pinned to its option's
+           top corner, so the labels keep the whole width and the numbers stay
+           in one place; a count that waits for the owner is gold. */
+        .filter-chips[data-variant="segmented"] {
+                display: grid;
+                grid-template-columns: repeat(var(--seg-cols, 3), minmax(0, 1fr));
+                gap: 0.25rem;
+                padding: 0.25rem;
+                overflow: visible;
+                border-radius: var(--radius-control);
+                background: rgba(var(--ink-rgb), 0.055);
+                -webkit-mask-image: none;
+                mask-image: none;
+        }
+        @media (min-width: 768px) {
+                .filter-chips[data-variant="segmented"] {
+                        grid-template-columns: repeat(var(--seg-n, 3), minmax(6.5rem, auto));
+                }
+        }
+        .filter-chips[data-variant="segmented"] .filter-chip {
+                position: relative;
+                min-width: 0;
+                min-height: 2.5rem;
+                justify-content: center;
+                padding-inline: 0.75rem;
+                border: 0;
+                border-radius: var(--radius-chip);
+                background: transparent;
+                color: var(--text-secondary);
+                font-weight: 500;
+                transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+        }
+        .filter-chips[data-variant="segmented"] .filter-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        .filter-chips[data-variant="segmented"] .filter-chip:is([aria-pressed="true"], [aria-current="true"]) {
+                background: var(--bg-elevated);
+                color: var(--text-primary);
+                font-weight: 600;
+                box-shadow: 0 1px 1px rgba(17, 17, 17, 0.04), 0 4px 12px rgba(17, 17, 17, 0.07);
+        }
+        .filter-chips[data-variant="segmented"] .filter-chip-count {
+                position: absolute;
+                top: -0.5rem;
+                inset-inline-end: 0.25rem;
+                display: inline-grid;
+                place-items: center;
+                min-width: 1.25rem;
+                height: 1.25rem;
+                padding-inline: 0.3125rem;
+                border-radius: 999px;
+                background: var(--bg-elevated);
+                box-shadow: 0 0 0 1px var(--border-default), 0 1px 2px rgba(17, 17, 17, 0.06);
+                color: var(--text-secondary);
+                font-size: 12px;
+                font-weight: 700;
+                line-height: 1;
+        }
+        .filter-chips[data-variant="segmented"] .filter-chip:is([aria-pressed="true"], [aria-current="true"]) .filter-chip-count {
+                background: var(--text-primary);
+                box-shadow: none;
+                color: var(--on-ink);
+        }
+        .filter-chips[data-variant="segmented"] .filter-chip .filter-chip-count[data-alert] {
+                background: var(--notif-strong);
+                box-shadow: none;
+                color: #fff;
+        }
+        html[data-theme="dark"] .filter-chips[data-variant="segmented"] .filter-chip .filter-chip-count[data-alert] { color: var(--notif-ink); }
+        @media (hover: hover) and (pointer: fine) {
+                .filter-chips[data-variant="segmented"] .filter-chip:not([aria-current="true"]):not([aria-pressed="true"]):hover {
+                        background: rgba(255, 255, 255, 0.55);
+                        color: var(--text-primary);
+                }
+        }
+
         /* SH-G2 — phones: a section's "new …" action floats above the bottom
            bar. On the way down (the bar gets smaller) the label slides back
            into the + and the button follows the bar down. */

@@ -1188,7 +1188,7 @@
       "searchLabel": "Search orders",
       "searchPlaceholder": "Order number, name, phone or tracking code…",
       "statusLabel": "Order status",
-      "allStatuses": "All statuses",
+      "allStatuses": "All",
       "filters": "Filters",
       "showResults": "Show results",
       "results": "{count} orders found",

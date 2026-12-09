@@ -64,15 +64,17 @@ describe('shared adaptive mobile UI contract', () => {
     const tabs = source('components/products/commerce-tabs.tsx')
 
     expect(search).toContain('sticky-under-header')
-    // SL-x6 / SH-H2: the status is a row of chips with counts, not a select behind a sheet.
+    // SL-x6 / SH-H2: the status is one segmented track with its counts on the
+    // options' corners (never a sideways scroll), not a select behind a sheet.
     expect(search).toContain('<FilterChips')
+    expect(search).toContain('variant="segmented"')
     expect(search).not.toContain('<MaterialSelect')
     expect(search).not.toContain('aria-live="polite"')
     expect(orders).toContain('<OrderEntry')
     expect(mobileOrder).toContain('<SideSheet')
     expect(mobileOrder).toContain("'aria-haspopup': 'dialog'")
     expect(orders).toContain('spatial-surface hidden overflow-hidden rounded-card !bg-white')
-    expect(search).toContain('spatial-surface space-y-2 rounded-card !bg-white')
+    expect(search).toContain('spatial-surface rounded-card !bg-white')
     // SL-A2: products / orders / chat requests are one «فروش» head card with
     // the shared sticky section tabs under it.
     expect(tabs).toContain('<SectionHead')

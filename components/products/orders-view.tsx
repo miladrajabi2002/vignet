@@ -14,7 +14,7 @@ import { ORDER_ROW_GRID } from '@/components/products/order-row-grid'
 import { PlanLimitNotice, type PlanLimitInfo } from '@/components/billing/plan-limit-notice'
 import { checkWorkspaceResourceCreateAllowed } from '@/lib/billing/entitlements'
 import { getEffectivePlanDefs, planResourceLimit, recommendedUpgradePlan } from '@/lib/billing/plans'
-import { dateLocaleTag } from '@/lib/localized-date'
+import { DEFAULT_DISPLAY_TIMEZONE, dateLocaleTag } from '@/lib/localized-date'
 import { searchVariants } from '@/lib/search/persian'
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
 import { LiveArrivalItem, LiveArrivalProvider, LiveRefreshProbe } from '@/components/crm/live-arrivals'
@@ -146,10 +146,18 @@ export async function OrdersView({
   const listedCount = totalOrders + gatewayOrders.length
   const hasFilters = Boolean(q || status)
   const numberLocale = locale === 'en' ? 'en-US' : 'fa-IR'
-  const dateFormatter = new Intl.DateTimeFormat(dateLocaleTag(locale === 'en' ? 'en' : 'fa'), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
+  const dateTag = dateLocaleTag(locale === 'en' ? 'en' : 'fa')
+  const timeZone = DEFAULT_DISPLAY_TIMEZONE
+  const dateFormatter = new Intl.DateTimeFormat(dateTag, { dateStyle: 'medium', timeStyle: 'short', timeZone })
+  // The list shows day and time; the year only for an order from another year.
+  const yearFormatter = new Intl.DateTimeFormat(dateTag, { year: 'numeric', timeZone })
+  const dayFormatter = new Intl.DateTimeFormat(dateTag, { day: 'numeric', month: 'long', timeZone })
+  const timeFormatter = new Intl.DateTimeFormat(dateTag, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
+  const thisYear = yearFormatter.format(new Date())
+  function shortDate(date: Date) {
+    if (yearFormatter.format(date) !== thisYear) return dateFormatter.format(date)
+    return `${dayFormatter.format(date)}${locale === 'en' ? ', ' : '، '}${timeFormatter.format(date)}`
+  }
   function makeHref(nextPage: number) {
     const nextParams = new URLSearchParams()
     if (q) nextParams.set('q', q)
@@ -165,16 +173,16 @@ export async function OrdersView({
       : value
   }
 
-  function amountLabel(total: number, currency: string) {
+  /** The amount as one label (details sheet) and as figure + unit (list). */
+  function amountParts(total: number, currency: string) {
     const normalizedCurrency = currency.toUpperCase()
-    const currencyLabel = normalizedCurrency === 'IRR'
+    const amountUnit = normalizedCurrency === 'IRR'
       ? t('rial')
       : normalizedCurrency === 'IRT' || normalizedCurrency === 'TMN'
         ? t('toman')
         : normalizedCurrency
-    return new Intl.NumberFormat(numberLocale, {
-      maximumFractionDigits: 2,
-    }).format(total) + ' ' + currencyLabel
+    const amountValue = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 }).format(total)
+    return { amountLabel: `${amountValue} ${amountUnit}`, amountValue, amountUnit }
   }
 
   type OrderRow = (typeof orders)[number]
@@ -185,13 +193,17 @@ export async function OrdersView({
       orderNumber: order.externalOrderId,
       storeLabel: shortStoreUrl(order.integration.storeUrl),
       customerName: order.customerName || t('unknownCustomer'),
+      customerKnown: Boolean(order.customerName),
       customerContact: order.customerPhone ? formatPhone(order.customerPhone) : order.customerEmail || null,
       itemsLabel: order.itemsSummary || t('itemsCount', { count: order.itemCount }),
       itemsCountLabel: order.itemsSummary ? t('itemsCount', { count: order.itemCount }) : null,
       statusLabel: statusLabel(order.status),
       statusClassName: statusClassName(order.status),
-      amountLabel: amountLabel(order.total, order.currency),
+      // «در انتظار بررسی»: the store waits for the owner to confirm the payment.
+      attention: order.status === 'on-hold',
+      ...amountParts(order.total, order.currency),
       dateLabel: dateFormatter.format(order.orderDate ?? order.createdAt),
+      dateShortLabel: shortDate(order.orderDate ?? order.createdAt),
       amountTitle: t('amount'),
       dateTitle: t('date'),
       detailsLabel: t('details'),
@@ -211,15 +223,19 @@ export async function OrdersView({
         ? (locale === 'en' ? `Vigent gateway · ${order.siteName ?? 'connected site'}` : `درگاه ویجنت · ${order.siteName ?? 'سایت متصل'}`)
         : locale === 'en' ? 'Vigent · card transfer' : 'ویجنت · کارت‌به‌کارت',
       customerName: order.customerName || t('unknownCustomer'),
+      customerKnown: Boolean(order.customerName),
       customerContact: order.customerPhone ? formatPhone(order.customerPhone) : null,
       itemsLabel: items || t('itemsCount', { count }),
       itemsCountLabel: items ? t('itemsCount', { count }) : null,
       statusLabel: order.handledAt
         ? bySite ? (locale === 'en' ? 'Delivered by the site' : 'تحویل‌شده توسط سایت') : (locale === 'en' ? 'Handled' : 'رسیدگی شد')
         : (locale === 'en' ? 'Paid · to deliver' : 'پرداخت‌شده · منتظر رسیدگی'),
-      statusClassName: statusClassName(state),
-      amountLabel: amountLabel(order.total, 'IRT'),
+      // Paid and not handled yet: it waits for the owner, so it reads amber.
+      statusClassName: order.handledAt ? statusClassName(state) : 'ui-chip ui-chip-warn',
+      attention: !order.handledAt,
+      ...amountParts(order.total, 'IRT'),
       dateLabel: dateFormatter.format(order.paidAt),
+      dateShortLabel: shortDate(order.paidAt),
       amountTitle: t('amount'),
       dateTitle: t('date'),
       detailsLabel: t('details'),
@@ -319,27 +335,22 @@ export async function OrdersView({
       <CommerceTabs
         live={page === 1}
         actions={
-          <>
-            <BulkDeleteMenu
-              endpoint="/api/products/orders/bulk"
-              undoKind="order"
-              entityLabel={locale === 'en' ? 'orders' : 'سفارش'}
-              compactOnMobile
-              options={[
-                { scope: 'cancelled', label: locale === 'en' ? 'Delete cancelled and failed orders' : 'حذف سفارش‌های لغوشده و ناموفق', hint: locale === 'en' ? 'Cancelled, refunded or failed payment' : 'لغوشده، مرجوعی یا پرداخت ناموفق' },
-                { scope: 'completed', label: locale === 'en' ? 'Delete completed orders' : 'حذف سفارش‌های تکمیل‌شده', hint: locale === 'en' ? 'Delivered or handled; nothing left to follow up' : 'تحویل یا رسیدگی شده‌اند و پیگیری لازم ندارند' },
-                { scope: 'older_90d', label: locale === 'en' ? 'Delete orders older than 3 months' : 'حذف سفارش‌های قدیمی‌تر از سه ماه', hint: locale === 'en' ? 'Placed more than 90 days ago' : 'ثبت‌شده بیش از ۹۰ روز پیش' },
-                { scope: 'all', label: t('deleteAll'), hint: locale === 'en' ? 'Every order, whatever its status' : 'همهٔ سفارش‌ها با هر وضعیتی' },
-              ]}
-              extraWarning={[
-                locale === 'en' ? 'Store orders: only the copy in Vigent is removed; they stay in your store' : 'از سفارش‌های فروشگاه فقط نسخهٔ ویجنت حذف می‌شود و در فروشگاه شما می‌مانند',
-                locale === 'en' ? 'Orders paid through the Vigent gateway also leave the payment gateway tab' : 'سفارش‌هایی که با درگاه ویجنت پرداخت شده‌اند از تب «درگاه پرداخت» هم برداشته می‌شوند',
-              ].filter(Boolean).join('. ')}
-            />
-            <span className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-default)] px-3 text-sm text-[var(--text-secondary)]">
-              {t('total', { count: listedCount.toLocaleString(locale === 'en' ? 'en-US' : 'fa-IR') })}
-            </span>
-          </>
+          <BulkDeleteMenu
+            endpoint="/api/products/orders/bulk"
+            undoKind="order"
+            entityLabel={locale === 'en' ? 'orders' : 'سفارش'}
+            compactOnMobile
+            options={[
+              { scope: 'cancelled', label: locale === 'en' ? 'Delete cancelled and failed orders' : 'حذف سفارش‌های لغوشده و ناموفق', hint: locale === 'en' ? 'Cancelled, refunded or failed payment' : 'لغوشده، مرجوعی یا پرداخت ناموفق' },
+              { scope: 'completed', label: locale === 'en' ? 'Delete completed orders' : 'حذف سفارش‌های تکمیل‌شده', hint: locale === 'en' ? 'Delivered or handled; nothing left to follow up' : 'تحویل یا رسیدگی شده‌اند و پیگیری لازم ندارند' },
+              { scope: 'older_90d', label: locale === 'en' ? 'Delete orders older than 3 months' : 'حذف سفارش‌های قدیمی‌تر از سه ماه', hint: locale === 'en' ? 'Placed more than 90 days ago' : 'ثبت‌شده بیش از ۹۰ روز پیش' },
+              { scope: 'all', label: t('deleteAll'), hint: locale === 'en' ? 'Every order, whatever its status' : 'همهٔ سفارش‌ها با هر وضعیتی' },
+            ]}
+            extraWarning={[
+              locale === 'en' ? 'Store orders: only the copy in Vigent is removed; they stay in your store' : 'از سفارش‌های فروشگاه فقط نسخهٔ ویجنت حذف می‌شود و در فروشگاه شما می‌مانند',
+              locale === 'en' ? 'Orders paid through the Vigent gateway also leave the payment gateway tab' : 'سفارش‌هایی که با درگاه ویجنت پرداخت شده‌اند از تب «درگاه پرداخت» هم برداشته می‌شوند',
+            ].filter(Boolean).join('. ')}
+          />
         }
         active="orders"
         productsLabel={productsT('title')}
@@ -370,6 +381,7 @@ export async function OrdersView({
         closeFilters={t('showResults')}
         resultsLabel={t('results', { count: listedCount })}
         statusCounts={statusCounts}
+        alertStatuses={[...(attention.orders > 0 ? ['processing'] : []), 'on-hold']}
       />
 
       {listed.length === 0 ? (

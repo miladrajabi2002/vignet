@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useRef } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { useLocale } from 'next-intl'
 import { useEdgeFade } from '@/lib/hooks/use-edge-fade'
 import { cn } from '@/lib/utils'
@@ -29,24 +29,39 @@ export function FilterChips({
 	onSelect,
 	label,
 	className,
+	variant = 'row',
 }: {
 	items: FilterChipItem[]
 	active: string
 	onSelect?: (key: string) => void
 	label: string
 	className?: string
+	/**
+	 * `segmented`: one track that never scrolls (it wraps into rows on narrow
+	 * phones), each count on its option's top corner instead of after the
+	 * label, so the labels keep the whole width and the numbers one place.
+	 */
+	variant?: 'row' | 'segmented'
 }) {
 	const row = useRef<HTMLDivElement>(null)
 	useEdgeFade(row)
 	const nf = new Intl.NumberFormat(useLocale() === 'en' ? 'en-US' : 'fa-IR')
 
 	return (
-		<div ref={row} role="group" aria-label={label} className={cn('filter-chips', className)}>
+		<div
+			ref={row}
+			role="group"
+			aria-label={label}
+			data-variant={variant === 'segmented' ? 'segmented' : undefined}
+			// Phones: up to three options share a row; four make two pairs.
+			style={variant === 'segmented' ? { '--seg-n': items.length, '--seg-cols': items.length <= 3 ? items.length : items.length === 4 ? 2 : 3 } as CSSProperties : undefined}
+			className={cn('filter-chips', className)}
+		>
 			{items.map((item) => {
 				const selected = item.key === active
 				const inner = (
 					<>
-						<span>{item.label}</span>
+						<span className="filter-chip-label">{item.label}</span>
 						{typeof item.count === 'number' && item.count > 0 && (
 							<span className="filter-chip-count" data-alert={item.alert || undefined}>
 								{item.count > 999 ? `${nf.format(999)}+` : nf.format(item.count)}

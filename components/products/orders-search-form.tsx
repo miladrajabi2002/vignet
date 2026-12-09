@@ -32,6 +32,7 @@ export function OrdersSearchForm({
   allStatuses,
   clearFilters,
   statusCounts,
+  alertStatuses = [],
 }: {
   /** Where the list lives: under products, or as a tab of the menu. */
   basePath?: string
@@ -50,6 +51,8 @@ export function OrdersSearchForm({
   resultsLabel?: string
   /** How many orders each status has (SL-x6: the chips show them). */
   statusCounts?: Record<string, number>
+  /** Statuses whose count is something waiting for the owner (gold badge). */
+  alertStatuses?: string[]
 }) {
   const router = useRouter()
   const [searchInput, setSearchInput, markSearchSent] = useUrlSearchInput(defaultQuery)
@@ -123,15 +126,15 @@ export function OrdersSearchForm({
     )
   }
 
-  // SL-x6 / SH-H2: status is a row of chips with counts under the search,
-  // on phones and desktop alike; statuses with nothing in them stay out of
-  // the row unless picked.
+  // SL-x6 / SH-H2: status is one segmented track with each count on its
+  // option's corner (never a sideways scroll); statuses with nothing in them
+  // stay out of the track unless picked.
   const total = statusCounts ? Object.values(statusCounts).reduce((sum, n) => sum + n, 0) : null
   const chips = [
     { key: '', label: allStatuses, count: total },
     ...statusOptions
       .filter((option) => !statusCounts || (statusCounts[option.value] ?? 0) > 0 || option.value === statusInput)
-      .map((option) => ({ key: option.value, label: option.label, count: statusCounts?.[option.value] ?? null, alert: option.value === 'pending' })),
+      .map((option) => ({ key: option.value, label: option.label, count: statusCounts?.[option.value] ?? null, alert: alertStatuses.includes(option.value) })),
   ]
 
   return (
@@ -141,8 +144,10 @@ export function OrdersSearchForm({
       onSubmit={(event) => event.preventDefault()}
       className="sticky-under-header z-20"
     >
-      <div className="spatial-surface space-y-2 rounded-card !bg-white p-2.5 shadow-[var(--elev-1)] md:p-3.5 md:shadow-[var(--shadow-card)]">
-        <div className="flex items-center gap-2">
+      {/* Phones: the search, then the status track under it. From md up the
+          two share one row, the track at the end. */}
+      <div className="spatial-surface rounded-card !bg-white p-2.5 shadow-[var(--elev-1)] md:flex md:items-center md:gap-3 md:p-3 md:shadow-[var(--shadow-card)]">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           {searchField('orders-search')}
           {hasFilters && (
             <button
@@ -157,10 +162,12 @@ export function OrdersSearchForm({
           )}
         </div>
         <FilterChips
+          variant="segmented"
           label={statusLabel}
           active={statusInput}
           onSelect={(key) => setStatusInput(key)}
-          items={chips.map((chip) => ({ ...chip, key: chip.key }))}
+          items={chips}
+          className="mt-3.5 md:mt-0 md:shrink-0"
         />
       </div>
     </form>

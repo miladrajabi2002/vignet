@@ -1188,7 +1188,7 @@
       "searchLabel": "جستجوی سفارش‌ها",
       "searchPlaceholder": "شماره سفارش، نام، تلفن یا کد رهگیری…",
       "statusLabel": "وضعیت سفارش",
-      "allStatuses": "همهٔ وضعیت‌ها",
+      "allStatuses": "همه",
       "filters": "فیلترها",
       "showResults": "نمایش نتیجه‌ها",
       "results": "{count, number} سفارش پیدا شد",
