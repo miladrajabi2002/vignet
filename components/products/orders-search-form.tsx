@@ -85,16 +85,6 @@ export function OrdersSearchForm({
     return () => window.clearTimeout(timer)
   }, [searchInput, statusInput, defaultQuery, defaultStatus, router, markSearchSent, basePath])
 
-  const hasFilters = !!searchInput.trim() || !!statusInput
-
-  function clearAll() {
-    setSearchInput('')
-    setStatusInput('')
-    startSearchTransition(() => {
-      router.replace(basePath, { scroll: false })
-    })
-  }
-
   function searchField(id: string, className?: string) {
     return (
       <div className={cn('relative min-w-0 flex-1', className)}>
@@ -147,19 +137,10 @@ export function OrdersSearchForm({
       {/* Phones: the search, then the status track under it. From md up the
           two share one row, the track at the end. */}
       <div className="spatial-surface rounded-card !bg-white p-2.5 shadow-[var(--elev-1)] md:flex md:items-center md:gap-3 md:p-3 md:shadow-[var(--shadow-card)]">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        {/* No separate «clear» button: the field's own X empties the search
+            and «همه» drops the status. */}
+        <div className="flex min-w-0 flex-1 items-center">
           {searchField('orders-search')}
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearAll}
-              aria-label={clearFilters}
-              title={clearFilters}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white text-[var(--text-muted)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
         </div>
         <FilterChips
           variant="segmented"
