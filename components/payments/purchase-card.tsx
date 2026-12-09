@@ -21,9 +21,10 @@ export type PurchaseView = Omit<Purchase, 'paidAt' | 'handledAt'> & { paidAt: Da
  * to, how it was paid and where it goes, with «رسیدگی شد» while it waits.
  * `card` stands alone with its own header; `plain` is the body only, for a
  * row or sheet that already shows the code, date and state.
- * `conversationLink` is off inside the conversation itself.
+ * `conversationLink` is off inside the conversation itself; `actions` off
+ * leaves «رسیدگی شد» to a surface that runs it itself (the phone dock).
  */
-export function PurchaseCard({ purchase, locale, conversationLink = true, variant = 'card', className }: { purchase: PurchaseView; locale: 'fa' | 'en'; conversationLink?: boolean; variant?: 'card' | 'plain'; className?: string }) {
+export function PurchaseCard({ purchase, locale, conversationLink = true, actions = true, variant = 'card', className }: { purchase: PurchaseView; locale: 'fa' | 'en'; conversationLink?: boolean; actions?: boolean; variant?: 'card' | 'plain'; className?: string }) {
 	const fa = locale !== 'en'
 	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
 	const money = (value: number) => `${nf.format(Math.round(value))} ${fa ? 'تومان' : 'Toman'}`
@@ -33,6 +34,7 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 	const showSubtotal = subtotal > 0 && (purchase.shipping?.cost || purchase.discount)
 	const confirmed = purchase.confirmedBy ? CONFIRMED_BY[purchase.confirmedBy] : null
 	const chat = conversationLink && purchase.conversationId ? purchase.conversationId : null
+	const handle = actions ? purchase.paymentId : null
 
 	const facts: Array<{ icon: React.ReactNode; label: string; value: React.ReactNode }> = [
 		{
@@ -83,8 +85,8 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 				))}
 			</dl>
 
-			{purchase.paymentId || chat ? (
-				<div className={cn('grid gap-2', purchase.paymentId && chat ? 'grid-cols-2 sm:flex sm:justify-end' : 'sm:flex sm:justify-end')}>
+			{handle || chat ? (
+				<div className={cn('grid gap-2', handle && chat ? 'grid-cols-2 sm:flex sm:justify-end' : 'sm:flex sm:justify-end')}>
 					{chat ? (
 						<Link
 							href={`/conversations/${chat}`}
@@ -94,7 +96,7 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, varian
 							{fa ? 'گفتگوی خرید' : 'Open the chat'}
 						</Link>
 					) : null}
-					{purchase.paymentId ? <PaymentHandledButton paymentId={purchase.paymentId} handled={!waiting} className="[&>button]:w-full sm:[&>button]:w-auto" /> : null}
+					{handle ? <PaymentHandledButton paymentId={handle} handled={!waiting} className="[&>button]:w-full sm:[&>button]:w-auto" /> : null}
 				</div>
 			) : null}
 		</>

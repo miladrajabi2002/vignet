@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { PaymentActions, PaymentHandledButton } from '@/components/payments/payment-actions'
 import { PaymentReviewSheet } from '@/components/payments/payment-review-sheet'
 import { PurchaseCard } from '@/components/payments/purchase-card'
+import { PurchaseDock } from '@/components/payments/purchase-dock'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { awaitingHandlingWhere, loadConversationPurchases } from '@/lib/payments/card/fulfilment'
 
@@ -12,6 +13,11 @@ import { awaitingHandlingWhere, loadConversationPurchases } from '@/lib/payments
  * SMS has matched, so the owner decides — a quiet bar that opens the review
  * sheet (PaymentReviewSheet) until they do. A
  * payment that is simply waiting for its transfer shows as a quiet line.
+ *
+ * Phones have one tab over the reply box for what waits on the owner: a
+ * payment to review takes it first (the customer is held until then), else
+ * the paid orders to deliver («خرید موفق», PurchaseDock). What docks is
+ * marked `data-dock` here, so phones hide it at the top of the thread.
  * Tolerates a database without the gateway tables (before the migration).
  */
 export async function ConversationPaymentBanner({ workspaceId, conversationId, locale }: { workspaceId: string; conversationId: string; locale: 'fa' | 'en' }) {
@@ -26,12 +32,29 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 	const purchases = await loadConversationPurchases(workspaceId, conversationId, { awaitingOnly: true }).catch(() => [])
 	if (!payments.length && !purchases.length) return null
 	const money = (value: number) => `${value.toLocaleString(fa ? 'fa-IR' : 'en-US')} ${fa ? 'تومان' : 'Toman'}`
+	const reviewDocks = payments.some((payment) => payment.status === 'CLAIMED')
+	const docked = reviewDocks ? [] : purchases.flatMap((purchase) => (purchase.paymentId ? [{ ...purchase, paymentId: purchase.paymentId }] : []))
 	return (
 		<div className="grid shrink-0 gap-2">
+			{docked.length ? (
+				<PurchaseDock
+					// A new thread brings a new reply box: look for its slot again.
+					key={`${conversationId}:${docked.map((purchase) => purchase.paymentId).join(',')}`}
+					locale={locale}
+					purchases={docked.map((purchase) => ({
+						paymentId: purchase.paymentId,
+						code: displayOrderCode(purchase.code),
+						total: purchase.total,
+						paidAt: purchase.paidAt.toISOString(),
+						customerName: purchase.customerName,
+						card: <PurchaseCard purchase={purchase} locale={locale} conversationLink={false} actions={false} variant="plain" />,
+					}))}
+				/>
+			) : null}
 			{purchases.map((purchase) => {
 				const lines = purchase.lines.map((line) => `${line.name}${line.quantity > 1 ? ` ×${line.quantity.toLocaleString(fa ? 'fa-IR' : 'en-US')}` : ''}`).join('، ')
 				return (
-					<details key={purchase.id} className="group rounded-card border border-emerald-300 bg-emerald-50">
+					<details key={purchase.id} data-dock={docked.some((item) => item.id === purchase.id) ? '' : undefined} className="group rounded-card border border-emerald-300 bg-emerald-50">
 						<summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
 							<PartyPopper className="size-[18px] shrink-0 text-emerald-700" aria-hidden />
 							<span className="text-[15px] font-bold text-emerald-900">{fa ? 'خرید موفق' : 'Paid order'}</span>
