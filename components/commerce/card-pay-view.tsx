@@ -22,7 +22,7 @@ const TONE: Record<CardPayStatus, string> = {
 /** The owner's own words for each state (the panel's conversation), same colours as the customer's. */
 const OWNER_LABEL: Record<CardPayStatus, { fa: string; en: string }> = {
 	PENDING: { fa: 'منتظر واریز مشتری', en: 'Waiting for the customer' },
-	CLAIMED: { fa: 'مشتری گفت واریز کرده', en: 'The customer says they paid' },
+	CLAIMED: { fa: 'منتظر تأیید شما', en: 'Waiting for you' },
 	PAID: { fa: 'پرداخت تأیید شد', en: 'Payment confirmed' },
 	EXPIRED: { fa: 'مهلت پرداخت تمام شد', en: 'The time to pay ran out' },
 	FAILED: { fa: 'رد شد؛ واریزی پیدا نشد', en: 'Rejected; no transfer found' },
@@ -167,6 +167,7 @@ export function CardPayCardView({
 	status: controlled,
 	actions,
 	paidNote,
+	detail,
 }: {
 	card: CardPay
 	/** The chat's colours; the card itself stays neutral since «پرداخت کردم» is an outline button. */
@@ -179,15 +180,18 @@ export function CardPayCardView({
 	unit?: 'toman' | 'rial'
 	onStatus?: (status: CardPayStatus) => void
 	/**
-	 * The owner's view in the panel: no card-number row (they do not transfer),
-	 * the states in their own words, `actions` under the state and `paidNote`
-	 * (how it was confirmed) in the paid panel.
+	 * The owner's view in the panel: no rows to copy (they do not transfer),
+	 * the amount in rials and `detail` under it, the states in their own
+	 * words, `actions` under the state and `paidNote` (how it was confirmed)
+	 * in the paid panel.
 	 */
 	owner?: boolean
 	/** The state from outside (the owner's live payment); the card then does not ask by itself. */
 	status?: CardPayStatus
 	actions?: (status: CardPayStatus) => ReactNode
 	paidNote?: string
+	/** Owner: one line under the amount («مشتری ۰۱:۳۹ گفت واریز کرده؛ پیامک بانک نرسیده.»). */
+	detail?: string
 }) {
 	const fa = card.lang !== 'en'
 	const own = useCardPayStatus(card.authority, card.status, { live: live && !controlled, onChange: (next) => onStatus?.(next) })
@@ -243,10 +247,19 @@ export function CardPayCardView({
 			) : (
 				<BankCardFace bankKey={card.bankKey} pan={card.pan} holder={card.holder} lang={card.lang} muted={!open} />
 			)}
-			{open && (
+			{open && owner ? (
+				// The owner does not transfer: no rows to copy, only the exact amount to look
+				// for in the bank app (in rials, as the bank SMS shows it) and where it stands.
+				<div className="grid gap-1 px-1">
+					<p className="text-[13px] text-zinc-500">
+						<b className="text-[22px] font-extrabold tabular-nums text-zinc-900">{(card.amount * 10).toLocaleString(fa ? 'fa-IR' : 'en-US')}</b>{' '}
+						{fa ? 'ریال' : 'Rial'}
+					</p>
+					{detail ? <p className="text-[13px] leading-6 text-zinc-500">{detail}</p> : null}
+				</div>
+			) : open && (
 				<>
-					{/* The owner does not transfer: the card face is enough, only the amount is to check. */}
-					{owner ? null : <CopyRow label={fa ? 'شماره کارت' : 'Card number'} shown={formatPan(card.pan)} value={card.pan} fa={fa} />}
+					<CopyRow label={fa ? 'شماره کارت' : 'Card number'} shown={formatPan(card.pan)} value={card.pan} fa={fa} />
 					{unit === 'rial' ? (
 						<>
 							<CopyRow label={fa ? 'مبلغ دقیق (ریال)' : 'Exact amount (Rial)'} shown={groupDigits(card.amount * 10)} value={String(card.amount * 10)} fa={fa} />
