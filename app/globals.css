@@ -2868,6 +2868,9 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
 .conv-peek-line { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; font-size: 13px; color: var(--am-t2, #c2410c); }
 .conv-peek-line b { font-weight: 500; }
 .conv-peek-amt { color: var(--text-secondary); }
+/* «در انتظار واریز»: the same tab in gold, quieter than a claim waiting for the owner. */
+.conv-peek[data-tone='wait'] .conv-peek-line { color: var(--g-deep, #8a6300); }
+html[data-theme='dark'] .conv-peek[data-tone='wait'] .conv-peek-line { color: var(--g-lite, #f2c85b); }
 .conv-peek:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 @media (hover: hover) { .conv-peek:hover .conv-peek-line b { text-decoration: underline; text-underline-offset: 3px; } }
 

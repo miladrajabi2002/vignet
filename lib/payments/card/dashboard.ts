@@ -59,6 +59,7 @@ export interface GatewayOverview {
   maxAmount: number
   /** Card + connected phone: the gateway can confirm a payment by itself. */
   ready: boolean
+  /** review: claims with no conversation (link, site); a chat's own claim waits in the chat. */
   counts: { review: number; unmatched: number; pending: number }
   /** Paused by the platform admin; the owner sees why. */
   suspended: { reason: string | null } | null
@@ -91,7 +92,9 @@ export async function loadGatewayOverview(workspaceId: string): Promise<GatewayO
     prisma.payDevice.findMany({ where: { workspaceId }, orderBy: { createdAt: 'asc' } }),
     prisma.agent.findMany({ where: { workspaceId }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true, orderCaptureEnabled: true, payLinkEnabled: true, cardPayEnabled: true } }),
     receivedTodayByCard(workspaceId),
-    prisma.cardPayment.count({ where: { workspaceId, status: 'CLAIMED', ...NOT_TEST } }),
+    // A claim made in a chat is decided in its conversation (R1-A): only one
+    // from a link or a site, which has no conversation, waits on this page.
+    prisma.cardPayment.count({ where: { workspaceId, status: 'CLAIMED', conversationId: null, ...NOT_TEST } }),
     prisma.bankSms.count({ where: { workspaceId, status: 'UNMATCHED' } }),
     prisma.cardPayment.count({ where: { workspaceId, status: 'PENDING', ...NOT_TEST } }),
     prisma.cardPayment.findFirst({ where: { workspaceId, NOT: { reference: { startsWith: 'TEST-' } } }, select: { id: true } }),

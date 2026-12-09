@@ -4,10 +4,28 @@ import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { cancelOpenCardPayments, confirmCardPayment, rejectCardPayment, setCardPayBlockForPayment } from '@/lib/payments/card/service'
 import { deletablePaymentsWhere, setPaymentHandled } from '@/lib/payments/card/fulfilment'
+import { OWNER_PAYMENT_SELECT, toOwnerPayment } from '@/lib/payments/card/owner-payment'
 
 type Params = { params: Promise<{ paymentId: string }> }
 
 const schema = z.object({ action: z.enum(['confirm', 'reject', 'cancel', 'block', 'unblock', 'handled', 'unhandled']) })
+
+/**
+ * Where a payment stands, for the owner: the receipt in the conversation and
+ * the bar over the reply box follow it. Takes the id or the public authority
+ * (the card in the thread knows only that).
+ */
+export async function GET(_req: Request, props: Params) {
+  const { paymentId } = await props.params
+  const user = await getCurrentUser()
+  if (!user) return NextResponse.json({ error: 'UNAUTHORIZED' }, { status: 401 })
+  const payment = await prisma.cardPayment.findFirst({
+    where: { OR: [{ id: paymentId }, { authority: paymentId }], workspaceId: user.workspaceId },
+    select: OWNER_PAYMENT_SELECT,
+  })
+  if (!payment) return NextResponse.json({ error: 'NOT_FOUND' }, { status: 404 })
+  return NextResponse.json(toOwnerPayment(payment), { headers: { 'Cache-Control': 'no-store' } })
+}
 
 /**
  * The owner's own decision on a payment: confirm it by hand, reject a claim,

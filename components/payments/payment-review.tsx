@@ -1,17 +1,19 @@
 import Link from 'next/link'
-import { ChevronDown, CircleAlert, Hourglass, PartyPopper, ShoppingBag } from '@/components/ui/icons'
+import { ChevronDown, CircleAlert, PartyPopper, ShoppingBag } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
-import { PaymentActions, PaymentHandledButton } from '@/components/payments/payment-actions'
+import { PaymentHandledButton } from '@/components/payments/payment-actions'
 import { PaymentReviewSheet } from '@/components/payments/payment-review-sheet'
 import { PurchaseCard } from '@/components/payments/purchase-card'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { awaitingHandlingWhere, loadConversationPurchases } from '@/lib/payments/card/fulfilment'
+import { OWNER_PAYMENT_SELECT, toOwnerPayment } from '@/lib/payments/card/owner-payment'
 
 /**
- * «بررسی پرداخت» inside a conversation: a customer said they paid and no bank
- * SMS has matched, so the owner decides — a quiet bar that opens the review
- * sheet (PaymentReviewSheet) until they do. A
- * payment that is simply waiting for its transfer shows as a quiet line.
+ * A conversation's open payments, in one place (P2-A): «منتظر تأیید شما» when
+ * a customer said they paid and no bank SMS has matched, «در انتظار واریز»
+ * while the transfer is still due. Each is a quiet bar (docked over the reply
+ * box on phones) that opens the decision sheet (PaymentReviewSheet); the card
+ * in the thread is only a receipt. Paid orders still to deliver sit above.
  * Tolerates a database without the gateway tables (before the migration).
  */
 export async function ConversationPaymentBanner({ workspaceId, conversationId, locale }: { workspaceId: string; conversationId: string; locale: 'fa' | 'en' }) {
@@ -20,8 +22,9 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 		where: { workspaceId, conversationId, status: { in: ['CLAIMED', 'PENDING'] } },
 		orderBy: { createdAt: 'desc' },
 		take: 3,
-		include: { card: { select: { bankKey: true, last4: true } } },
+		select: OWNER_PAYMENT_SELECT,
 	}).catch(() => [])
+	const docked = payments.find((payment) => payment.status === 'CLAIMED') ?? payments[0]
 	// Paid orders the owner still has to deliver.
 	const purchases = await loadConversationPurchases(workspaceId, conversationId, { awaitingOnly: true }).catch(() => [])
 	if (!payments.length && !purchases.length) return null
@@ -55,30 +58,14 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 					</details>
 				)
 			})}
-			{payments.map((payment) => payment.status === 'CLAIMED' ? (
+			{payments.map((payment) => (
 				<PaymentReviewSheet
 					key={payment.id}
 					locale={locale}
-					// Phones dock the newest claim over the reply box; any other stays here.
-					dock={payment.id === payments.find((item) => item.status === 'CLAIMED')?.id}
-					payment={{
-						id: payment.id,
-						code: displayOrderCode(payment.reference),
-						payAmount: payment.payAmount,
-						bankKey: payment.card.bankKey,
-						last4: payment.card.last4,
-						customerName: payment.customerName,
-						claimedAt: payment.claimedAt?.toISOString() ?? null,
-					}}
+					// Phones dock one payment over the reply box, a claim first; any other stays here.
+					dock={payment.id === docked?.id}
+					payment={toOwnerPayment(payment)}
 				/>
-			) : (
-				<section key={payment.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-card border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
-					<Hourglass className="size-4 shrink-0 text-amber-700" aria-hidden />
-					<p className="min-w-0 flex-1 text-[13px] leading-7 text-amber-900">
-						{fa ? 'در انتظار واریز' : 'Waiting for the transfer'} <span dir="ltr" className="font-mono font-bold">#{displayOrderCode(payment.reference)}</span> · {money(payment.payAmount)} {fa ? 'به کارت' : 'to card'} <span dir="ltr" className="font-mono">…{payment.card.last4}</span>{fa ? '. با رسیدن پیامک بانک خودکار تأیید می‌شود.' : '. It confirms by itself when the bank SMS arrives.'}
-					</p>
-					<PaymentActions paymentId={payment.id} mode="pending" compact />
-				</section>
 			))}
 		</div>
 	)

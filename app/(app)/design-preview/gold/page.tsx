@@ -99,7 +99,7 @@ export default async function GoldFixture({ searchParams }: { searchParams: Prom
 									initialInfo
 									inbox={inbox}
 									bar={<ConversationBar conversationId="x" status="HANDED_OFF" who="سارا محمدی" avatar={<span className="grid h-10 w-10 place-items-center rounded-full bg-[#eadfc8] font-bold text-[#2a2418]">س</span>} channel="INSTAGRAM" handle="sara.mhd" backHref="/conversations" backLabel="گفتگوها" />}
-									banner={pay ? <PaymentReviewSheet dock locale="fa" payment={{ id: 'p1', code: '1024', payAmount: 5_580_000, bankKey: 'mellat', last4: '4821', customerName: 'سارا', claimedAt: '2026-12-02T07:41:00Z' }} /> : undefined}
+									banner={pay ? <PaymentReviewSheet dock locale="fa" payment={fixturePayment(pay)} /> : undefined}
 									thread={short ? (
 										// The live thread's own classes (card, scroller, docked reply box); ?short=1 is a one-message chat.
 										<div className="conv-thread spatial-surface flex min-h-[36rem] min-w-0 flex-1 flex-col rounded-sheet lg:min-h-0">
@@ -123,7 +123,7 @@ export default async function GoldFixture({ searchParams }: { searchParams: Prom
 											channel="INSTAGRAM"
 											tools={{ payment: null, products: null }}
 											customerSeenAt={null}
-											initialMessages={SAMPLE_THREAD}
+											initialMessages={pay ? payThread(pay) : SAMPLE_THREAD}
 										/>
 									)}
 									details={<div className="cv-who"><span className="grid h-14 w-14 place-items-center rounded-full bg-[#eadfc8] text-xl font-bold text-[#2a2418]">س</span><b>سارا محمدی</b><span>اینستاگرام · ایجنت فروش</span><div className="qacts"><a className="qa"><MessagesSquare />پروفایل</a><a className="qa"><MessagesSquare />سفارش‌ها</a></div></div>}
@@ -208,3 +208,27 @@ const SAMPLE_THREAD: ThreadMessage[] = [
 	{ id: 'm5', role: 'ASSISTANT', content: 'برای ۳ عدد ۱۰٪ تخفیف می‌دهیم؛ جمع می‌شود ۵٬۵۸۰٬۰۰۰ تومان.', createdAt: at(39), contentType: 'TEXT', metadata: { operator: true, delivery: { status: 'sent' } } },
 	{ id: 'm6', role: 'USER', content: 'واریز کردم', createdAt: at(41), contentType: 'TEXT', metadata: null },
 ]
+
+// ?pay=1 (a claim), ?pay=wait (waiting for the transfer), ?pay=part (the rest
+// after a short deposit): the payment card in the thread and the docked bar.
+const PAY_AMOUNT = 5_580_412
+const PAY_PART = 2_000_000
+function fixturePayment(pay: string) {
+	// On a ten-minute grid, so a screenshot script's route mock can name the same deadline.
+	const expiresAt = new Date(Math.ceil(Date.now() / 600_000) * 600_000 + 10 * 60_000).toISOString()
+	const base = { id: 'p1', authority: 'fixture-pay-0001', code: '1024', bankKey: 'maskan', last4: '2046', customerName: 'سارا', expiresAt, holdUntil: new Date(Date.parse(expiresAt) + 2 * 3_600_000).toISOString() }
+	if (pay === 'wait') return { ...base, status: 'PENDING' as const, payAmount: PAY_AMOUNT, partialAmount: 0, claimedAt: null }
+	if (pay === 'part') return { ...base, status: 'PENDING' as const, payAmount: PAY_AMOUNT - PAY_PART, partialAmount: PAY_PART, claimedAt: null }
+	return { ...base, status: 'CLAIMED' as const, payAmount: PAY_AMOUNT, partialAmount: 0, claimedAt: new Date(Date.now() - 4 * 60_000).toISOString() }
+}
+function payThread(pay: string): ThreadMessage[] {
+	const payment = fixturePayment(pay)
+	const card = (amount: number, expiresAt: string) => `[[cardpay:${JSON.stringify({ code: '1024', authority: payment.authority, url: 'https://vigent.me/pay/fixture-pay-0001', bankKey: 'maskan', pan: '6280231144792046', holder: 'مهسا کریمی', amount, expiresAt, claim: true, status: 'PENDING', lang: 'fa' })}]]`
+	const first = { id: 'c1', role: 'ASSISTANT' as const, content: `سفارش شما ثبت شد. مبلغ را دقیق به این کارت واریز کنید:\n${card(PAY_AMOUNT, pay === 'part' ? new Date(Date.now() - 6 * 60_000).toISOString() : payment.expiresAt)}`, createdAt: at(40), contentType: 'TEXT', metadata: { delivery: { status: 'sent' } } }
+	const thread: ThreadMessage[] = [...SAMPLE_THREAD.slice(0, 5), first]
+	if (pay === 'part') {
+		thread.push({ id: 'c2', role: 'USER', content: 'دو میلیون فعلا زدم', createdAt: at(41), contentType: 'TEXT', metadata: null })
+		thread.push({ id: 'c3', role: 'ASSISTANT', content: `۲٬۰۰۰٬۰۰۰ تومان رسید؛ بقیه را به همین کارت واریز کنید:\n${card(payment.payAmount, payment.expiresAt)}`, createdAt: at(43), contentType: 'TEXT', metadata: { delivery: { status: 'sent' } } })
+	} else if (pay !== 'wait') thread.push({ ...SAMPLE_THREAD[5] })
+	return thread
+}

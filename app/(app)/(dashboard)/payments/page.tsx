@@ -112,11 +112,16 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
       : []
     ).map((conversation) => [conversation.id, conversation]),
   )
-  const review = payments.filter((payment) => payment.status === 'CLAIMED')
-  const all = payments.filter((payment) => payment.status !== 'CLAIMED')
-  const counts = { pending: all.filter((payment) => payment.status === 'PENDING').length }
+  // R1-A: «منتظر تصمیم شما» holds only what has no conversation to be decided
+  // in: a claim from a link or a site, and deposits no payment matched. A
+  // chat's claim waits in its conversation and leads the list here.
+  const review = payments.filter((payment) => payment.status === 'CLAIMED' && !payment.conversationId)
+  const all = payments
+    .filter((payment) => !(payment.status === 'CLAIMED' && !payment.conversationId))
+    .sort((a, b) => Number(b.status === 'CLAIMED') - Number(a.status === 'CLAIMED'))
+  const counts = { pending: all.filter((payment) => payment.status === 'PENDING' || payment.status === 'CLAIMED').length }
   const rest = all.filter((payment) =>
-    filter === 'pending' ? payment.status === 'PENDING'
+    filter === 'pending' ? payment.status === 'PENDING' || payment.status === 'CLAIMED'
       : filter === 'paid' ? payment.status === 'PAID'
       : filter === 'chat' ? Boolean(payment.conversationId)
       : true)
