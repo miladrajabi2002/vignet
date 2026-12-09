@@ -4,8 +4,10 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronLeft, ChevronRight, Flag, Loader2, MessageSquareText, TriangleAlert, X } from '@/components/ui/icons'
+import { Check, ChevronLeft, ChevronRight, Flag, Hourglass, Loader2, MessageSquareText, TriangleAlert, X } from '@/components/ui/icons'
 import { BankMark } from '@/components/payments/bank-card'
+import { PendingPulse } from '@/components/commerce/card-pay-view'
+import { reloadOwnerPayment, useOwnerPayment } from '@/components/payments/use-owner-payment'
 import { CustomerCardPaySwitch } from '@/components/payments/payment-actions'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
@@ -13,8 +15,9 @@ import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-bu
 import { bankByKey } from '@/lib/payments/card/bins'
 import { relativeTime } from '@/lib/format'
 import { SETTLE } from '@/lib/motion'
-import { AttentionBar, DockPeek, FOLD_MS, usePeekSlot } from '@/components/payments/dock-peek'
+import { AttentionBar, DockPeek, FOLD_MS, usePeekSlot, type AttentionTone } from '@/components/payments/dock-peek'
 import { cn } from '@/lib/utils'
+import type { CardPayStatus } from '@/lib/payments/card/pay-card'
 
 export interface ReviewPayment {
 	id: string
@@ -26,9 +29,18 @@ export interface ReviewPayment {
 	customerName: string | null
 	/** ISO string: when the customer said they paid. */
 	claimedAt: string | null
+	/** Where it stands; missing = CLAIMED (a review row). */
+	status?: CardPayStatus
+	/** The public handle the conversation's card knows it by. */
+	authority?: string
+	expiresAt?: string
+	/** Until here a late bank SMS still confirms an expired payment. */
+	holdUntil?: string
+	paidAt?: string | null
+	confirmedBy?: string | null
 }
 
-export type ReviewOutcome = 'confirmed' | 'rejected'
+export type ReviewOutcome = 'confirmed' | 'rejected' | 'cancelled'
 
 /** How long a stamp shows before the page refreshes into its next state. */
 export const STAMP_BEAT_MS = 900
@@ -103,13 +115,63 @@ export function SheetCloseButton({ onClick, disabled, fa }: { onClick: () => voi
 	)
 }
 
+/** What the sheet is for, from where the payment stands. */
+export type ReviewKind = 'claim' | 'pending' | 'late' | 'paid'
+
+export function reviewKind(status: CardPayStatus = 'CLAIMED'): ReviewKind {
+	if (status === 'CLAIMED') return 'claim'
+	if (status === 'PENDING') return 'pending'
+	if (status === 'PAID') return 'paid'
+	return 'late'
+}
+
+/** «۲۰:۱۴» in Tehran time. */
+export function tehranClock(iso: string | null | undefined, fa: boolean): string | null {
+	if (!iso) return null
+	const date = new Date(iso)
+	if (Number.isNaN(date.getTime())) return null
+	return new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tehran' }).format(date)
+}
+
+/** Seconds until `iso`, ticking once a second while it runs (0 once it has passed). */
+export function useSecondsLeft(iso: string | null | undefined) {
+	const [left, setLeft] = useState<number | null>(null)
+	useEffect(() => {
+		const end = iso ? Date.parse(iso) : Number.NaN
+		if (!Number.isFinite(end)) { setLeft(null); return }
+		const update = () => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000)))
+		update()
+		const timer = window.setInterval(() => {
+			update()
+			if (Date.now() >= end) window.clearInterval(timer)
+		}, 1000)
+		return () => window.clearInterval(timer)
+	}, [iso])
+	return left
+}
+
+/** «۱۴:۲۰» from seconds. */
+export function formatCountdown(seconds: number, fa: boolean): string {
+	const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+	return fa ? text.replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[Number(digit)]) : text
+}
+
+const CLOSED_LABEL: Partial<Record<CardPayStatus, { fa: string; en: string }>> = {
+	EXPIRED: { fa: 'مهلت تمام شد', en: 'Expired' },
+	FAILED: { fa: 'رد شد', en: 'Rejected' },
+	CANCELLED: { fa: 'لغو شد', en: 'Withdrawn' },
+}
+
 /**
- * The review sheet: the facts in rows, a tick that the owner saw the money in
- * their bank app, then confirm (the button turns into «تأیید شد») or reject.
- * `onDecided` runs once the button has shown the result; the caller closes
- * the sheet and lands the stamp.
+ * The decision sheet, one for every state of a payment: the facts in rows, a
+ * tick that the owner saw the money in their bank app, then one confirm
+ * button (it turns into «تأیید شد»). A claim can be rejected and an open
+ * request withdrawn, each as quiet text under it; a closed one can still be
+ * confirmed late; a paid one only shows how it was paid. `onDecided` runs
+ * once the button has shown the result; the caller closes the sheet and
+ * lands the stamp.
  */
-function PaymentReviewDialog({
+export function PaymentReviewDialog({
 	payment,
 	locale,
 	open,
@@ -128,13 +190,15 @@ function PaymentReviewDialog({
 	children?: ReactNode
 }) {
 	const fa = locale !== 'en'
+	const kind = reviewKind(payment.status)
 	const [seen, setSeen] = useState(false)
-	const [rejecting, setRejecting] = useState(false)
+	const [stopping, setStopping] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const save = useSaveState(60_000)
 	const later = useLater()
-	const ago = useAgo(payment.claimedAt, locale)
-	const working = save.state !== 'idle' || rejecting
+	const ago = useAgo(kind === 'claim' ? payment.claimedAt : null, locale)
+	const secondsLeft = useSecondsLeft(kind === 'pending' ? payment.expiresAt : null)
+	const working = save.state !== 'idle' || stopping
 
 	useEffect(() => {
 		if (!open) return
@@ -142,23 +206,24 @@ function PaymentReviewDialog({
 	}, [open])
 
 	const money = formatToman(payment.payAmount, fa)
-	const clock = payment.claimedAt
-		? new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tehran' }).format(new Date(payment.claimedAt))
-		: null
 	const bank = bankByKey(payment.bankKey)
+	const who = payment.customerName ?? (fa ? 'مشتری' : 'The customer')
+	const stop: 'reject' | 'cancel' | null = kind === 'claim' ? 'reject' : kind === 'pending' ? 'cancel' : null
+	const heldUntil = payment.holdUntil && Date.parse(payment.holdUntil) > Date.now() ? tehranClock(payment.holdUntil, fa) : null
+	const closed = CLOSED_LABEL[payment.status ?? 'CLAIMED']
 
-	async function decide(action: 'confirm' | 'reject') {
+	async function decide(action: 'confirm' | 'reject' | 'cancel') {
 		if (working) return
 		setError(null)
 		if (action === 'confirm') save.start()
-		else setRejecting(true)
+		else setStopping(true)
 		try {
 			const response = await fetch(`/api/payments/${payment.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
 			// 409: someone (or the bank SMS) decided it first; the refresh shows how.
 			if (!response.ok && response.status !== 409) throw new Error('failed')
 		} catch {
 			save.fail()
-			setRejecting(false)
+			setStopping(false)
 			setError(fa ? 'ثبت نشد؛ دوباره تلاش کنید.' : 'That did not go through; try again.')
 			return
 		}
@@ -166,8 +231,37 @@ function PaymentReviewDialog({
 			save.done()
 			// Let the check draw in the button before the sheet leaves.
 			later(SAVED_BEAT_MS, () => onDecided('confirmed'))
-		} else onDecided('rejected')
+		} else onDecided(action === 'reject' ? 'rejected' : 'cancelled')
 	}
+
+	const title = kind === 'claim' ? (fa ? 'بررسی پرداخت' : 'Payment review') : kind === 'paid' ? (fa ? 'پرداخت' : 'Payment') : (fa ? 'درخواست پرداخت' : 'Payment request')
+	const description = kind === 'claim'
+		? (fa ? 'منتظر تأیید شما' : 'Waiting for your decision')
+		: kind === 'pending'
+			? (fa ? 'منتظر واریز مشتری' : 'Waiting for the customer’s transfer')
+			: kind === 'paid'
+				? (fa ? 'پرداخت شد' : 'Paid')
+				: (closed ? (fa ? closed.fa : closed.en) : '')
+	const lead = kind === 'claim'
+		? (fa
+			? `${who} می‌گوید این مبلغ را واریز کرده، ولی پیامک بانک هنوز به ویجنت نرسیده. موجودی همین کارت را در همراه‌بانک ببینید.`
+			: `${who} says this amount was transferred, but no bank SMS has reached Vigent. Check this card in your bank app.`)
+		: kind === 'pending'
+			? (fa
+				? 'پیامک بانک که برسد، خودکار تأیید می‌شود و به مشتری خبر می‌دهیم. اگر پول را در همراه‌بانک دیدید و پیامکی نیامد، همین‌جا تأیید کنید.'
+				: 'When the bank SMS arrives it confirms by itself and the customer is told. If you see the money in your bank app and no SMS came, confirm it here.')
+			: kind === 'paid'
+				? (payment.confirmedBy === 'AUTO'
+					? (fa ? 'پیامک بانک رسید و پرداخت خودکار تأیید شد.' : 'The bank SMS arrived and the payment confirmed by itself.')
+					: (fa ? 'این پرداخت با تأیید شما ثبت شد.' : 'You confirmed this payment.'))
+				: payment.status === 'EXPIRED' && heldUntil
+					? (fa
+						? `مهلت تمام شده، ولی اگر پیامک بانک تا ساعت ${heldUntil} برسد هنوز خودکار تأیید می‌شود. پول را در همراه‌بانک دیدید؟ همین حالا تأیید کنید؛ پیام تأیید برای مشتری می‌رود.`
+						: `It expired, but a bank SMS until ${heldUntil} still confirms it. Saw the money in your bank app? Confirm now; the customer is told.`)
+					: (fa
+						? `${payment.status === 'FAILED' ? 'این پرداخت را رد کرده بودید' : payment.status === 'CANCELLED' ? 'این درخواست پرداخت لغو شده' : 'مهلت این پرداخت تمام شده'}. اگر پولش به حسابتان آمده، تأییدش کنید؛ پیام تأیید برای مشتری می‌رود.`
+						: `${payment.status === 'FAILED' ? 'You rejected this payment' : payment.status === 'CANCELLED' ? 'This payment request was withdrawn' : 'This payment expired'}. If the money reached your account, confirm it; the customer is told.`)
+	const decides = kind !== 'paid'
 
 	return (
 		<MobileBottomSheet
@@ -175,37 +269,35 @@ function PaymentReviewDialog({
 			onClose={() => { if (!working) onClose() }}
 			triggerRef={triggerRef}
 			mobileOnly={false}
-			title={fa ? 'بررسی پرداخت' : 'Payment review'}
-			description={fa ? 'منتظر تأیید شما' : 'Waiting for your decision'}
-			closeLabel={fa ? 'بستن بررسی پرداخت' : 'Close payment review'}
+			title={title}
+			description={description}
+			closeLabel={fa ? 'بستن' : 'Close'}
 			footer={
 				<div className="grid gap-2">
 					<div className="flex gap-2">
 						<SheetCloseButton onClick={onClose} disabled={working} fa={fa} />
-						<SaveButton
-							state={save.state}
-							dirty={seen}
-							disabled={rejecting}
-							onClick={() => decide('confirm')}
-							label={fa ? 'واریز رسیده، تأیید' : 'It arrived, confirm'}
-							savingLabel={fa ? 'در حال تأیید…' : 'Confirming…'}
-							savedLabel={fa ? 'تأیید شد' : 'Confirmed'}
-							className={cn('flex-1 text-[15px]', !seen && save.state === 'idle' && 'bg-[#c9c8c4] shadow-none hover:bg-[#c9c8c4]')}
-						/>
+						{decides ? (
+							<SaveButton
+								state={save.state}
+								dirty={seen}
+								disabled={stopping}
+								onClick={() => decide('confirm')}
+								label={fa ? 'واریز رسیده، تأیید' : 'It arrived, confirm'}
+								savingLabel={fa ? 'در حال تأیید…' : 'Confirming…'}
+								savedLabel={fa ? 'تأیید شد' : 'Confirmed'}
+								className={cn('flex-1 text-[15px]', !seen && save.state === 'idle' && 'bg-[#c9c8c4] shadow-none hover:bg-[#c9c8c4]')}
+							/>
+						) : null}
 					</div>
 					{error ? <p role="alert" className="text-center text-[13px] text-red-600">{error}</p> : null}
 				</div>
 			}
 		>
 			<div className="grid gap-4">
-				<p className="text-[13px] leading-7 text-[var(--text-secondary)]">
-					{fa
-						? `${payment.customerName ?? 'مشتری'} می‌گوید این مبلغ را واریز کرده، ولی پیامک بانک هنوز به ویجنت نرسیده. موجودی همین کارت را در همراه‌بانک ببینید.`
-						: `${payment.customerName ?? 'The customer'} says this amount was transferred, but no bank SMS has reached Vigent. Check this card in your bank app.`}
-				</p>
+				<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{lead}</p>
 
 				<dl className="divide-y divide-[var(--border-subtle)] rounded-2xl bg-[var(--bg-surface)] px-3.5 py-1 text-[13px]">
-					<FactRow label={fa ? 'مبلغ دقیق' : 'Exact amount'}>
+					<FactRow label={kind === 'paid' ? (fa ? 'مبلغ' : 'Amount') : (fa ? 'مبلغ دقیق' : 'Exact amount')}>
 						<span className="text-[15px] font-extrabold tabular-nums">{money}</span>
 					</FactRow>
 					<FactRow label={fa ? 'به کارت' : 'To card'}>
@@ -218,55 +310,78 @@ function PaymentReviewDialog({
 					<FactRow label={fa ? 'سفارش' : 'Order'}>
 						<span dir="ltr" className="font-mono text-[13px] font-semibold">#{payment.code}</span>
 					</FactRow>
-					{clock ? (
+					{kind === 'claim' && payment.claimedAt ? (
 						<FactRow label={fa ? 'اعلام مشتری' : 'Customer said paid'}>
-							<span className="tabular-nums">{clock}{ago ? <span className="text-[var(--text-muted)]"> · {ago}</span> : null}</span>
+							<span className="tabular-nums">{tehranClock(payment.claimedAt, fa)}{ago ? <span className="text-[var(--text-muted)]"> · {ago}</span> : null}</span>
 						</FactRow>
 					) : null}
-					<FactRow label={fa ? 'پیامک بانک' : 'Bank SMS'}>
-						<span className="text-[13px] text-amber-700">{fa ? 'نرسیده' : 'Not received'}</span>
-					</FactRow>
+					{kind === 'pending' && secondsLeft != null ? (
+						<FactRow label={fa ? 'مهلت' : 'Time left'}>
+							<span className="tabular-nums">{secondsLeft > 0 ? (fa ? `${Math.ceil(secondsLeft / 60).toLocaleString('fa-IR')} دقیقه مانده` : `${Math.ceil(secondsLeft / 60)} min left`) : (fa ? 'تمام شد' : 'Over')}</span>
+						</FactRow>
+					) : null}
+					{kind === 'claim' || kind === 'pending' ? (
+						<FactRow label={fa ? 'پیامک بانک' : 'Bank SMS'}>
+							<span className="text-[13px] text-[var(--g-deep,#8a6300)]">{kind === 'claim' ? (fa ? 'نرسیده' : 'Not received') : (fa ? 'هنوز نیامده' : 'Not yet')}</span>
+						</FactRow>
+					) : null}
+					{kind === 'paid' ? (
+						<FactRow label={fa ? 'تأیید' : 'Confirmed'}>
+							<span className="tabular-nums">
+								{payment.confirmedBy === 'AUTO' ? (fa ? 'خودکار، با پیامک بانک' : 'By the bank SMS') : (fa ? 'دستی، با تأیید شما' : 'By you')}
+								{payment.paidAt ? <span className="text-[var(--text-muted)]"> · {tehranClock(payment.paidAt, fa)}</span> : null}
+							</span>
+						</FactRow>
+					) : null}
 				</dl>
 
-				<label
-					htmlFor={`seen-${payment.id}`}
-					className={cn(
-						'flex cursor-pointer select-none items-center gap-3 rounded-2xl border p-3 transition-colors',
-						seen ? 'border-[var(--border-hover)] bg-[var(--bg-surface)]' : 'border-[var(--border-default)] hover:border-[var(--border-hover)]',
-					)}
-				>
-					<input
-						id={`seen-${payment.id}`}
-						type="checkbox"
-						checked={seen}
-						disabled={working}
-						onChange={(event) => setSeen(event.target.checked)}
-						className="peer sr-only"
-					/>
-					<span
-						aria-hidden
+				{decides ? (
+					<label
+						htmlFor={`seen-${payment.id}`}
 						className={cn(
-							'grid size-[22px] shrink-0 place-items-center rounded-chip border-[1.5px] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--focus-ring)] peer-focus-visible:ring-offset-2',
-							seen ? 'border-black bg-black text-white' : 'border-black/25 bg-white text-transparent',
+							'flex cursor-pointer select-none items-center gap-3 rounded-2xl border p-3 transition-colors',
+							seen ? 'border-[var(--border-hover)] bg-[var(--bg-surface)]' : 'border-[var(--border-default)] hover:border-[var(--border-hover)]',
 						)}
 					>
-						<Check className={cn('size-3.5 transition-transform duration-press motion-reduce:transition-none', seen ? 'scale-100' : 'scale-50')} strokeWidth={3.2} />
-					</span>
-					<span className="grid gap-0.5">
-						<span className="text-[13px] font-medium text-[var(--text-primary)]">{fa ? 'این مبلغ را در همراه‌بانک دیدم' : 'I saw this amount in my bank app'}</span>
-						<span className="text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'تا تأیید نکنید، ایجنت به مشتری نمی‌گوید پرداخت شده.' : 'Until you confirm, the agent does not tell the customer it is paid.'}</span>
-					</span>
-				</label>
+						<input
+							id={`seen-${payment.id}`}
+							type="checkbox"
+							checked={seen}
+							disabled={working}
+							onChange={(event) => setSeen(event.target.checked)}
+							className="peer sr-only"
+						/>
+						<span
+							aria-hidden
+							className={cn(
+								'grid size-[22px] shrink-0 place-items-center rounded-chip border-[1.5px] transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--focus-ring)] peer-focus-visible:ring-offset-2',
+								seen ? 'border-black bg-black text-white' : 'border-black/25 bg-white text-transparent',
+							)}
+						>
+							<Check className={cn('size-3.5 transition-transform duration-press motion-reduce:transition-none', seen ? 'scale-100' : 'scale-50')} strokeWidth={3.2} />
+						</span>
+						<span className="grid gap-0.5">
+							<span className="text-[13px] font-medium text-[var(--text-primary)]">{fa ? 'این مبلغ را در همراه‌بانک دیدم' : 'I saw this amount in my bank app'}</span>
+							<span className="text-[12px] leading-5 text-[var(--text-muted)]">
+								{kind === 'claim'
+									? (fa ? 'تا تأیید نکنید، ایجنت به مشتری نمی‌گوید پرداخت شده.' : 'Until you confirm, the agent does not tell the customer it is paid.')
+									: (fa ? 'تأیید که کنید، ایجنت به مشتری خبر می‌دهد.' : 'Once you confirm, the agent tells the customer.')}
+							</span>
+						</span>
+					</label>
+				) : null}
 
-				<button
-					type="button"
-					onClick={() => decide('reject')}
-					disabled={working}
-					className="mx-auto inline-flex min-h-9 items-center gap-1.5 rounded-control px-3 text-[13px] text-[var(--text-muted)] transition-colors hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
-				>
-					{rejecting ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
-					{fa ? 'واریز نرسیده؟ رد کن' : 'Not there? Reject'}
-				</button>
+				{stop ? (
+					<button
+						type="button"
+						onClick={() => decide(stop)}
+						disabled={working}
+						className="mx-auto inline-flex min-h-9 items-center gap-1.5 rounded-control px-3 text-[13px] text-[var(--text-muted)] transition-colors hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+					>
+						{stopping ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden /> : null}
+						{stop === 'reject' ? (fa ? 'واریز نرسیده؟ رد کن' : 'Not there? Reject') : (fa ? 'لغو این درخواست پرداخت' : 'Withdraw this payment request')}
+					</button>
+				) : null}
 
 				{children}
 			</div>
@@ -274,16 +389,24 @@ function PaymentReviewDialog({
 	)
 }
 
+const STAMP: Record<ReviewOutcome, { fa: string; en: string; noteFa: string; noteEn: string }> = {
+	confirmed: { fa: 'پرداخت تأیید شد', en: 'Payment confirmed', noteFa: 'به مشتری خبر داده می‌شود', noteEn: 'the customer is told' },
+	rejected: { fa: 'پرداخت رد شد', en: 'Payment rejected', noteFa: 'ایجنت از مشتری رسید می‌خواهد', noteEn: 'the agent asks the customer for proof' },
+	cancelled: { fa: 'درخواست پرداخت لغو شد', en: 'Payment request withdrawn', noteFa: 'این کارت دیگر پرداخت نمی‌شود', noteEn: 'this card can no longer be paid' },
+}
+
 /**
- * «بررسی پرداخت» in a conversation: a customer says they paid and no bank SMS
- * matched. A row at the top of the thread opens the review (a dialog on
- * desktop, a sheet on phones); after the decision the row takes the stamp,
- * then the page refreshes into the paid order («خرید موفق»).
+ * The one place a conversation's open payment waits: «منتظر تأیید شما» when
+ * the customer says they paid and no bank SMS matched, «در انتظار واریز»
+ * (gold, with the minutes left) while the transfer is still due. The shared
+ * row at the top of the thread (AttentionBar) opens the decision sheet; after
+ * the decision the row takes the stamp, then the page refreshes into its next
+ * state (a confirmed payment into the paid order). It follows the payment
+ * live, so a bank SMS or a late claim moves it without a reload.
  *
- * Phones (`dock`): it docks over the reply box as a tab instead,
- * «منتظر تأیید شما · مبلغ» (artifact «پنل طلایی»). The decision lands on
- * the tab itself; a confirmed payment then swaps in place for the paid
- * order's tab, a rejected one folds the tab away.
+ * Phones (`dock`): it docks over the reply box as a tab instead (DockPeek,
+ * artifact «پنل طلایی»); a confirmed payment swaps in place for the paid
+ * order's tab, a rejected or withdrawn one folds the tab away.
  */
 export function PaymentReviewSheet({ payment, locale, dock = false }: { payment: ReviewPayment; locale: 'fa' | 'en'; dock?: boolean }) {
 	const fa = locale !== 'en'
@@ -294,15 +417,34 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 	const [open, setOpen] = useState(false)
 	const [outcome, setOutcome] = useState<ReviewOutcome | null>(null)
 	const [leaving, setLeaving] = useState(false)
+	const wait = reviewKind(payment.status) === 'pending'
 	const money = formatToman(payment.payAmount, fa)
 	const slot = usePeekSlot(dock)
+	const secondsLeft = useSecondsLeft(wait ? payment.expiresAt : null)
+	const claimAgo = useAgo(wait ? null : payment.claimedAt, locale)
+	const clock = secondsLeft == null ? null : secondsLeft > 0 ? formatCountdown(secondsLeft, fa) : (fa ? 'مهلت تمام شد' : 'time is up')
 
-	const stampTitle = outcome === 'confirmed' ? (fa ? 'پرداخت تأیید شد' : 'Payment confirmed') : (fa ? 'پرداخت رد شد' : 'Payment rejected')
-	const stampDetail = outcome === 'confirmed' ? (fa ? 'به مشتری خبر داده می‌شود' : 'The customer is told') : (fa ? 'ایجنت از مشتری رسید می‌خواهد' : 'The agent asks the customer for proof')
-	const tone = outcome === 'confirmed' ? 'ok' : outcome === 'rejected' ? 'bad' : 'amber'
+	// The bank SMS or a late «پرداخت کردم» moved it: show the new state.
+	const { payment: live } = useOwnerPayment(payment.authority ?? payment.id)
+	const moved = Boolean(live) && !outcome && live!.status !== (payment.status ?? 'CLAIMED')
+	useEffect(() => {
+		if (moved && !open) router.refresh()
+	}, [moved, open, router])
+
+	const waitLabel = fa ? 'در انتظار واریز' : 'Waiting for the transfer'
+	const claimLabel = fa ? 'منتظر تأیید شما' : 'Waiting for you'
+	const stamp = outcome ? STAMP[outcome] : null
+	const stampTitle = stamp ? (fa ? stamp.fa : stamp.en) : ''
+	const tone: AttentionTone = outcome === 'confirmed' ? 'ok' : outcome === 'rejected' ? 'bad' : outcome === 'cancelled' ? 'quiet' : wait ? 'gold' : 'amber'
 	const stampIcon = (size: string) => outcome === 'confirmed'
 		? <Check className={size} strokeWidth={3} aria-hidden />
 		: <X className={size} strokeWidth={3} aria-hidden />
+	const code = <span dir="ltr" className="font-mono">#{payment.code}</span>
+	const detail = stamp
+		? <>{code} · {fa ? stamp.noteFa : stamp.noteEn}</>
+		: wait
+			? <>{code}{clock ? ` · ${clock}${secondsLeft ? (fa ? ' مانده' : ' left') : ''}` : ''}</>
+			: <>{code} · {fa ? `${payment.customerName ?? 'مشتری'} ${claimAgo || ''} گفت واریز کرده`.replace(/\s{2,}/g, ' ') : `${payment.customerName ?? 'The customer'} said they paid${claimAgo ? ` ${claimAgo}` : ''}`}</>
 
 	return (
 		<>
@@ -310,11 +452,11 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 				ref={barRef}
 				tone={tone}
 				fa={fa}
-				icon={outcome ? stampIcon('size-4') : <TriangleAlert className="size-4" />}
-				title={outcome ? stampTitle : (fa ? 'منتظر تأیید شما' : 'Waiting for you')}
-				detail={outcome ? <><span dir="ltr" className="font-mono">#{payment.code}</span> · {stampDetail}</> : <>{fa ? 'بررسی پرداخت' : 'Payment review'} · <span dir="ltr" className="font-mono">#{payment.code}</span></>}
+				icon={outcome ? stampIcon('size-4') : wait ? <Hourglass className="size-4" /> : <TriangleAlert className="size-4" />}
+				title={outcome ? stampTitle : wait ? waitLabel : claimLabel}
+				detail={detail}
 				amount={money}
-				cta={fa ? 'بررسی' : 'Review'}
+				cta={wait ? (fa ? 'جزئیات' : 'Details') : (fa ? 'بررسی' : 'Review')}
 				onClick={() => setOpen(true)}
 				expanded={open}
 				stamp={Boolean(outcome)}
@@ -327,11 +469,11 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 					ref={peekRef}
 					slot={slot}
 					tone={tone}
-					stateKey={outcome ?? 'wait'}
-					icon={outcome ? stampIcon('size-[15px] shrink-0') : <Flag className="size-[15px] shrink-0" aria-hidden />}
-					title={outcome ? stampTitle : (fa ? 'منتظر تأیید شما' : 'Waiting for you')}
-					meta={`· ${money}`}
-					label={outcome ? stampTitle : `${fa ? 'منتظر تأیید شما، بررسی پرداخت' : 'Waiting for you, payment review'} ${money}`}
+					stateKey={outcome ?? (wait ? 'pending' : 'claim')}
+					icon={outcome ? stampIcon('size-[15px] shrink-0') : wait ? <PendingPulse /> : <Flag className="size-[15px] shrink-0" aria-hidden />}
+					title={outcome ? stampTitle : wait ? waitLabel : claimLabel}
+					meta={`· ${money}${wait && clock && !outcome ? ` · ${clock}` : ''}`}
+					label={outcome ? stampTitle : wait ? `${waitLabel} ${money}` : `${fa ? 'منتظر تأیید شما، بررسی پرداخت' : 'Waiting for you, payment review'} ${money}`}
 					onClick={() => setOpen(true)}
 					disabled={Boolean(outcome)}
 					expanded={open}
@@ -340,7 +482,7 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 			) : null}
 
 			<PaymentReviewDialog
-				payment={payment}
+				payment={live ? { ...payment, ...live } : payment}
 				locale={locale}
 				open={open}
 				onClose={() => setOpen(false)}
@@ -348,7 +490,8 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 				onDecided={(result) => {
 					setOpen(false)
 					setOutcome(result)
-					// Confirmed: the paid order takes the same place. Rejected: nothing follows, so it folds away first.
+					reloadOwnerPayment(payment.authority ?? payment.id)
+					// Confirmed: the paid order takes the same place. Rejected or withdrawn: nothing follows, so it folds away first.
 					later(STAMP_BEAT_MS, () => {
 						if (result === 'confirmed') return router.refresh()
 						setLeaving(true)

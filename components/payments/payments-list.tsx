@@ -9,7 +9,7 @@ import { useLocale } from 'next-intl'
 import { Check, ChevronLeft, Copy, MessageSquareText, PackageCheck, PackageX, ReceiptText, Trash2, X } from '@/components/ui/icons'
 import type { ChannelType } from '@prisma/client'
 import { SideSheet } from '@/components/ui/side-sheet'
-import { StatusChip, type ChipTone } from '@/components/ui/status-chip'
+import { PaymentStatusChip } from '@/components/payments/payment-status-chip'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
 import { ChannelAvatarMark, ChannelDot, channelLabel } from '@/components/crm/channel-badge'
 import { BankMark } from '@/components/payments/bank-card'
@@ -54,32 +54,12 @@ export interface PaymentRowData {
 	storeOrder: { number: string | null; queued: boolean; error: string | null } | null
 }
 
-const STATUS: Record<string, { tone: ChipTone; fa: string; en: string }> = {
-	PENDING: { tone: 'warn', fa: 'در انتظار واریز', en: 'Waiting for transfer' },
-	CLAIMED: { tone: 'danger', fa: 'نیاز به بررسی شما', en: 'Needs your review' },
-	PAID: { tone: 'ok', fa: 'پرداخت‌شده', en: 'Paid' },
-	EXPIRED: { tone: 'neutral', fa: 'منقضی', en: 'Expired' },
-	FAILED: { tone: 'danger', fa: 'رد شد', en: 'Rejected' },
-	CANCELLED: { tone: 'neutral', fa: 'لغو شد', en: 'Cancelled' },
-}
-
 function useFormat() {
 	const fa = useLocale() !== 'en'
 	const numbers = fa ? 'fa-IR' : 'en-US'
 	const time = new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Tehran' })
 	const clock = new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-GB', { timeStyle: 'short', timeZone: 'Asia/Tehran' })
 	return { fa, numbers, time: (value: string) => time.format(new Date(value)), clock: (value: string) => clock.format(new Date(value)), num: (value: number) => value.toLocaleString(numbers) }
-}
-
-export function PaymentStatusChip({ status, confirmedBy, size = 'md' }: { status: string; confirmedBy?: string | null; size?: 'sm' | 'md' }) {
-	const { fa } = useFormat()
-	const tone = STATUS[status] ?? STATUS.CANCELLED
-	const byHand = status === 'PAID' && confirmedBy && confirmedBy !== 'AUTO'
-	return (
-		<StatusChip tone={tone.tone} dot pulse={status === 'PENDING' || status === 'CLAIMED'} className={size === 'sm' ? 'text-[12px]' : undefined}>
-			{fa ? tone.fa : tone.en}{byHand ? (fa ? ' · دستی' : ' · by hand') : ''}
-		</StatusChip>
-	)
 }
 
 /** Who the payment came from: the conversation's customer and their app. */
@@ -427,8 +407,16 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
  */
 export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 	const { fa, num, time } = useFormat()
+	const router = useRouter()
 	const [openId, setOpenId] = useState<string | null>(null)
 	const selected = rows.find((row) => row.id === openId) ?? null
+	// R1-A: a claim made in a chat is decided in that conversation, so its row opens it.
+	const inChat = (row: PaymentRowData) => (row.status === 'CLAIMED' && row.conversation ? row.conversation.id : null)
+	const openRow = (row: PaymentRowData) => {
+		const chat = inChat(row)
+		if (chat) router.push(`/conversations/${chat}`)
+		else setOpenId(row.id)
+	}
 
 	return (
 		<>
@@ -451,12 +439,14 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 							<div
 								role="button"
 								tabIndex={0}
-								aria-label={fa ? `جزئیات ${row.title}، ${num(row.baseAmount)} تومان` : `Details of ${row.title}, ${row.baseAmount} Toman`}
-								onClick={() => setOpenId(row.id)}
+								aria-label={inChat(row)
+									? (fa ? `منتظر تأیید شما در گفتگو: ${row.title}، ${num(row.payAmount)} تومان` : `Waiting for you in the chat: ${row.title}, ${row.payAmount} Toman`)
+									: (fa ? `جزئیات ${row.title}، ${num(row.baseAmount)} تومان` : `Details of ${row.title}, ${row.baseAmount} Toman`)}
+								onClick={() => openRow(row)}
 								onKeyDown={(event) => {
 									// Keys on the buttons inside (and the dialogs they open) are theirs.
 									if (event.target !== event.currentTarget) return
-									if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setOpenId(row.id) }
+									if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRow(row) }
 								}}
 								className={cn(
 									'grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-[var(--bg-surface)] focus-visible:bg-[var(--bg-surface)] focus-visible:outline-none active:bg-[var(--bg-hover)] sm:px-5 md:grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,.9fr)_minmax(0,.9fr)_minmax(13rem,auto)] md:gap-x-4',
@@ -487,7 +477,9 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 									<ChevronLeft className="ms-auto size-4 shrink-0 text-[var(--text-hint)] md:hidden ltr:rotate-180" aria-hidden />
 								</div>
 								<div className="hidden items-center justify-end gap-1.5 md:flex">
-									{open ? (
+									{inChat(row) ? (
+										<span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3.5 text-[13px] font-medium text-[var(--text-primary)]"><MessageSquareText className="size-4" aria-hidden />{fa ? 'بررسی در گفتگو' : 'Review in chat'}</span>
+									) : open ? (
 										<>
 											<CopyLinkButton url={row.payUrl} compact />
 											<DecisionButtons row={row} />

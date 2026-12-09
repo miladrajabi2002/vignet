@@ -1,23 +1,24 @@
 import Link from 'next/link'
-import { ChevronLeft, ChevronRight, Hourglass, ShoppingBag, TriangleAlert } from '@/components/ui/icons'
+import { ChevronLeft, ChevronRight, ShoppingBag, TriangleAlert } from '@/components/ui/icons'
 import { prisma } from '@/lib/prisma'
-import { PaymentActions } from '@/components/payments/payment-actions'
-import { AttentionBar } from '@/components/payments/dock-peek'
 import { PaymentReviewSheet } from '@/components/payments/payment-review-sheet'
 import { PurchaseCard } from '@/components/payments/purchase-card'
 import { PurchaseDock } from '@/components/payments/purchase-dock'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { awaitingHandlingWhere, loadConversationPurchases } from '@/lib/payments/card/fulfilment'
+import { OWNER_PAYMENT_SELECT, toOwnerPayment } from '@/lib/payments/card/owner-payment'
 
 /**
- * «بررسی پرداخت» inside a conversation: a customer said they paid and no bank
- * SMS has matched, so the owner decides — a quiet bar that opens the review
- * sheet (PaymentReviewSheet) until they do. A
- * payment that is simply waiting for its transfer shows as a quiet line.
+ * A conversation's open payments and paid orders, one row look for all
+ * (AttentionBar): «منتظر تأیید شما» when a customer said they paid and no
+ * bank SMS has matched, the paid orders to deliver («خرید موفق»), then
+ * «در انتظار واریز» while a transfer is still due. Each payment row opens the
+ * decision sheet (PaymentReviewSheet); the card in the thread is only a
+ * receipt.
  *
  * Phones have one tab over the reply box for what waits on the owner: a
- * payment to review takes it first (the customer is held until then), else
- * the paid orders to deliver («خرید موفق», PurchaseDock). What docks is
+ * payment to review first (the customer is held until then), else the paid
+ * orders, else a payment still waiting for its transfer. What docks is
  * marked `data-dock` here, so phones hide it at the top of the thread.
  * Tolerates a database without the gateway tables (before the migration).
  */
@@ -27,15 +28,15 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 		where: { workspaceId, conversationId, status: { in: ['CLAIMED', 'PENDING'] } },
 		orderBy: { createdAt: 'desc' },
 		take: 3,
-		include: { card: { select: { bankKey: true, last4: true } } },
+		select: OWNER_PAYMENT_SELECT,
 	}).catch(() => [])
 	// Paid orders the owner still has to deliver.
 	const purchases = await loadConversationPurchases(workspaceId, conversationId, { awaitingOnly: true }).catch(() => [])
 	if (!payments.length && !purchases.length) return null
-	const money = (value: number) => `${value.toLocaleString(fa ? 'fa-IR' : 'en-US')} ${fa ? 'تومان' : 'Toman'}`
-	// Phones have one tab over the reply box: the newest claim, else the paid orders.
+	// Phones have one tab over the reply box: the newest claim, else the paid orders, else a pending transfer.
 	const dockClaimId = payments.find((payment) => payment.status === 'CLAIMED')?.id ?? null
 	const toHandle = purchases.flatMap((purchase) => (purchase.paymentId ? [{ ...purchase, paymentId: purchase.paymentId }] : []))
+	const dockPendingId = dockClaimId || toHandle.length ? null : payments.find((payment) => payment.status === 'PENDING')?.id ?? null
 	const count = (value: number) => value.toLocaleString(fa ? 'fa-IR' : 'en-US')
 	return (
 		<div className="grid shrink-0 gap-2">
@@ -44,15 +45,7 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 					key={`${conversationId}:${payment.id}`}
 					locale={locale}
 					dock={payment.id === dockClaimId}
-					payment={{
-						id: payment.id,
-						code: displayOrderCode(payment.reference),
-						payAmount: payment.payAmount,
-						bankKey: payment.card.bankKey,
-						last4: payment.card.last4,
-						customerName: payment.customerName,
-						claimedAt: payment.claimedAt?.toISOString() ?? null,
-					}}
+					payment={toOwnerPayment(payment)}
 				/>
 			))}
 			{toHandle.length ? (
@@ -73,15 +66,12 @@ export async function ConversationPaymentBanner({ workspaceId, conversationId, l
 				/>
 			) : null}
 			{payments.filter((payment) => payment.status === 'PENDING').map((payment) => (
-				<AttentionBar
-					key={payment.id}
-					tone="quiet"
-					fa={fa}
-					icon={<Hourglass className="size-4" />}
-					title={fa ? 'در انتظار واریز' : 'Waiting for the transfer'}
-					detail={<><span dir="ltr" className="font-mono">#{displayOrderCode(payment.reference)}</span> · {fa ? 'به کارت' : 'to card'} <span dir="ltr" className="font-mono">…{payment.card.last4}</span> · {fa ? 'با پیامک بانک خودکار تأیید می‌شود' : 'confirms by itself with the bank SMS'}</>}
-					amount={money(payment.payAmount)}
-					end={<PaymentActions paymentId={payment.id} mode="pending" compact />}
+				<PaymentReviewSheet
+					key={`${conversationId}:${payment.id}`}
+					locale={locale}
+					// Waiting for the transfer docks only when nothing needs the owner.
+					dock={payment.id === dockPendingId}
+					payment={toOwnerPayment(payment)}
 				/>
 			))}
 		</div>

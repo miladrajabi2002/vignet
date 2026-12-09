@@ -2,21 +2,22 @@
 
 import { forwardRef, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight } from '@/components/ui/icons'
+import { buttonClass } from '@/components/ui/button-styles'
 import { cn } from '@/lib/utils'
 
 /*
  * What waits for the owner inside a conversation, one look everywhere:
  *
  * - AttentionBar: a quiet row at the top of the thread (desktop, tablet):
- *   a tinted icon, what it is, its code, the amount and «بررسی». The same
+ *   a tinted icon, what it is, its code, the amount and «بررسی» in the
+ *   shared secondary button's look (owner: default buttons). The same
  *   row carries the decision afterwards and folds away.
  * - DockPeek: phones dock it over the reply box as a tab instead
  *   (artifact «پنل طلایی», .mcomposer.has-peek): it slides in, swaps in place
  *   when one item follows another, and folds down when nothing is left.
  */
 
-export type AttentionTone = 'amber' | 'ok' | 'bad' | 'quiet'
+export type AttentionTone = 'amber' | 'gold' | 'ok' | 'bad' | 'quiet'
 
 /** Phones dock what waits for the owner above the reply box. */
 const PEEK_QUERY = '(max-width: 767px)'
@@ -153,8 +154,7 @@ export const AttentionBar = forwardRef<HTMLButtonElement, {
 	leaving?: boolean
 	stamp?: boolean
 	end?: ReactNode
-}>(function AttentionBar({ tone, icon, title, detail, amount, cta, fa, onClick, expanded, dock = false, leaving = false, stamp = false, end }, ref) {
-	const Chevron = fa ? ChevronLeft : ChevronRight
+}>(function AttentionBar({ tone, icon, title, detail, amount, cta, onClick, expanded, dock = false, leaving = false, stamp = false, end }, ref) {
 	const body = (
 		<>
 			<span className="cv-attn-ic" aria-hidden>{icon}</span>
@@ -165,10 +165,8 @@ export const AttentionBar = forwardRef<HTMLButtonElement, {
 			{amount ? <span className="cv-attn-amt">{amount}</span> : null}
 			{end}
 			{cta && onClick ? (
-				<span className="cv-attn-cta">
-					{cta}
-					<Chevron className="size-4" aria-hidden />
-				</span>
+				// The whole row is the control; the action wears the shared button's look.
+				<span className={buttonClass('secondary', 'sm', 'cv-attn-cta shrink-0')}>{cta}</span>
 			) : null}
 		</>
 	)
