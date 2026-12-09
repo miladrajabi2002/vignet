@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 import { useVoiceRecorder } from '@/components/vigento/use-voice-recorder'
 import { ASK_INTENT_KEY, type AskIntent } from '@/components/marketing/ask-link'
 import type { SiteLocale } from '../ui'
+import { scrollBoxTo } from '@/lib/scroll-box'
 
 type Msg = { id: string; role: 'user' | 'assistant'; content: string; voice?: boolean }
 
@@ -367,7 +368,7 @@ function ChatWindow({
 
 	useEffect(() => {
 		const el = scrollRef.current
-		if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+		if (el) scrollBoxTo(el, el.scrollHeight, 'smooth')
 	}, [chat.messages, chat.busy])
 
 	const prefillId = prefill?.id

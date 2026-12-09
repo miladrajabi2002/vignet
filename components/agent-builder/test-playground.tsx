@@ -14,6 +14,7 @@ import { ProductShowcaseRail } from '@/components/products/product-showcase-rail
 import { CheckoutCardView } from '@/components/commerce/checkout-card-view'
 import { CardPayCardView } from '@/components/commerce/card-pay-view'
 import { detectSttLanguageHint } from '@/lib/ai/turn-language'
+import { scrollBoxTo } from '@/lib/scroll-box'
 
 interface Msg {
         role: 'user' | 'assistant'
@@ -106,7 +107,7 @@ export function TestPlayground({
         const scrollToBottom = useCallback(() => {
                 const el = scrollRef.current
                 if (!el) return
-                el.scrollTo({ top: el.scrollHeight })
+                scrollBoxTo(el, el.scrollHeight)
         }, [])
 
         useEffect(() => {

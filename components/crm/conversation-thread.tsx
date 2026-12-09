@@ -58,6 +58,7 @@ import { ScenarioReceiptView } from './scenario-receipt'
 import { liveProbeActive, pokeLiveProbe } from '@/components/crm/live-arrivals'
 import { clearTypingSource, setTypingSource } from '@/lib/live/typing-store'
 import { TypingDots } from '@/components/chat/typing-indicator'
+import { scrollBoxTo } from '@/lib/scroll-box'
 
 /** While someone is writing, the thread asks this often so the bubble keeps up. */
 const TYPING_POLL_MS = 2_000
@@ -231,7 +232,7 @@ export function ConversationThread({
                 if (!el) return
                 const behavior = smooth && !reduceMotion ? 'smooth' : 'auto'
                 if (window.matchMedia(THREAD_SCROLLS_ITSELF).matches) {
-                        el.scrollTo({ top: el.scrollHeight, behavior })
+                        scrollBoxTo(el, el.scrollHeight, behavior)
                         return
                 }
                 // Below lg the list grows with its messages and the page scrolls,
