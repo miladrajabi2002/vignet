@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Check, ChevronLeft, ChevronRight, Flag, Loader2, MessageSquareText, TriangleAlert, X } from '@/components/ui/icons'
+import { Check, ChevronLeft, ChevronRight, Flag, Loader2, MessageSquareText, X } from '@/components/ui/icons'
 import { BankMark } from '@/components/payments/bank-card'
 import { PendingPulse } from '@/components/commerce/card-pay-view'
 import { reloadOwnerPayment, useOwnerPayment } from '@/components/payments/use-owner-payment'
@@ -37,8 +37,6 @@ export interface ReviewPayment {
 	expiresAt?: string
 	/** Until here a late bank SMS still confirms an expired payment. */
 	holdUntil?: string
-	/** Tomans already received from short deposits; payAmount is then the rest. */
-	partialAmount?: number
 	paidAt?: string | null
 	confirmedBy?: string | null
 }
@@ -209,7 +207,6 @@ export function PaymentReviewDialog({
 	}, [open])
 
 	const money = formatToman(payment.payAmount, fa)
-	const partial = payment.partialAmount ?? 0
 	const bank = bankByKey(payment.bankKey)
 	const who = payment.customerName ?? (fa ? 'مشتری' : 'The customer')
 	const stop: 'reject' | 'cancel' | null = kind === 'claim' ? 'reject' : kind === 'pending' ? 'cancel' : null
@@ -242,7 +239,7 @@ export function PaymentReviewDialog({
 	const description = kind === 'claim'
 		? (fa ? 'منتظر تأیید شما' : 'Waiting for your decision')
 		: kind === 'pending'
-			? (partial > 0 ? (fa ? 'منتظر بقیهٔ مبلغ' : 'Waiting for the rest') : (fa ? 'منتظر واریز مشتری' : 'Waiting for the customer’s transfer'))
+			? (fa ? 'منتظر واریز مشتری' : 'Waiting for the customer’s transfer')
 			: kind === 'paid'
 				? (fa ? 'پرداخت شد' : 'Paid')
 				: (closed ? (fa ? closed.fa : closed.en) : '')
@@ -301,14 +298,9 @@ export function PaymentReviewDialog({
 				<p className="text-[13px] leading-7 text-[var(--text-secondary)]">{lead}</p>
 
 				<dl className="divide-y divide-[var(--border-subtle)] rounded-2xl bg-[var(--bg-surface)] px-3.5 py-1 text-[13px]">
-					<FactRow label={kind === 'pending' && partial > 0 ? (fa ? 'باقی‌مانده' : 'Still owed') : kind === 'paid' ? (fa ? 'مبلغ' : 'Amount') : (fa ? 'مبلغ دقیق' : 'Exact amount')}>
+					<FactRow label={kind === 'paid' ? (fa ? 'مبلغ' : 'Amount') : (fa ? 'مبلغ دقیق' : 'Exact amount')}>
 						<span className="text-[15px] font-extrabold tabular-nums">{money}</span>
 					</FactRow>
-					{partial > 0 ? (
-						<FactRow label={fa ? 'رسیده' : 'Received'}>
-							<span className="tabular-nums">{formatToman(partial, fa)}</span>
-						</FactRow>
-					) : null}
 					<FactRow label={fa ? 'به کارت' : 'To card'}>
 						<span className="inline-flex items-center gap-2">
 							<BankMark bankKey={payment.bankKey} size={20} />
@@ -429,7 +421,6 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 	const [outcome, setOutcome] = useState<ReviewOutcome | null>(null)
 	const wait = reviewKind(payment.status) === 'pending'
 	const money = formatToman(payment.payAmount, fa)
-	const partial = (payment.partialAmount ?? 0) > 0
 	const Chevron = fa ? ChevronLeft : ChevronRight
 	const phone = useMediaQuery(PEEK_QUERY)
 	const [peekSlot, setPeekSlot] = useState<HTMLElement | null>(null)
@@ -438,16 +429,17 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 	}, [dock, phone])
 	const docked = Boolean(peekSlot) && !outcome
 	const secondsLeft = useSecondsLeft(wait ? payment.expiresAt : null)
+	const claimAgo = useAgo(wait ? null : payment.claimedAt, locale)
 	const clock = secondsLeft == null ? null : secondsLeft > 0 ? formatCountdown(secondsLeft, fa) : (fa ? 'مهلت تمام شد' : 'time is up')
 
-	// The bank SMS, a late «پرداخت کردم» or a short deposit moved it: show the new state.
+	// The bank SMS or a late «پرداخت کردم» moved it: show the new state.
 	const { payment: live } = useOwnerPayment(payment.authority ?? payment.id)
-	const moved = Boolean(live) && !outcome && (live!.status !== (payment.status ?? 'CLAIMED') || live!.payAmount !== payment.payAmount)
+	const moved = Boolean(live) && !outcome && live!.status !== (payment.status ?? 'CLAIMED')
 	useEffect(() => {
 		if (moved && !open) router.refresh()
 	}, [moved, open, router])
 
-	const waitLabel = partial ? (fa ? 'منتظر بقیهٔ مبلغ' : 'Waiting for the rest') : (fa ? 'در انتظار واریز' : 'Waiting for the transfer')
+	const waitLabel = fa ? 'در انتظار واریز' : 'Waiting for the transfer'
 
 	return (
 		<>
@@ -492,7 +484,9 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 						<span className="font-bold tabular-nums">{money}</span>
 						<span className="min-w-0 flex-1 truncate opacity-80">· {fa ? STAMP[outcome].noteFa : STAMP[outcome].noteEn}</span>
 					</motion.div>
-				) : docked ? null : wait ? (
+				) : docked ? null : (
+					// One line on desktop: what waits, the money, then the detail that may
+					// truncate; the action at the end never wraps under it.
 					<motion.button
 						key="bar"
 						ref={triggerRef}
@@ -503,38 +497,25 @@ export function PaymentReviewSheet({ payment, locale, dock = false }: { payment:
 						aria-expanded={open}
 						exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
 						transition={{ duration: 0.14 }}
-						className="pay-review-bar spatial-press group flex min-h-12 w-full shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-card border border-gold-200 bg-gold-50/70 px-3.5 py-2.5 text-start transition-colors hover:border-gold-300 hover:bg-gold-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+						className={cn(
+							'pay-review-bar spatial-press group flex min-h-12 w-full shrink-0 items-center gap-2.5 rounded-card border py-1.5 pe-1.5 ps-3.5 text-start transition-[border-color,box-shadow] hover:shadow-[var(--shadow-xs)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]',
+							wait ? 'border-gold-200 bg-gold-50/70 hover:border-gold-300' : 'border-[var(--am-bd)] bg-[var(--am-bg)]',
+						)}
 					>
-						<PendingPulse className="text-gold-500" />
-						<b className="text-[15px] text-gold-700">{waitLabel}</b>
-						<span dir="ltr" className="font-mono text-[13px] font-bold text-[var(--text-primary)]">#{payment.code}</span>
-						<span className="text-[13px] font-bold tabular-nums text-[var(--text-primary)]">{money}</span>
-						{clock ? <span className="text-[13px] tabular-nums text-gold-600">· {clock}</span> : null}
-						<span className="ms-auto inline-flex min-h-8 items-center gap-0.5 rounded-full bg-white/80 pe-2 ps-3 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors group-hover:bg-white">
-							{fa ? 'جزئیات' : 'Details'}
-							<Chevron className="size-4" aria-hidden />
+						{wait ? <PendingPulse className="text-gold-500" /> : <Flag className="size-4 shrink-0 text-[var(--am-t2)]" aria-hidden />}
+						<span className="flex min-w-0 flex-1 items-baseline gap-1.5 overflow-hidden whitespace-nowrap text-[13px]">
+							<b className={cn('shrink-0 text-[15px]', wait ? 'text-gold-700' : 'text-[var(--am-t1)]')}>{wait ? waitLabel : (fa ? 'منتظر تأیید شما' : 'Waiting for you')}</b>
+							<span className="shrink-0 font-bold tabular-nums text-[var(--text-primary)]">· {money}</span>
+							<span className="min-w-0 truncate text-[var(--text-secondary)]">
+								{'· '}
+								{wait
+									? (clock ? `${clock}${secondsLeft ? (fa ? ' مانده' : ' left') : ''} · ` : '')
+									: (fa ? `${payment.customerName ?? 'مشتری'} ${claimAgo || ''} گفت واریز کرده · `.replace(/\s{2,}/g, ' ') : `${payment.customerName ?? 'The customer'} said they paid${claimAgo ? ` ${claimAgo}` : ''} · `)}
+								<span dir="ltr" className="font-mono">#{payment.code}</span>
+							</span>
 						</span>
-					</motion.button>
-				) : (
-					<motion.button
-						key="bar"
-						ref={triggerRef}
-						data-dock={dock ? '' : undefined}
-						type="button"
-						onClick={() => setOpen(true)}
-						aria-haspopup="dialog"
-						aria-expanded={open}
-						exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
-						transition={{ duration: 0.14 }}
-						className="pay-review-bar spatial-press group flex min-h-12 w-full shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-card border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-start transition-colors hover:border-amber-300 hover:bg-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-					>
-						<TriangleAlert className="size-[17px] shrink-0 text-amber-600" aria-hidden />
-						<b className="text-[15px] text-amber-900">{fa ? 'منتظر تأیید شما' : 'Waiting for you'}</b>
-						<span className="text-[13px] text-amber-800">{fa ? 'بررسی پرداخت' : 'Payment review'}</span>
-						<span dir="ltr" className="font-mono text-[13px] font-bold text-amber-950">#{payment.code}</span>
-						<span className="text-[13px] font-bold tabular-nums text-amber-950">{money}</span>
-						<span className="ms-auto inline-flex min-h-8 items-center gap-0.5 rounded-full bg-white/80 pe-2 ps-3 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors group-hover:bg-white">
-							{fa ? 'بررسی' : 'Review'}
+						<span className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full bg-white pe-2 ps-3.5 text-[13px] font-semibold text-[var(--text-primary)] shadow-[var(--shadow-xs)] transition-colors group-hover:bg-[var(--bg-surface)]">
+							{wait ? (fa ? 'جزئیات' : 'Details') : (fa ? 'بررسی' : 'Review')}
 							<Chevron className="size-4" aria-hidden />
 						</span>
 					</motion.button>

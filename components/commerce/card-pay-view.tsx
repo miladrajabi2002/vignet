@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check } from '@/components/ui/icons'
-import { BankCardFace, BankMark } from '@/components/payments/bank-card'
+import { BankCardFace } from '@/components/payments/bank-card'
 import { groupDigits } from '@/lib/payments/card/amount'
 import { formatPan } from '@/lib/payments/card/bins'
-import { cardWasReplaced } from '@/lib/payments/card/owner-payment'
 import { cardPayStatusLabel, minutesLeft, type CardPayStatus, type CardPayView as CardPay } from '@/lib/payments/card/pay-card'
 import { PAY_TTL_MINUTES } from '@/lib/payments/card/settings'
 
@@ -68,20 +67,14 @@ function CopyRow({ label, shown, value, fa }: { label: string; shown: string; va
  * The live state of a payment: asks the server every few seconds while it is
  * open (slower when the tab is hidden) and stops once it is final. `watch`
  * can keep it asking past that (an expired payment whose amount is still held).
- * With `shown` (the amount and deadline this card carries) it also tells when
- * the payment moved on without it: a short deposit reopens the same payment
- * for the rest under a new amount, sent as a newer card. Then it stops asking.
  */
 export function useCardPayStatus(
 	authority: string,
 	initial: CardPayStatus,
-	{ live = true, onChange, watch, shown }: { live?: boolean; onChange?: (status: CardPayStatus, paidAt: string | null) => void; watch?: (status: CardPayStatus) => boolean; shown?: { amount: number; expiresAt: string } } = {},
+	{ live = true, onChange, watch }: { live?: boolean; onChange?: (status: CardPayStatus, paidAt: string | null) => void; watch?: (status: CardPayStatus) => boolean } = {},
 ) {
 	const [status, setStatus] = useState<CardPayStatus>(initial)
 	const [paidAt, setPaidAt] = useState<string | null>(null)
-	const [replaced, setReplaced] = useState(false)
-	const card = useRef(shown)
-	card.current = shown
 	// Bumped when a closed payment opens again (a late «پرداخت کردم»), so it is watched again.
 	const [round, setRound] = useState(0)
 	const current = useRef(initial)
@@ -108,11 +101,7 @@ export function useCardPayStatus(
 			try {
 				const response = await fetch(`/api/pay/status/${authority}`, { cache: 'no-store' })
 				if (response.ok) {
-					const data = (await response.json()) as { status?: CardPayStatus; paidAt?: string | null; amount?: number; expiresAt?: string }
-					if (!stopped && card.current && cardWasReplaced(card.current, { payAmount: data.amount, expiresAt: data.expiresAt })) {
-						setReplaced(true)
-						return
-					}
+					const data = (await response.json()) as { status?: CardPayStatus; paidAt?: string | null }
 					if (!stopped && data.status) {
 						apply(data.status, data.paidAt ?? null)
 						if (!OPEN.includes(data.status) && !keepWatching.current?.(data.status)) return
@@ -128,7 +117,7 @@ export function useCardPayStatus(
 		}
 	}, [live, authority, apply, round])
 
-	return { status, paidAt, apply, replaced }
+	return { status, paidAt, apply }
 }
 
 /** A dot that keeps pulsing while a payment waits for its transfer. */
@@ -162,7 +151,7 @@ export function CardPayCardView({
 	onStatus,
 }: {
 	card: CardPay
-	/** The chat's colours; the card itself stays neutral since «پرداخت کردم» became a quiet link. */
+	/** The chat's colours; the card itself stays neutral since «پرداخت کردم» is an outline button. */
 	accent?: string
 	onAccent?: string
 	live?: boolean
@@ -173,7 +162,7 @@ export function CardPayCardView({
 	onStatus?: (status: CardPayStatus) => void
 }) {
 	const fa = card.lang !== 'en'
-	const { status, apply, replaced } = useCardPayStatus(card.authority, card.status, { live, onChange: (next) => onStatus?.(next), shown: card })
+	const { status, apply } = useCardPayStatus(card.authority, card.status, { live, onChange: (next) => onStatus?.(next) })
 	const [left, setLeft] = useState(() => minutesLeft(card.expiresAt))
 	const [claiming, setClaiming] = useState(false)
 	const claimAt = claimTime(card.expiresAt)
@@ -194,15 +183,6 @@ export function CardPayCardView({
 		const timer = window.setTimeout(() => setClaimShown(true), wait)
 		return () => window.clearTimeout(timer)
 	}, [canClaim, card.claim, status, claimAt])
-
-	if (replaced) {
-		return (
-			<div dir={fa ? 'rtl' : 'ltr'} role="status" className="flex w-full max-w-[340px] items-center gap-2 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-3 py-2 text-[12px] leading-5 text-zinc-500">
-				<BankMark bankKey={card.bankKey} size={16} className="opacity-60 grayscale" />
-				<span>{fa ? <>این کارت <b className="font-semibold text-zinc-700">جایگزین شد</b>؛ کارت تازه پایین‌تر است ↓</> : <>This card was <b className="font-semibold text-zinc-700">replaced</b>; the new one is further down ↓</>}</span>
-			</div>
-		)
-	}
 
 	const open = OPEN.includes(status)
 	const stateText = status === 'PENDING' && left > 0
@@ -236,9 +216,9 @@ export function CardPayCardView({
 					{unit === 'rial' ? (
 						<>
 							<CopyRow label={fa ? 'مبلغ دقیق (ریال)' : 'Exact amount (Rial)'} shown={groupDigits(card.amount * 10)} value={String(card.amount * 10)} fa={fa} />
+							{/* Rials only: a second figure in tomans next to it gets typed into the bank app by mistake. */}
 							<p className="text-[12px] leading-6 text-zinc-500">
-								{fa ? 'همین عدد را به ریال، بدون رُند کردن واریز کنید. به تومان: ' : 'Transfer exactly this many rials, not rounded. In tomans: '}
-								<span dir="ltr" className="font-mono tabular-nums">{groupDigits(card.amount)}</span>
+								{fa ? 'همین عدد را به ریال، بدون رُند کردن واریز کنید.' : 'Transfer exactly this many rials, not rounded.'}
 							</p>
 						</>
 					) : (
@@ -267,9 +247,10 @@ export function CardPayCardView({
 							setClaiming(false)
 						}
 					}}
-					className="mx-auto min-h-[36px] rounded-xl px-2 text-[12px] text-zinc-500 underline decoration-zinc-300 underline-offset-[3px] transition-colors hover:text-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+					// A real button (an outline, quieter than the copy rows' content): easy to hit on a phone.
+					className="flex min-h-[44px] items-center justify-center rounded-2xl border border-zinc-300 bg-white px-3 text-[13px] font-bold text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
 				>
-					{claiming ? (fa ? 'در حال ارسال…' : 'Sending…') : (fa ? 'واریز کردید و تأیید نشد؟ خبر بدهید' : 'Paid and not confirmed? Let us know')}
+					{claiming ? (fa ? 'در حال ارسال…' : 'Sending…') : (fa ? 'واریز کردم ولی تأیید نشد' : 'I paid, but it is not confirmed')}
 				</button>
 			)}
 		</div>

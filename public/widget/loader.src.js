@@ -734,12 +734,9 @@
                         '.vgt-cp-state[data-s="PAID"]{background:var(--vgt-accent);color:var(--vgt-on-accent);box-shadow:none;}' +
                         '.vgt-cp-state[data-s="CLAIMED"],.vgt-cp-state[data-s="FAILED"]{background:var(--vgt-danger-soft);color:var(--vgt-danger);box-shadow:inset 0 0 0 1px var(--vgt-danger-line);}' +
                         '.vgt-cp-state[data-s="EXPIRED"],.vgt-cp-state[data-s="CANCELLED"]{background:var(--vgt-accent-soft);color:var(--vgt-muted);}' +
-                        // «پرداخت کردم» is a quiet link that shows three minutes after the card, as on the payment page.
-                        '.vgt-cp-claim{align-self:center;min-height:36px;padding:2px 8px;border:0;border-radius:8px;background:none;color:var(--vgt-muted);font:inherit;font-size:12px;text-decoration:underline;text-decoration-color:var(--vgt-border);text-underline-offset:3px;cursor:pointer;}' +
-                        '.vgt-cp-claim:hover{color:var(--vgt-text);}' +
-                        // A card a short deposit replaced: one dashed line pointing at the newer card.
-                        '.vgt-cp-repl{max-width:min(320px,86vw);border:1px dashed var(--vgt-border);border-radius:var(--vgt-r-ctl);padding:8px 11px;font-size:12px;line-height:1.7;color:var(--vgt-muted);}' +
-                        '.vgt-cp-repl b{color:var(--vgt-text);font-weight:700;}' +
+                        // «پرداخت کردم»: an outline button that shows three minutes after the card, as on the payment page.
+                        '.vgt-cp-claim{min-height:44px;padding:0 12px;border:1px solid var(--vgt-border);border-radius:var(--vgt-r-ctl);background:transparent;color:var(--vgt-text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}' +
+                        '.vgt-cp-claim:hover{background:var(--vgt-accent-soft);}' +
                         '.vgt-cp-claim[disabled]{opacity:.6;cursor:progress;}' +
                         '.vgt-cp-copy:focus-visible,.vgt-cp-claim:focus-visible{outline:2px solid var(--vgt-focus);outline-offset:2px;}' +
                         // action chips under a bot reply — ≥44px touch height (11px*2 + ~22px line)
@@ -2347,9 +2344,10 @@
                 // Bank apps take rials; a toman figure pasted there sends a tenth of the money.
                 copyRow(fa ? 'مبلغ دقیق (ریال)' : 'Exact amount (Rial)', grouped(c.amount * 10), String(c.amount * 10))
                 var note = el('div', 'vgt-cp-note')
-                note.textContent = (fa
-                        ? 'همین عدد را به ریال، بدون رُند کردن واریز کنید؛ پرداخت از روی همین عدد شناخته می‌شود. به تومان: '
-                        : 'Transfer exactly this many rials, not rounded; the payment is recognised by it. In tomans: ') + grouped(c.amount)
+                // Rials only: a second figure in tomans gets typed into the bank app by mistake.
+                note.textContent = fa
+                        ? 'همین عدد را به ریال، بدون رُند کردن واریز کنید؛ پرداخت از روی همین عدد شناخته می‌شود.'
+                        : 'Transfer exactly this many rials, not rounded; the payment is recognised by it.'
                 details.appendChild(note)
                 box.appendChild(details)
 
@@ -2370,7 +2368,7 @@
                 if (c.claim) {
                         claim = el('button', 'vgt-cp-claim')
                         claim.type = 'button'
-                        claim.textContent = fa ? 'واریز کردید و تأیید نشد؟ خبر بدهید' : 'Paid and not confirmed? Let us know'
+                        claim.textContent = fa ? 'واریز کردم ولی تأیید نشد' : 'I paid, but it is not confirmed'
                         box.appendChild(claim)
                 }
                 // Three minutes after the card was sent (its deadline minus the fixed twenty):
@@ -2380,24 +2378,7 @@
 
                 var status = c.status
                 var timer = null
-                var replaced = false
-                // A short deposit reopens the same payment for the rest under a new
-                // amount and deadline, sent as a newer card: this one folds to a line.
-                function replace() {
-                        replaced = true
-                        box.className = 'vgt-cp-repl'
-                        box.removeAttribute('role')
-                        while (box.firstChild) box.removeChild(box.firstChild)
-                        var line = el('span')
-                        var strong = el('b')
-                        strong.textContent = fa ? 'جایگزین شد' : 'replaced'
-                        line.appendChild(document.createTextNode(fa ? 'این کارت ' : 'This card was '))
-                        line.appendChild(strong)
-                        line.appendChild(document.createTextNode(fa ? '؛ کارت تازه پایین‌تر است ↓' : '; the new one is further down ↓'))
-                        box.appendChild(line)
-                }
                 function paint() {
-                        if (replaced) return
                         var open = status === 'PENDING' || status === 'CLAIMED'
                         var label = CARDPAY_LABELS[fa ? 'fa' : 'en'][status] || status
                         if (status === 'PENDING') {
@@ -2418,21 +2399,14 @@
                         fetch(base + '/api/pay/status/' + c.authority, { cache: 'no-store' })
                                 .then(function (r) { return r.ok ? r.json() : null })
                                 .then(function (data) {
-                                        if (!data) return
-                                        var movedAmount = typeof data.amount === 'number' && data.amount !== c.amount
-                                        var movedDeadline = data.expiresAt && c.expiresAt && new Date(data.expiresAt).getTime() !== new Date(c.expiresAt).getTime()
-                                        if (movedAmount || movedDeadline) {
-                                                replace()
-                                                return
-                                        }
-                                        if (data.status) {
+                                        if (data && data.status) {
                                                 status = data.status
                                                 paint()
                                         }
                                 })
                                 .catch(function () {})
                                 .then(function () {
-                                        if (!replaced && (status === 'PENDING' || status === 'CLAIMED')) timer = setTimeout(poll, document.hidden ? 15000 : 5000)
+                                        if (status === 'PENDING' || status === 'CLAIMED') timer = setTimeout(poll, document.hidden ? 15000 : 5000)
                                 })
                 }
                 if (claim) {

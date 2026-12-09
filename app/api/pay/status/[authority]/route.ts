@@ -13,16 +13,13 @@ async function load(authority: string) {
   if (!/^[\w-]{8,80}$/.test(authority)) return null
   return prisma.cardPayment.findUnique({
     where: { authority },
-    select: { id: true, status: true, payAmount: true, expiresAt: true, paidAt: true, returnUrl: true, authority: true, reference: true, source: true, workspace: { select: { payGatewaySettings: true } } },
+    select: { id: true, status: true, expiresAt: true, paidAt: true, returnUrl: true, authority: true, reference: true, source: true, workspace: { select: { payGatewaySettings: true } } },
   })
 }
 
 function body(payment: NonNullable<Awaited<ReturnType<typeof load>>>) {
   return {
     status: payment.status,
-    // What is owed now: after a short deposit the same payment asks for the
-    // rest, so a card that shows another amount was replaced by a newer one.
-    amount: payment.payAmount,
     expiresAt: payment.expiresAt.toISOString(),
     paidAt: payment.paidAt?.toISOString() ?? null,
     // Where the customer goes back to once the payment is final (API payments).

@@ -9,7 +9,6 @@ import { PaymentReviewDialog, formatToman, tehranClock, useLater, STAMP_BEAT_MS 
 import { reloadOwnerPayment, useOwnerPayment } from '@/components/payments/use-owner-payment'
 import { bankByKey } from '@/lib/payments/card/bins'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
-import { cardWasReplaced } from '@/lib/payments/card/owner-payment'
 import { PAY_TTL_MINUTES } from '@/lib/payments/card/settings'
 import type { CardPayStatus, CardPayView } from '@/lib/payments/card/pay-card'
 import { cn } from '@/lib/utils'
@@ -46,8 +45,7 @@ function useMinutesLeft(expiresAt: string, running: boolean) {
  * and a deadline bar that empties slowly. No card number, no copy buttons and
  * no decision buttons: the owner does not transfer the money. A tap opens the
  * decision sheet; while the customer says they paid, a gold band «بررسی»
- * sits at its foot. Once a short deposit has reopened the payment for the
- * rest, this card folds into one line pointing at the newer card below.
+ * sits at its foot.
  */
 export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'fa' | 'en' }) {
 	const fa = locale !== 'en'
@@ -56,27 +54,12 @@ export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'f
 	const triggerRef = useRef<HTMLButtonElement>(null)
 	const [open, setOpen] = useState(false)
 	const { payment, missing } = useOwnerPayment(card.authority)
-	const replaced = payment ? cardWasReplaced(card, payment) : false
 	const status: CardPayStatus = payment?.status ?? card.status
-	const amount = payment && !replaced ? payment.payAmount : card.amount
-	const partial = payment && !replaced ? payment.partialAmount : 0
-	const minutes = useMinutesLeft(payment?.expiresAt ?? card.expiresAt, status === 'PENDING' && !replaced)
+	const amount = payment?.payAmount ?? card.amount
+	const minutes = useMinutesLeft(payment?.expiresAt ?? card.expiresAt, status === 'PENDING')
 	const Chevron = fa ? ChevronLeft : ChevronRight
 	const bank = bankByKey(card.bankKey)
 	const last4 = card.pan.slice(-4)
-
-	if (replaced) {
-		return (
-			<div dir={fa ? 'rtl' : 'ltr'} className="flex w-full max-w-[300px] items-center gap-2 rounded-card border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-[12px] leading-5 text-[var(--text-muted)]">
-				<BankMark bankKey={card.bankKey} size={16} className="opacity-60 grayscale" />
-				<span>
-					{fa
-						? <>کارت قبلی همین سفارش، <b className="font-semibold text-[var(--text-secondary)]">جایگزین شد</b>؛ مبلغ باقی‌مانده در کارت پایین ↓</>
-						: <>An earlier card for this order, <b className="font-semibold text-[var(--text-secondary)]">replaced</b>; the rest is in the card below ↓</>}
-				</span>
-			</div>
-		)
-	}
 
 	const sentAt = tehranClock(new Date(Date.parse(payment?.expiresAt ?? card.expiresAt) - TTL_MS).toISOString(), fa)
 	const toCard = <>{fa ? `به ${bank.fa}` : `To ${bank.en}`} <span dir="ltr" className="font-mono">•• {last4}</span></>
@@ -84,7 +67,7 @@ export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'f
 	const heldUntil = payment && Date.parse(payment.holdUntil) > Date.now() ? tehranClock(payment.holdUntil, fa) : null
 
 	const [tone, chip]: [Tone, string] = status === 'PENDING'
-		? ['wait', partial > 0 ? (fa ? 'منتظر بقیهٔ مبلغ' : 'Waiting for the rest') : (fa ? 'منتظر واریز مشتری' : 'Waiting for the customer')]
+		? ['wait', fa ? 'منتظر واریز مشتری' : 'Waiting for the customer']
 		: status === 'CLAIMED' ? ['claim', fa ? 'منتظر تأیید شما' : 'Waiting for you']
 		: status === 'PAID' ? ['ok', fa ? 'پرداخت شد' : 'Paid']
 		: status === 'FAILED' ? ['bad', fa ? 'رد شد' : 'Rejected']
@@ -92,9 +75,7 @@ export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'f
 		: ['quiet', fa ? 'لغو شد' : 'Withdrawn']
 
 	const line = status === 'PENDING'
-		? (partial > 0
-			? (fa ? `${partial.toLocaleString('fa-IR')} رسید از ${(partial + amount).toLocaleString('fa-IR')}` : `${partial.toLocaleString('en-US')} received of ${(partial + amount).toLocaleString('en-US')}`)
-			: <>{toCard}{sentAt ? (fa ? ` · فرستاده ${sentAt}` : ` · sent ${sentAt}`) : null}</>)
+		? <>{toCard}{sentAt ? (fa ? ` · فرستاده ${sentAt}` : ` · sent ${sentAt}`) : null}</>
 		: status === 'CLAIMED'
 			? (fa ? `مشتری ${tehranClock(payment?.claimedAt, fa) ?? ''} گفت واریز کرده؛ پیامک بانک نرسیده.` : `The customer said at ${tehranClock(payment?.claimedAt, fa) ?? ''} they paid; no bank SMS yet.`).replace(/\s{2,}/g, ' ')
 			: status === 'PAID'
@@ -132,7 +113,6 @@ export function CardPayReceipt({ card, locale }: { card: CardPayView; locale: 'f
 					{amount.toLocaleString(fa ? 'fa-IR' : 'en-US')}
 				</b>{' '}
 				{fa ? 'تومان' : 'Toman'}
-				{status === 'PENDING' && partial > 0 ? <span className="text-[12px]"> {fa ? 'باقی‌مانده' : 'still owed'}</span> : null}
 			</span>
 			<span className="text-[12px] leading-5 text-[var(--text-muted)]">{line}</span>
 			{status === 'PENDING' && minutesLeft != null ? (

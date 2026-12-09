@@ -12,10 +12,8 @@ export interface OwnerPayment {
   status: CardPayStatus
   /** Display code, without the leading #. */
   code: string
-  /** What is still owed, whole tomans (after a short deposit, the rest). */
+  /** The exact amount to transfer, whole tomans. */
   payAmount: number
-  /** Tomans already received from short deposits. */
-  partialAmount: number
   bankKey: string
   last4: string
   customerName: string | null
@@ -35,7 +33,6 @@ type Row = {
   status: string
   reference: string
   payAmount: number
-  partialAmount: number
   customerName: string | null
   confirmedBy: string | null
   createdAt: Date
@@ -54,7 +51,6 @@ export const OWNER_PAYMENT_SELECT = {
   status: true,
   reference: true,
   payAmount: true,
-  partialAmount: true,
   customerName: true,
   confirmedBy: true,
   createdAt: true,
@@ -73,7 +69,6 @@ export function toOwnerPayment(row: Row): OwnerPayment {
     status: row.status as CardPayStatus,
     code: displayOrderCode(row.reference),
     payAmount: row.payAmount,
-    partialAmount: row.partialAmount,
     bankKey: row.card.bankKey,
     last4: row.card.last4,
     customerName: row.customerName,
@@ -90,16 +85,4 @@ export function toOwnerPayment(row: Row): OwnerPayment {
 /** Still waiting for money or for the owner. */
 export function isOpenPayment(status: CardPayStatus): boolean {
   return status === 'PENDING' || status === 'CLAIMED'
-}
-
-/**
- * A card in the thread was replaced when the payment behind it moved on: a
- * short deposit reopens the same payment for the rest under a new amount and
- * a new deadline, and a newer card in the thread carries those.
- */
-export function cardWasReplaced(card: { amount: number; expiresAt: string }, current: { payAmount?: number | null; expiresAt?: string | null }): boolean {
-  if (typeof current.payAmount === 'number' && card.amount !== current.payAmount) return true
-  const shown = Date.parse(card.expiresAt)
-  const now = Date.parse(current.expiresAt ?? '')
-  return Number.isFinite(shown) && Number.isFinite(now) && shown !== now
 }
