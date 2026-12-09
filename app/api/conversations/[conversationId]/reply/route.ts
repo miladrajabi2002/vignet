@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import type { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { getCurrentUser } from '@/lib/session'
+import { clearTyping } from '@/lib/conversations/typing'
 import { prisma } from '@/lib/prisma'
 import {
   resolveConversationRecipient,
@@ -100,6 +101,8 @@ export async function POST(req: Request, props: Params) {
   const recipient = resolveConversationRecipient(
     conversation.externalId,
   )
+  // The reply is going out: the customer's «پشتیبانی در حال نوشتن…» ends.
+  void clearTyping(conversation.id, 'operator')
   const delivery: OutboundDeliveryResult = products.length
     ? await sendOutboundProducts({
         agentId: conversation.agentId,

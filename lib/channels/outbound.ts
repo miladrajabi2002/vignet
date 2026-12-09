@@ -88,6 +88,23 @@ async function resolveMessengerTarget(
   return { ok: true, channel, recipient, token, config: ch.config }
 }
 
+/**
+ * «در حال نوشتن» in the customer's own app while a person writes from the
+ * dashboard (Telegram, Bale, Instagram). Best-effort: a channel without a
+ * typing API, a comment thread or a provider error just shows nothing.
+ */
+export async function sendOutboundTyping(
+  agentId: string,
+  channel: ChannelType,
+  externalId: string | null,
+): Promise<void> {
+  const target = await resolveMessengerTarget(agentId, channel, externalId)
+  if (!target.ok) return
+  if (target.channel === 'INSTAGRAM' && isInstagramCommentThread(target.recipient)) return
+  const adapter = getAdapter(target.channel, target.token, target.config)
+  await adapter.sendTyping?.(target.recipient).catch(() => {})
+}
+
 export async function sendOutbound(
   agentId: string,
   channel: ChannelType,

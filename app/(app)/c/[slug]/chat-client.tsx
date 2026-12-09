@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { ChatComposer } from '@/components/chat/chat-composer'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
 import { TypingIndicator } from '@/components/chat/typing-indicator'
+import { TYPING_PING_MS } from '@/lib/live/typing-store'
 import {
 	parseProductShowcaseContent,
 	type ShowcaseProduct,
@@ -171,6 +172,9 @@ export function ChatLinkClient({
 	// Messages that never reached us (send failed): no tick, and left out of
 	// the count so it does not shift onto the messages before them.
 	const [untickedIds, setUntickedIds] = useState<ReadonlySet<string>>(() => new Set())
+	// The operator is typing in the panel right now (real server state).
+	const [operatorTyping, setOperatorTyping] = useState(false)
+	const lastTypingPingRef = useRef(0)
 	const messagesRef = useRef<Msg[]>([])
 	messagesRef.current = messages
 
@@ -292,6 +296,8 @@ export function ChatLinkClient({
 		const convToken = convTokenRef.current
 		if (!convId || !convToken) return
 		let cancelled = false
+		let typingNow = false
+		let timer: ReturnType<typeof setTimeout> | undefined
 		const poll = async () => {
 			// «شروع گفتگوی جدید» clears the conversation; this timer still held
 			// the old id and, with the screen now empty, brought every old
@@ -305,6 +311,8 @@ export function ChatLinkClient({
 				const data = await res.json()
 				if (cancelled || convIdRef.current !== convId || !Array.isArray(data.messages)) return
 				if (typeof data.unseen === 'number') setUnseen(data.unseen)
+				typingNow = data.operatorTyping === true
+				setOperatorTyping(typingNow)
 				setMessages((prev) => {
 					// Build a set of ids+texts we already have so we only
 					// append genuinely new server messages. We key on the
@@ -356,11 +364,17 @@ export function ChatLinkClient({
 		}
 		// Once right away, so a transcript restored from this device gets its
 		// ticks (and anything the operator wrote meanwhile) without waiting.
-		void poll()
-		const interval = setInterval(poll, 8000)
+		// Every 8 seconds, and every 2.5 while the operator is typing so
+		// their reply lands soon after the dots.
+		const loop = async () => {
+			await poll()
+			if (!cancelled) timer = setTimeout(loop, typingNow ? 2500 : 8000)
+		}
+		void loop()
 		return () => {
 			cancelled = true
-			clearInterval(interval)
+			if (timer) clearTimeout(timer)
+			setOperatorTyping(false)
 		}
 	}, [hydrated, slug, streaming, scrollDown, view])
 
@@ -391,6 +405,27 @@ export function ChatLinkClient({
 	}, [scrollDown])
 
 	// ── Send flow ──
+	// Tell the operator's panel the customer is typing (best effort, at most
+	// once every few seconds). Only for a conversation the server knows.
+	const onComposerChange = useCallback(
+		(value: string) => {
+			setInput(value)
+			const id = convIdRef.current
+			const token = convTokenRef.current
+			if (!id || !token || !value.trim()) return
+			const now = Date.now()
+			if (now - lastTypingPingRef.current < TYPING_PING_MS) return
+			lastTypingPingRef.current = now
+			void fetch(`/api/chat-link/${encodeURIComponent(slug)}/chat/typing`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ conversationId: id, conversationToken: token }),
+				keepalive: true,
+			}).catch(() => {})
+		},
+		[slug],
+	)
+
 	const send = useCallback(
 		async (
 			text: string,
@@ -905,14 +940,23 @@ export function ChatLinkClient({
 									}
 								/>
 							))}
-							{streaming && messages[messages.length - 1]?.role === 'user' && (
+							{streaming && messages[messages.length - 1]?.role === 'user' ? (
 								<div className="flex justify-start">
 									<TypingIndicator
 										label={`${name} در حال نوشتن است`}
 										accentColor={accent}
+										patient
 									/>
 								</div>
-							)}
+							) : operatorTyping && !streaming ? (
+								<div className="flex justify-start">
+									<TypingIndicator
+										label="پشتیبانی در حال نوشتن است"
+										caption="پشتیبانی در حال نوشتن…"
+										accentColor={accent}
+									/>
+								</div>
+							) : null}
 						</div>
 					)}
 				</div>
@@ -932,7 +976,7 @@ export function ChatLinkClient({
 						<div style={composerAccent}>
 							<ChatComposer
 								value={input}
-								onChange={setInput}
+								onChange={onComposerChange}
 								onSend={() => void send(input)}
 								busy={streaming}
 								disabled={leadPending || !hydrated}

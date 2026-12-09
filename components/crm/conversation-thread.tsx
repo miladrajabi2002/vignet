@@ -55,11 +55,13 @@ import { conversationSessionBoundaries } from '@/lib/conversations/session'
 import { ConversationSessionDivider } from './conversation-session-divider'
 import { readOutboundReceipt } from '@/lib/conversations/outbound-receipt'
 import { ScenarioReceiptView } from './scenario-receipt'
-import { OPERATOR_TAKEOVER_EVENT } from '@/lib/conversations/takeover-event'
 import { liveProbeActive, pokeLiveProbe } from '@/components/crm/live-arrivals'
+import { clearTypingSource, setTypingSource } from '@/lib/live/typing-store'
+import { TypingDots } from '@/components/chat/typing-indicator'
 
-/** How long the agent's typing dots may show after the customer's last message. */
-const AI_TYPING_WINDOW_MS = 60_000
+/** While someone is writing, the thread asks this often so the bubble keeps up. */
+const TYPING_POLL_MS = 2_000
+const POLL_MS = 5_000
 
 /** A retired «operator reply sent» timeline row; older threads still hold them. */
 function isOperatorReplyRow(message: { role: string; metadata: Record<string, unknown> | null }): boolean {
@@ -164,9 +166,8 @@ export function ConversationThread({
         commentThread = false,
         tools,
         customerSeenAt = null,
-        aiReplies = false,
 }: {
-        /** The agent answers this conversation (open, not handed off): shows its typing dots. */
+        /** @deprecated Typing now comes from the server (lib/conversations/typing.ts); ignored. */
         aiReplies?: boolean
         initialMessages: ThreadMessage[]
         /** How far the customer has read (lib/conversations/seen.ts); null when unknown. */
@@ -195,18 +196,10 @@ export function ConversationThread({
         const [hasNewMessages, setHasNewMessages] = useState(false)
         // How many customer or agent messages arrived while the operator read history.
         const [newCount, setNewCount] = useState(0)
-        // The agent's typing dots stop on their own after this long, in case no reply comes.
-        const [typingUntil, setTypingUntil] = useState(0)
-        const [aiOn, setAiOn] = useState(aiReplies)
-        useEffect(() => setAiOn(aiReplies), [aiReplies])
-        useEffect(() => {
-                function onTakeover(event: Event) {
-                        const detail = (event as CustomEvent<{ conversationId: string }>).detail
-                        if (detail?.conversationId === conversationId) setAiOn(false)
-                }
-                window.addEventListener(OPERATOR_TAKEOVER_EVENT, onTakeover)
-                return () => window.removeEventListener(OPERATOR_TAKEOVER_EVENT, onTakeover)
-        }, [conversationId])
+        // Who is writing right now, from the server (the agent's turn, a typing web visitor).
+        const [typing, setTyping] = useState({ agent: false, customer: false })
+        const typingRef = useRef(typing)
+        typingRef.current = typing
         const [seenAt, setSeenAt] = useState<string | null>(customerSeenAt)
         // A server refresh carries the latest watermark too; keep the later one.
         useEffect(() => {
@@ -282,7 +275,8 @@ export function ConversationThread({
                 let controller: AbortController | undefined
 
                 const schedule = () => {
-                        if (!cancelled) timer = setTimeout(poll, 5000)
+                        const busy = typingRef.current.agent || typingRef.current.customer
+                        if (!cancelled) timer = setTimeout(poll, busy ? TYPING_POLL_MS : POLL_MS)
                 }
 
                 const poll = async () => {
@@ -308,6 +302,15 @@ export function ConversationThread({
                                 const data = await res.json()
                                 // Read receipts move without new messages, so take the
                                 // watermark before the «nothing new» early return.
+                                if (!cancelled && data.typing && typeof data.typing === 'object') {
+                                        // A reply in this same answer means that writer is done.
+                                        const fresh: ThreadMessage[] = Array.isArray(data.messages) ? data.messages : []
+                                        const next = {
+                                                agent: data.typing.agent === true && !fresh.some((m) => m.role === 'ASSISTANT'),
+                                                customer: data.typing.customer === true && !fresh.some((m) => m.role === 'USER'),
+                                        }
+                                        setTyping((prev) => (prev.agent === next.agent && prev.customer === next.customer ? prev : next))
+                                }
                                 if (!cancelled && typeof data.customerSeenAt === 'string') {
                                         const next: string = data.customerSeenAt
                                         setSeenAt((prev) => (prev && prev >= next ? prev : next))
@@ -400,19 +403,13 @@ export function ConversationThread({
                 </div>
         ) : null
 
-        // The agent is writing: it owns the chat and the customer's latest message
-        // (under a minute old) has no answer after it yet.
-        const lastSpoken = [...allMessages].reverse().find((message) => message.role !== 'SYSTEM')
-        const lastCustomerAt = lastSpoken?.role === 'USER' ? new Date(lastSpoken.createdAt).getTime() : 0
+        const aiTyping = !commentThread && typing.agent
+        // T2: the open conversation's header shows «در حال نوشتن…» from the same answer.
         useEffect(() => {
-                if (!lastCustomerAt) { setTypingUntil(0); return }
-                const until = lastCustomerAt + AI_TYPING_WINDOW_MS
-                if (until <= Date.now()) { setTypingUntil(0); return }
-                setTypingUntil(until)
-                const timer = window.setTimeout(() => setTypingUntil(0), until - Date.now())
-                return () => window.clearTimeout(timer)
-        }, [lastCustomerAt])
-        const aiTyping = aiOn && !commentThread && typingUntil > 0
+                const source = `thread:${conversationId}`
+                setTypingSource(source, typing.customer ? [conversationId] : [])
+                return () => clearTypingSource(source)
+        }, [conversationId, typing.customer])
 
         // Clean up pending messages that are now in the server list (after refresh).
         useEffect(() => {
@@ -704,13 +701,25 @@ export function ConversationThread({
                                 })}
                                 </AnimatePresence>
                                 {handoffBeforeId === 'END' && handoffMarker}
+                                {/* T1-A: the agent's next message forming in its own grey bubble, gold name
+                                    and all, so the reply lands in the same place. Only while a turn runs. */}
                                 {aiTyping && (
-                                        <div className="conv-typing flex flex-col items-end gap-1" role="status" aria-live="polite">
-                                                <span className="conv-typing-dots" aria-hidden="true"><i /><i /><i /></span>
-                                                <span dir={locale === 'fa' ? 'rtl' : 'ltr'} className="inline-flex items-center gap-1 px-1 text-[12px] text-[var(--text-muted)]">
-                                                        <Sparkles className="h-3 w-3" aria-hidden="true" />
-                                                        {locale === 'fa' ? 'AI در حال نوشتن' : 'AI is writing'}
-                                                </span>
+                                        <div className="conv-typing flex justify-end" role="status" aria-live="polite" aria-label={locale === 'fa' ? 'ایجنت در حال نوشتن است' : 'The agent is typing'}>
+                                                <ConversationBubble side="end" tone="muted" className="flex flex-col items-end gap-0.5 py-2">
+                                                        <span dir="auto" className="flex items-center gap-1 text-[12px] font-medium text-[var(--signal-strong)]">
+                                                                <Sparkles className="h-3 w-3" aria-hidden="true" />
+                                                                {locale === 'fa' ? 'ایجنت' : 'Agent'}
+                                                        </span>
+                                                        <TypingDots className="text-[var(--text-secondary)]" />
+                                                </ConversationBubble>
+                                        </div>
+                                )}
+                                {/* T2-C: a web visitor typing, in the white card their message will come in. */}
+                                {typing.customer && !commentThread && (
+                                        <div className="conv-typing flex justify-start" role="status" aria-live="polite" aria-label={locale === 'fa' ? 'مشتری در حال نوشتن است' : 'The customer is typing'}>
+                                                <ConversationBubble side="start" tone="card" className="flex items-center py-3">
+                                                        <TypingDots className="text-[var(--text-primary)]" />
+                                                </ConversationBubble>
                                         </div>
                                 )}
                                 {messages.length === 0 && (

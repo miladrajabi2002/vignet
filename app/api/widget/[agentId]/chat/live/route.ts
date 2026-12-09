@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { corsHeaders, corsOptions } from '@/lib/cors'
 import { verifyPublicConversationToken } from '@/lib/security/public-conversation'
 import { customerUnseenCount, markCustomerSeen } from '@/lib/conversations/seen'
+import { readTyping } from '@/lib/conversations/typing'
 
 /**
  * W-2: one open connection per open widget instead of asking every 8 seconds.
@@ -54,6 +55,8 @@ export async function GET(req: Request, props: Params) {
   // pushed only when it changes.
   let unseen = await customerUnseenCount(conversationId).catch(() => 0)
   let waitingTicks = 0
+  // «پشتیبانی در حال نوشتن…»: pushed whenever a person starts or stops typing.
+  let operatorTyping = false
   const encoder = new TextEncoder()
   const startedAt = Date.now()
 
@@ -96,13 +99,15 @@ export async function GET(req: Request, props: Params) {
           if (fresh.length || (unseen > 0 && waitingTicks % 3 === 0)) {
             unseen = await customerUnseenCount(conversationId).catch(() => unseen)
           }
+          const typingBefore = operatorTyping
+          operatorTyping = (await readTyping(conversationId)).operator
           if (fresh.length) {
             for (const row of fresh) sentIds.add(row.id)
             cursor = fresh[fresh.length - 1].createdAt
             void markCustomerSeen(conversationId, cursor).catch(() => {})
-            send(`data: ${JSON.stringify({ messages: fresh.map((row) => ({ id: row.id, role: row.role === 'USER' ? 'user' : 'assistant', content: row.content })), unseen })}\n\n`)
-          } else if (unseen !== before) {
-            send(`data: ${JSON.stringify({ messages: [], unseen })}\n\n`)
+            send(`data: ${JSON.stringify({ messages: fresh.map((row) => ({ id: row.id, role: row.role === 'USER' ? 'user' : 'assistant', content: row.content })), unseen, operatorTyping })}\n\n`)
+          } else if (unseen !== before || operatorTyping !== typingBefore) {
+            send(`data: ${JSON.stringify({ messages: [], unseen, operatorTyping })}\n\n`)
           } else {
             send(': ping\n\n')
           }

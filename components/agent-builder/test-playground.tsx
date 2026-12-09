@@ -471,7 +471,9 @@ export function TestPlayground({
                                                                         ) : !hasShowcase ? (
                                                                                 <TypingIndicator
                                                                                         label={t('typing')}
-                                                                                        variant="app"
+                                                                                        variant={variant === 'screen' ? 'light' : 'app'}
+                                                                                        patient
+                                                                                        locale={locale}
                                                                                 />
                                                                         ) : null}
                                                                         {!isUser && showcase.checkout && (

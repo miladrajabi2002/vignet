@@ -161,6 +161,7 @@ export function MobileConversationCard({
           className="spatial-press flex min-h-[4.25rem] w-full select-none items-center px-4 py-3 text-start [-webkit-touch-callout:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
         >
           <ConversationRowBody
+            conversationId={conversationId}
             who={who}
             avatarSrc={avatarSrc}
             letter={letter}

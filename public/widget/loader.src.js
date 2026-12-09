@@ -826,12 +826,16 @@
                         '.vgt-msg li{margin:2px 0;}' +
                         '.vgt-msg.vgt-bot ul,.vgt-msg.vgt-bot ol{white-space:normal;}' +
                         // typing
-                        '.vgt-typing{display:flex!important;flex-direction:row!important;gap:10px;align-items:center;max-width:min(84%,320px);padding:11px 14px;' +
+                        // Same rhythm as the panel and chat link: a compact bot bubble
+                        // with three 7px dots (1.2s wave, 2px lift), no text inside; a
+                        // quiet note appears under it only when the reply takes long.
+                        '.vgt-typing-wrap{align-self:flex-start;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:84%;' +
                         'animation:vgt-typing-in .18s cubic-bezier(.23,1,.32,1) both;}' +
-                        '.vgt-typing-dots{display:flex;direction:ltr;align-items:center;gap:4px;flex-shrink:0;}' +
-                        '.vgt-typing-dot{width:6px;height:6px;border-radius:50%;background:var(--vgt-accent);opacity:.38;animation:vgt-typing-pulse 1.25s cubic-bezier(.45,0,.2,1) infinite;}' +
-                        '.vgt-typing-dot:nth-child(2){animation-delay:.14s;}.vgt-typing-dot:nth-child(3){animation-delay:.28s;}' +
-                        '.vgt-typing-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--vgt-muted);font-size:12px;font-weight:500;line-height:20px;}' +
+                        '.vgt-typing-wrap .vgt-msg.vgt-typing{display:flex!important;align-items:center;max-width:none;padding:14px 16px;animation:none;}' +
+                        '.vgt-typing-dots{display:flex;direction:ltr;align-items:center;gap:4px;height:16px;color:var(--vgt-accent);}' +
+                        '.vgt-typing-dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.32;animation:vgt-typing-wave 1.2s cubic-bezier(.45,0,.2,1) infinite;}' +
+                        '.vgt-typing-dot:nth-child(2){animation-delay:.15s;}.vgt-typing-dot:nth-child(3){animation-delay:.3s;}' +
+                        '.vgt-typing-note{padding:0 4px;color:var(--vgt-muted);font-size:12px;line-height:20px;animation:vgt-typing-note-in .4s cubic-bezier(.2,.7,.3,1) both;}' +
                         // input
                         '.vgt-foot{padding:10px 12px;border-top:1px solid var(--vgt-border);background:var(--vgt-bg);}' +
                         // Composer pill. The geometry MUST stay in sync with
@@ -931,7 +935,8 @@
                         '@keyframes vgt-teaser-in{from{opacity:0;transform:translateY(12px) scale(.92);}to{opacity:1;transform:translateY(0) scale(1);}}' +
                         '@keyframes vgt-bounce{0%,60%,100%{transform:translateY(0);opacity:.5;}30%{transform:translateY(-5px);opacity:1;}}' +
                         '@keyframes vgt-typing-in{from{opacity:0;transform:translateY(5px) scale(.98);}to{opacity:1;transform:translateY(0) scale(1);}}' +
-                        '@keyframes vgt-typing-pulse{0%,60%,100%{transform:translateY(0) scale(.92);opacity:.32;}30%{transform:translateY(-2px) scale(1);opacity:.92;}}' +
+                        '@keyframes vgt-typing-wave{0%,60%,100%{transform:translateY(0) scale(.86);opacity:.3;}30%{transform:translateY(-2px) scale(1);opacity:1;}}' +
+                        '@keyframes vgt-typing-note-in{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:none;}}' +
                         '@keyframes vgt-ping{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55);}70%{box-shadow:0 0 0 7px rgba(34,197,94,0);}100%{box-shadow:0 0 0 0 rgba(34,197,94,0);}}' +
                         '@keyframes vgt-float{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}' +
                         '@keyframes vgt-spin{to{transform:rotate(360deg);}}' +
@@ -1058,7 +1063,7 @@
                         '@media (min-width:601px) and (max-width:768px){' +
                         '.vgt-panel{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px + var(--vgt-mobile-bottom-offset,0px));}' +
                         '}' +
-                        '@media (prefers-reduced-motion:reduce){.vgt-root *,.vgt-root{animation:none!important;transition:none!important;}.vgt-typing-dot{opacity:.45!important;}.vgt-typing-dot:nth-child(2){opacity:.7!important;}}'
+                        '@media (prefers-reduced-motion:reduce){.vgt-root *,.vgt-root{animation:none!important;transition:none!important;}.vgt-typing-dot{opacity:.55!important;}.vgt-typing-dot:nth-child(2){opacity:.75!important;}}'
                 var st = document.createElement('style')
                 st.id = 'vgt-styles'
                 st.textContent = css
@@ -1695,20 +1700,76 @@
                 }
                 body.scrollTop = body.scrollHeight
         }
-        function showTyping() {
-                var label = config.name + ' ' + t('در حال نوشتن است', 'is typing')
-                var node = el(
+        // The bubble that stands for a reply being written. `who` is the
+        // name read to screen readers; `caption` is a fixed line under it
+        // (the operator's «پشتیبانی در حال نوشتن…»); without one, a slow AI
+        // reply gets a patient line after 5 s and another after 15 s.
+        function showTyping(who, caption) {
+                var label = (who || config.name) + ' ' + t('در حال نوشتن است', 'is typing')
+                var node = el('div', 'vgt-typing-wrap', '')
+                var bubbleNode = el(
                         'div',
                         'vgt-msg vgt-bot vgt-typing',
-                        '<span class="vgt-typing-dots" aria-hidden="true"><span class="vgt-typing-dot"></span><span class="vgt-typing-dot"></span><span class="vgt-typing-dot"></span></span><span class="vgt-typing-label" aria-hidden="true"></span>',
+                        '<span class="vgt-typing-dots" aria-hidden="true"><span class="vgt-typing-dot"></span><span class="vgt-typing-dot"></span><span class="vgt-typing-dot"></span></span>',
                 )
+                node.appendChild(bubbleNode)
                 node.setAttribute('role', 'status')
                 node.setAttribute('aria-live', 'polite')
                 node.setAttribute('aria-label', label)
-                node.querySelector('.vgt-typing-label').textContent = label
+                function note(text) {
+                        if (!node.parentNode) return
+                        var line = node.querySelector('.vgt-typing-note')
+                        if (line) line.remove()
+                        line = el('span', 'vgt-typing-note', '')
+                        line.setAttribute('aria-hidden', 'true')
+                        line.setAttribute('dir', 'auto')
+                        line.textContent = text
+                        node.appendChild(line)
+                        scrollDown()
+                }
+                if (caption) {
+                        node.appendChild(el('span', 'vgt-typing-note', ''))
+                        node.lastChild.setAttribute('aria-hidden', 'true')
+                        node.lastChild.setAttribute('dir', 'auto')
+                        node.lastChild.textContent = caption
+                } else {
+                        setTimeout(function () { note(t('دارد دقیق جواب می‌دهد…', 'Working on a careful answer…')) }, 5000)
+                        setTimeout(function () { note(t('کمی بیشتر طول می‌کشد…', 'Taking a little longer…')) }, 15000)
+                }
                 body.appendChild(node)
                 scrollDown(true)
                 return node
+        }
+        // The operator is typing in the panel (real state from the server).
+        var operatorTypingNode = null
+        function setOperatorTyping(on) {
+                on = on === true && !streaming && !recentView
+                if (on && !operatorTypingNode) {
+                        operatorTypingNode = showTyping(t('پشتیبانی', 'Support'), t('پشتیبانی در حال نوشتن…', 'Support is typing…'))
+                } else if (on && operatorTypingNode && operatorTypingNode !== body.lastChild) {
+                        // Keep it last when a message lands while they go on typing.
+                        body.appendChild(operatorTypingNode)
+                } else if (!on && operatorTypingNode) {
+                        if (operatorTypingNode.parentNode) operatorTypingNode.remove()
+                        operatorTypingNode = null
+                }
+        }
+        // Tell the operator's panel the visitor is typing (best effort,
+        // at most once every 3 seconds, only for a known conversation).
+        var lastTypingPing = 0
+        function pingTyping() {
+                if (!conversationId || !conversationToken || !input.value.trim()) return
+                var now = Date.now()
+                if (now - lastTypingPing < 3000) return
+                lastTypingPing = now
+                try {
+                        fetch(base + '/api/widget/' + agentId + '/chat/typing', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ conversationId: conversationId, conversationToken: conversationToken }),
+                                keepalive: true,
+                        }).catch(function () {})
+                } catch (e) {}
         }
         function setStreaming(on) {
                 streaming = on
@@ -2938,6 +2999,7 @@
                         renderTicks()
                 }
                 setStreaming(true)
+                setOperatorTyping(false)
                 var typing = showTyping()
                 var group = null
                 var raw = ''
@@ -3309,6 +3371,7 @@
                         }
                 })
                 setUnseen(data.unseen)
+                setOperatorTyping(data.operatorTyping)
                 scrollDown(true)
         }
 
@@ -3399,6 +3462,7 @@
                                 })
                                 if (appended) scrollDown()
                                 setUnseen(data.unseen)
+                                setOperatorTyping(data.operatorTyping)
         }
 
         // ── W-2: live connection ──────────────────────────────────────────
@@ -3630,6 +3694,7 @@
         input.addEventListener('input', function () {
                 autoGrow()
                 updateSendState()
+                pingTyping()
         })
         input.addEventListener('keydown', function (e) {
                 // Don't send mid-IME-composition (emoji/CJK keyboards).

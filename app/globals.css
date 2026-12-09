@@ -2879,32 +2879,39 @@ body:has([data-sticky-actions]) .back-to-top { display: none; }
 @keyframes conv-pill-in { from { opacity: 0; translate: 0 12px; } }
 @keyframes conv-count-pop { from { scale: 0.6; } }
 .conv-typing { animation: conv-pill-in 240ms var(--ease-spatial); }
-.conv-typing-dots {
-  display: inline-flex;
-  gap: 0.25rem;
-  border-radius: 1.125rem 1.125rem 0.375rem 1.125rem;
-  background: var(--bg-muted);
-  padding: 0.75rem 0.875rem;
-}
-.conv-typing-dots i {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 999px;
-  background: var(--text-muted);
-  opacity: 0.5;
-  animation: conv-typing-dot 900ms ease-in-out infinite;
-}
-.conv-typing-dots i:nth-child(2) { animation-delay: 120ms; }
-.conv-typing-dots i:nth-child(3) { animation-delay: 240ms; }
-@keyframes conv-typing-dot {
-  0%, 60%, 100% { opacity: 0.45; translate: 0 0; }
-  30% { opacity: 1; translate: 0 -3px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .conv-new-pill, .conv-new-count, .conv-typing { animation: none; }
-  .conv-typing-dots i { animation-name: conv-typing-fade; }
 }
-@keyframes conv-typing-fade { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+/* One typing rhythm for every surface (panel, chat link, test chat; the widget
+   mirrors it): three 7px dots in currentColor, a 1.2s wave, a 2px lift. */
+.typing-dots { display: inline-flex; align-items: center; gap: 4px; height: 16px; direction: ltr; }
+.typing-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.32;
+  animation: typing-wave 1.2s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+.typing-dots i:nth-child(2) { animation-delay: 150ms; }
+.typing-dots i:nth-child(3) { animation-delay: 300ms; }
+@keyframes typing-wave {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0) scale(0.86); }
+  30% { opacity: 1; transform: translateY(-2px) scale(1); }
+}
+/* The patient line under a slow reply comes in quietly. */
+.chat-typing-note { animation: typing-note-in 400ms var(--ease-spatial) both; }
+@keyframes typing-note-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+/* «در حال نوشتن…» in gold, with a breathing dot (inbox rows, conversation header). */
+.typing-now { display: inline-flex; align-items: center; gap: 5px; color: var(--signal-strong); font-weight: 600; }
+.typing-now-dot { width: 6px; height: 6px; flex: none; border-radius: 9999px; background: var(--signal); animation: typing-breathe 1.4s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
+@keyframes typing-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots i { animation: none; opacity: 0.55; }
+  .typing-dots i:nth-child(2) { opacity: 0.75; }
+  .chat-typing-note, .typing-now-dot { animation: none; }
+}
 
 /* Conversation tabs (below lg): one pill slides under the active tab, and the
    panel being opened comes in 12px from that tab's side. */
