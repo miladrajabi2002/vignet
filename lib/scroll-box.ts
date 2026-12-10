@@ -23,3 +23,27 @@ export function scrollBoxTo(
   }
   el.scrollTop = top
 }
+
+/**
+ * Scroll a scrollable element by an offset without ever throwing — the
+ * `scrollBy` twin of {@link scrollBoxTo}, for the same engines.
+ */
+export function scrollBoxBy(
+  el: Element | null | undefined,
+  delta: { left?: number; top?: number },
+  behavior: ScrollBehavior = 'auto',
+): void {
+  if (!el) return
+  const left = delta.left ?? 0
+  const top = delta.top ?? 0
+  if (typeof el.scrollBy === 'function') {
+    try {
+      el.scrollBy({ left, top, behavior })
+      return
+    } catch {
+      // Engines without the options form throw here; fall through.
+    }
+  }
+  el.scrollLeft += left
+  el.scrollTop += top
+}

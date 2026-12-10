@@ -387,7 +387,7 @@ export function BlogEditor({
 						onChange={(e) => patchCur({ title: e.target.value })}
 						placeholder={en ? 'English title' : t('titlePh')}
 						dir={en ? 'ltr' : 'auto'}
-						className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 text-lg font-medium text-zinc-900 outline-none transition-colors focus:border-zinc-400 focus:ring-2 focus:ring-zinc-100"
+						className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 field-lg text-lg font-medium text-zinc-900 outline-none transition-colors focus:border-zinc-400 focus:ring-2 focus:ring-zinc-100"
 					/>
 
 					<div className="flex items-center gap-2">

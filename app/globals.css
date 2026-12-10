@@ -292,14 +292,23 @@
 
         /*
          * iOS Safari zooms the whole page when a focused field's font-size is
-         * under 16px, and this project's type scale redefines even the base size
-         * as 15px — so nearly every input triggered a zoom jump on iPhone (the
-         * login phone field, the operator reply box, admin forms). Force 16px on
-         * touch devices only, leaving the desktop type scale untouched.
+         * under 16px, and it stays zoomed after the keyboard closes: the page
+         * scrolls sideways and anything sized from visualViewport shrinks.
+         * This project's scale has no 16 (`text-base` is 15px), so on touch
+         * screens every field is forced to 16px. 16 is deliberately OFF the
+         * type scale — never "snap" it to 15 (the Dec 7 design pass did, and
+         * the chat link and payment sheet broke on iPhone).
+         * `!important` because a field-specific rule anywhere (a utility, a
+         * panel.css search box) must not slip under it. A field that wants to
+         * be bigger than 16px adds `.field-lg` and keeps its own size.
+         * Guarded by tests/design-tokens.test.ts.
          */
         @media (hover: none) and (pointer: coarse) {
-                :where(input, textarea, select):not([type='checkbox']):not([type='radio']) {
-                        font-size: 15px;
+                input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='button'], [type='submit'], [type='reset'], [type='image'], [type='hidden'], .field-lg),
+                textarea:not(.field-lg),
+                select:not(.field-lg),
+                [contenteditable]:not([contenteditable='false']) {
+                        font-size: 16px !important;
                 }
         }
 
@@ -486,7 +495,7 @@
         }
         [dir='rtl'] .ui-num input { text-align: right; }
         /* Phones: 16px keeps iOS from zooming the page when the field is focused. */
-        @media (max-width: 639px) { .ui-num input { font-size: 15px; } }
+        @media (max-width: 639px) { .ui-num input { font-size: 16px; } }
         .ui-num input::placeholder { color: var(--text-hint); font-weight: 400; }
         .ui-num input:focus-visible { outline: none; }
         .ui-num-unit {

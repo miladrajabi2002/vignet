@@ -384,21 +384,57 @@ export function ChatLinkClient({
 	// When the soft keyboard opens, the visualViewport shrinks. We pin the
 	// root container's height to the visible viewport so the composer stays
 	// anchored above the keyboard and the page never scrolls underneath.
-	// Mirrors the pattern used in public/widget/loader.js#applyViewportHeight.
+	// Only while the keyboard is open and the page is NOT zoomed: a zoom
+	// (pinch, or iOS zooming into a field) also shrinks vv.height, and pinning
+	// that left the page a fraction of the screen with a grey band under it.
+	// Without the keyboard the inline height is dropped and h-[100dvh] rules.
+	// Same rule as components/vigento/vigento-chat.tsx.
 	useEffect(() => {
 		if (typeof window === 'undefined' || !window.visualViewport) return
 		const vv = window.visualViewport
-		const onResize = () => {
-			if (rootRef.current) {
-				rootRef.current.style.height = vv.height + 'px'
+		const html = document.documentElement
+		const root = rootRef.current
+		if (!root) return
+		let pinned = false
+		const fit = () => {
+			const layoutHeight = Math.max(window.innerHeight, html.clientHeight)
+			const keyboard = layoutHeight - vv.height > 100 && vv.scale < 1.05
+			if (keyboard) {
+				root.style.height = vv.height + 'px'
+				pinned = true
+				scrollDown()
+			} else if (pinned) {
+				root.style.removeProperty('height')
+				pinned = false
+				if (vv.scale < 1.05 && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0)
 			}
-			scrollDown()
 		}
-		vv.addEventListener('resize', onResize)
-		vv.addEventListener('scroll', onResize)
+		// iOS often sends no last event once the keyboard has closed: check
+		// again a frame later and once its animation is over.
+		let frame = 0
+		let late: number | undefined
+		const settle = () => {
+			fit()
+			cancelAnimationFrame(frame)
+			window.clearTimeout(late)
+			frame = requestAnimationFrame(fit)
+			late = window.setTimeout(fit, 400)
+		}
+		fit()
+		vv.addEventListener('resize', settle)
+		vv.addEventListener('scroll', fit)
+		window.addEventListener('orientationchange', settle)
+		document.addEventListener('focusin', settle)
+		document.addEventListener('focusout', settle)
 		return () => {
-			vv.removeEventListener('resize', onResize)
-			vv.removeEventListener('scroll', onResize)
+			cancelAnimationFrame(frame)
+			window.clearTimeout(late)
+			vv.removeEventListener('resize', settle)
+			vv.removeEventListener('scroll', fit)
+			window.removeEventListener('orientationchange', settle)
+			document.removeEventListener('focusin', settle)
+			document.removeEventListener('focusout', settle)
+			root.style.removeProperty('height')
 		}
 	}, [scrollDown])
 
@@ -1236,8 +1272,10 @@ function Intro(props: {
 						<button
 							onClick={submitLead}
 							disabled={!leadReady}
-							className="min-h-12 w-full rounded-xl text-[15px] font-semibold transition-[transform,background-color,color] duration-press active:scale-[0.98] disabled:bg-[#e9e8e4] disabled:text-[#7a756e]"
-							style={leadReady ? { backgroundColor: accent, color: props.onAccent } : undefined}
+							// Design system: a disabled primary is the same button, dimmed
+							// (ui-system.css) — never a separate grey button.
+							className="min-h-12 w-full rounded-xl text-[15px] font-semibold transition-[transform,opacity] duration-press active:scale-[0.98] disabled:opacity-[0.38] disabled:active:scale-100"
+							style={{ backgroundColor: accent, color: props.onAccent }}
 						>
 							شروع گفتگو
 						</button>

@@ -9,6 +9,7 @@ import { useEdgeFade } from '@/lib/hooks/use-edge-fade'
 import { NavigationCountBadge } from '@/components/ui/navigation-count-badge'
 import { revealTabContent, tabDirection } from '@/components/ui/tab-panel'
 import { cn } from '@/lib/utils'
+import { scrollBoxBy } from '@/lib/scroll-box'
 
 /** The switch a tab click asked for, read by the row that shows the result. */
 let lastSwitch: { to: string; dir: number; at: number } | null = null
@@ -218,7 +219,7 @@ export function SectionTabs({
 			const a = scroller.getBoundingClientRect()
 			const b = tab.getBoundingClientRect()
 			if (b.left < a.left + 24 || b.right > a.right - 24) {
-				scroller.scrollBy({ left: (b.left + b.right - a.left - a.right) / 2, behavior: el.hasAttribute('data-instant') ? 'auto' : 'smooth' })
+				scrollBoxBy(scroller, { left: (b.left + b.right - a.left - a.right) / 2 }, el.hasAttribute('data-instant') ? 'auto' : 'smooth')
 			}
 		}
 		const frame = requestAnimationFrame(() => el.removeAttribute('data-instant'))

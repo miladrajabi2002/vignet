@@ -38,6 +38,7 @@ import {
         type ShowcaseProduct,
 } from './product-showcase'
 import { ProductImage } from '@/components/products/product-image'
+import { scrollBoxBy } from '@/lib/scroll-box'
 
 /** Matches the rail's `gap-3`; used to advance exactly one card per click. */
 const RAIL_GAP_PX = 12
@@ -235,10 +236,7 @@ export function ProductShowcaseRail({
                                 typeof window !== 'undefined' &&
                                 typeof window.matchMedia === 'function' &&
                                 window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                        el.scrollBy({
-                                left: step * (towardEnd ? 1 : -1) * (rtl ? -1 : 1),
-                                behavior: reduce ? 'auto' : 'smooth',
-                        })
+                        scrollBoxBy(el, { left: step * (towardEnd ? 1 : -1) * (rtl ? -1 : 1) }, reduce ? 'auto' : 'smooth')
                 },
                 [],
         )

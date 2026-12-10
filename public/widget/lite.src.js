@@ -44,7 +44,7 @@
     'button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;height:58px;padding:0 7px;border-radius:30px;cursor:pointer;' +
     'background:linear-gradient(135deg,' + accent + ' 0%,' + deep + ' 100%);color:' + onAccent + ';' +
     'box-shadow:0 1px 2px rgba(17,17,17,.16),0 10px 24px -10px rgba(' + c.join(',') + ',.55),inset 0 1px 0 rgba(255,255,255,.14);' +
-    'transition:transform .18s cubic-bezier(.2,.8,.2,1);font:600 14px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;-webkit-tap-highlight-color:transparent;}' +
+    'transition:transform .18s cubic-bezier(.2,.8,.2,1);font:600 13px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;-webkit-tap-highlight-color:transparent;}' +
     'button:hover{transform:translateY(-2px) scale(1.03)}button:active{transform:scale(.95)}' +
     'button:focus-visible{outline:2px solid ' + accent + ';outline-offset:3px}' +
     'span.i{width:44px;height:44px;display:flex;align-items:center;justify-content:center}' +

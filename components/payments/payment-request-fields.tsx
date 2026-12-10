@@ -32,7 +32,7 @@ export function AmountField({ id, value, onChange, fa, disabled, hint }: { id: s
 		<label className="block" htmlFor={id}>
 			<span className="ui-field-label">{fa ? 'مبلغ' : 'Amount'}</span>
 			<span className="relative mt-1.5 block">
-				<input id={id} dir="ltr" inputMode="numeric" autoComplete="off" className={cn('input font-mono text-[18px] tabular-nums', fa ? 'pl-16 pr-3' : 'pl-3 pr-16')} value={value} onChange={(event) => onChange(groupInput(event.target.value))} placeholder="1,250,000" required disabled={disabled} />
+				<input id={id} dir="ltr" inputMode="numeric" autoComplete="off" className={cn('input field-lg font-mono text-[18px] tabular-nums', fa ? 'pl-16 pr-3' : 'pl-3 pr-16')} value={value} onChange={(event) => onChange(groupInput(event.target.value))} placeholder="1,250,000" required disabled={disabled} />
 				<span aria-hidden className={cn('pointer-events-none absolute inset-y-1 grid place-items-center rounded-[var(--radius-pill,10px)] bg-[var(--bg-surface)] px-3 text-[12px] text-[var(--text-muted)]', fa ? 'left-1' : 'right-1')}>{fa ? 'تومان' : 'Toman'}</span>
 			</span>
 			<span className="mt-1 flex flex-wrap justify-between gap-x-3 text-[12px] text-[var(--text-muted)]">

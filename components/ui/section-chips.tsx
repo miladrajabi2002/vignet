@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useEdgeFade } from '@/lib/hooks/use-edge-fade'
 import { cn } from '@/lib/utils'
+import { scrollBoxBy } from '@/lib/scroll-box'
 
 /**
  * SH-I2 — the sections of a long form or page as one row of chips that
@@ -63,7 +64,7 @@ export function SectionChips({
 		const row = ol.getBoundingClientRect()
 		const link = active.getBoundingClientRect()
 		if (link.left < row.left + 6 || link.right > row.right - 6) {
-			ol.scrollBy({ left: (link.left + link.right - row.left - row.right) / 2 })
+			scrollBoxBy(ol, { left: (link.left + link.right - row.left - row.right) / 2 })
 		}
 	}, [current])
 

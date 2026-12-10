@@ -20,6 +20,8 @@ const ILLUSTRATIONS = new Set([
   'components/marketing/site/home/hero.tsx',
   'components/instagram/ios-kit.tsx',
 ])
+// Form fields are the one exception: 16px on touch screens (globals.css),
+// because iOS zooms the page into any focused field under 16px.
 const TYPE_SCALE = new Set([12, 13, 15, 18, 22, 28, 36, 48, 64])
 
 function sources(dir: string): string[] {
@@ -56,6 +58,40 @@ describe('design tokens', () => {
   it('uses the three motion speeds instead of numeric durations', () => {
     const off = files.flatMap((rel) =>
       [...readFileSync(path.join(root, rel), 'utf8').matchAll(/(?:^|[\s"'`:])duration-(\d+)(?=[\s"'`])/g)].map((m) => `${rel}: duration-${m[1]}`),
+    )
+    expect(off).toEqual([])
+  })
+
+  it('keeps every form field at 16px on touch screens (iOS focus zoom)', () => {
+    const css = readFileSync(path.join(root, 'app/globals.css'), 'utf8')
+    const guard = css.match(/@media \(hover: none\) and \(pointer: coarse\) \{\s*input:not\([^{]+\{\s*font-size: ([^;]+);/)
+    expect(guard?.[1]).toBe('16px !important')
+    expect(css).toMatch(/@media \(max-width: 639px\) \{ \.ui-num input \{ font-size: 16px; \} \}/)
+    const widget = readFileSync(path.join(root, 'public/widget/loader.src.js'), 'utf8')
+    for (const field of ['.vgt-lead-input{', '.vgt-input{']) {
+      const at = widget.indexOf(field)
+      expect(at, field).toBeGreaterThan(-1)
+      expect(widget.slice(at, widget.indexOf('}', at)), field).toContain('font-size:16px')
+    }
+  })
+
+  it('scrolls elements only through lib/scroll-box (old engines lack Element.scrollTo)', () => {
+    const off = [...files, ...sources(path.join(root, 'lib')).map((full) => path.relative(root, full))]
+      .filter((rel) => rel !== 'lib/scroll-box.ts')
+      .flatMap((rel) =>
+        readFileSync(path.join(root, rel), 'utf8')
+          .split('\n')
+          .filter((line) => /\.(scrollTo|scrollBy|scroll)\(/.test(line) && !/\bwindow\.(scrollTo|scrollBy|scroll)\(/.test(line))
+          .map((line) => `${rel}: ${line.trim()}`),
+      )
+    expect(off).toEqual([])
+  })
+
+  it('keeps the web widget on the same type scale (16px only for its fields)', () => {
+    const off = ['public/widget/loader.src.js', 'public/widget/lite.src.js'].flatMap((rel) =>
+      [...readFileSync(path.join(root, rel), 'utf8').matchAll(/font(?:-size)?:(?:\d{3} )?(\d+(?:\.\d+)?)px/g)]
+        .filter((m) => !TYPE_SCALE.has(Number(m[1])) && Number(m[1]) !== 16)
+        .map((m) => `${rel}: ${m[0]}`),
     )
     expect(off).toEqual([])
   })

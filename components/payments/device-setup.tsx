@@ -375,7 +375,7 @@ function NewPhone({ inboundLines, exits }: { inboundLines: string[]; exits?: Ste
 								inputMode="tel"
 								autoComplete="tel"
 								autoFocus
-								className="input pr-12 font-mono text-[18px] tracking-wider"
+								className="input field-lg pr-12 font-mono text-[18px] tracking-wider"
 								placeholder="0912 123 4567"
 								value={phone}
 								onChange={(event) => setPhone(event.target.value)}
