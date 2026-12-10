@@ -374,7 +374,7 @@ export function UserSwitcher({
           role="dialog"
           aria-label={title}
           dir={fa ? 'rtl' : 'ltr'}
-          className="absolute end-0 top-full z-50 mt-2 flex max-h-[min(32rem,calc(100dvh-7rem))] w-[22rem] flex-col rounded-card border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 shadow-[var(--elev-2)]"
+          className="ui-pop absolute end-0 top-full z-50 mt-2 flex max-h-[min(32rem,calc(100dvh-7rem))] w-[22rem] origin-top-left flex-col rounded-card ltr:origin-top-right border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 shadow-[var(--elev-2)]"
         >
           {list}
         </div>

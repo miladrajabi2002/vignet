@@ -410,9 +410,10 @@ export function BulkDeleteMenu({
           aria-label={triggerLabel}
           onKeyDown={onMenuKeyDown}
           className={cn(
-            'absolute top-full z-30 mt-1.5 w-80 overflow-hidden rounded-xl border border-[var(--border-default)] bg-white py-1 shadow-[var(--elev-2)]',
+            'ui-pop absolute top-full z-30 mt-1.5 w-80 overflow-hidden rounded-xl border border-[var(--border-default)] bg-white py-1 shadow-[var(--elev-2)]',
             // A pane head's trash sits at the pane's far edge: the menu opens across the next pane.
-            iconOnly ? 'start-0' : 'end-0',
+            // It grows out of the corner under its button (M5).
+            iconOnly ? 'start-0 origin-top-right ltr:origin-top-left' : 'end-0 origin-top-left ltr:origin-top-right',
           )}
         >
           {selectionRow && (
