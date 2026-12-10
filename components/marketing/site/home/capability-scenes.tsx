@@ -1,5 +1,5 @@
 import { ArrowLeftRight, Check, Globe, MessageSquare, PackageCheck, ShoppingCart, Sparkles } from '@/components/marketing/site/sprite-icons'
-import { Bell, BellRing, Brain, CalendarCheck, CheckCheck, CircleHelp, CreditCard, FileText, Lock, MapPin, Mic, Package, Play, ScanSearch, Shirt, ShieldAlert, ShieldCheck, Target, Truck, UserPlus, Users } from 'lucide-react'
+import { Bell, BellRing, Brain, CalendarCheck, CircleHelp, CreditCard, FileText, Lock, MapPin, Mic, Package, Play, ScanSearch, Shirt, ShieldAlert, ShieldCheck, Target, Truck, UserPlus } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import type { SiteLocale } from '../ui'
@@ -453,7 +453,7 @@ export function KeyScene({ id, locale, compact, mode }: { id: KeySceneId; locale
 
 /* ── Quiet capabilities: one small scene each, for the phone detail card ── */
 
-export type QuietId = 'alert' | 'photo' | 'memory' | 'intent' | 'human' | 'truth' | 'lead' | 'paylink' | 'campaign' | 'improve' | 'vigento' | 'order' | 'cart' | 'size'
+export type QuietId = 'alert' | 'photo' | 'memory' | 'intent' | 'human' | 'truth' | 'lead' | 'paylink' | 'improve' | 'vigento' | 'order' | 'cart' | 'size'
 
 const QUIET_FA = {
 	photo: { found: 'مشابه پیدا شد', name: 'کت پشمی مشکی', price: '۲٬۴۰۰٬۰۰۰ تومان · موجود' },
@@ -465,7 +465,6 @@ const QUIET_FA = {
 	intent: { label: 'نشانه‌های قصد خرید', value: '۸۵٪', signs: ['هزینهٔ ارسال را پرسید', 'سایزش را گفت'], flag: 'آمادهٔ خرید · علامت خورد' },
 	lead: { ask: 'قبل از ادامه، اسم و شماره‌تان را می‌گویید؟', answer: 'سارا · ۰۹۱۲۳۴۵۶۷۸۹', saved: 'در CRM ثبت شد' },
 	alert: { msg: 'سه روزه منتظرم! دیگه خرید نمی‌کنم', flag: 'گفتگوی حساس', hand: 'با خلاصه به همکار سپرده شد' },
-	campaign: { name: 'حراج آخر هفته', audience: '۳۲۰ نفر با اجازه', delivered: '۲۹۸ نفر دریافت کردند', rest: 'بقیه هیچ پیامی نگرفتند' },
 	human: { stiff: 'با سلام و احترام، از ارتباط شما سپاسگزاریم.', natural: 'سلام! آره موجوده، سایزت چنده؟ 🙂' },
 	truth: { ask: 'قیمتش چنده؟ موجوده؟', answer: '۲٬۴۰۰٬۰۰۰ تومان · ۳ عدد موجود', source: 'از ووکامرس · ۲ دقیقه پیش' },
 	improve: { title: 'مرور گفتگوهای امروز', count: '۴۲ گفتگو', ideas: '۳ پیشنهاد برای بهتر شدن پاسخ‌ها' },
@@ -482,7 +481,6 @@ const QUIET_EN: typeof QUIET_FA = {
 	intent: { label: 'Purchase signals', value: '85%', signs: ['Asked about shipping', 'Gave her size'], flag: 'Ready to buy · flagged' },
 	lead: { ask: 'Before we go on, may I have your name and number?', answer: 'Sara · +44 7700 900123', saved: 'Saved to the CRM' },
 	alert: { msg: 'Three days waiting! I’m never ordering again', flag: 'Sensitive conversation', hand: 'Handed to a teammate with a summary' },
-	campaign: { name: 'Weekend sale', audience: '320 opted-in customers', delivered: 'Delivered to 298', rest: 'Nobody else got a message' },
 	human: { stiff: 'Dear valued customer, thank you for contacting us.', natural: 'Hey! Yep, it’s in stock — what size? 🙂' },
 	truth: { ask: 'How much is it? In stock?', answer: '$129 · 3 in stock', source: 'From WooCommerce · 2 min ago' },
 	improve: { title: 'Reviewing today’s chats', count: '42 chats', ideas: '3 suggestions to sharpen replies' },
@@ -567,13 +565,6 @@ export function QuietScene({ id, locale }: { id: QuietId; locale: SiteLocale }) 
 				<Q className="cap-bub cap-bub-in">{q.alert.msg}</Q>
 				<Q d={0.7} className="cap-chip cap-danger cap-alarm"><ShieldAlert className={ic} strokeWidth={2} />{q.alert.flag}</Q>
 				<Q d={1.4} className="cap-chip cap-warn"><ArrowLeftRight className={ic} strokeWidth={2} />{q.alert.hand}</Q>
-			</Mini>
-		)
-		case 'campaign': return (
-			<Mini>
-				<Q className="cap-card flex items-center justify-between gap-2"><b className="inline-flex items-center gap-1.5"><MessageSquare className={ic} strokeWidth={2} />{q.campaign.name}</b><span className="inline-flex items-center gap-1 text-vg-dim"><Users className="size-3" strokeWidth={2} />{q.campaign.audience}</span></Q>
-				<Q d={0.8} className="cap-chip cap-vi"><CheckCheck className={ic} strokeWidth={2} />{q.campaign.delivered}</Q>
-				<Q d={1.5} className="cap-chip cap-ok"><ShieldCheck className={ic} strokeWidth={2} />{q.campaign.rest}</Q>
 			</Mini>
 		)
 		case 'human': return (

@@ -1,6 +1,6 @@
 import { ArrowLeftRight, BookOpen, Inbox, ShoppingCart } from '@/components/marketing/site/sprite-icons'
 import {
-	ArrowLeftRight as ArrowLeftRightLine, BellRing, BookOpen as BookOpenLine, Brain, CalendarCheck, Bell, ChartColumn, ClipboardCheck, Hourglass, Inbox as InboxLine, Languages, Layers, Megaphone,
+	ArrowLeftRight as ArrowLeftRightLine, BellRing, BookOpen as BookOpenLine, Brain, CalendarCheck, Bell, ChartColumn, ClipboardCheck, Hourglass, Inbox as InboxLine, Languages, Layers,
 	MessagesSquare, Mic, PenLine, ScanSearch, Shirt, ShieldAlert, ShieldCheck, ShoppingCart as ShoppingCartLine, SlidersHorizontal, Sparkles, Target, TimerReset, Truck, UserPlus, Users,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -134,7 +134,7 @@ function BentoCard({ id, icon: Icon, span, tone, locale }: (typeof BENTO)[number
  * The quieter features that are easy to miss in a demo but matter in daily
  * use — each one maps to a real runtime module (operator alerts, vision,
  * evidence-anchored customer memory, sales intelligence, humanizer, action
- * grounding, customer identification, payment-link reminders, campaigns, the
+ * grounding, customer identification, payment-link reminders, the
  * improvement center, Vigento, order status updates, the cart hold and
  * colour/size questions). The restaurant menu lives on its solution page.
  */
@@ -151,7 +151,6 @@ const HIDDEN = {
 			{ id: 'truth', t: 'چیزی از خودش نمی‌سازد', d: 'قیمت، موجودی و وضعیت سفارش را فقط از دادهٔ واقعی می‌گوید و قول بی‌پشتوانه نمی‌دهد.', s: 'قیمت، موجودی و وضعیت سفارش فقط از دادهٔ واقعی.' },
 			{ id: 'lead', t: 'نام و شماره را اول می‌گیرد', d: 'اگر بخواهید، قبل از جواب‌دادن نام و موبایل مشتری را می‌پرسد و در CRM ثبت می‌کند.', s: 'اگر بخواهید، قبل از پاسخ نام و موبایل را در CRM ثبت می‌کند.' },
 			{ id: 'paylink', t: 'لینک پرداخت را یادآوری می‌کند', d: 'اگر مشتری لینک پرداخت را باز نکرد، یک بار مؤدبانه یادآوری می‌کند و لینک منقضی را خودش باطل می‌کند.', s: 'لینک بازنشده را یک بار یادآوری می‌کند و لینک منقضی را باطل می‌کند.' },
-			{ id: 'campaign', t: 'پیام گروهی به مشتری‌ها', d: 'برای مشتری‌هایی که اجازه داده‌اند، کمپین پیام می‌فرستید؛ بدون مزاحمت برای بقیه.', s: 'کمپین پیام فقط برای مشتری‌هایی که اجازه داده‌اند.' },
 			{ id: 'improve', t: 'هر روز خودش را بهتر می‌کند', d: 'گفتگوهای روز را مرور می‌کند، ضعف پاسخ‌ها را پیدا می‌کند و پیشنهاد اصلاح می‌دهد.', s: 'گفتگوهای روز را مرور می‌کند و اصلاح پیشنهاد می‌دهد.' },
 			{ id: 'vigento', t: 'ویجنتو، دستیار پنل', d: 'بپرسید «امروز چند گفتگو داشتیم؟»؛ داده‌ها را تحلیل می‌کند و در مدیریت پنل و تنظیمات کمکتان می‌کند.', s: 'از پنل بپرسید؛ داده را تحلیل می‌کند و در تنظیمات کمک می‌کند.' },
 			{ id: 'order', t: 'خبر سفارش را خودش می‌دهد', d: 'مشتری‌ای که سفارشش را پیگیری کرده، با هر تغییر وضعیت یا ثبت کد رهگیری همان‌جا خبر می‌گیرد؛ حتی اگر سفارش با شمارهٔ دیگری ثبت شده باشد.', s: 'هر تغییر وضعیت و کد رهگیری را همان‌جا خبر می‌دهد.' },
@@ -172,7 +171,6 @@ const HIDDEN = {
 			{ id: 'truth', t: 'Never makes things up', d: 'States price, stock and order status only from real data — no promises it can’t keep.', s: 'Price, stock and order status from real data only.' },
 			{ id: 'lead', t: 'Asks for name and number first', d: 'If you want, it collects the customer’s name and mobile before answering and saves them to the CRM.', s: 'If you want, saves name and mobile to the CRM first.' },
 			{ id: 'paylink', t: 'Reminds about payment links', d: 'If a customer hasn’t opened the payment link, it sends one polite reminder and voids expired links on its own.', s: 'One reminder for an unopened link; expired links are voided.' },
-			{ id: 'campaign', t: 'Broadcasts to customers', d: 'Send campaigns to customers who opted in — nobody else gets bothered.', s: 'Campaigns reach opted-in customers only.' },
 			{ id: 'improve', t: 'Improves itself every day', d: 'Reviews the day’s conversations, finds weak answers and suggests fixes.', s: 'Reviews the day’s chats and suggests fixes.' },
 			{ id: 'vigento', t: 'Vigento, your panel assistant', d: 'Ask “how many chats did we have today?” — it analyses your data and helps manage the panel and settings.', s: 'Ask the panel; it analyses your data and helps with settings.' },
 			{ id: 'order', t: 'Sends order updates itself', d: 'A customer who asked about an order hears about every status change or tracking code right there, even if the order used another phone number.', s: 'Every status change and tracking code, right in the chat.' },
@@ -185,12 +183,12 @@ const HIDDEN = {
 
 const HIDDEN_ICONS: Record<QuietId, IconType> = {
 	alert: ShieldAlert, photo: ScanSearch, memory: Brain, intent: Target, human: PenLine, truth: ShieldCheck, lead: UserPlus,
-	paylink: TimerReset, campaign: Megaphone, improve: ClipboardCheck, vigento: Sparkles, order: Truck, cart: Hourglass, size: Shirt,
+	paylink: TimerReset, improve: ClipboardCheck, vigento: Sparkles, order: Truck, cart: Hourglass, size: Shirt,
 }
 /** Phone grouping of the quiet capabilities: one marquee row each. */
 const HIDDEN_GROUPS: QuietId[][] = [
 	['photo', 'size', 'cart', 'paylink', 'order'],
-	['memory', 'intent', 'lead', 'alert', 'campaign'],
+	['memory', 'intent', 'lead', 'alert'],
 	['human', 'truth', 'improve', 'vigento'],
 ]
 
@@ -213,12 +211,12 @@ function HiddenCapabilities({ locale }: { locale: SiteLocale }) {
 			</div>
 			{/* Phones and tablets: three drifting rows of pills and one live detail card. */}
 			<QuietStage groups={groups} className="vg-rv mt-4 lg:hidden" />
-			{/* Desktop: the four-column grid; the two cards of the last row share it. */}
+			{/* Desktop: the four-column grid; the last three cards are double width, so 13 cards fill it. */}
 			<ul className="vg-rv-group mt-7 hidden grid-cols-4 gap-3 lg:grid">
 				{h.items.map((item) => {
 					const Icon = HIDDEN_ICONS[item.id]
 					return (
-						<li key={item.id} className="vg-lift flex flex-col gap-2.5 rounded-card border border-vg-line bg-white p-5 text-start [&:nth-child(n+13)]:col-span-2">
+						<li key={item.id} className="vg-lift flex flex-col gap-2.5 rounded-card border border-vg-line bg-white p-5 text-start [&:nth-child(n+11)]:col-span-2">
 							<span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg-muted)] text-vg-ink"><Icon className="size-[19px]" strokeWidth={1.8} /></span>
 							<div>
 								<h4 className="text-[15px] font-bold leading-[1.7]">{item.t}</h4>
