@@ -17,12 +17,6 @@ const mocks = vi.hoisted(() => {
     restockAlert: { updateMany: vi.fn() },
     skillFinding: { updateMany: vi.fn() },
     contactManualOrder: { updateMany: vi.fn() },
-    campaignRecipient: {
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
-      delete: vi.fn(),
-      update: vi.fn(),
-    },
   }
   class WorkspaceResourceLimitError extends Error {
     constructor(
@@ -95,7 +89,6 @@ describe('cross-channel contact identity merge', () => {
     mocks.withLocks.mockImplementation(async (_workspaceId, _identities, operation) => operation(mocks.tx))
     mocks.getLimit.mockResolvedValue({ plan: 'PRO', limit: 1000 })
     mocks.assertCapacity.mockResolvedValue(undefined)
-    mocks.tx.campaignRecipient.findMany.mockResolvedValue([])
     mocks.tx.conversation.updateMany.mockResolvedValue({ count: 1 })
     mocks.tx.appointment.updateMany.mockResolvedValue({ count: 0 })
     mocks.tx.storeOrder.updateMany.mockResolvedValue({ count: 0 })

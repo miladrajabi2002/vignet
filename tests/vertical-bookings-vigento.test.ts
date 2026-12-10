@@ -17,7 +17,6 @@ import {
 } from '@/lib/verticals/registry'
 import { buildTurnReceipts } from '@/lib/conversations/activity'
 import { isMarketingOptOutMessage } from '@/lib/crm/marketing-consent'
-import { campaignDeliveryText } from '@/lib/campaigns/process'
 
 describe('vertical workspace registry', () => {
   it('keeps common modules and adds specialist capabilities without enabling unselected booking', () => {
@@ -136,10 +135,5 @@ describe('safe campaign consent language', () => {
     expect(isMarketingOptOutMessage('STOP!')).toBe(true)
     expect(isMarketingOptOutMessage('دیگه پیام نده؟')).toBe(true)
     expect(isMarketingOptOutMessage('قیمت محصول چیست؟')).toBe(false)
-  })
-
-  it('adds the opt-out footer in the message language', () => {
-    expect(campaignDeliveryText('اطلاع‌رسانی جدید')).toContain('برای لغو')
-    expect(campaignDeliveryText('A new customer update')).toContain('Reply STOP')
   })
 })

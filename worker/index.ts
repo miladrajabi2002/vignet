@@ -8,7 +8,6 @@ import { processImprovement } from '@/lib/improvement/review'
 import { prisma } from '@/lib/prisma'
 import { processNotification } from '@/lib/notifications/notify'
 import { handleInbound, handleInstagramGlobalInbound } from '@/lib/channels/handler'
-import { processCampaign } from '@/lib/campaigns/process'
 import { processWooWebhookBatch } from '@/lib/integrations/woocommerce'
 import { startScheduler } from '@/worker/scheduler'
 import { captureError } from '@/lib/errors/capture'
@@ -86,17 +85,6 @@ const inboundWorker = new Worker(
   { connection, concurrency: 8 },
 )
 
-const campaignWorker = new Worker(
-  QUEUE_NAMES.campaigns,
-  async (job) => {
-    console.log(`[worker] campaign job ${job.id}`)
-    await processCampaign(job.data)
-  },
-  // Provider calls are rate-limited inside the processor. One campaign per
-  // worker avoids bursts and keeps per-recipient ordering predictable.
-  { connection, concurrency: 1 },
-)
-
 const wooWebhookWorker = new Worker(
   QUEUE_NAMES.wooWebhook,
   async (job) => {
@@ -113,7 +101,6 @@ for (const [name, w] of [
   ['summary', summaryWorker],
   ['notifications', notificationWorker],
   ['inbound-message', inboundWorker],
-  ['campaigns', campaignWorker],
   ['woo-webhook', wooWebhookWorker],
 ] as const) {
   w.on('failed', (job, err) => {
@@ -158,7 +145,6 @@ async function shutdown(signal: NodeJS.Signals) {
     summaryWorker.close(),
     notificationWorker.close(),
     inboundWorker.close(),
-    campaignWorker.close(),
     wooWebhookWorker.close(),
   ])
   await flushSentry()

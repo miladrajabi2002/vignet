@@ -12,7 +12,7 @@
  * then files the customer and links the chat's carts, course places and
  * restock requests back to them), unlinks those chat records and follow gates,
  * and soft-deletes the shell. A contact is kept when it has a real business
- * record: a store order, an appointment or a campaign delivery.
+ * record: a store order or an appointment.
  *
  * Dry run (default):  npx tsx -r dotenv/config scripts/cleanup-empty-contacts.ts
  * Apply:              npx tsx -r dotenv/config scripts/cleanup-empty-contacts.ts --apply
@@ -35,7 +35,6 @@ async function main() {
       AND COALESCE(BTRIM(k.phone), '') = ''
       AND NOT EXISTS (SELECT 1 FROM "StoreOrder" o WHERE o."contactId" = k.id)
       AND NOT EXISTS (SELECT 1 FROM "Appointment" a WHERE a."contactId" = k.id)
-      AND NOT EXISTS (SELECT 1 FROM "CampaignRecipient" r WHERE r."contactId" = k.id)
     ORDER BY k."createdAt"
   `
 

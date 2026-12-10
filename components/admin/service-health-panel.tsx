@@ -48,7 +48,6 @@ const QUEUE_LABELS: Record<string, string> = {
   'conversation-summary': 'خلاصه گفتگو',
   notifications: 'اعلان‌ها',
   'inbound-message': 'پیام‌های ورودی',
-  campaigns: 'کمپین‌ها',
   'woo-webhook': 'وب‌هوک ووکامرس',
   'agent-improvement': 'بهبود ایجنت',
 }

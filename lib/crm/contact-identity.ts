@@ -145,34 +145,9 @@ function firstValue<K extends keyof ContactRow>(rows: ContactRow[], key: K): Con
   return rows.find((row) => row[key] != null && row[key] !== '')?.[key] ?? rows[0][key]
 }
 
-async function moveCampaignRecipients(
-  tx: Tx,
-  survivorId: string,
-  duplicateId: string,
-) {
-  const recipients = await tx.campaignRecipient.findMany({
-    where: { contactId: duplicateId },
-    select: { id: true, campaignId: true },
-  })
-  for (const recipient of recipients) {
-    const existing = await tx.campaignRecipient.findFirst({
-      where: { campaignId: recipient.campaignId, contactId: survivorId },
-      select: { id: true },
-    })
-    if (existing) {
-      await tx.campaignRecipient.delete({ where: { id: recipient.id } })
-    } else {
-      await tx.campaignRecipient.update({
-        where: { id: recipient.id },
-        data: { contactId: survivorId },
-      })
-    }
-  }
-}
-
 /**
  * Merge duplicate CRM rows without losing their conversations or downstream
- * campaign/booking/order references. The oldest row survives for stable URLs.
+ * booking/order references. The oldest row survives for stable URLs.
  */
 async function mergeContacts(
   tx: Tx,
@@ -192,7 +167,6 @@ async function mergeContacts(
   const survivor = rows[0]
   const duplicates = rows.slice(1)
   for (const duplicate of duplicates) {
-    await moveCampaignRecipients(tx, survivor.id, duplicate.id)
     await Promise.all([
       tx.conversation.updateMany({ where: { contactId: duplicate.id }, data: { contactId: survivor.id } }),
       tx.appointment.updateMany({ where: { contactId: duplicate.id }, data: { contactId: survivor.id } }),
