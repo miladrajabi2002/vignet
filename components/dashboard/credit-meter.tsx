@@ -59,11 +59,13 @@ export function CreditMeter({
 	}, [balanceIRR, filled, scope])
 
 	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
-	const label = replies <= 0
+	// Words only when they matter: the replies per model are listed below.
+	const warning = replies <= 0
 		? (fa ? 'اعتبار تمام شده است.' : 'The credit has run out.')
 		: low
 			? (fa ? 'اعتبار رو به اتمام است.' : 'The credit is running low.')
-			: (fa ? `حدود ${nf.format(replies)} پاسخ` : `About ${nf.format(replies)} replies`)
+			: null
+	const label = warning ?? (fa ? `حدود ${nf.format(replies)} پاسخ` : `About ${nf.format(replies)} replies`)
 
 	return (
 		<span className="mt-2 flex flex-col gap-1.5">
@@ -84,9 +86,11 @@ export function CreditMeter({
 					/>
 				))}
 			</span>
-			<span className={cn('text-[12px] leading-5', low ? 'font-semibold text-[var(--warn-ink)]' : 'text-[var(--text-muted)]')} aria-hidden>
-				{label}
-			</span>
+			{warning && (
+				<span className="text-[12px] font-semibold leading-5 text-[var(--warn-ink)]" aria-hidden>
+					{warning}
+				</span>
+			)}
 		</span>
 	)
 }

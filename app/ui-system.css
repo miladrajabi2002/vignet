@@ -826,11 +826,11 @@ html[dir='rtl'] .ui-upload-ring { transform: rotate(-90deg) scaleY(-1); }
 }
 
 /* ── A booking the agent just made (W7, owner's pick) ───────────────────
-   components/crm/conversation-activity.tsx BookingReceiptCard: the card
-   settles in; for a confirmed booking that just arrived, the calendar mark
-   settles from 60% (no bounce) while six gold sparks fly out from it once
-   and fade. Gold: the agent did this. */
-.appt-receipt { animation: ui-alert-in var(--motion-enter) var(--ease-spatial) backwards; }
+   components/crm/conversation-activity.tsx BookingReceiptCard: a flat card
+   that sits still when a thread opens. Only a confirmed booking that just
+   arrived settles in, its calendar mark settling from 60% (no bounce) while
+   six gold sparks fly out from it once and fade. Gold: the agent did this. */
+.appt-receipt[data-fresh] { animation: ui-alert-in var(--motion-enter) var(--ease-spatial) backwards; }
 .appt-receipt-mark[data-spark] > svg { animation: ui-save-icon 320ms var(--ease-spatial) 80ms backwards; }
 .appt-sparks { position: absolute; inset: 0; pointer-events: none; }
 .appt-sparks > i {

@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+
 import {
 	ResponsiveContainer,
 	AreaChart,
@@ -128,8 +130,13 @@ function ChartHead({ title, subtitle, finding }: { title: string; subtitle?: str
   return (
     <div className="mb-4">
       <h3 className="ui-h3">{title}</h3>
-      {subtitle && <p className="ui-caption mt-0.5">{subtitle}</p>}
-      {finding}
+      {(subtitle || finding) && (
+        <p className="ui-caption mt-0.5">
+          {subtitle}
+          {subtitle && finding ? ' · ' : null}
+          {finding}
+        </p>
+      )}
     </div>
   )
 }
@@ -364,8 +371,14 @@ export function MonthlyBarChart({
   format?: FormatKind
 }) {
   // W2 (owner's pick): the chart says what it found. The best month is named
-  // above the plot and its bar keeps the series colour; the rest step back
-  // to light grey. A chart of zeros has no peak.
+  // in the caption and its bar keeps the full series colour; the others are
+  // the same colour, quieter. A chart of zeros has no peak. The bars rise once
+  // when the chart first paints; a later resize redraws them without motion.
+  const [rise, setRise] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRise(false), 900)
+    return () => window.clearTimeout(timer)
+  }, [])
   let peak = -1
   data.forEach((point, index) => {
     if (point.value > 0 && (peak < 0 || point.value > data[peak].value)) peak = index
@@ -376,13 +389,12 @@ export function MonthlyBarChart({
         title={title}
         subtitle={subtitle}
         finding={peak >= 0 ? (
-          <p className="mt-2 text-[15px] font-bold leading-6 text-[var(--text-primary)]">
-            اوج: {formatMonthTick(data[peak].month)}
-            <span className="ms-1.5 text-[13px] font-normal tabular-nums text-[var(--text-secondary)]">{formatValue(data[peak].value, format)}</span>
-          </p>
+          <>
+            اوج <span className="font-semibold text-[var(--text-primary)]">{formatMonthTick(data[peak].month)}</span>
+          </>
         ) : undefined}
       />
-      <div style={{ height }} className="chart-rise">
+      <div style={{ height }} className={rise ? 'chart-rise' : undefined}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 5" />
@@ -403,7 +415,7 @@ export function MonthlyBarChart({
             />
             <Bar dataKey="value" fill={color} radius={[5, 5, 0, 0]} isAnimationActive={false}>
               {data.map((point, index) => (
-                <Cell key={point.month} fill={peak < 0 || index === peak ? color : SECONDARY_FILL} />
+                <Cell key={point.month} fill={color} fillOpacity={peak < 0 || index === peak ? 1 : 0.28} />
               ))}
             </Bar>
           </BarChart>

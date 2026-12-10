@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import {
   BadgeCheck,
   BookOpenCheck,
@@ -108,7 +108,8 @@ function BookingReceiptCard({ booking, locale, createdAt }: { booking: NonNullab
   const fa = locale === 'fa'
   const confirmed = booking.rescheduled || booking.status === 'CONFIRMED' || !booking.status
   const [spark, setSpark] = useState(false)
-  useEffect(() => {
+  // Before paint, so a fresh card never shows for a frame and then restarts.
+  useLayoutEffect(() => {
     if (!createdAt || booking.rescheduled || booking.status !== 'CONFIRMED') return
     if (Date.now() - new Date(createdAt).getTime() < 60_000) setSpark(true)
   }, [createdAt, booking.rescheduled, booking.status])
@@ -121,16 +122,16 @@ function BookingReceiptCard({ booking, locale, createdAt }: { booking: NonNullab
       : (fa ? 'نوبت ثبت شد' : 'Appointment booked')
   const waiting = held ? (fa ? 'منتظر پیش‌پرداخت' : 'Waiting for the deposit') : null
   return (
-    <span role="listitem" className="appt-receipt flex w-full max-w-xs items-center gap-3 rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 text-start shadow-[var(--elev-1)]">
+    <span role="listitem" data-fresh={spark || undefined} className="appt-receipt flex w-full max-w-xs items-center gap-3 rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 text-start">
       <span
         aria-hidden
         className={cn(
-          'appt-receipt-mark relative grid size-9 shrink-0 place-items-center rounded-full',
+          'appt-receipt-mark relative grid size-8 shrink-0 place-items-center rounded-full',
           confirmed ? 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' : 'bg-[var(--warn-soft)] text-[var(--warn-ink)]',
         )}
         data-spark={spark || undefined}
       >
-        <CalendarCheck2 className="h-[18px] w-[18px]" />
+        <CalendarCheck2 className="h-4 w-4" />
         {spark && (
           <span className="appt-sparks">
             {[0, 60, 120, 180, 240, 300].map((angle) => <i key={angle} style={{ '--a': `${angle}deg` } as React.CSSProperties} />)}

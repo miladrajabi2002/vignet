@@ -1512,18 +1512,18 @@ function MessageRow({
 		const from = takeFlip?.()
 		const bubble = flipRef.current
 		if (!from || !bubble || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-		// The tapped button becomes this bubble: it starts where the button was,
-		// at its size, and settles into place on the arriving curve.
+		// The tapped button becomes this bubble: it starts where the button was
+		// and settles into place on the arriving curve. One even scale, so the
+		// words never stretch on the way.
 		const to = bubble.getBoundingClientRect()
 		if (!to.width || !to.height) return
+		const dx = from.left + from.width / 2 - (to.left + to.width / 2)
+		const dy = from.top + from.height / 2 - (to.top + to.height / 2)
+		const scale = Math.min(1, Math.max(0.85, from.height / to.height))
 		bubble.animate(
 			[
-				{
-					transformOrigin: 'top left',
-					transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
-					opacity: 0.7,
-				},
-				{ transformOrigin: 'top left', transform: 'none', opacity: 1 },
+				{ transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0.6 },
+				{ transform: 'none', opacity: 1 },
 			],
 			{ duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
 		)
