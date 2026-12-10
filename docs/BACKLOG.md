@@ -13,4 +13,4 @@
 | خطاهای باقی‌ماندهٔ ارزیابی فهم: A09، A21، A19، G07 ([`evals/understanding/cases.ts`](../evals/understanding/cases.ts)) | همان | [AGENT.md](AGENT.md) |
 | افزونهٔ ووکامرس بازدید از سبد خالی بعد از سفارش پرداخت‌نشده را «پرداخت ناموفق» حساب می‌کند و در چت پیام «پرداخت انجام نشد» می‌رود | تست زندهٔ فروش، ۱۳ اکتبر | [CHANNELS.md](CHANNELS.md#فروشگاه‌ها) |
 | مدل گاهی در خداحافظی «در خدمتم» می‌نویسد یا یادآوری وسط سفارش را جا می‌اندازد | همان | [AGENT.md](AGENT.md) |
-| صف `campaigns` بی‌استفاده در worker | این بازبینی | [ADR-0012](adr/0012-retired-whatsapp-and-message-campaigns.md) |
+| حذف صف `campaigns`، [`lib/campaigns/`](../lib/campaigns/) و جدول‌های کمپین (با migration) | تصمیم صاحب محصول، دسامبر ۲۰۲۶ | [ADR-0014](adr/0014-remove-campaigns-queue-and-tables.md) |

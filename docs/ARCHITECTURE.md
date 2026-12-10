@@ -61,7 +61,7 @@ worker ──► lib/channels/handler.ts → handleInbound
 | `conversation-summary` | خلاصهٔ گفتگوهای طولانی |
 | `notifications` | اعلان پنل، push و پیامک |
 | `agent-improvement` | تحلیل و بهبود ایجنت |
-| `campaigns` | پیام انبوه (رابطش از پنل حذف شده؛ سؤال باز پایین) |
+| `campaigns` | پیام انبوه (رابطش از پنل حذف شده؛ در انتظار حذف، [ADR-0014](adr/0014-remove-campaigns-queue-and-tables.md)) |
 
 [`worker/scheduler.ts`](../worker/scheduler.ts) با `setInterval` کارهای دوره‌ای را اجرا می‌کند: همگام‌سازی فروشگاه (هر ۳۰ دقیقه)، تازه‌سازی دانش، سلامت کانال‌ها، تمدید توکن اینستاگرام، انقضای اشتراک و trial، یادآوری نوبت، پاک‌سازی داده، پایش حافظهٔ Redis و منابع سرور.
 
@@ -89,7 +89,3 @@ worker ──► lib/channels/handler.ts → handleInbound
 - سرور خارج از ایران است. دو پل داخل ایران دارد: پروکسی پیامک IPPanel ([`deploy/ippanel-proxy/`](../deploy/ippanel-proxy/)) و relay برای سایت فروشگاه‌های ایرانی ([`deploy/iran-relay/`](../deploy/iran-relay/)، [ADR-0011](adr/0011-iran-relay-for-iranian-shop-sites.md)).
 
 جزئیات انتشار و بکاپ: [OPERATIONS.md](OPERATIONS.md).
-
-## سؤال باز
-
-- صف `campaigns` و [`lib/campaigns/`](../lib/campaigns/) هنوز در worker اجرا می‌شوند، ولی رابط پیام انبوه دسامبر ۲۰۲۶ از پنل حذف شد. حذف کامل شود یا برای کاری دیگر مانده؟
