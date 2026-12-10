@@ -2,7 +2,8 @@
  * Turn-understanding evaluation set (v1, 2026-10-03).
  *
  * Built once from: the routing examples already encoded in the unit tests,
- * the misroutes verified in docs/agent-understanding-upgrade-plan-2026-10-03.fa.md,
+ * the misroutes verified in the 2026-10-03 review (git history; the decision is
+ * docs/adr/0006-understanding-layer-instead-of-regex.md),
  * and the edge cases each executor depends on. Grow it by ONE case per real
  * bug found in production; fix the prompt/schema/executor, never with regex.
  */

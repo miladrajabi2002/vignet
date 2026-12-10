@@ -40,13 +40,12 @@ export const dynamic = 'force-dynamic'
  * `npm run plugin:zip`, this endpoint automatically serves the new
  * version number — no manual JSON editing required.
  *
- * The changelog is read from `CHANGES.md` at the repo root (best-effort:
- * if the file is missing or unreadable, an empty changelog is returned).
+ * The changelog is the `== Changelog ==` section of the plugin's own
+ * `readme.txt` (best-effort: if it is missing or unreadable, it is empty).
  */
 export async function GET() {
     const phpPath = join(process.cwd(), 'wordpress-plugin', 'vigent-woo', 'vigent-woo.php')
     const readmePath = join(process.cwd(), 'wordpress-plugin', 'vigent-woo', 'readme.txt')
-    const changesPath = join(process.cwd(), 'CHANGES.md')
 
     if (!existsSync(phpPath)) {
         return NextResponse.json(
@@ -67,8 +66,6 @@ export async function GET() {
     const requiresPhp = headerField('Requires PHP') || '7.4'
     const testedUpTo = headerField('Tested up to') || '6.5'
 
-    // Prefer the plugin readme so WordPress shows the 4.2.0 release notes;
-    // repository-wide changes are only a fallback.
     let changelog = ''
     try {
         if (existsSync(readmePath)) {
@@ -80,14 +77,6 @@ export async function GET() {
                     .trim()
                     .slice(0, 8000)
             }
-        } else if (existsSync(changesPath)) {
-            const md = readFileSync(changesPath, 'utf8')
-            // Take the most recent ~3 sections (rough heuristic).
-            const sections = md.split(/^##\s+/m).slice(0, 4)
-            changelog = sections
-                .map((s) => '## ' + s.trim())
-                .join('\n\n')
-                .slice(0, 8000) // hard cap so the response doesn't balloon
         }
     } catch {
         // ignore — empty changelog is fine.
