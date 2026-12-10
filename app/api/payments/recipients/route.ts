@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getLocale } from 'next-intl/server'
 import type { Prisma } from '@prisma/client'
 import { getCurrentUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
@@ -38,6 +39,7 @@ export async function GET(req: Request) {
     },
   })
   const now = Date.now()
+  const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
   return NextResponse.json({
     recipients: conversations.map((conversation) => {
       const contact = conversation.contact
@@ -46,7 +48,7 @@ export async function GET(req: Request) {
       return {
         conversationId: conversation.id,
         channel: conversation.channel,
-        name: contactDisplayName({ name: contact?.name, phone: contact?.phone, handle, channel: conversation.channel, channelId: conversation.externalId, anonymousLabel: 'مشتری' }),
+        name: contactDisplayName({ name: contact?.name, phone: contact?.phone, handle, channel: conversation.channel, channelId: conversation.externalId, anonymousLabel: locale === 'en' ? 'Customer' : 'مشتری', locale }),
         handle,
         avatar: contactAvatarSrc({ contactId: conversation.contactId, channel: conversation.channel, rawUrl: contact ? channelAvatarFor({ channel: conversation.channel, ...contact }) : null }),
         lastMessageAt: conversation.lastMessageAt?.toISOString() ?? null,

@@ -127,7 +127,7 @@ export function UploadDropzone<T = unknown>({
   dismissOnSuccess = false,
   disabled = false,
   labels,
-  locale = 'fa',
+  locale,
   className,
 }: {
   accept?: string
@@ -144,7 +144,7 @@ export function UploadDropzone<T = unknown>({
   dismissOnSuccess?: boolean
   disabled?: boolean
   labels: UploadDropzoneLabels
-  locale?: 'fa' | 'en'
+  locale: 'fa' | 'en'
   className?: string
 }) {
   const inputId = useId()

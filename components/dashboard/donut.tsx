@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale } from 'next-intl'
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts'
 import { CHART_COLORS } from '@/components/admin/chart-palette'
 
@@ -27,6 +28,10 @@ export function DashboardDonut({
   centerValue?: string | number
 }) {
   const total = data.reduce((s, d) => s + d.value, 0)
+  // Digits follow the panel's language: «۱۲ (۴۰٪)» in Persian, "12 (40%)" in English.
+  const en = useLocale() === 'en'
+  const nf = new Intl.NumberFormat(en ? 'en-US' : 'fa-IR')
+  const share = (value: number) => `${nf.format(total > 0 ? Math.round((value / total) * 100) : 0)}${en ? '%' : '٪'}`
 
   return (
     <div className="flex items-center gap-4">
@@ -64,7 +69,7 @@ export function DashboardDonut({
               }}
               labelStyle={{ color: 'var(--text-secondary)', fontWeight: 600 }}
               formatter={(v, n) => [
-                `${Number(v).toLocaleString('fa-IR')} (${(total > 0 ? Math.round((Number(v) / total) * 100) : 0).toLocaleString('fa-IR')}٪)`,
+                `${nf.format(Number(v))} (${share(Number(v))})`,
                 n,
               ]}
             />
@@ -73,7 +78,7 @@ export function DashboardDonut({
         {centerValue !== undefined && (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-xl font-bold text-[var(--text-primary)]">
-              {typeof centerValue === 'number' ? centerValue.toLocaleString('fa-IR') : centerValue}
+              {typeof centerValue === 'number' ? nf.format(centerValue) : centerValue}
             </span>
             {centerLabel && (
               <span className="text-[12px] text-[var(--text-muted)]">{centerLabel}</span>
@@ -90,15 +95,15 @@ export function DashboardDonut({
             />
             <span className="truncate text-[var(--text-secondary)]">{d.label}</span>
             <span className="ms-auto font-semibold text-[var(--text-primary)]">
-              {d.value.toLocaleString('fa-IR')}
+              {nf.format(d.value)}
             </span>
             <span className="w-10 text-end text-[var(--text-muted)]">
-              {(total > 0 ? Math.round((d.value / total) * 100) : 0).toLocaleString('fa-IR')}٪
+              {share(d.value)}
             </span>
           </li>
         ))}
         {data.length === 0 && (
-          <li className="py-4 text-center text-xs text-[var(--text-muted)]">داده‌ای نیست</li>
+          <li className="py-4 text-center text-xs text-[var(--text-muted)]">{en ? 'No data' : 'داده‌ای نیست'}</li>
         )}
       </ul>
     </div>

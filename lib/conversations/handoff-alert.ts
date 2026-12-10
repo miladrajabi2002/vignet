@@ -130,6 +130,7 @@ export async function createHandoffAlert(ctx: HandoffContext): Promise<string | 
       channel: ctx.channel,
       channelId: ctx.channel,
       anonymousLabel: 'مشتری',
+      locale: 'fa',
     })
     // External fan-out must not delay the customer's chat response.
     // The database alert, activity, and fallback summary are durable.

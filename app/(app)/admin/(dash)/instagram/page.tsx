@@ -164,7 +164,7 @@ function RequestRow({ row, connected = false }: { row: Row; connected?: boolean 
             <Link href={`/admin/users/${owner.id}`} className="font-semibold text-[var(--text-secondary)] hover:underline">{business}</Link>
           ) : business}
           {owner?.name ? ` · ${owner.name}` : ''}
-          {owner?.phone ? <> · <bdi dir="ltr">{formatPhone(owner.phone)}</bdi></> : owner?.email ? ` · ${owner.email}` : ''}
+          {owner?.phone ? <> · <bdi dir="ltr">{formatPhone(owner.phone, 'fa')}</bdi></> : owner?.email ? ` · ${owner.email}` : ''}
           {' · '}
           {row.status === 'APPROVED' && row.approvedAt ? `ثبت: ${fmtDate(row.approvedAt)}` : `درخواست: ${fmtDate(row.requestedAt)}`}
         </p>

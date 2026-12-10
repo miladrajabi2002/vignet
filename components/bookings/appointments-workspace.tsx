@@ -783,7 +783,7 @@ function AppointmentItem({
           <span className="inline-flex items-center gap-1.5"><span className={cn('h-2 w-2 rounded-full', accent.bar)} aria-hidden />{appointment.serviceName}</span>
           {appointment.partySize > 1 && <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{fa ? `${num(appointment.partySize, true)} نفر` : `${appointment.partySize} people`}</span>}
           {appointment.customerPhone && (
-            <a href={`tel:${appointment.customerPhone}`} dir="ltr" className="inline-flex items-center gap-1 tabular-nums hover:text-[var(--text-primary)]"><Phone className="h-3.5 w-3.5" />{formatPhone(appointment.customerPhone)}</a>
+            <a href={`tel:${appointment.customerPhone}`} dir="ltr" className="inline-flex items-center gap-1 tabular-nums hover:text-[var(--text-primary)]"><Phone className="h-3.5 w-3.5" />{formatPhone(appointment.customerPhone, locale)}</a>
           )}
           {appointment.serviceLocation && <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{appointment.serviceLocation}</span></span>}
         </p>

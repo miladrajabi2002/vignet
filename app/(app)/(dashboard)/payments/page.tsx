@@ -138,6 +138,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
           channel: conversation.channel,
           channelId: conversation.externalId,
           anonymousLabel: fa ? 'مشتری' : 'Customer',
+          locale,
         })
       : null
     const lastMessage = conversation?.messages[0]?.content?.replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90) || null
@@ -291,6 +292,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
                     channel: conversation.channel,
                     channelId: conversation.externalId,
                     anonymousLabel: fa ? 'مشتری' : 'Customer',
+                    locale,
                   })
                 : (fa ? 'مشتری' : 'Customer'))
               const avatar = conversation

@@ -125,7 +125,7 @@ const STAGE_SHORT_FA: Record<Stage, string> = { lead: 'احتمالی', qualifie
  * on the contact's first channel — so Instagram DMs (which only carry a
  * sender id) no longer appear as "ناشناس".
  */
-function rowDisplayName(c: ContactRow, anonymousLabel: string): string {
+function rowDisplayName(c: ContactRow, anonymousLabel: string, locale: 'fa' | 'en'): string {
         const firstChannel = c.channels[0] ?? null
         return contactDisplayName({
                 name: c.name,
@@ -135,6 +135,7 @@ function rowDisplayName(c: ContactRow, anonymousLabel: string): string {
                 channel: firstChannel,
                 channelId: firstChannel ? (firstChannel as string) : null,
                 anonymousLabel,
+                locale,
         })
 }
 
@@ -888,10 +889,10 @@ function ListView({
                             with the app mark, name and time, then the last message and the stage. */}
                         <div className="cv-mlist divide-y divide-[var(--border-subtle)] overflow-hidden md:hidden">
                                 {rows.map((c) => {
-                                        const name = rowDisplayName(c, t('anonymous'))
+                                        const name = rowDisplayName(c, t('anonymous'), locale)
                                         const normalizedStage = STAGES.includes(c.stage as Stage) ? c.stage as Stage : 'lead'
                                         const firstChannel = c.channels[0]
-                                        const phoneLine = c.phone && name !== c.phone ? formatPhone(c.phone) : null
+                                        const phoneLine = c.phone && name !== c.phone ? formatPhone(c.phone, locale) : null
                                         const secondLine = c.lastMessage
                                                 || phoneLine
                                                 || (firstChannel ? CHANNEL_LABEL[firstChannel]?.[locale === 'fa' ? 0 : 1] : null)
@@ -955,10 +956,10 @@ function ListView({
                                 </div>
                                 <div className="divide-y divide-[var(--border-subtle)]">
                                 {rows.map((c) => {
-                                        const name = rowDisplayName(c, t('anonymous'))
+                                        const name = rowDisplayName(c, t('anonymous'), locale)
                                         const firstChannel = c.channels[0]
                                         const handle = firstChannel ? c.channelUsernames?.[firstChannel] : null
-                                        const phoneLine = c.phone ? formatPhone(c.phone) : null
+                                        const phoneLine = c.phone ? formatPhone(c.phone, locale) : null
                                         const subLine = handle && `@${handle}` !== name && handle !== name
                                                 ? `@${handle}`
                                                 : phoneLine && phoneLine !== name && c.phone !== name
@@ -1124,14 +1125,14 @@ function PipelineView({
                                                                                                 href={`/contacts/${c.id}`}
                                                                                                 className="min-w-0 truncate text-[13px] font-bold text-[var(--text-primary)]"
                                                                                         >
-                                                                                                {rowDisplayName(c, t('anonymous'))}
+                                                                                                {rowDisplayName(c, t('anonymous'), locale === 'en' ? 'en' : 'fa')}
                                                                                         </Link>
                                                                                         {c.channels.map((ch) => <ChannelDot key={ch} type={ch} />)}
                                                                                         {/* Dragging needs a mouse; this is the same move for touch and keyboard.
                                                                                             With a mouse the ⋮ is not drawn (drag does it), but it opens out
                                                                                             when a keyboard user tabs onto it. */}
 <StageMoveButton
-                                                                                                label={`${t('stage')}: ${rowDisplayName(c, t('anonymous'))}`}
+                                                                                                label={`${t('stage')}: ${rowDisplayName(c, t('anonymous'), locale === 'en' ? 'en' : 'fa')}`}
                                                                                                 current={stageOf(c)}
                                                                                                 options={STAGES.map((option) => ({ value: option, label: t(STAGE_KEY[option]) }))}
                                                                                                 onMove={(next) => onMove(c.id, next)}

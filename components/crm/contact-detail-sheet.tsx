@@ -255,6 +255,7 @@ export function ContactDetailSheet({
     channel: firstChannel,
     channelId: firstChannel,
     anonymousLabel: t('anonymous'),
+    locale,
   })
 
   const primaryAvatar = detail
@@ -474,7 +475,7 @@ export function ContactDetailSheet({
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] text-[var(--text-muted)]">{t('detail.phone')}</p>
                       <p dir="ltr" className="truncate text-start text-[15px] font-semibold tabular-nums text-[var(--text-primary)]">
-                        {formatPhone(detail.phone)}
+                        {formatPhone(detail.phone, locale)}
                       </p>
                     </div>
                     {copyButton(detail.phone, 'phone', t('detail.phone'))}

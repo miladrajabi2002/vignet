@@ -69,9 +69,9 @@ export function visitorIdentity(params: {
 	name?: string | null
 	phone?: string | null
 	seed?: string | null
-	locale?: 'fa' | 'en'
+	locale: 'fa' | 'en'
 }): VisitorIdentity | null {
-	const { channel, seed, locale = 'fa' } = params
+	const { channel, seed, locale } = params
 	if (!channel || !VISITOR_CHANNELS.has(channel) || !seed) return null
 	if (cleanContactName(params.name) || displayPhone(params.phone)) return null
 	const h = hash(seed)
@@ -95,7 +95,7 @@ export function contactDisplayName(params: {
 	anonymousLabel: string
 	/** Site and chat-link visitors: what keeps their number stable (see visitorIdentity). */
 	visitorSeed?: string | null
-	locale?: 'fa' | 'en'
+	locale: 'fa' | 'en'
 }): string {
 	const { phone, handle, channel, channelId, anonymousLabel } = params
 	const name = cleanContactName(params.name)
@@ -108,21 +108,22 @@ export function contactDisplayName(params: {
 	// Per-channel fallback when we at least know the platform (i.e. the
 	// contact exists on that channel even without a display name).
 	if (channelId) {
+		const en = params.locale === 'en'
 		switch (channel) {
 			case 'INSTAGRAM':
-				return 'کاربر اینستاگرام'
+				return en ? 'Instagram user' : 'کاربر اینستاگرام'
 			case 'TELEGRAM':
-				return 'کاربر تلگرام'
+				return en ? 'Telegram user' : 'کاربر تلگرام'
 			case 'BALE':
-				return 'کاربر بله'
+				return en ? 'Bale user' : 'کاربر بله'
 			case 'RUBIKA':
-				return 'کاربر روبیکا'
+				return en ? 'Rubika user' : 'کاربر روبیکا'
 			case 'WHATSAPP':
-				return 'کاربر واتساپ'
+				return en ? 'WhatsApp user' : 'کاربر واتساپ'
 			case 'WEB_WIDGET':
-				return 'بازدیدکنندهٔ سایت'
+				return en ? 'Site visitor' : 'بازدیدکنندهٔ سایت'
 			case 'CHAT_LINK':
-				return 'بازدیدکنندهٔ چت‌لینک'
+				return en ? 'Chat link visitor' : 'بازدیدکنندهٔ چت‌لینک'
 			default:
 				return anonymousLabel
 		}

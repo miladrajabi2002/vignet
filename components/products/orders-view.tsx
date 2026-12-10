@@ -194,7 +194,7 @@ export async function OrdersView({
       storeLabel: shortStoreUrl(order.integration.storeUrl),
       customerName: order.customerName || t('unknownCustomer'),
       customerKnown: Boolean(order.customerName),
-      customerContact: order.customerPhone ? formatPhone(order.customerPhone) : order.customerEmail || null,
+      customerContact: order.customerPhone ? formatPhone(order.customerPhone, locale === 'en' ? 'en' : 'fa') : order.customerEmail || null,
       itemsLabel: order.itemsSummary || t('itemsCount', { count: order.itemCount }),
       itemsCountLabel: order.itemsSummary ? t('itemsCount', { count: order.itemCount }) : null,
       statusLabel: statusLabel(order.status),
@@ -224,7 +224,7 @@ export async function OrdersView({
         : locale === 'en' ? 'Vigent · card transfer' : 'ویجنت · کارت‌به‌کارت',
       customerName: order.customerName || t('unknownCustomer'),
       customerKnown: Boolean(order.customerName),
-      customerContact: order.customerPhone ? formatPhone(order.customerPhone) : null,
+      customerContact: order.customerPhone ? formatPhone(order.customerPhone, locale === 'en' ? 'en' : 'fa') : null,
       itemsLabel: items || t('itemsCount', { count }),
       itemsCountLabel: items ? t('itemsCount', { count }) : null,
       statusLabel: order.handledAt
@@ -280,7 +280,7 @@ export async function OrdersView({
           <dt className="text-[var(--text-muted)]">{t('customer')}</dt>
           <dd className="mt-1 font-medium text-[var(--text-primary)]">{order.customerName || t('unknownCustomer')}</dd>
           {order.customerPhone && (
-            <dd dir="ltr" className="mt-0.5 truncate text-start tabular-nums text-[var(--text-secondary)]">{formatPhone(order.customerPhone)}</dd>
+            <dd dir="ltr" className="mt-0.5 truncate text-start tabular-nums text-[var(--text-secondary)]">{formatPhone(order.customerPhone, locale === 'en' ? 'en' : 'fa')}</dd>
           )}
           {order.customerEmail && (
             <dd dir="ltr" className="mt-0.5 truncate text-start text-[var(--text-secondary)]">{order.customerEmail}</dd>

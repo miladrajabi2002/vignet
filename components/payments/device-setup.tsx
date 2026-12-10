@@ -474,7 +474,7 @@ function PhoneGuide({ device, line, hasCard, inSetup, exits, agents }: { device:
 						<p className="flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
 							{device.platform === 'IOS' ? <Apple className="size-3.5" aria-hidden /> : <Smartphone className="size-3.5" aria-hidden />}
 							{platformName(device.platform, fa)} · {methodName(device.method, fa)}
-							{device.phone ? <> · <span dir="ltr" className="font-mono">{formatPhone(device.phone)}</span></> : null}
+							{device.phone ? <> · <span dir="ltr" className="font-mono">{formatPhone(device.phone, fa ? 'fa' : 'en')}</span></> : null}
 						</p>
 						<div>
 							<h3 className="text-[18px] font-extrabold leading-8 text-[var(--text-primary)]">{current.title}</h3>
@@ -801,7 +801,7 @@ export function PhoneCard({ device, line, missedSince = 0 }: {
 					</div>
 					<p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
 						{platformName(device.platform, fa)} · {methodName(device.method, fa)}
-						{device.phone ? <> · <span dir="ltr" className="font-mono">{formatPhone(device.phone)}</span></> : null}
+						{device.phone ? <> · <span dir="ltr" className="font-mono">{formatPhone(device.phone, fa ? 'fa' : 'en')}</span></> : null}
 					</p>
 					{stale ? (
 						<p className="mt-1.5 text-[13px] leading-6 text-amber-800">

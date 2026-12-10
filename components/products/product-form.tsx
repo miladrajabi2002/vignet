@@ -354,6 +354,7 @@ export function ProductForm({
             same file after a failure, and independent uploads — one failing
             image never discards the rest of the batch. */}
         <UploadDropzone<{ url?: string }>
+          locale={persianDigits ? 'fa' : 'en'}
           accept="image/jpeg,image/png,image/webp,image/avif"
           multiple
           dismissOnSuccess

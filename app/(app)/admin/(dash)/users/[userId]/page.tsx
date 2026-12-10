@@ -611,7 +611,7 @@ export default async function AdminUserDetailPage(
     return { day: dayFmt.format(d), value }
   })
 
-  const userName = user.name ?? formatPhone(user.phone) ?? user.phone
+  const userName = user.name ?? formatPhone(user.phone, 'fa') ?? user.phone
   const memberSince = fmtDay(user.createdAt)
   const knowledgeDetail = journeySignals.knowledge
     ? `${journeySignals.knowledge.name} · ${journeySignals.knowledge.status}`
@@ -692,6 +692,7 @@ export default async function AdminUserDetailPage(
       channel: c.channel,
       channelId: c.contact ? c.channel : null,
       anonymousLabel: 'مخاطب ناشناس',
+      locale: 'fa',
     })
     const rawPreview = last?.content ? stripProductTokens(last.content).trim() : null
     const preview = rawPreview
@@ -827,7 +828,7 @@ export default async function AdminUserDetailPage(
                     <SectionLabel>اطلاعات کاربر</SectionLabel>
                     <div className="divide-y divide-[var(--border-subtle)]">
                       <KV label="نام">{user.name ?? '—'}</KV>
-                      <KV label="تلفن" mono><span dir="ltr">{formatPhone(user.phone)}</span></KV>
+                      <KV label="تلفن" mono><span dir="ltr">{formatPhone(user.phone, 'fa')}</span></KV>
                       <KV label="آخرین ورود به پنل">{lastLoginDisplay}</KV>
                       <KV label="دسترسی">
                         <Badge tone={user.platformRole === 'ADMIN' ? 'danger' : 'muted'}>
@@ -1084,7 +1085,7 @@ export default async function AdminUserDetailPage(
                 <div className="mt-4 grid grid-cols-2 gap-2 text-[12px] sm:grid-cols-3">
                   <Link href={tabHref('products')} className={buttonClass('secondary', 'sm', 'min-h-11 px-2')}><Package className="h-3.5 w-3.5" /> محصولات فروشگاه</Link>
                   <Link href={tabHref('orders')} className={buttonClass('secondary', 'sm', 'min-h-11 px-2')}><ShoppingCart className="h-3.5 w-3.5" /> سفارش‌های همگام‌شده</Link>
-                  <span className="flex min-h-11 items-center justify-center gap-1.5 rounded-control bg-[var(--bg-surface)] px-2 text-[var(--text-muted)]"><Webhook className="h-3.5 w-3.5" /> آخرین push: {storeIntegration.lastWebhookAt ? relativeTime(storeIntegration.lastWebhookAt) : '—'}</span>
+                  <span className="flex min-h-11 items-center justify-center gap-1.5 rounded-control bg-[var(--bg-surface)] px-2 text-[var(--text-muted)]"><Webhook className="h-3.5 w-3.5" /> آخرین push: {storeIntegration.lastWebhookAt ? relativeTime(storeIntegration.lastWebhookAt, 'fa') : '—'}</span>
                 </div>
               </Panel>
               ) : (
@@ -1263,7 +1264,7 @@ export default async function AdminUserDetailPage(
               {/* SMS sent to this number — full delivery report */}
               <Panel
                 title="پیامک‌های ارسال‌شده به این شماره"
-                subtitle={`گزارش تحویل پیامک‌های سیستم به ${formatPhone(user.phone)}`}
+                subtitle={`گزارش تحویل پیامک‌های سیستم به ${formatPhone(user.phone, 'fa')}`}
               >
                 {overviewSms.length === 0 ? (
                   <EmptyState icon={<Smartphone className="h-7 w-7" />}>
@@ -1589,7 +1590,7 @@ export default async function AdminUserDetailPage(
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-[var(--text-primary)]">سفارش #{o.externalOrderId}</p>
-                          <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{o.customerName || formatPhone(o.customerPhone) || 'مشتری ناشناس'}</p>
+                          <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{o.customerName || formatPhone(o.customerPhone, 'fa') || 'مشتری ناشناس'}</p>
                         </div>
                         <Badge tone={st.tone}>{st.label}</Badge>
                       </div>
@@ -1621,7 +1622,7 @@ export default async function AdminUserDetailPage(
                       return (
                         <tr key={o.id}>
                           <Td className="font-mono text-[var(--text-primary)]"><span dir="ltr">#{o.externalOrderId}</span></Td>
-                          <Td className="max-w-[200px] truncate text-[var(--text-secondary)]">{o.customerName || formatPhone(o.customerPhone) || 'مشتری ناشناس'}</Td>
+                          <Td className="max-w-[200px] truncate text-[var(--text-secondary)]">{o.customerName || formatPhone(o.customerPhone, 'fa') || 'مشتری ناشناس'}</Td>
                           <Td className="max-w-[300px] truncate text-[var(--text-muted)]">{o.itemsSummary ?? '—'}</Td>
                           <Td className="tabular-nums font-semibold text-[var(--text-primary)]">{fmtStoreMoney(o.total, o.currency)}</Td>
                           <Td><Badge tone={st.tone}>{st.label}</Badge></Td>

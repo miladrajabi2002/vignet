@@ -208,7 +208,7 @@ export default async function OverviewPage() {
   const [dayCount, dayResolved, todayFaces] = await Promise.all([
     prisma.conversation.count({ where: { workspaceId, createdAt: { gte: dayStart } } }),
     prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED', OR: [{ resolvedReason: null }, { resolvedReason: { not: 'IDLE' } }], createdAt: { gte: dayStart } } }),
-    loadTodayFaces(workspaceId, now),
+    loadTodayFaces(workspaceId, now, lang),
   ])
   const dayRate = dayCount > 0 ? Math.round((dayResolved / dayCount) * 100) : null
   const tehranHour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Tehran' }).format(now))

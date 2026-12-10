@@ -67,7 +67,7 @@ export async function loadWorkspacePreview(user: SessionUser, today: string): Pr
     demo: false, today, workspace: workspace.name, account: user.name ?? 'حساب کاربری', days,
     conversations: threads.map((thread) => ({
       id: thread.id, channel: thread.channel, status: thread.status, contactId: thread.contactId, agent: thread.agent.name,
-      name: contactDisplayName({ name: thread.contact?.name, channel: thread.channel, channelId: thread.id, anonymousLabel: 'مشتری مهمان' }),
+      name: contactDisplayName({ name: thread.contact?.name, channel: thread.channel, channelId: thread.id, anonymousLabel: 'مشتری مهمان', locale: 'fa' }),
       at: (thread.lastMessageAt ?? thread.updatedAt).toISOString(),
       messages: thread.messages.reverse().map((message) => ({
         id: message.id, fromCustomer: message.role === 'USER',
@@ -75,7 +75,7 @@ export async function loadWorkspacePreview(user: SessionUser, today: string): Pr
       })),
     })),
     contacts: people.map((contact) => ({
-      id: contact.id, name: contactDisplayName({ name: contact.name, anonymousLabel: 'مشتری مهمان' }),
+      id: contact.id, name: contactDisplayName({ name: contact.name, anonymousLabel: 'مشتری مهمان', locale: 'fa' }),
       stage: contact.stage, activity: (contact.lastActivityAt ?? contact.updatedAt).toISOString(),
       channels: contact.conversations.map(({ channel }) => channel), conversations: contact._count.conversations, tags: contact.tags,
     })),

@@ -453,6 +453,7 @@ async function sentOrders(
         channel: chat.channel,
         channelId: contact ? chat.channel : null,
         anonymousLabel: fa ? 'مشتری بدون نام' : 'Unnamed customer',
+        locale: lang,
       })
       return {
         ...base,
@@ -599,6 +600,7 @@ export async function loadRecentChats(workspaceId: string, lang: OverviewLang, t
         channel: row.channel,
         channelId: contact ? row.channel : null,
         anonymousLabel: lang === 'fa' ? 'مشتری بدون نام' : 'Unnamed customer',
+        locale: lang,
       }),
       avatar: contact ? contactAvatarSrc({ contactId: contact.id, channel: row.channel, rawUrl: channelAvatarFor({ channel: row.channel, ...contact }) }) : null,
       topic: summaryHeadline(row.summary) || null,

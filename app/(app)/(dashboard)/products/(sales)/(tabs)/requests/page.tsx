@@ -271,7 +271,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                         <span className="block font-medium">{draft.customerName ?? (fa ? 'بی‌نام' : 'No name')}</span>
                         {draft.customerPhone ? (
                           <a href={`tel:${draft.customerPhone}`} dir="ltr" className="mt-0.5 inline-flex min-h-8 items-center gap-1.5 text-[13px] tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-                            <Phone className="size-3.5" aria-hidden />{formatPhone(draft.customerPhone)}
+                            <Phone className="size-3.5" aria-hidden />{formatPhone(draft.customerPhone, isEn ? 'en' : 'fa')}
                           </a>
                         ) : null}
                       </dd>
@@ -365,7 +365,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                       <li key={alert.id} className="flex flex-wrap items-center gap-2 py-2">
                         <span className="text-[var(--text-primary)]">{alert.conversation.contact?.name ?? (fa ? 'بی‌نام' : 'No name')}</span>
                         {alert.conversation.contact?.phone && (
-                          <a href={`tel:${alert.conversation.contact.phone}`} dir="ltr" className="text-xs tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{formatPhone(alert.conversation.contact.phone)}</a>
+                          <a href={`tel:${alert.conversation.contact.phone}`} dir="ltr" className="text-xs tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{formatPhone(alert.conversation.contact.phone, isEn ? 'en' : 'fa')}</a>
                         )}
                         <span className="text-xs text-[var(--text-muted)]">{channelLabel(alert.channel, locale)}</span>
                         <span className={cn('text-xs', alert.status === 'NEEDS_FOLLOW_UP' ? 'font-semibold text-red-700' : 'text-[var(--text-muted)]')}>

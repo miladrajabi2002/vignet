@@ -168,7 +168,7 @@ export function ConversationDetails({
                                                 <Row label={fa ? 'شماره' : 'Phone'}>
                                                         {contact?.phone ? (
                                                                 <span dir="ltr" className="inline-flex items-center gap-1 tabular-nums text-[var(--text-primary)]">
-                                                                        {formatPhone(contact.phone)}
+                                                                        {formatPhone(contact.phone, locale)}
                                                                         <CopyButton value={contact.phone} label={copyLabel} copiedLabel={copiedLabel} className={copyClass} />
                                                                 </span>
                                                         ) : '—'}

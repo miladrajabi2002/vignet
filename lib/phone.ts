@@ -56,9 +56,10 @@ export function displayPhone(input: string | null | undefined): string | null {
  * A phone as people read it (L-2): an Iranian mobile in national form, grouped
  * 4-3-4 — «۰۹۱۲ ۸۳۵ ۲۲۷۱» in Persian, «0912 835 2271» in English. Other
  * numbers keep their own spelling (digits localised). Display only: never
- * store, compare or dial this value.
+ * store, compare or dial this value. The locale is required so an English
+ * panel never shows Persian digits by default.
  */
-export function formatPhone(input: string | null | undefined, locale: 'fa' | 'en' = 'fa'): string | null {
+export function formatPhone(input: string | null | undefined, locale: 'fa' | 'en'): string | null {
   const plain = displayPhone(input)
   if (!plain) return null
   const grouped = /^09\d{9}$/.test(plain) ? `${plain.slice(0, 4)} ${plain.slice(4, 7)} ${plain.slice(7)}` : plain

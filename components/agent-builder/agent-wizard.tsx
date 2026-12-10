@@ -814,11 +814,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function LayerField({ n, label, children }: { n: number; label: string; children: React.ReactNode }) {
-        const faNum = ['۱', '۲', '۳', '۴', '۵', '۶'][n - 1] ?? String(n)
+        const number = new Intl.NumberFormat(useLocale() === 'en' ? 'en-US' : 'fa-IR').format(n)
         return (
                 <label className="block">
                         <span className="mb-2 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                                <span className="num-center grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[var(--accent-soft)] text-[12px] font-semibold text-[var(--accent-strong)]">{faNum}</span>
+                                <span className="num-center grid h-5 w-5 shrink-0 place-items-center rounded-md bg-[var(--accent-soft)] text-[12px] font-semibold text-[var(--accent-strong)]">{number}</span>
                                 {label}
                         </span>
                         {children}
