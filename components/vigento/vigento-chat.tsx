@@ -42,6 +42,7 @@ import { ConversationText } from '@/components/chat/conversation-bubble'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { cn } from '@/lib/utils'
 import { LOCK_PX, useHoldToRecord } from '@/components/vigento/use-hold-to-record'
+import { VoiceWave } from '@/components/chat/voice-wave'
 import { IconSwap } from '@/components/ui/icon-swap'
 import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
 import { scrollBoxTo } from '@/lib/scroll-box'
@@ -98,9 +99,8 @@ const COPY = {
     slideLock: 'برای قفل بالا ببرید',
     recording: 'در حال ضبط صدا',
     thinking: 'دارم داده‌ها را می‌خوانم…',
-    listening: 'دارم گوش می‌دهم…',
+    listening: 'در حال تبدیل صدا به متن…',
     voiceMessage: 'پیام صوتی',
-    voicePending: 'پیام صوتی…',
     basedOn: 'بر اساس',
     and: ' و ',
     comma: '، ',
@@ -151,9 +151,8 @@ const COPY = {
     slideLock: 'Slide up to lock',
     recording: 'Recording',
     thinking: 'Reading your data…',
-    listening: 'Listening…',
+    listening: 'Turning your voice into text…',
     voiceMessage: 'Voice message',
-    voicePending: 'Voice message…',
     basedOn: 'Based on',
     and: ' and ',
     comma: ', ',
@@ -303,8 +302,9 @@ export function VigentoChat({
       onBeforeSend?.()
       setError(null)
       atBottom.current = true
-      const temp: VigentoChatMessage = { id: `tmp-${Date.now()}`, role: 'user', content: typed || t.voicePending, voice: Boolean(opts.audio) }
-      setMessages((m) => [...m, temp])
+      // A voice question appears only once the server has its words (no placeholder bubble).
+      const temp: VigentoChatMessage = { id: `tmp-${Date.now()}`, role: 'user', content: typed, voice: Boolean(opts.audio) }
+      if (!opts.audio) setMessages((m) => [...m, temp])
       if (typed) {
         setText('')
         if (taRef.current) taRef.current.style.height = ''
@@ -332,8 +332,9 @@ export function VigentoChat({
         }
         const reply = data as VigentoReply
         if (reply.conversationId) setConversationId(reply.conversationId)
+        const question = { ...temp, id: `u-${Date.now()}`, content: reply.question?.content || temp.content || t.voiceMessage }
         setMessages((m) => [
-          ...m.map((x) => (x.id === temp.id ? { ...x, id: `u-${Date.now()}`, content: reply.question?.content || x.content } : x)),
+          ...(opts.audio ? [...m, question] : m.map((x) => (x.id === temp.id ? question : x))),
           { id: `a-${Date.now()}`, role: 'assistant', content: reply.answer, tools: reply.tools ?? [] },
         ])
         onReply?.(reply)
@@ -651,13 +652,9 @@ export function VigentoChat({
                   <div className="flex h-10 min-w-0 flex-1 items-center gap-2.5 px-1.5" role="status" aria-label={t.recording}>
                     <span className="vg-rec-dot size-2.5 shrink-0 rounded-full bg-red-500" />
                     <span className="w-9 shrink-0 text-[15px] font-bold tabular-nums">{clock}</span>
-                    <span className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden" dir="ltr" aria-hidden>
-                      {Array.from({ length: BARS }, (_, i) => (
-                        <span key={i} ref={rec.barRef(i)} className="h-full w-[3px] shrink-0 origin-center rounded-full bg-[var(--signal)] transition-transform duration-press" style={{ transform: 'scaleY(0.14)' }} />
-                      ))}
-                    </span>
+                    <VoiceWave bars={BARS} barRef={rec.barRef} className="text-[var(--accent-strong)]" />
                   </div>
-                  <button type="button" onClick={() => cancelVoice()} aria-label={t.cancelVoice} className="grid size-10 shrink-0 place-items-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)]">
+                  <button type="button" onClick={() => cancelVoice()} aria-label={t.cancelVoice} className="grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--text-primary)_6%,transparent)] text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)]">
                     <X className="size-5" />
                   </button>
                 </>

@@ -16,8 +16,8 @@ import { useVoiceRecorder, type VoiceRecorderError } from '@/components/vigento/
 const HOLD_MS = 280
 /** Sliding up this far locks the recording. */
 export const LOCK_PX = 72
-/** Sliding toward the field this far cancels it. */
-const CANCEL_PX = 110
+/** Sliding toward the field this far cancels it (long enough that a wobble never does). */
+const CANCEL_PX = 160
 /** Releasing sooner than this cancels (probably held by mistake). */
 const MIN_HOLD_MS = 700
 /** Taking the mic took longer than this = the permission prompt was up; lock instead. */

@@ -3,7 +3,8 @@
 /**
  * Short voice capture with a live waveform, for the Vigento composer.
  *  • start() takes the microphone, stop() hands the file to onDone, stop(true) discards it
- *  • the waveform is written straight onto the bars' transform every ~80ms (no React render)
+ *  • the waveform is written straight onto the bars as --l (0–1) every ~80ms (no React
+ *    render): newest level in the middle, older ones rippling outward (see VoiceWave)
  *  • levelRef: an element that gets the CSS variable --lvl (0–1) with the current loudness
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -17,6 +18,9 @@ type Session = {
 }
 
 export type VoiceRecorderError = 'MIC_DENIED' | 'TOO_SHORT' | 'UNSUPPORTED'
+
+/** Loudness (0–1, before scaling) below which the wave shows silence. */
+const NOISE_GATE = 0.08
 
 export function useVoiceRecorder({
   bars,
@@ -68,12 +72,23 @@ export function useVoiceRecorder({
         analyser.getByteTimeDomainData(buf)
         let sum = 0
         for (const v of buf) sum += ((v - 128) / 128) ** 2
-        const level = Math.min(1, Math.sqrt(sum / buf.length) * 4.5)
+        // Room noise below the gate stays flat, so silence reads as still dots.
+        const raw = Math.min(1, Math.sqrt(sum / buf.length) * 4.5)
+        const level = raw < NOISE_GATE ? 0 : (raw - NOISE_GATE) / (1 - NOISE_GATE)
         levels.current = [...levels.current.slice(1), level]
-        levels.current.forEach((l, i) => {
+        // Quiet for the last few ticks → the wave breathes instead of twitching.
+        const wave = barEls.current[0]?.parentElement
+        if (wave) wave.toggleAttribute('data-silent', levels.current.slice(-6).every((l) => l < 0.04))
+        // Symmetric: the newest level sits in the middle and older ones ripple
+        // outward, a little smaller toward the edges.
+        const mid = (bars - 1) / 2
+        for (let i = 0; i < bars; i++) {
           const el = barEls.current[i]
-          if (el) el.style.transform = `scaleY(${0.14 + l * 0.86})`
-        })
+          if (!el) continue
+          const off = Math.abs(i - mid)
+          const l = levels.current[bars - 1 - Math.round(off)] ?? 0
+          el.style.setProperty('--l', (l * (1 - (off / (mid || 1)) * 0.5)).toFixed(3))
+        }
         levelEl.current?.style.setProperty('--lvl', level.toFixed(3))
       }
       meter.current = { ctx, raf: requestAnimationFrame(tick) }

@@ -526,6 +526,20 @@ html[data-vg-holding] * {
 	-webkit-touch-callout: none !important;
 }
 @keyframes vg-hold-ring { to { opacity: 1; scale: 1; } }
+/* Voice wave (option A): useVoiceRecorder writes --l (0–1) on each bar. Silence is a
+   row of round 3px dots, never a dashed line; louder bars grow and darken. */
+.vg-wave-bar {
+	width: 3px;
+	flex-shrink: 0;
+	border-radius: 3px;
+	background: currentColor;
+	height: calc(3px + var(--l, 0) * 25px);
+	opacity: calc(0.3 + var(--l, 0) * 2.4);
+	transition: height 90ms linear, opacity 90ms linear;
+}
+/* Nothing heard: the dots breathe from the middle outward, so a quiet recording still reads as live. */
+.vg-wave[data-silent] .vg-wave-bar { animation: vg-wave-breathe 1.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 90ms - 1.8s); }
+@keyframes vg-wave-breathe { 0%, 100% { opacity: 0.25; scale: 1; } 50% { opacity: 0.8; scale: 1.35; } }
 .vg-rec-dot { animation: vg-rec-dot 1.1s ease-in-out infinite; }
 @keyframes vg-rec-dot { 50% { opacity: 0.25; } }
 .vg-slide-hint {
@@ -543,6 +557,8 @@ html[data-vg-holding] * {
 @media (prefers-reduced-motion: reduce) {
 	[data-pressing] > .vg-hold-ring { animation: none; opacity: 1; scale: 1; }
 	.vg-rec-dot, .vg-slide-hint { animation: none; }
+	.vg-wave-bar { transition: none; }
+	.vg-wave[data-silent] .vg-wave-bar { animation: none; }
 }
 
 /* N-5: a reading row settles — the tick pops in, the result fades in (200 ms). */

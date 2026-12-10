@@ -324,9 +324,8 @@
                 arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
                 // Streaming spinner (lucide loader-2), rotated by CSS.
                 spinner: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
-                // Voice: lucide mic, and a filled square to stop recording.
+                // Voice: lucide mic.
                 mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/>',
-                stop: '<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/>',
                 phone:
                         '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
                 box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
@@ -905,24 +904,46 @@
                         '.vgt-send .vgt-send-spin{display:none!important;animation:vgt-spin .9s linear infinite;}' +
                         '.vgt-send.vgt-busy .vgt-send-arrow{display:none!important;}' +
                         '.vgt-send.vgt-busy .vgt-send-spin{display:block!important;}' +
-                        // G-6 voice: with nothing typed the main button is a mic; while
-                        // recording it turns red with a stop square, and a timer bar
-                        // takes the textarea's place.
-                        '.vgt-send .vgt-send-mic,.vgt-send .vgt-send-stop{display:none!important;}' +
+                        // G-6 voice (design option A): with nothing typed the main button is
+                        // a mic; while recording it keeps the accent with an arrow and a thin
+                        // ring that fills toward the time limit, and the recording bar
+                        // (cancel | dot + clock | symmetric wave) takes the textarea's place.
+                        '.vgt-send .vgt-send-mic{display:none!important;}' +
                         '.vgt-send.vgt-mic:not(.vgt-busy) .vgt-send-arrow{display:none!important;}' +
                         '.vgt-send.vgt-mic:not(.vgt-busy):not(.vgt-rec) .vgt-send-mic{display:block!important;}' +
-                        '.vgt-root .vgt-send.vgt-rec,.vgt-root .vgt-send.vgt-rec:hover:not(:disabled){background:#dc2626;color:#fff;}' +
-                        '.vgt-send.vgt-rec .vgt-send-arrow,.vgt-send.vgt-rec .vgt-send-mic{display:none!important;}' +
-                        '.vgt-send.vgt-rec .vgt-send-stop{display:block!important;}' +
-                        '.vgt-recbar{display:none;flex:1;min-width:0;min-height:40px;align-items:center;gap:10px;padding:0 6px;color:var(--vgt-text);font-size:13px;}' +
+                        '.vgt-root .vgt-send.vgt-rec{position:relative;overflow:visible;}' +
+                        '.vgt-root .vgt-send svg.vgt-ring{display:none;position:absolute;top:-4px;left:-4px;width:calc(100% + 8px);height:calc(100% + 8px);' +
+                        'transform:rotate(-90deg);overflow:visible;}' +
+                        '.vgt-root .vgt-send.vgt-rec svg.vgt-ring{display:block!important;}' +
+                        '.vgt-root .vgt-ring circle{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;}' +
+                        '.vgt-root .vgt-ring .vgt-ring-track{stroke:var(--vgt-accent-soft);}' +
+                        '.vgt-root .vgt-ring .vgt-ring-bar{stroke:var(--vgt-accent-ink);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .3s linear;}' +
+                        '.vgt-recbar{display:none;flex:1;min-width:0;min-height:40px;align-items:center;gap:8px;padding:0 2px;color:var(--vgt-text);font-size:14px;}' +
                         '.vgt-inputwrap.vgt-recording .vgt-input{display:none;}' +
+                        // RTL reverses the input row; reverse the bar too so cancel stays on the far side from send.
+                        '.vgt-root.vgt-rtl .vgt-recbar{flex-direction:row-reverse;}' +
                         '.vgt-inputwrap.vgt-recording .vgt-recbar{display:flex;}' +
                         '.vgt-recdot{width:9px;height:9px;border-radius:50%;background:#dc2626;flex:none;animation:vgt-recpulse 1.2s ease-in-out infinite;}' +
                         '@keyframes vgt-recpulse{50%{opacity:.35;}}' +
-                        '.vgt-rectime{font-variant-numeric:tabular-nums;direction:ltr;}' +
-                        '.vgt-rechint{flex:1;min-width:0;color:var(--vgt-muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
-                        '.vgt-root .vgt-reccancel{appearance:none;border:0;background:transparent;color:var(--vgt-muted);font:inherit;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:999px!important;}' +
-                        '.vgt-root .vgt-reccancel:hover{color:var(--vgt-text);background:var(--vgt-accent-soft);}' +
+                        '.vgt-rectime{min-width:34px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;}' +
+                        // Silence is a row of round 3px dots; louder bars grow and darken (--l, 0–1).
+                        '.vgt-wave{flex:1;min-width:0;height:28px;display:flex;align-items:center;justify-content:center;gap:3px;overflow:hidden;direction:ltr;color:var(--vgt-accent-ink);}' +
+                        '.vgt-wbar{width:3px;flex:none;border-radius:3px;background:currentColor;height:calc(3px + var(--l,0) * 22px);opacity:calc(.3 + var(--l,0) * 2.4);transition:height 90ms linear,opacity 90ms linear;}' +
+                        // Nothing heard: the dots breathe from the middle outward.
+                        '.vgt-wave.vgt-silent .vgt-wbar{animation:vgt-breathe 1.8s ease-in-out infinite;animation-delay:calc(var(--i,0) * 90ms - 1.8s);}' +
+                        '@keyframes vgt-breathe{0%,100%{opacity:.25;transform:scale(1);}50%{opacity:.8;transform:scale(1.35);}}' +
+                        // After sending a voice question: its words are on the way.
+                        '.vgt-transline{display:none;flex:1;min-width:0;min-height:40px;align-items:center;gap:8px;padding:0 10px;color:var(--vgt-muted);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;}' +
+                        '.vgt-inputwrap.vgt-transcribing .vgt-input{display:none;}' +
+                        '.vgt-inputwrap.vgt-transcribing .vgt-transline{display:flex;}' +
+                        '.vgt-root .vgt-transline svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;}' +
+                        '.vgt-shim{background:linear-gradient(90deg,currentColor 0%,currentColor 40%,var(--vgt-text) 50%,currentColor 60%,currentColor 100%);background-size:250% 100%;' +
+                        '-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:vgt-shim 1.8s linear infinite;}' +
+                        '@keyframes vgt-shim{from{background-position:100% 0;}to{background-position:-150% 0;}}' +
+                        '.vgt-root .vgt-reccancel{appearance:none;flex:0 0 40px;width:40px;height:40px;margin:0;padding:0;border:0;display:flex;align-items:center;justify-content:center;' +
+                        'background:var(--vgt-accent-soft);color:var(--vgt-muted);cursor:pointer;border-radius:50%!important;transition:background .15s,color .15s;}' +
+                        '.vgt-root .vgt-reccancel svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;}' +
+                        '.vgt-root .vgt-reccancel:hover{color:#b91c1c;background:#fee2e2;}' +
                         '.vgt-root .vgt-msg svg.vgt-voice-ic{display:inline-block!important;width:13px;height:13px;vertical-align:-2px;margin-inline-end:5px;opacity:.75;}' +
                         // direction:ltr forces "Powered by Vigent" left-to-right even
                         // on RTL (Persian) pages, so the brand reads naturally instead
@@ -1142,21 +1163,42 @@
                 'button',
                 'vgt-send',
                 svg('arrowUp', 'vgt-send-arrow') + svg('spinner', 'vgt-send-spin') +
-                        svg('mic', 'vgt-send-mic') + svg('stop', 'vgt-send-stop'),
+                        svg('mic', 'vgt-send-mic') +
+                        '<svg class="vgt-ring" viewBox="0 0 100 100" aria-hidden="true">' +
+                        '<circle class="vgt-ring-track" cx="50" cy="50" r="49"/>' +
+                        '<circle class="vgt-ring-bar" cx="50" cy="50" r="49" pathLength="100"/></svg>',
         )
+        var recRing = sendBtn.querySelector('.vgt-ring-bar')
         sendBtn.setAttribute('aria-label', 'send')
-        // Recording bar (G-6): replaces the textarea while the mic is live.
+        // Recording bar (G-6): replaces the textarea while the mic is live:
+        // cancel on the far side from send, then dot + clock, then the wave.
         var recBar = el('div', 'vgt-recbar')
         var recTime = el('span', 'vgt-rectime', '0:00')
-        var recHint = el('span', 'vgt-rechint')
-        var recCancel = el('button', 'vgt-reccancel')
+        var recCancel = el('button', 'vgt-reccancel', svg('close'))
         recCancel.type = 'button'
+        var recWave = el('span', 'vgt-wave vgt-silent')
+        recWave.setAttribute('aria-hidden', 'true')
+        var REC_BARS = 22
+        var recBars = []
+        for (var rb = 0; rb < REC_BARS; rb++) {
+                var bar = recWave.appendChild(el('span', 'vgt-wbar'))
+                bar.style.setProperty('--i', String(Math.abs(rb - (REC_BARS - 1) / 2)))
+                recBars.push(bar)
+        }
+        recBar.appendChild(recCancel)
         recBar.appendChild(el('span', 'vgt-recdot'))
         recBar.appendChild(recTime)
-        recBar.appendChild(recHint)
-        recBar.appendChild(recCancel)
+        recBar.appendChild(recWave)
+        var transLine = el(
+                'div',
+                'vgt-transline',
+                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
+        )
+        transLine.setAttribute('role', 'status')
+        var transText = transLine.appendChild(el('span', 'vgt-shim'))
         inputWrap.appendChild(input)
         inputWrap.appendChild(recBar)
+        inputWrap.appendChild(transLine)
         inputWrap.appendChild(sendBtn)
         foot.appendChild(inputWrap)
         foot.appendChild(
@@ -1308,8 +1350,10 @@
                 // Localized, meaningful a11y labels (screen readers on the host site).
                 closeBtn.setAttribute('aria-label', t('بستن گفتگو', 'Close chat'))
                 sendBtn.setAttribute('aria-label', t('ارسال', 'Send'))
-                recHint.textContent = t('در حال ضبط… برای ارسال دوباره بزنید', 'Recording… tap again to send')
-                recCancel.textContent = t('لغو', 'Cancel')
+                recBar.setAttribute('role', 'status')
+                recBar.setAttribute('aria-label', t('در حال ضبط', 'Recording'))
+                recCancel.setAttribute('aria-label', t('لغو ضبط', 'Cancel recording'))
+                transText.textContent = t('در حال تبدیل صدا به متن…', 'Turning your voice into text…')
                 updateSendState()
                 launcher.setAttribute('aria-label', t('باز کردن گفتگو', 'Open chat'))
                 panel.setAttribute(
@@ -1816,7 +1860,7 @@
                 updateChatTabs()
                 sendBtn.disabled = !recorder && !micMode && (streaming || !input.value.trim())
                 sendBtn.classList.toggle('vgt-busy', streaming)
-                sendBtn.classList.toggle('vgt-mic', micMode || !!recorder)
+                sendBtn.classList.toggle('vgt-mic', micMode && !recorder)
                 sendBtn.classList.toggle('vgt-rec', !!recorder)
                 sendBtn.setAttribute(
                         'aria-label',
@@ -1856,9 +1900,73 @@
                 }
                 recStream = null
         }
+        // Live level for the wave: newest in the middle, older ones rippling outward.
+        var recMeter = null
+        function startMeter(stream) {
+                var Ctx = window.AudioContext || window.webkitAudioContext
+                if (!Ctx) return
+                try {
+                        var ctx = new Ctx()
+                        if (ctx.state === 'suspended' && ctx.resume) ctx.resume().catch(function () {})
+                        var analyser = ctx.createAnalyser()
+                        analyser.fftSize = 512
+                        ctx.createMediaStreamSource(stream).connect(analyser)
+                        var buf = new Uint8Array(analyser.fftSize)
+                        var levels = []
+                        for (var i = 0; i < REC_BARS; i++) levels.push(0)
+                        var mid = (REC_BARS - 1) / 2
+                        var last = 0
+                        recMeter = { ctx: ctx, raf: 0 }
+                        var tick = function (now) {
+                                if (!recMeter) return
+                                recMeter.raf = requestAnimationFrame(tick)
+                                if (now - last < 80) return
+                                last = now
+                                analyser.getByteTimeDomainData(buf)
+                                var sum = 0
+                                for (var k = 0; k < buf.length; k++) sum += Math.pow((buf[k] - 128) / 128, 2)
+                                // Room noise below the gate stays flat, so silence reads as still dots.
+                                var lvl = Math.min(1, Math.sqrt(sum / buf.length) * 4.5)
+                                levels.shift()
+                                levels.push(lvl < 0.08 ? 0 : (lvl - 0.08) / 0.92)
+                                var quiet = true
+                                for (var q = REC_BARS - 6; q < REC_BARS; q++) if (levels[q] >= 0.04) quiet = false
+                                recWave.classList.toggle('vgt-silent', quiet)
+                                for (var b = 0; b < REC_BARS; b++) {
+                                        var off = Math.abs(b - mid)
+                                        var l = levels[REC_BARS - 1 - Math.round(off)] || 0
+                                        recBars[b].style.setProperty('--l', (l * (1 - (off / mid) * 0.5)).toFixed(3))
+                                }
+                        }
+                        recMeter.raf = requestAnimationFrame(tick)
+                } catch (e) {
+                        recMeter = null
+                }
+        }
+        function stopMeter() {
+                if (recMeter) {
+                        cancelAnimationFrame(recMeter.raf)
+                        try {
+                                recMeter.ctx.close()
+                        } catch (e) {}
+                }
+                recMeter = null
+                recWave.classList.add('vgt-silent')
+                for (var i = 0; i < recBars.length; i++) recBars[i].style.removeProperty('--l')
+        }
+        function showRecClock(ms) {
+                var sec = Math.floor(ms / 1000)
+                var txt = Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60)
+                recTime.textContent = isRtl() ? faDigits(txt) : txt
+                if (recRing) recRing.style.strokeDashoffset = String(100 * (1 - Math.min(1, ms / VOICE_MAX_MS)))
+        }
+        function setTranscribing(on) {
+                inputWrap.classList.toggle('vgt-transcribing', !!on)
+        }
         function endRecordingUi() {
                 if (recTimer) clearInterval(recTimer)
                 recTimer = null
+                stopMeter()
                 inputWrap.classList.remove('vgt-recording')
                 recorder = null
                 updateSendState()
@@ -1895,10 +2003,10 @@
                         recStartedAt = Date.now()
                         recorder.start()
                         inputWrap.classList.add('vgt-recording')
-                        recTime.textContent = '0:00'
+                        showRecClock(0)
+                        startMeter(stream)
                         recTimer = setInterval(function () {
-                                var sec = Math.floor((Date.now() - recStartedAt) / 1000)
-                                recTime.textContent = Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60)
+                                showRecClock(Date.now() - recStartedAt)
                                 if (Date.now() - recStartedAt >= VOICE_MAX_MS) stopRecording(false)
                         }, 250)
                         updateSendState()
@@ -3020,9 +3128,10 @@
                         autoGrow()
                 }
                 clearIntro()
-                // A voice question shows a placeholder until the transcript arrives.
-                var userBubble = !retrying ? bubble('user', audio ? t('پیام صوتی…', 'Voice message…') : text) : null
-                if (audio && userBubble) userBubble.insertAdjacentHTML('afterbegin', svg('mic', 'vgt-voice-ic'))
+                // A voice question gets no bubble until the server sends its words:
+                // the input says it is turning speech into text, then the text goes out.
+                var userBubble = !retrying && !audio ? bubble('user', text) : null
+                if (audio) setTranscribing(true)
                 // This message is unread until the assistant answers (one tick). A
                 // retry puts back the tick its failed attempt took away.
                 var tickMark = null
@@ -3051,13 +3160,35 @@
                 }
                 setStreaming(true)
                 setOperatorTyping(false)
-                var typing = showTyping()
+                // A voice question shows the typing dots only once its words are in.
+                var typing = audio ? null : showTyping()
                 var group = null
                 var raw = ''
+                function dropTyping() {
+                        if (typing && typing.parentNode) typing.remove()
+                }
+                // The voice question's words arrived: they go out as the visitor's text.
+                function heard(words) {
+                        setTranscribing(false)
+                        if (!words || retrying || userBubble) return
+                        text = words
+                        userBubble = bubble('user', words)
+                        userBubble.insertAdjacentHTML('afterbegin', svg('mic', 'vgt-voice-ic'))
+                        userBubble.style.removeProperty('width')
+                        userBubble.style.removeProperty('max-width')
+                        // +22px leaves room for the mic icon before the text.
+                        fitBubble(userBubble, words, 22)
+                        tickMark = userBubble.parentNode.querySelector('.vgt-ticks')
+                        if (tickMark) {
+                                if (unseenCount !== null) unseenCount += 1
+                                renderTicks()
+                        }
+                        if (!group) typing = showTyping()
+                }
 
                 function ensureGroup() {
                         if (!group) {
-                                if (typing.parentNode) typing.remove()
+                                dropTyping()
                                 group = el('div', 'vgt-group')
                                 body.appendChild(group)
                         }
@@ -3099,11 +3230,7 @@
                 }
                 fetch(base + '/api/widget/' + agentId + '/chat', request)
                         .then(function (res) {
-                                // A failed voice question leaves no placeholder bubble behind.
-                                if (audio && userBubble && !res.ok) {
-                                        var wrapEl = userBubble.parentNode
-                                        if (wrapEl && wrapEl.parentNode) wrapEl.remove()
-                                }
+                                if (!res.ok || !res.body) setTranscribing(false)
                                 if (!res.ok || !res.body) {
                                         return res
                                                 .json()
@@ -3111,7 +3238,7 @@
                                                         return {}
                                                 })
                                                 .then(function (d) {
-                                                        if (typing.parentNode) typing.remove()
+                                                        dropTyping()
                                                         var code = d && d.error
                                                         dropTick(code)
                                                         if (code === 'VOICE_DISABLED') config.voiceInput = false
@@ -3128,7 +3255,8 @@
                                 function pump() {
                                         return reader.read().then(function (r) {
                                                 if (r.done) {
-                                                        if (typing.parentNode) typing.remove()
+                                                        setTranscribing(false)
+                                                        dropTyping()
                                                         if (group) renderAssistantGroup(group, raw, true)
                                                         setStreaming(false)
                                                         return
@@ -3141,14 +3269,8 @@
                                                         if (line.indexOf('data:') !== 0) return
                                                         try {
                                                                 var evt = JSON.parse(line.slice(5).trim())
-                                                                if (evt.type === 'transcript' && typeof evt.text === 'string' && userBubble) {
-                                                                        // What the voice question said, before the reply.
-                                                                        userBubble.textContent = evt.text
-                                                                        userBubble.insertAdjacentHTML('afterbegin', svg('mic', 'vgt-voice-ic'))
-                                                                        userBubble.style.removeProperty('width')
-                                                                        userBubble.style.removeProperty('max-width')
-                                                                        // +22px leaves room for the mic icon before the text.
-                                                                        fitBubble(userBubble, evt.text, 22)
+                                                                if (evt.type === 'transcript' && typeof evt.text === 'string') {
+                                                                        heard(evt.text)
                                                                 } else if (evt.type === 'meta') {
                                                                         if (evt.conversationId) {
                                                                                 if (evt.conversationId !== conversationId) {
@@ -3161,7 +3283,7 @@
                                                                                 conversationToken = issuedToken || conversationToken
                                                                                 if (conversationToken) {
                                                                                         var now = Date.now()
-                                                                                        rememberConversation(conversationId, conversationToken, audio ? t('پیام صوتی', 'Voice message') : text, now)
+                                                                                        rememberConversation(conversationId, conversationToken, text || t('پیام صوتی', 'Voice message'), now)
                                                                                         saveStoredConv(conversationId, conversationToken, now)
                                                                                 }
                                                                         }
@@ -3175,7 +3297,7 @@
                                                                         if (unseenCount) setUnseen(0)
                                                                         renderAssistantGroup(ensureGroup(), raw, true)
                                                                 } else if (evt.type === 'done') {
-                                                                        if (typing.parentNode) typing.remove()
+                                                                        dropTyping()
                                                                         if (group) renderAssistantGroup(group, raw, true)
                                                                         // The server emits the persisted assistant message id on
                                                                         // `done`; bind it to the group so operator-message polling
@@ -3184,7 +3306,8 @@
                                                                                 group.setAttribute('data-message-id', evt.messageId)
                                                                         }
                                                                 } else if (evt.type === 'error' && !group) {
-                                                                        if (typing.parentNode) typing.remove()
+                                                                        setTranscribing(false)
+                                                                        dropTyping()
                                                                         dropTick(evt.error)
                                                                         bubble('error', errorText(evt.error), {
                                                                                 retryText: isRetryableError(evt.error) ? text : null,
@@ -3198,7 +3321,8 @@
                                 return pump()
                         })
                         .catch(function () {
-                                if (typing.parentNode) typing.remove()
+                                setTranscribing(false)
+                                dropTyping()
                                 dropTick()
                                 bubble('error', errorText(), { retryText: audio ? null : text })
                                 setStreaming(false)

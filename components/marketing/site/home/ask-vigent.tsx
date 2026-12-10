@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { ArrowUp, Loader2, Mic, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useVoiceRecorder } from '@/components/vigento/use-voice-recorder'
+import { VoiceWave } from '@/components/chat/voice-wave'
 import { ASK_INTENT_KEY, type AskIntent } from '@/components/marketing/ask-link'
 import type { SiteLocale } from '../ui'
 import { scrollBoxTo } from '@/lib/scroll-box'
@@ -49,7 +50,7 @@ const COPY = {
 		stop: 'ارسال صدا',
 		cancel: 'لغو ضبط',
 		recording: 'در حال ضبط',
-		listening: 'دارم گوش می‌دهم…',
+		listening: 'در حال تبدیل صدا به متن…',
 		thinking: 'دارم می‌نویسم…',
 		voice: 'پیام صوتی',
 		close: 'بستن',
@@ -85,7 +86,7 @@ const COPY = {
 		stop: 'Send voice',
 		cancel: 'Cancel recording',
 		recording: 'Recording',
-		listening: 'Listening…',
+		listening: 'Turning your voice into text…',
 		thinking: 'Writing…',
 		voice: 'Voice message',
 		close: 'Close',
@@ -150,7 +151,8 @@ function useSiteChat(locale: SiteLocale) {
 		setError(null)
 		const userId = `u-${Date.now()}`
 		const botId = `a-${Date.now()}`
-		setMessages((m) => [...m, { id: userId, role: 'user', content: text || t.voice, voice: Boolean(input.audio) }])
+		// A voice question appears only once its words are known (transcript event below).
+		if (!input.audio) setMessages((m) => [...m, { id: userId, role: 'user', content: text }])
 		setBusy(input.audio ? 'voice' : 'text')
 		let raw = ''
 		const upsert = () => setMessages((m) => (m.some((x) => x.id === botId) ? m.map((x) => (x.id === botId ? { ...x, content: clean(raw) } : x)) : [...m, { id: botId, role: 'assistant', content: clean(raw) }]))
@@ -175,7 +177,7 @@ function useSiteChat(locale: SiteLocale) {
 			}
 			const token = res.headers.get('x-vigent-conversation-token')
 			if (token) conv.current.token = token
-			setBusy('text')
+			if (!input.audio) setBusy('text')
 			const reader = res.body.getReader()
 			const decoder = new TextDecoder()
 			let buf = ''
@@ -193,7 +195,8 @@ function useSiteChat(locale: SiteLocale) {
 						// A voice question's transcript arrives first, before the reply.
 						if (evt.type === 'transcript' && evt.text) {
 							const heard = evt.text
-							setMessages((m) => m.map((x) => (x.id === userId ? { ...x, content: heard } : x)))
+							setMessages((m) => [...m, { id: userId, role: 'user', content: heard, voice: true }])
+							setBusy('text')
 						} else if (evt.type === 'meta' && evt.conversationId) conv.current.id = evt.conversationId
 						else if (evt.type === 'delta' && evt.text) {
 							raw += evt.text
@@ -451,7 +454,7 @@ function ChatWindow({
 						</div>
 					</div>
 				))}
-				{chat.busy && chat.messages[chat.messages.length - 1]?.role !== 'assistant' && (
+				{chat.busy && (chat.busy === 'voice' || chat.messages[chat.messages.length - 1]?.role !== 'assistant') && (
 					<div className={cn('flex', fa ? 'justify-end' : 'justify-start')}>
 						<span className="inline-flex items-center gap-2 rounded-card bg-white px-4 py-2.5 text-[15px] text-vg-sub shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
 							<Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
@@ -492,13 +495,9 @@ function ChatWindow({
 							<div className="flex h-11 min-w-0 flex-1 items-center gap-2.5 px-1.5" role="status" aria-label={t.recording}>
 								<span className="vg-rec-dot size-2.5 shrink-0 rounded-full bg-red-500" />
 								<span className="w-10 shrink-0 text-[15px] font-bold tabular-nums text-vg-ink">{clock}</span>
-								<span className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden" dir="ltr" aria-hidden>
-									{Array.from({ length: BARS }, (_, i) => (
-										<span key={i} ref={rec.barRef(i)} className="h-full w-[3px] shrink-0 origin-center rounded-full bg-vg-signal transition-transform duration-press" style={{ transform: 'scaleY(0.14)' }} />
-									))}
-								</span>
+								<VoiceWave bars={BARS} barRef={rec.barRef} className="text-vg-ink" />
 							</div>
-							<button type="button" onClick={() => { rec.stop(true); setRecording(false) }} aria-label={t.cancel} className="grid size-11 shrink-0 place-items-center rounded-full text-vg-sub hover:bg-red-50 hover:text-red-600">
+							<button type="button" onClick={() => { rec.stop(true); setRecording(false) }} aria-label={t.cancel} className="grid size-11 shrink-0 place-items-center rounded-full bg-black/[0.05] text-vg-sub hover:bg-red-50 hover:text-red-600">
 								<X className="size-5" />
 							</button>
 						</>

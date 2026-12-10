@@ -12,11 +12,11 @@ import {
 	type ReactNode,
 	type Ref,
 } from 'react'
-import { ChevronRight, Loader2, X } from '@/components/ui/icons'
+import { ChevronRight, ChevronUp, Loader2, Lock, Sparkles, Trash2, X } from '@/components/ui/icons'
 // The send button keeps Lucide's line glyphs: the Solar Bold arrow and mic read as blobs at 18px.
 import { ArrowUp, Mic, Square } from 'lucide-react'
-import { Spinner } from '@/components/ui/spinner'
-import { LOCK_PX, useHoldToRecord } from '@/components/vigento/use-hold-to-record'
+import { LOCK_PX, MAX_RECORD_SECONDS, useHoldToRecord } from '@/components/vigento/use-hold-to-record'
+import { RecordingRing, VoiceWave } from '@/components/chat/voice-wave'
 import { IconSwap } from '@/components/ui/icon-swap'
 import { cn } from '@/lib/utils'
 
@@ -75,9 +75,11 @@ export interface ChatComposerVoice {
 	/**
 	 * Hand the finished recording to the caller instead of transcribing it
 	 * here. Public pages use this: their chat route transcribes the audio on
-	 * the business's credit (/api/voice/stt needs a signed-in user).
+	 * the business's credit (/api/voice/stt needs a signed-in user). While the
+	 * returned promise is pending the composer shows the transcribing state, so
+	 * resolve it once the words are known (the message then appears as text).
 	 */
-	onAudio?: (audio: Blob) => void
+	onAudio?: (audio: Blob) => void | Promise<void>
 	/**
 	 * MIC_DENIED, UNSUPPORTED, TOO_SHORT, HOLD_HINT (released too soon), EMPTY
 	 * (nothing heard), or the STT route's error code (NO_CREDIT, AI_UNAVAILABLE,
@@ -201,11 +203,15 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 
 		const transcribe = async (audio: Blob) => {
 			const handOff = voiceRef.current?.onAudio
+			setTranscribing(true)
 			if (handOff) {
-				handOff(audio)
+				try {
+					await handOff(audio)
+				} finally {
+					if (mounted.current) setTranscribing(false)
+				}
 				return
 			}
-			setTranscribing(true)
 			try {
 				const form = new FormData()
 				form.append('audio', audio, `voice.${audio.type.includes('mp4') ? 'm4a' : 'webm'}`)
@@ -269,7 +275,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 					dir="ltr"
 					data-composer-pill=""
 					className={cn(
-						'flex items-end gap-2 border bg-white px-2 py-1.5 transition-colors',
+						'relative flex items-end gap-2 border bg-white px-2 py-1.5 transition-colors',
 						'border-black/[0.09] shadow-[var(--shadow-xs)]',
 						'focus-within:border-black/25 focus-within:shadow-[0_0_0_3px_rgba(17,17,17,0.06)]',
 						disabled && 'opacity-60',
@@ -278,19 +284,46 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 				>
 					{!recording && !transcribing && tools}
 					{voice && holding && (
+						// Lock hint above the button; it rises and darkens as the finger slides up.
+						<span
+							aria-hidden
+							className={cn(
+								'pointer-events-none absolute bottom-full right-2 mb-3 flex h-[54px] w-10 flex-col items-center justify-center gap-px rounded-full border bg-white shadow-[0_8px_20px_-10px_rgba(17,17,17,0.3)] transition-colors duration-press',
+								hold.lockP > 0.6 ? 'border-[var(--accent-strong)] text-[var(--text-primary)]' : 'border-black/[0.09] text-[var(--text-muted)]',
+							)}
+							style={{ translate: `0 ${-hold.lockP * 12}px` }}
+						>
+							<Lock className="size-4" />
+							<ChevronUp className="size-3.5" />
+						</span>
+					)}
+					{voice && holding && (
 						<div
 							role="status"
 							aria-label={voice.recordingLabel}
 							className="pointer-events-none flex min-h-10 min-w-0 flex-1 items-center gap-3 px-2"
 						>
 							<span className="flex shrink-0 items-center gap-2">
-								<span className="vg-rec-dot size-2.5 rounded-full bg-red-500" />
+								{/* Sliding to cancel turns the red dot into a bin that grows as the finger nears the end. */}
+								<span className="relative grid size-5 place-items-center">
+									<span className="grid place-items-center" style={{ opacity: Math.max(0, 1 - hold.cancelP * 2.2) }}>
+										<span className="vg-rec-dot size-2.5 rounded-full bg-red-500" />
+									</span>
+									<Trash2
+										aria-hidden
+										className="absolute size-[18px] text-[var(--danger-ink)]"
+										style={{ opacity: Math.min(1, Math.max(0, hold.cancelP * 2.2 - 0.6)), scale: String(0.7 + hold.cancelP * 0.5) }}
+									/>
+								</span>
 								<span className="w-10 text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{clock}</span>
 							</span>
 							<span
 								dir="auto"
-								className="flex min-w-0 flex-1 items-center justify-center gap-1 text-[15px] font-semibold text-[var(--text-muted)]"
-								style={{ translate: `${drag.x * drag.dir * 0.55}px 0`, opacity: 1 - hold.cancelP * 0.9 }}
+								className={cn(
+									'flex min-w-0 flex-1 items-center justify-center gap-1 text-[15px] font-semibold transition-colors duration-press',
+									hold.cancelP > 0.75 ? 'text-[var(--danger-ink)]' : 'text-[var(--text-muted)]',
+								)}
+								style={{ translate: `${drag.x * drag.dir * 0.6}px 0`, opacity: 1 - hold.cancelP * 0.6 }}
 							>
 								<ChevronRight className={cn('size-4 shrink-0', drag.dir < 0 && 'rotate-180')} />
 								<span className="vg-slide-hint truncate">{hold.lockP > 0.15 ? voice.slideLockLabel : voice.slideCancelLabel}</span>
@@ -304,23 +337,14 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 								onClick={() => hold.cancelVoice()}
 								aria-label={voice.cancelLabel}
 								title={voice.cancelLabel}
-								className="grid size-10 shrink-0 place-items-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)]"
+								className="grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--text-primary)_7%,transparent)] text-[var(--text-secondary)] transition-colors duration-press hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.94] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/40"
 							>
-								<X className="size-5" />
+								<X className="size-[18px]" />
 							</button>
 							<div role="status" aria-label={voice.recordingLabel} className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-1">
 								<span className="vg-rec-dot size-2.5 shrink-0 rounded-full bg-red-500" />
 								<span className="w-9 shrink-0 text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{clock}</span>
-								<span className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden" aria-hidden>
-									{Array.from({ length: VOICE_BARS }, (_, i) => (
-										<span
-											key={i}
-											ref={rec.barRef(i)}
-											className="h-full w-[3px] shrink-0 origin-center rounded-full bg-[var(--signal)] transition-transform duration-press"
-											style={{ transform: 'scaleY(0.14)' }}
-										/>
-									))}
-								</span>
+								<VoiceWave bars={VOICE_BARS} barRef={rec.barRef} className="text-[var(--accent-strong)]" />
 							</div>
 						</>
 					)}
@@ -330,7 +354,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 							dir="auto"
 							className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 px-2 text-[15px] text-[var(--text-secondary)]"
 						>
-							<Spinner size={16} className="text-[var(--signal)]" />
+							<Sparkles className="size-4 shrink-0" />
 							<span className="vg-slide-hint truncate font-semibold">{voice.transcribingLabel}</span>
 						</div>
 					)}
@@ -389,16 +413,18 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						onContextMenu={voice ? (e) => e.preventDefault() : undefined}
 						className={cn(
 							voice && 'relative touch-none select-none [-webkit-touch-callout:none] data-[pressing]:scale-[0.97]',
-							holding && 'z-10 scale-[1.15] bg-[var(--signal)] shadow-[0_10px_28px_-8px_rgba(138,99,0,0.6)] hover:enabled:bg-[var(--signal)]',
+							holding && 'z-10 scale-[1.15] shadow-[0_10px_28px_-8px_rgba(17,17,17,0.45)]',
 						)}
 						style={holding ? { translate: `${drag.x * drag.dir}px ${-Math.min(drag.y, LOCK_PX) * 0.4}px` } : undefined}
 					>
 						{holding ? (
 							<span
 								aria-hidden
-								className="absolute -inset-2 -z-10 rounded-full bg-[var(--signal)]/25 transition-[scale] duration-press ease-out"
+								className="absolute -inset-2 -z-10 rounded-full bg-[color-mix(in_srgb,var(--accent-strong)_16%,transparent)] transition-[scale] duration-press ease-out"
 								style={{ scale: 'calc(0.9 + var(--lvl, 0) * 0.7)' }}
 							/>
+						) : locked ? (
+							<RecordingRing progress={rec.seconds / MAX_RECORD_SECONDS} />
 						) : (
 							idleMic && <span aria-hidden className="vg-hold-ring" />
 						)}
@@ -453,6 +479,8 @@ export function SendButton({
 		<button
 			ref={buttonRef}
 			type={type}
+			// Hook for surfaces that recolour the send button (the chat link's brand colour) without touching the composer's other buttons.
+			data-send-button=""
 			onClick={onClick}
 			onPointerDown={onPointerDown}
 			onContextMenu={onContextMenu}

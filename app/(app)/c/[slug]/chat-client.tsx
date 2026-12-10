@@ -39,8 +39,7 @@ import { keepFocusedFieldInView, useKeyboardFit } from '@/lib/hooks/use-keyboard
 type ProductCard = ShowcaseProduct
 
 type Msg =
-	/** voice: a voice question whose transcript has not arrived yet (never persisted). */
-	| { id: string; role: 'user'; text: string; voice?: 'pending' }
+	| { id: string; role: 'user'; text: string }
 	| {
 			id: string
 			role: 'assistant'
@@ -304,7 +303,7 @@ export function ChatLinkClient({
 		try {
 			localStorage.setItem(
 				msgsKey,
-				JSON.stringify(messages.filter((m) => !(m.role === 'user' && m.voice)).slice(-60)),
+				JSON.stringify(messages.slice(-60)),
 			)
 		} catch {
 			/* ignore quota */
@@ -498,12 +497,19 @@ export function ChatLinkClient({
 	const send = useCallback(
 		async (
 			text: string,
-			options: { appendUser?: boolean; removeErrorId?: string; audio?: Blob } = {},
+			options: {
+				appendUser?: boolean
+				removeErrorId?: string
+				audio?: Blob
+				/** A voice question's words are known (or it failed): the composer leaves its transcribing state. */
+				onHeard?: () => void
+			} = {},
 		) => {
 			const audio = options.audio
-			// A voice question has no text until the server sends its transcript.
+			// A voice question has no bubble until the server sends its transcript:
+			// the composer says it is turning speech into text, then the words appear.
 			let message = text.trim()
-			if ((!message && !audio) || streaming) return
+			if ((!message && !audio) || streaming) return void options.onHeard?.()
 			if (options.removeErrorId) {
 				setMessages((current) => current.filter((item) => item.id !== options.removeErrorId))
 			}
@@ -514,14 +520,14 @@ export function ChatLinkClient({
 			// The message is unread on our side until the agent answers (one
 			// tick). A retry puts back the tick its failed attempt took away.
 			let userId: string | null = null
-			if (options.appendUser !== false) {
-				userId = nextId()
-				const id = userId
-				setMessages((m) => [
-					...m,
-					audio ? { id, role: 'user', text: '🎤 پیام صوتی…', voice: 'pending' } : { id, role: 'user', text: message },
-				])
+			const appendUserBubble = (text: string) => {
+				const id = nextId()
+				userId = id
+				setMessages((m) => [...m, { id, role: 'user', text }])
 				setUnseen((n) => (n === null ? null : n + 1))
+			}
+			if (options.appendUser !== false) {
+				if (!audio) appendUserBubble(message)
 			} else {
 				const lastUser = [...messagesRef.current].reverse().find((m) => m.role === 'user')
 				if (lastUser && untickedIds.has(lastUser.id)) {
@@ -638,14 +644,11 @@ export function ChatLinkClient({
 						try {
 							const evt = JSON.parse(line.slice(5).trim())
 							if (evt.type === 'transcript' && typeof evt.text === 'string') {
-								// The voice question's words replace its placeholder.
+								// The voice question's words arrive: they go out as the visitor's text.
 								message = evt.text
-								const id = userId
-								if (id) {
-									setMessages((current) =>
-										current.map((item) => (item.id === id ? { id, role: 'user', text: evt.text } : item)),
-									)
-								}
+								if (options.appendUser !== false && !userId) appendUserBubble(evt.text)
+								options.onHeard?.()
+								scrollDown()
 							} else if (evt.type === 'meta' && evt.conversationId) {
 								const previousToken = evt.conversationId === convIdRef.current ? convTokenRef.current : null
 								const token = issuedToken ?? previousToken
@@ -688,6 +691,7 @@ export function ChatLinkClient({
 				dropVoiceBubble()
 				appendError()
 			} finally {
+				options.onHeard?.()
 				setStreaming(false)
 				// Respect a reader who scrolled up mid-stream: don't yank them to the
 				// bottom just because the reply finished.
@@ -1097,10 +1101,11 @@ export function ChatLinkClient({
 										? {
 												language: 'fa',
 												locale: 'fa',
-												onAudio: (audio) => {
-													setVoiceNote('')
-													void send('', { audio })
-												},
+												onAudio: (audio) =>
+													new Promise<void>((resolve) => {
+														setVoiceNote('')
+														void send('', { audio, onHeard: resolve })
+													}),
 												onError: (code) => setVoiceNote(voiceNoteText(code)),
 												recordLabel: 'ضبط صدا — نگه دارید و حرف بزنید',
 												sendVoiceLabel: 'فرستادن پیام صوتی',
@@ -1108,11 +1113,11 @@ export function ChatLinkClient({
 												recordingLabel: 'در حال ضبط صدا',
 												slideCancelLabel: 'برای لغو بکشید',
 												slideLockLabel: 'برای قفل بالا ببرید',
-												transcribingLabel: 'در حال فرستادن…',
+												transcribingLabel: 'در حال تبدیل صدا به متن…',
 											}
 										: undefined
 								}
-								className="[&_button]:!text-[color:var(--vgt-on-accent)] [&_button:hover:enabled]:!bg-[color:color-mix(in_srgb,var(--accent-strong)_86%,black)] [&_button:disabled]:!bg-[color:color-mix(in_srgb,var(--accent-strong)_13%,white)] [&_button:disabled]:!text-[color:var(--vgt-accent-ink)] [&_button:disabled]:!opacity-100"
+								className="[&_[data-send-button]]:!text-[color:var(--vgt-on-accent)] [&_[data-send-button]:hover:enabled]:!bg-[color:color-mix(in_srgb,var(--accent-strong)_86%,black)] [&_[data-send-button]:disabled]:!bg-[color:color-mix(in_srgb,var(--accent-strong)_13%,white)] [&_[data-send-button]:disabled]:!text-[color:var(--vgt-accent-ink)] [&_[data-send-button]:disabled]:!opacity-100"
 								footer={
 									<>
 										{voiceNote && (
