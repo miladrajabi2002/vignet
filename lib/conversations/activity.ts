@@ -6,8 +6,9 @@ import type { Prisma } from '@prisma/client'
  *
  * Keeping receipts on the message that produced them gives the operator an
  * auditable timeline without introducing a second event store.  Only bounded
- * facts are persisted here (counts and stable kinds) -- never retrieved text,
- * prompts, phone numbers, or other customer PII.
+ * facts are persisted here (counts and stable kinds, and for a booking the
+ * service, day, time and status the server returned) -- never retrieved text,
+ * prompts, names, phone numbers, or other customer PII.
  */
 export const CONVERSATION_ACTIVITY_VERSION = 1 as const
 
@@ -33,9 +34,42 @@ export type ConversationTimelineKind =
   | 'campaign_sent'
   | 'operator_note'
 
+/**
+ * What the booking tool recorded (W7): shown as a card under the reply that
+ * booked it. Copied from the server's own result, never from the model.
+ */
+export interface ConversationBookingReceipt {
+  service: string
+  /** The day as the customer was told it («جمعه ۱۷ آذر»). */
+  date: string
+  /** Local clock time, «17:00». */
+  time: string
+  /** CONFIRMED, PENDING (the owner approves it) or AWAITING_PAYMENT (a deposit holds it). */
+  status?: 'CONFIRMED' | 'PENDING' | 'AWAITING_PAYMENT'
+  rescheduled?: boolean
+}
+
 export interface ConversationReceipt {
   kind: ConversationReceiptKind
   count?: number
+  booking?: ConversationBookingReceipt
+}
+
+const BOOKING_STATUSES = ['CONFIRMED', 'PENDING', 'AWAITING_PAYMENT'] as const
+
+/** The bounded booking facts from a successful create/reschedule result; null when any is missing. */
+export function bookingReceiptFrom(output: unknown): ConversationBookingReceipt | null {
+  if (!output || typeof output !== 'object') return null
+  const row = output as Record<string, unknown>
+  if (typeof row.service !== 'string' || typeof row.dateLabel !== 'string' || typeof row.localTime !== 'string') return null
+  const status = BOOKING_STATUSES.find((value) => value === row.status)
+  return {
+    service: row.service.slice(0, 80),
+    date: row.dateLabel.slice(0, 40),
+    time: row.localTime.slice(0, 10),
+    ...(status ? { status } : {}),
+    ...(row.rescheduled === true ? { rescheduled: true } : {}),
+  }
 }
 
 export interface ConversationTimelineActivity {

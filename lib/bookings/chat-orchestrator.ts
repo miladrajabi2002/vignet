@@ -14,7 +14,7 @@ import {
   bookingToolInstruction,
   executeBookingAgentTool,
 } from '@/lib/bookings/agent-tools'
-import type { ConversationReceipt } from '@/lib/conversations/activity'
+import { bookingReceiptFrom, type ConversationReceipt } from '@/lib/conversations/activity'
 import { describeResolvedDateTime, resolvePersianDateTime } from '@/lib/agent/parsers/persian-datetime'
 
 // services → slots (+ nearest date) → confirm/book → final reply, with room
@@ -59,8 +59,12 @@ export function safeToolError(error: unknown): string {
 function appendReceipt(
   receipts: ConversationReceipt[],
   kind: ConversationReceipt['kind'],
+  booking?: ConversationReceipt['booking'] | null,
 ) {
-  if (!receipts.some((receipt) => receipt.kind === kind)) receipts.push({ kind })
+  const existing = receipts.find((receipt) => receipt.kind === kind)
+  // The turn's last booking result is the one the customer ends up with.
+  if (existing) { if (booking) existing.booking = booking }
+  else receipts.push(booking ? { kind, booking } : { kind })
 }
 
 export function stableTextHash(value: string): string {
@@ -289,7 +293,7 @@ export async function maybeRunBookingAgentTurn(params: {
         if (
           (call.function.name === 'create_appointment' || call.function.name === 'reschedule_appointment') &&
           succeeded
-        ) appendReceipt(receipts, 'appointment_booked')
+        ) appendReceipt(receipts, 'appointment_booked', bookingReceiptFrom(output))
         if (
           call.function.name === 'cancel_appointment' &&
           typeof output === 'object' &&

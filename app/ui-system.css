@@ -820,3 +820,33 @@ html[dir='rtl'] .ui-upload-ring { transform: rotate(-90deg) scaleY(-1); }
 @media (prefers-reduced-motion: reduce) {
 	.credit-ticks > span { transition: none; }
 }
+
+/* ── A booking the agent just made (W7, owner's pick) ───────────────────
+   components/crm/conversation-activity.tsx BookingReceiptCard: the card
+   settles in; for a confirmed booking that just arrived, the calendar mark
+   settles from 60% (no bounce) while six gold sparks fly out from it once
+   and fade. Gold: the agent did this. */
+.appt-receipt { animation: ui-alert-in var(--motion-enter) var(--ease-spatial) backwards; }
+.appt-receipt-mark[data-spark] > svg { animation: ui-save-icon 320ms var(--ease-spatial) 80ms backwards; }
+.appt-sparks { position: absolute; inset: 0; pointer-events: none; }
+.appt-sparks > i {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 50%;
+	inline-size: 4px;
+	block-size: 4px;
+	margin: -2px;
+	border-radius: 999px;
+	background: var(--signal);
+	opacity: 0;
+	animation: appt-spark 560ms var(--ease-spatial) 120ms;
+}
+.appt-sparks > i:nth-child(even) { background: var(--gold-500); animation-delay: 160ms; }
+@keyframes appt-spark {
+	from { opacity: 1; transform: rotate(var(--a)) translateY(-10px) scale(1); }
+	to { opacity: 0; transform: rotate(var(--a)) translateY(-24px) scale(0.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.appt-receipt, .appt-receipt-mark[data-spark] > svg { animation: none; }
+	.appt-sparks { display: none; }
+}

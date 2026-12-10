@@ -703,6 +703,7 @@ export function ConversationThread({
                                                                         <MessageActivityReceipts
                                                                                 metadata={m.metadata}
                                                                                 locale={locale}
+                                                                                createdAt={m.createdAt}
                                                                         />
                                                                 )}
                                                         </div>

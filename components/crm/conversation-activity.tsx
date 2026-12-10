@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   BadgeCheck,
   BookOpenCheck,
@@ -43,6 +43,14 @@ type Receipt = {
     | 'enrollment_cancelled'
     | 'model_error'
   count?: number
+  /** Mirrors ConversationBookingReceipt (lib/conversations/activity.ts, which imports Prisma). */
+  booking?: {
+    service: string
+    date: string
+    time: string
+    status?: 'CONFIRMED' | 'PENDING' | 'AWAITING_PAYMENT'
+    rescheduled?: boolean
+  }
 }
 
 type TimelineActivity = {
@@ -76,7 +84,72 @@ function asReceipt(value: unknown): Receipt | null {
   return {
     kind: row.kind as Receipt['kind'],
     count: typeof row.count === 'number' ? row.count : undefined,
+    booking: asBooking(row.booking),
   }
+}
+
+function asBooking(value: unknown): Receipt['booking'] {
+  if (!value || typeof value !== 'object') return undefined
+  const row = value as Record<string, unknown>
+  if (typeof row.service !== 'string' || typeof row.date !== 'string' || typeof row.time !== 'string') return undefined
+  const status = (['CONFIRMED', 'PENDING', 'AWAITING_PAYMENT'] as const).find((item) => item === row.status)
+  return { service: row.service, date: row.date, time: row.time, status, rescheduled: row.rescheduled === true }
+}
+
+/**
+ * W7 (owner's pick): a booking the server recorded, as a small card under the
+ * reply that made it: the service, day and time, and where it stands. A
+ * confirmed booking that just arrived gets a short burst of gold sparks around
+ * its mark (once, after mount, only within a minute of the message); a held
+ * or pending one says what it waits for instead. Older receipts carry no
+ * details and show nothing, as before.
+ */
+function BookingReceiptCard({ booking, locale, createdAt }: { booking: NonNullable<Receipt['booking']>; locale: Locale; createdAt?: string }) {
+  const fa = locale === 'fa'
+  const confirmed = booking.rescheduled || booking.status === 'CONFIRMED'
+  const [spark, setSpark] = useState(false)
+  useEffect(() => {
+    if (!createdAt || booking.rescheduled || booking.status !== 'CONFIRMED') return
+    if (Date.now() - new Date(createdAt).getTime() < 60_000) setSpark(true)
+  }, [createdAt, booking.rescheduled, booking.status])
+  const title = booking.rescheduled
+    ? (fa ? 'نوبت جابه‌جا شد' : 'Appointment moved')
+    : booking.status === 'AWAITING_PAYMENT'
+      ? (fa ? 'نوبت نگه داشته شد' : 'Appointment held')
+      : booking.status === 'PENDING'
+        ? (fa ? 'درخواست نوبت ثبت شد' : 'Appointment requested')
+        : (fa ? 'نوبت ثبت شد' : 'Appointment booked')
+  const waiting = booking.status === 'AWAITING_PAYMENT'
+    ? (fa ? 'منتظر پیش‌پرداخت' : 'Waiting for the deposit')
+    : booking.status === 'PENDING' && !booking.rescheduled
+      ? (fa ? 'منتظر تأیید شما' : 'Waiting for your approval')
+      : null
+  return (
+    <span role="listitem" className="appt-receipt flex w-full max-w-xs items-center gap-3 rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 text-start shadow-[var(--elev-1)]">
+      <span
+        aria-hidden
+        className={cn(
+          'appt-receipt-mark relative grid size-9 shrink-0 place-items-center rounded-full',
+          confirmed ? 'bg-[var(--ok-soft)] text-[var(--ok-ink)]' : 'bg-[var(--warn-soft)] text-[var(--warn-ink)]',
+        )}
+        data-spark={spark || undefined}
+      >
+        <CalendarCheck2 className="h-[18px] w-[18px]" />
+        {spark && (
+          <span className="appt-sparks">
+            {[0, 60, 120, 180, 240, 300].map((angle) => <i key={angle} style={{ '--a': `${angle}deg` } as React.CSSProperties} />)}
+          </span>
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block text-[13px] leading-5 text-[var(--text-primary)]">{title}</b>
+        <span className="block truncate text-[12px] leading-5 text-[var(--text-secondary)]">
+          {booking.service} · {booking.date} {fa ? 'ساعت' : 'at'} <span className="tabular-nums">{booking.time}</span>
+        </span>
+        {waiting && <span className="block text-[12px] leading-5 text-[var(--warn-ink)]">{waiting}</span>}
+      </span>
+    </span>
+  )
 }
 
 function receiptCopy(receipt: Receipt, locale: Locale): string {
@@ -222,16 +295,20 @@ export function DeliveryTicks({
 export function MessageActivityReceipts({
   metadata,
   locale,
+  createdAt,
 }: {
   metadata: Metadata
   locale: Locale
+  /** The message's time: a booking card only sparks when it just arrived. */
+  createdAt?: string
 }) {
   const raw = metadata?.vigentoReceipts
+  const parsed = Array.isArray(raw) ? raw.map(asReceipt).filter((item): item is Receipt => item != null) : []
   // Only a failure earns a chip under the reply; the agent's routine work
   // (a link sent, knowledge read, stock checked) stays out of the thread.
-  const receipts = Array.isArray(raw)
-    ? raw.map(asReceipt).filter((item): item is Receipt => item != null && item.kind === 'model_error')
-    : []
+  // The one exception is a booking the server recorded (W7): it gets a card.
+  const receipts = parsed.filter((item) => item.kind === 'model_error')
+  const booking = parsed.find((item) => item.kind === 'appointment_booked' && item.booking)?.booking
   const deliveryRaw = metadata?.delivery
   const delivery = deliveryRaw && typeof deliveryRaw === 'object'
     ? deliveryRaw as Record<string, unknown>
@@ -241,7 +318,7 @@ export function MessageActivityReceipts({
   // A delivered or stored message shows its ticks inside the bubble
   // (DeliveryTicks); only a delivery problem earns a chip here.
   const storedInConversation = isStoredInConversation(deliveryStatus, deliveryReason)
-  if (receipts.length === 0 && !hasDeliveryProblem(metadata)) return null
+  if (receipts.length === 0 && !booking && !hasDeliveryProblem(metadata)) return null
 
   return (
     <div
@@ -249,6 +326,7 @@ export function MessageActivityReceipts({
       role="list"
       aria-label={locale === 'fa' ? 'کارهایی که ایجنت انجام داد' : 'Actions completed by the agent'}
     >
+      {booking && <BookingReceiptCard booking={booking} locale={locale} createdAt={createdAt} />}
       {receipts.map((receipt, index) => {
         const Icon = receiptIcons[receipt.kind]
         return (
