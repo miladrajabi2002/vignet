@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { LiveArrivalItem, LiveArrivalProvider } from '@/components/crm/live-arrivals'
 import { Chip, OvCard } from './parts'
 import { NotifyRow } from './notify-row'
+import { DOT_TONE, WaitingDeck } from './waiting-deck'
 
 export type WaitingTone = 'warn' | 'bad' | 'neutral'
 
@@ -24,7 +25,6 @@ const ICON_TONE: Record<WaitingTone, string> = {
   bad: 'bg-[var(--danger-soft)] text-[var(--danger-ink)]',
   neutral: 'bg-[var(--bg-base)] text-[var(--text-secondary)]',
 }
-const DOT_TONE: Record<WaitingTone, string> = { warn: 'bg-[#d97706]', bad: 'bg-[#dc2626]', neutral: 'bg-[#c9c5bf]' }
 
 /**
  * «چه چیزی منتظر من است؟»: each thing that needs the owner counted once,
@@ -56,9 +56,16 @@ export function OverviewWaiting({
       </div>
 
       {rows.length ? (
-        // OV-x2: a new row comes in with the inbox's own entrance.
+        <>
+        {/* W5: two or more things waiting are a deck on phones. */}
+        {rows.length > 1 && (
+          <div className="lg:hidden">
+            <WaitingDeck lang={lang} rows={rows.map(({ key, title, detail, href, action, tone, primary }) => ({ key, title, detail, href, action, tone, primary }))} />
+          </div>
+        )}
+        {/* OV-x2: a new row comes in with the inbox's own entrance. */}
         <LiveArrivalProvider ids={rows.map((row) => row.key)}>
-        <ul className="m-0 list-none p-0">
+        <ul className={cn('m-0 list-none p-0', rows.length > 1 && 'max-lg:hidden')}>
           {rows.map((row) => {
             const Icon = row.icon
             return (
@@ -89,6 +96,7 @@ export function OverviewWaiting({
           })}
         </ul>
         </LiveArrivalProvider>
+        </>
       ) : (
         // One inset per card: the empty state sits on the card itself, so the
         // notifications callout below is the only filled block.
