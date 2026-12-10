@@ -70,7 +70,14 @@ export interface ChatComposerHandle {
  * workspace's AI credit) and handed to onTranscript, which is expected to send it.
  */
 export interface ChatComposerVoice {
-	onTranscript: (text: string) => void
+	/** The transcript of the finished recording (via /api/voice/stt, signed-in pages). */
+	onTranscript?: (text: string) => void
+	/**
+	 * Hand the finished recording to the caller instead of transcribing it
+	 * here. Public pages use this: their chat route transcribes the audio on
+	 * the business's credit (/api/voice/stt needs a signed-in user).
+	 */
+	onAudio?: (audio: Blob) => void
 	/**
 	 * MIC_DENIED, UNSUPPORTED, TOO_SHORT, HOLD_HINT (released too soon), EMPTY
 	 * (nothing heard), or the STT route's error code (NO_CREDIT, AI_UNAVAILABLE,
@@ -193,6 +200,11 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 		}, [])
 
 		const transcribe = async (audio: Blob) => {
+			const handOff = voiceRef.current?.onAudio
+			if (handOff) {
+				handOff(audio)
+				return
+			}
 			setTranscribing(true)
 			try {
 				const form = new FormData()
@@ -205,7 +217,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 				const text = data.text?.trim()
 				if (!res.ok) voiceRef.current?.onError?.(data.error ?? 'STT_FAILED')
 				else if (!text) voiceRef.current?.onError?.('EMPTY')
-				else voiceRef.current?.onTranscript(text)
+				else voiceRef.current?.onTranscript?.(text)
 			} catch {
 				if (mounted.current) voiceRef.current?.onError?.('STT_FAILED')
 			} finally {
@@ -255,6 +267,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 				{/* dir=ltr pins the send button to the visual right in every locale. */}
 				<div
 					dir="ltr"
+					data-composer-pill=""
 					className={cn(
 						'flex items-end gap-2 border bg-white px-2 py-1.5 transition-colors',
 						'border-black/[0.09] shadow-[var(--shadow-xs)]',

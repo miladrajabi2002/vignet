@@ -32,13 +32,15 @@ import type { CardPayView } from '@/lib/payments/card/pay-card'
 import { parseCheckoutDirective, type CheckoutCard } from '@/lib/commerce/checkout-card'
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
 import { scrollBoxTo } from '@/lib/scroll-box'
+import { keepFocusedFieldInView, useKeyboardFit } from '@/lib/hooks/use-keyboard-fit'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 type ProductCard = ShowcaseProduct
 
 type Msg =
-	| { id: string; role: 'user'; text: string }
+	/** voice: a voice question whose transcript has not arrived yet (never persisted). */
+	| { id: string; role: 'user'; text: string; voice?: 'pending' }
 	| {
 			id: string
 			role: 'assistant'
@@ -117,8 +119,32 @@ function errorText(code?: string): string {
 			return 'ظرفیت گفتگوی این صفحه فعلاً تکمیل است. کمی بعد سر بزنید.'
 		case 'OPERATOR_ACTIVE':
 			return 'پیامت ثبت شد؛ ادامه این گفتگو در اختیار اپراتور است.'
+		case 'STT_FAILED':
+		case 'EMPTY_TRANSCRIPT':
+			return 'صدا واضح شنیده نشد؛ دوباره بگویید یا بنویسید.'
+		case 'VOICE_DISABLED':
+		case 'NO_CREDIT':
+			return 'پیام صوتی الان در دسترس نیست؛ لطفاً بنویسید.'
+		case 'TOO_LARGE':
+			return 'پیام صوتی خیلی طولانی بود.'
 		default:
 			return 'ارسال پیام ناموفق بود. دوباره تلاش کنید.'
+	}
+}
+
+/** What the visitor sees when recording itself fails (before anything is sent). */
+function voiceNoteText(code: string): string {
+	switch (code) {
+		case 'MIC_DENIED':
+			return 'دسترسی به میکروفون داده نشد. از تنظیمات مرورگر اجازه بدهید.'
+		case 'UNSUPPORTED':
+			return 'این مرورگر ضبط صدا را پشتیبانی نمی‌کند؛ لطفاً بنویسید.'
+		case 'TOO_SHORT':
+			return 'صدا خیلی کوتاه بود.'
+		case 'HOLD_HINT':
+			return 'برای ضبط، دکمه را نگه دارید و حرف بزنید؛ یا یک بار لمسش کنید.'
+		default:
+			return 'ضبط صدا انجام نشد. دوباره امتحان کنید یا بنویسید.'
 	}
 }
 
@@ -155,6 +181,23 @@ export function ChatLinkClient({
 
 	const [messages, setMessages] = useState<Msg[]>([])
 	const [input, setInput] = useState('')
+	// Voice questions: on when the owner left «پیام صوتی» on and this browser
+	// can record (in-app browsers often cannot: then there is no mic at all).
+	const [voiceSupported, setVoiceSupported] = useState(false)
+	const [voiceOff, setVoiceOff] = useState(false)
+	const [voiceNote, setVoiceNote] = useState('')
+	useEffect(() => {
+		const can =
+			typeof window.MediaRecorder === 'function' &&
+			typeof navigator.mediaDevices?.getUserMedia === 'function'
+		// eslint-disable-next-line react-hooks/set-state-in-effect -- browser capability, known only after mount
+		setVoiceSupported(can)
+	}, [])
+	useEffect(() => {
+		if (!voiceNote) return
+		const timer = window.setTimeout(() => setVoiceNote(''), 5000)
+		return () => window.clearTimeout(timer)
+	}, [voiceNote])
 	const [streaming, setStreaming] = useState(false)
 	const [hydrated, setHydrated] = useState(false)
 	const [view, setView] = useState<'chat' | 'recent'>('chat')
@@ -259,7 +302,10 @@ export function ChatLinkClient({
 	useEffect(() => {
 		if (!hydrated) return
 		try {
-			localStorage.setItem(msgsKey, JSON.stringify(messages.slice(-60)))
+			localStorage.setItem(
+				msgsKey,
+				JSON.stringify(messages.filter((m) => !(m.role === 'user' && m.voice)).slice(-60)),
+			)
 		} catch {
 			/* ignore quota */
 		}
@@ -381,62 +427,51 @@ export function ChatLinkClient({
 	}, [hydrated]) // eslint-disable-line react-hooks/exhaustive-deps
 
 	// ── Mobile keyboard handling ──────────────────────────────────────────
-	// When the soft keyboard opens, the visualViewport shrinks. We pin the
-	// root container's height to the visible viewport so the composer stays
-	// anchored above the keyboard and the page never scrolls underneath.
-	// Only while the keyboard is open and the page is NOT zoomed: a zoom
-	// (pinch, or iOS zooming into a field) also shrinks vv.height, and pinning
-	// that left the page a fraction of the screen with a grey band under it.
-	// Without the keyboard the inline height is dropped and h-[100dvh] rules.
-	// Same rule as components/vigento/vigento-chat.tsx.
-	useEffect(() => {
-		if (typeof window === 'undefined' || !window.visualViewport) return
-		const vv = window.visualViewport
-		const html = document.documentElement
-		const root = rootRef.current
-		if (!root) return
-		let pinned = false
-		const fit = () => {
-			const layoutHeight = Math.max(window.innerHeight, html.clientHeight)
-			const keyboard = layoutHeight - vv.height > 100 && vv.scale < 1.05
-			if (keyboard) {
-				root.style.height = vv.height + 'px'
-				pinned = true
-				scrollDown()
-			} else if (pinned) {
-				root.style.removeProperty('height')
-				pinned = false
-				if (vv.scale < 1.05 && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0)
+	// The page is a fixed full-screen shell that follows the visible viewport
+	// while the keyboard is open (lib/hooks/use-keyboard-fit.ts, same as
+	// Vigento): the header stays on screen and the composer sits right above
+	// the keyboard instead of iOS pushing the whole page up out of view.
+	// With the keyboard up: typing in the composer keeps the newest message in
+	// view; a lead-form field is brought into view inside the scroller only
+	// (never by scrolling the page).
+	// The floating composer's height (safe area included) is room the
+	// scroller keeps at its end, so the last message never hides under it.
+	const dockObserver = useRef<ResizeObserver | null>(null)
+	const dockRef = useCallback(
+		(el: HTMLDivElement | null) => {
+			dockObserver.current?.disconnect()
+			dockObserver.current = null
+			const root = rootRef.current
+			if (!el) {
+				root?.style.removeProperty('--dock-h')
+				return
 			}
-		}
-		// iOS often sends no last event once the keyboard has closed: check
-		// again a frame later and once its animation is over.
-		let frame = 0
-		let late: number | undefined
-		const settle = () => {
-			fit()
-			cancelAnimationFrame(frame)
-			window.clearTimeout(late)
-			frame = requestAnimationFrame(fit)
-			late = window.setTimeout(fit, 400)
-		}
-		fit()
-		vv.addEventListener('resize', settle)
-		vv.addEventListener('scroll', fit)
-		window.addEventListener('orientationchange', settle)
-		document.addEventListener('focusin', settle)
-		document.addEventListener('focusout', settle)
-		return () => {
-			cancelAnimationFrame(frame)
-			window.clearTimeout(late)
-			vv.removeEventListener('resize', settle)
-			vv.removeEventListener('scroll', fit)
-			window.removeEventListener('orientationchange', settle)
-			document.removeEventListener('focusin', settle)
-			document.removeEventListener('focusout', settle)
-			root.style.removeProperty('height')
-		}
-	}, [scrollDown])
+			const apply = () => {
+				const previous = rootRef.current?.style.getPropertyValue('--dock-h')
+				const next = `${Math.ceil(el.getBoundingClientRect().height)}px`
+				if (previous === next) return
+				rootRef.current?.style.setProperty('--dock-h', next)
+				scrollDown(false, false)
+			}
+			apply()
+			if (typeof ResizeObserver === 'function') {
+				dockObserver.current = new ResizeObserver(apply)
+				dockObserver.current.observe(el)
+			}
+		},
+		[scrollDown],
+	)
+
+	useKeyboardFit(rootRef, {
+		onKeyboard: () => {
+			const root = rootRef.current
+			const scroller = scrollerRef.current
+			const active = document.activeElement
+			if (!root || !scroller || !(active instanceof HTMLElement)) return
+			if (active.tagName === 'TEXTAREA' && !scroller.contains(active)) scrollDown(false)
+			else keepFocusedFieldInView(root)
+		},
+	})
 
 	// ── Send flow ──
 	// Tell the operator's panel the customer is typing (best effort, at most
@@ -463,10 +498,12 @@ export function ChatLinkClient({
 	const send = useCallback(
 		async (
 			text: string,
-			options: { appendUser?: boolean; removeErrorId?: string } = {},
+			options: { appendUser?: boolean; removeErrorId?: string; audio?: Blob } = {},
 		) => {
-			const message = text.trim()
-			if (!message || streaming) return
+			const audio = options.audio
+			// A voice question has no text until the server sends its transcript.
+			let message = text.trim()
+			if ((!message && !audio) || streaming) return
 			if (options.removeErrorId) {
 				setMessages((current) => current.filter((item) => item.id !== options.removeErrorId))
 			}
@@ -482,7 +519,7 @@ export function ChatLinkClient({
 				const id = userId
 				setMessages((m) => [
 					...m,
-					{ id, role: 'user', text: message },
+					audio ? { id, role: 'user', text: '🎤 پیام صوتی…', voice: 'pending' } : { id, role: 'user', text: message },
 				])
 				setUnseen((n) => (n === null ? null : n + 1))
 			} else {
@@ -498,7 +535,16 @@ export function ChatLinkClient({
 				}
 			}
 			scrollDown()
+			// A voice question that failed leaves no placeholder bubble behind.
+			const dropVoiceBubble = () => {
+				if (!audio || !userId) return
+				const id = userId
+				userId = null
+				setMessages((current) => current.filter((item) => item.id !== id))
+				setUnseen((n) => (n === null ? null : Math.max(0, n - 1)))
+			}
 			const appendError = (code?: string) => {
+				if (audio && code === 'VOICE_DISABLED') setVoiceOff(true)
 				// OPERATOR_ACTIVE is not a failure: the message waits for a person.
 				if (userId && code !== 'OPERATOR_ACTIVE') {
 					const id = userId
@@ -512,7 +558,7 @@ export function ChatLinkClient({
 						id: nextId(),
 						role: 'error',
 						text: errorText(code),
-						...(isRetryableError(code) ? { retryText: message } : {}),
+						...(!audio && isRetryableError(code) ? { retryText: message } : {}),
 					},
 				])
 			}
@@ -543,25 +589,35 @@ export function ChatLinkClient({
 			}
 
 			try {
-				const res = await fetch(`/api/chat-link/${encodeURIComponent(slug)}/chat`, {
-					method: 'POST',
-					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({
-						message,
-						conversationId: convIdRef.current,
-						conversationToken: convTokenRef.current,
-						...(isFirst && source ? { source } : {}),
-						...(isFirst && leadRef.current
-							? {
-									visitorName: leadRef.current.name || undefined,
-									visitorPhone: leadRef.current.phone || undefined,
-								}
-							: {}),
-					}),
-				})
+				const fields: Record<string, string | undefined> = {
+					conversationId: convIdRef.current ?? undefined,
+					conversationToken: convTokenRef.current ?? undefined,
+					...(isFirst && source ? { source } : {}),
+					...(isFirst && leadRef.current
+						? {
+								visitorName: leadRef.current.name || undefined,
+								visitorPhone: leadRef.current.phone || undefined,
+							}
+						: {}),
+				}
+				let request: RequestInit
+				if (audio) {
+					const form = new FormData()
+					form.append('audio', audio, `voice.${audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm'}`)
+					for (const [key, value] of Object.entries(fields)) if (value) form.append(key, value)
+					request = { method: 'POST', body: form }
+				} else {
+					request = {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({ message, ...fields }),
+					}
+				}
+				const res = await fetch(`/api/chat-link/${encodeURIComponent(slug)}/chat`, request)
 
 				if (!res.ok || !res.body) {
 					const err = await res.json().catch(() => null)
+					dropVoiceBubble()
 					appendError(err?.error)
 					return
 				}
@@ -581,7 +637,16 @@ export function ChatLinkClient({
 						if (!line.startsWith('data:')) continue
 						try {
 							const evt = JSON.parse(line.slice(5).trim())
-							if (evt.type === 'meta' && evt.conversationId) {
+							if (evt.type === 'transcript' && typeof evt.text === 'string') {
+								// The voice question's words replace its placeholder.
+								message = evt.text
+								const id = userId
+								if (id) {
+									setMessages((current) =>
+										current.map((item) => (item.id === id ? { id, role: 'user', text: evt.text } : item)),
+									)
+								}
+							} else if (evt.type === 'meta' && evt.conversationId) {
 								const previousToken = evt.conversationId === convIdRef.current ? convTokenRef.current : null
 								const token = issuedToken ?? previousToken
 								convIdRef.current = evt.conversationId
@@ -620,6 +685,7 @@ export function ChatLinkClient({
 				}
 				if (started) upsertAssistant(true)
 			} catch {
+				dropVoiceBubble()
 				appendError()
 			} finally {
 				setStreaming(false)
@@ -812,7 +878,7 @@ export function ChatLinkClient({
 	return (
 		<div
 			ref={rootRef}
-			className="relative flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-[var(--bg-muted)] text-zinc-900"
+			className="fixed inset-x-0 top-0 flex h-[100dvh] flex-col overflow-hidden overscroll-none bg-[var(--bg-muted)] text-zinc-900"
 		>
 			<Background kind={settings.background} accent={accent} reduce={Boolean(reduce)} />
 
@@ -821,7 +887,7 @@ export function ChatLinkClient({
 				{/* Header — pt uses safe-area so it clears the notch/Dynamic Island
                                     in standalone or in-app browsers with viewport-fit=cover. */}
 				<header className="flex items-center gap-3 border-b border-black/[0.06] bg-white px-4 pb-3 [padding-top:max(env(safe-area-inset-top),12px)] md:bg-white/82 md:px-5 md:backdrop-blur-2xl">
-					<Avatar avatar={avatar} monogram={monogram} accent={accent} size={42} online={!closed} />
+					<Avatar avatar={avatar} monogram={monogram} accent={accent} size={42} />
 					<div className="min-w-0 flex-1">
 						<p className="truncate text-[15px] font-bold leading-tight">{name}</p>
 						<p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-zinc-500">
@@ -920,7 +986,11 @@ export function ChatLinkClient({
 				{/* Messages / intro */}
 				<div
 					ref={scrollerRef}
-					className={cn('flex-1 overflow-y-auto overscroll-contain px-4 py-5 [@media(max-height:700px)]:py-2', view !== 'chat' && 'hidden')}
+					className={cn(
+						'flex-1 overflow-y-auto overscroll-contain px-4 py-5 [@media(max-height:700px)]:py-2',
+						!leadPending && '[padding-bottom:calc(var(--dock-h,0px)+1rem)] [@media(max-height:700px)]:[padding-bottom:calc(var(--dock-h,0px)+0.5rem)]',
+						view !== 'chat' && 'hidden',
+					)}
 				>
 					{/* While hydrating from localStorage / server history, show a
                                             loading state so the page doesn't look frozen. */}
@@ -995,19 +1065,23 @@ export function ChatLinkClient({
 					)}
 				</div>
 
-				{/* Composer */}
-				<div
-					className={cn(
-						view !== 'chat' && 'hidden',
-						leadPending
-							? 'px-3 [padding-bottom:max(env(safe-area-inset-bottom),12px)] md:px-4'
-							: 'border-t border-black/[0.06] bg-white px-3 pt-3 [padding-bottom:max(env(safe-area-inset-bottom),12px)] md:bg-white/88 md:px-4 md:backdrop-blur-2xl',
-					)}
-				>
-					{leadPending ? (
-						poweredBy
-					) : (
-						<div style={composerAccent}>
+				{/* Composer. While chatting it floats over the messages as a glass
+				    card (.chat-dock, globals.css), inset from the edges like the
+				    panel's phone bar; the scroller keeps room for it (--dock-h).
+				    Before the lead form is done only the «Powered by» line sits here. */}
+				{leadPending ? (
+					<div className={cn(view !== 'chat' && 'hidden', 'px-3 [padding-bottom:max(env(safe-area-inset-bottom),12px)] md:px-4')}>
+						{poweredBy}
+					</div>
+				) : (
+					<div
+						ref={dockRef}
+						className={cn(
+							view !== 'chat' && 'hidden',
+							'pointer-events-none absolute inset-x-0 bottom-0 z-20 px-2 [padding-bottom:max(env(safe-area-inset-bottom),8px)] md:px-3 md:pb-3',
+						)}
+					>
+						<div className="chat-dock pointer-events-auto mx-auto w-full px-2 pb-1 pt-2" style={composerAccent}>
 							<ChatComposer
 								value={input}
 								onChange={onComposerChange}
@@ -1018,12 +1092,41 @@ export function ChatLinkClient({
 								sendLabel="ارسال"
 								sendButtonSize={44}
 								placeholder="پیام خود را بنویسید…"
+								voice={
+									settings.voiceInput && voiceSupported && !voiceOff
+										? {
+												language: 'fa',
+												locale: 'fa',
+												onAudio: (audio) => {
+													setVoiceNote('')
+													void send('', { audio })
+												},
+												onError: (code) => setVoiceNote(voiceNoteText(code)),
+												recordLabel: 'ضبط صدا — نگه دارید و حرف بزنید',
+												sendVoiceLabel: 'فرستادن پیام صوتی',
+												cancelLabel: 'لغو ضبط',
+												recordingLabel: 'در حال ضبط صدا',
+												slideCancelLabel: 'برای لغو بکشید',
+												slideLockLabel: 'برای قفل بالا ببرید',
+												transcribingLabel: 'در حال فرستادن…',
+											}
+										: undefined
+								}
 								className="[&_button]:!text-[color:var(--vgt-on-accent)] [&_button:hover:enabled]:!bg-[color:color-mix(in_srgb,var(--accent-strong)_86%,black)] [&_button:disabled]:!bg-[color:color-mix(in_srgb,var(--accent-strong)_13%,white)] [&_button:disabled]:!text-[color:var(--vgt-accent-ink)] [&_button:disabled]:!opacity-100"
-								footer={poweredBy}
+								footer={
+									<>
+										{voiceNote && (
+											<p role="status" className="px-2 pt-1.5 text-center text-[12px] leading-5 text-zinc-600">
+												{voiceNote}
+											</p>
+										)}
+										{poweredBy}
+									</>
+								}
 							/>
 						</div>
-					)}
-				</div>
+					</div>
+				)}
 			</div>
 		</div>
 	)
@@ -1036,14 +1139,12 @@ function Avatar({
 	monogram,
 	accent,
 	size,
-	online = false,
 	pulse = false,
 }: {
 	avatar: string | null
 	monogram: string
 	accent: string
 	size: number
-	online?: boolean
 	pulse?: boolean
 }) {
 	// Same rounded square as the widget header, so one assistant looks the
@@ -1082,9 +1183,6 @@ function Avatar({
 				>
 					{monogram}
 				</span>
-			)}
-			{online && (
-				<span className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
 			)}
 		</span>
 	)

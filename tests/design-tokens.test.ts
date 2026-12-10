@@ -95,4 +95,13 @@ describe('design tokens', () => {
     )
     expect(off).toEqual([])
   })
+
+  it('follows the phone keyboard only through lib/hooks/use-keyboard-fit', () => {
+    // A shell that sizes itself from visualViewport on its own gets pushed
+    // off screen by iOS (the chat link did). Use useKeyboardFit instead.
+    const off = [...files, ...sources(path.join(root, 'lib')).map((full) => path.relative(root, full))]
+      .filter((rel) => rel !== 'lib/hooks/use-keyboard-fit.ts')
+      .filter((rel) => /\bvisualViewport\b/.test(readFileSync(path.join(root, rel), 'utf8').replace(/\/\/.*$/gm, '')))
+    expect(off).toEqual([])
+  })
 })

@@ -479,8 +479,8 @@
                         '.vgt-launcher-label{font-family:var(--vgt-font);font-size:13px;font-weight:600;padding-inline-end:12px;white-space:nowrap;letter-spacing:0;}' +
                         // launcher ping (online presence)
                         '.vgt-launcher:not(.vgt-open)::after{content:"";position:absolute;top:6px;' +
-                        'inset-inline-end:6px;width:10px;height:10px;border-radius:50%;background:#22c55e;' +
-                        'border:2px solid var(--vgt-accent);box-shadow:0 0 0 0 rgba(34,197,94,.55);' +
+                        'inset-inline-end:6px;width:10px;height:10px;border-radius:50%;background:#10b981;' +
+                        'border:2px solid var(--vgt-accent);box-shadow:0 0 0 0 rgba(16,185,129,.55);' +
                         'animation:vgt-ping 2.4s cubic-bezier(.66,0,.34,1) 3;}' +
                         // panel — 100dvh avoids the iOS Safari URL-bar jump that 100vh causes;
                         // box-sizing:border-box so padding/border don't blow out the height.
@@ -500,11 +500,12 @@
                         'justify-content:center;background:var(--vgt-accent-soft);color:var(--vgt-accent);overflow:visible;}' +
                         '.vgt-ava img{width:100%;height:100%;object-fit:cover;border-radius:14px;}' +
                         '.vgt-ava svg{width:22px;height:22px;}' +
-                        '.vgt-ava-dot{position:absolute;bottom:-2px;inset-inline-end:-2px;width:11px;height:11px;border-radius:50%;' +
-                        'background:#22c55e;border:2px solid var(--vgt-head-bg);}' +
                         '.vgt-head-meta{flex:1;min-width:0;}' +
                         '.vgt-head-title{font-weight:700;font-size:15px;line-height:1.25;color:var(--vgt-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-                        '.vgt-head-sub{font-size:12px;color:var(--vgt-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+                        '.vgt-head-sub{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--vgt-muted);margin-top:2px;min-width:0;}' +
+                        '.vgt-sub-text{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+                        // Same green as the panel's «آنلاین» chip and the chat link (emerald-500).
+                        '.vgt-sub-dot{flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:#10b981;}' +
                         // ≥44px touch target (Apple HIG). display:flex already set.
                         '.vgt-close{background:transparent;border:none;color:var(--vgt-muted);cursor:pointer;padding:7px;border-radius:50%;' +
                         'min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s;}' +
@@ -516,7 +517,6 @@
                         '.vgt-head.vgt-head-grad .vgt-head-sub{color:var(--vgt-on-accent);opacity:.72;}' +
                         '.vgt-head.vgt-head-grad .vgt-ava{background:rgba(255,255,255,.16);color:var(--vgt-on-accent);' +
                         'box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);}' +
-                        '.vgt-head.vgt-head-grad .vgt-ava-dot{border-color:var(--vgt-accent);}' +
                         '.vgt-head.vgt-head-grad .vgt-close{color:var(--vgt-on-accent);opacity:.75;z-index:1;}' +
                         '.vgt-head.vgt-head-grad .vgt-close:hover{background:rgba(255,255,255,.15);opacity:1;}' +
                         // Recent chats: one quiet icon in the header (only once this browser
@@ -951,7 +951,7 @@
                         '@keyframes vgt-typing-in{from{opacity:0;transform:translateY(5px) scale(.98);}to{opacity:1;transform:translateY(0) scale(1);}}' +
                         '@keyframes vgt-typing-wave{0%,60%,100%{transform:translateY(0) scale(.86);opacity:.3;}30%{transform:translateY(-2px) scale(1);opacity:1;}}' +
                         '@keyframes vgt-typing-note-in{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:none;}}' +
-                        '@keyframes vgt-ping{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55);}70%{box-shadow:0 0 0 7px rgba(34,197,94,0);}100%{box-shadow:0 0 0 0 rgba(34,197,94,0);}}' +
+                        '@keyframes vgt-ping{0%{box-shadow:0 0 0 0 rgba(16,185,129,.55);}70%{box-shadow:0 0 0 7px rgba(16,185,129,0);}100%{box-shadow:0 0 0 0 rgba(16,185,129,0);}}' +
                         '@keyframes vgt-float{0%,100%{transform:translateY(0);}50%{transform:translateY(-5px);}}' +
                         '@keyframes vgt-spin{to{transform:rotate(360deg);}}' +
                         // ---- Reply-to (quote) UI ----
@@ -1274,8 +1274,12 @@
                 head.classList.toggle('vgt-head-grad', config.headerStyle === 'gradient')
 
                 headTitle.textContent = config.name || 'Vigent'
-                var dot = el('span', 'vgt-ava-dot')
-                headSub.textContent =
+                // One online dot, next to the status line (as on the chat link and in
+                // the panel), not a second one on the avatar.
+                headSub.textContent = ''
+                headSub.appendChild(el('span', 'vgt-sub-dot'))
+                headSub.appendChild(el('span', 'vgt-sub-text'))
+                headSub.lastChild.textContent =
                         config.subtitle || t('آنلاین — پاسخ فوری', 'Online — instant replies')
                 ava.innerHTML = ''
                 if (config.avatar) {
@@ -1286,7 +1290,6 @@
                 } else {
                         ava.innerHTML = svg(iconKey())
                 }
-                ava.appendChild(dot)
 
                 // launcher icon mirrors the chosen icon
                 launcherIco.innerHTML = svg(iconKey(), 'vgt-l-main') + svg('close', 'vgt-l-close')

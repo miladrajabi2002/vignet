@@ -14,6 +14,8 @@ import {
         createPublicConversationToken,
         verifyPublicConversationToken,
 } from '@/lib/security/public-conversation'
+import { transcribeAudio } from '@/lib/voice/stt'
+import { prefixSseEvent } from '@/lib/ai/sse-prefix'
 
 type Params = { params: Promise<{ slug: string }> }
 
@@ -27,6 +29,34 @@ const bodySchema = z.object({
         // Tracking link the visitor arrived through (`/c/slug?src=ig`), first message only.
         source: z.string().max(24).nullish(),
 })
+
+// A voice question arrives as multipart `audio` (no `message`), like the
+// widget's: transcribed on the business's credit and answered as text.
+const MAX_AUDIO_BYTES = 6 * 1024 * 1024
+
+type ParsedBody = z.infer<typeof bodySchema> & { audio?: Blob }
+
+async function readBody(req: Request): Promise<ParsedBody | null> {
+        if ((req.headers.get('content-type') ?? '').includes('multipart/form-data')) {
+                const form = await req.formData().catch(() => null)
+                const audio = form?.get('audio')
+                if (!(audio instanceof Blob) || audio.size === 0) return null
+                const field = (name: string) => {
+                        const value = form?.get(name)
+                        return typeof value === 'string' && value ? value : null
+                }
+                const parsed = bodySchema.omit({ message: true }).safeParse({
+                        conversationId: field('conversationId'),
+                        conversationToken: field('conversationToken'),
+                        visitorName: field('visitorName'),
+                        visitorPhone: field('visitorPhone'),
+                        source: field('source'),
+                })
+                return parsed.success ? { ...parsed.data, message: '', audio } : null
+        }
+        const parsed = bodySchema.safeParse(await req.json().catch(() => null))
+        return parsed.success ? parsed.data : null
+}
 
 /**
  * GET — fetch the persisted message history for a conversation.
@@ -124,11 +154,14 @@ export async function POST(req: Request, props: Params) {
                 return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429 })
         }
 
-        const json = await req.json().catch(() => null)
-        const parsed = bodySchema.safeParse(json)
-        if (!parsed.success) {
+        const body = await readBody(req)
+        if (!body) {
                 return NextResponse.json({ error: 'INVALID' }, { status: 400 })
         }
+        if (body.audio && body.audio.size > MAX_AUDIO_BYTES) {
+                return NextResponse.json({ error: 'TOO_LARGE' }, { status: 413 })
+        }
+        const parsed = { data: body }
         const authorizedConversationId = parsed.data.conversationId && verifyPublicConversationToken(
                 'chat-link',
                 parsed.data.conversationId,
@@ -208,6 +241,36 @@ export async function POST(req: Request, props: Params) {
                 }
         }
 
+        // Voice: only when the owner left «پیام صوتی» on for this link.
+        let message = parsed.data.message
+        let transcript: string | null = null
+        if (parsed.data.audio) {
+                if (!settings.voiceInput) {
+                        return NextResponse.json({ error: 'VOICE_DISABLED' }, { status: 403 })
+                }
+                if (!(await rateLimit(`chatlink-voice:${params.slug}:${ip}`, 6, 60, { failClosed: true }))) {
+                        return NextResponse.json({ error: 'RATE_LIMIT' }, { status: 429 })
+                }
+                try {
+                        transcript = (await transcribeAudio({
+                                audio: Buffer.from(await parsed.data.audio.arrayBuffer()),
+                                mime: parsed.data.audio.type || 'audio/webm',
+                                filename: 'chat-link-voice.webm',
+                                workspaceId: agent.workspaceId,
+                                agentId: agent.id,
+                                conversationId: authorizedConversationId,
+                        })).replace(/\s+/g, ' ').trim().slice(0, 4000)
+                } catch (error) {
+                        const code = error instanceof Error && error.message === 'NO_CREDIT' ? 'NO_CREDIT' : 'STT_FAILED'
+                        if (code !== 'NO_CREDIT') console.error('[chat-link/chat] transcription failed:', error)
+                        return NextResponse.json({ error: code }, { status: code === 'NO_CREDIT' ? 402 : 502 })
+                }
+                if (transcript.length < 2) {
+                        return NextResponse.json({ error: 'EMPTY_TRANSCRIPT' }, { status: 422 })
+                }
+                message = transcript
+        }
+
         // Their message is here: the dashboard stops showing «در حال نوشتن…».
         if (authorizedConversationId) void clearTyping(authorizedConversationId, 'customer', agent.workspaceId)
         const result = await startChat({
@@ -218,7 +281,7 @@ export async function POST(req: Request, props: Params) {
                                 typeof startChat
                         >[0]['agent']['promptConfig'],
                 },
-                message: parsed.data.message,
+                message,
                 conversationId: authorizedConversationId,
                 channel: 'CHAT_LINK',
                 contactName: identificationPolicy.leadCapture
@@ -244,7 +307,8 @@ export async function POST(req: Request, props: Params) {
         if (source && !authorizedConversationId) tagConversationSource(result.conversationId, source)
 
         const nextToken = createPublicConversationToken('chat-link', result.conversationId, params.slug)
-        return new Response(result.stream, {
+        // A voice question's transcript goes out as the first event.
+        return new Response(transcript ? prefixSseEvent(result.stream, { type: 'transcript', text: transcript }) : result.stream, {
                 headers: {
                         'Content-Type': 'text/event-stream; charset=utf-8',
                         'Cache-Control': 'no-cache, no-transform',

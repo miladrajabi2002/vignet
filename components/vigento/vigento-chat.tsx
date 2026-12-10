@@ -17,8 +17,9 @@
  *   POST   base  (JSON or multipart audio) → { conversationId, question, answer, tools, … }
  *   DELETE base?conversationId=…
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { useKeyboardFit } from '@/lib/hooks/use-keyboard-fit'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   Check,
@@ -270,73 +271,7 @@ export function VigentoChat({
 
   // ── Phones: cover the panel chrome and follow the visible viewport, so the
   // composer stays above the keyboard and the page behind never scrolls.
-  // Inline height/top are written only while the keyboard is open. iOS often
-  // sends no last event with the settled values once the keyboard closes, so
-  // a stale `top` used to leave the page one keyboard-height down with the
-  // composer under the toolbar: with the keyboard gone the inline values are
-  // dropped (CSS top-0 h-dvh takes over), and every focus change re-checks a
-  // frame later and again once the keyboard animation is over.
-  useLayoutEffect(() => {
-    const media = window.matchMedia('(max-width: 767px)')
-    const root = rootRef.current
-    const vv = window.visualViewport
-    if (!root) return
-    const html = document.documentElement
-    const previous = html.style.overflow
-    const release = () => {
-      root.style.removeProperty('height')
-      root.style.removeProperty('top')
-    }
-    const fit = () => {
-      if (!media.matches) {
-        release()
-        html.style.overflow = previous
-        return
-      }
-      html.style.overflow = 'hidden'
-      if (!vv) return
-      // The layout viewport keeps its height under the keyboard; the visual one shrinks.
-      const layoutHeight = Math.max(window.innerHeight, html.clientHeight)
-      const keyboard = layoutHeight - vv.height > 100 && vv.scale < 1.05
-      if (keyboard) {
-        root.style.height = `${vv.height}px`
-        root.style.top = `${vv.offsetTop}px`
-      } else {
-        release()
-        if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0)
-      }
-    }
-    let frame = 0
-    let late: number | undefined
-    const settle = () => {
-      fit()
-      cancelAnimationFrame(frame)
-      window.clearTimeout(late)
-      frame = requestAnimationFrame(fit)
-      late = window.setTimeout(fit, 400)
-    }
-    fit()
-    media.addEventListener('change', fit)
-    vv?.addEventListener('resize', settle)
-    vv?.addEventListener('scroll', fit)
-    window.addEventListener('resize', settle)
-    window.addEventListener('orientationchange', settle)
-    root.addEventListener('focusin', settle)
-    root.addEventListener('focusout', settle)
-    return () => {
-      cancelAnimationFrame(frame)
-      window.clearTimeout(late)
-      media.removeEventListener('change', fit)
-      vv?.removeEventListener('resize', settle)
-      vv?.removeEventListener('scroll', fit)
-      window.removeEventListener('resize', settle)
-      window.removeEventListener('orientationchange', settle)
-      root.removeEventListener('focusin', settle)
-      root.removeEventListener('focusout', settle)
-      html.style.overflow = previous
-      release()
-    }
-  }, [])
+  useKeyboardFit(rootRef)
 
   // Follow the newest message only while the reader sits at the bottom.
   const onScroll = () => {

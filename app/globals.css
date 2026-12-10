@@ -562,6 +562,37 @@
                 -webkit-backdrop-filter: blur(24px) saturate(180%);
         }
 
+        /*
+         * Chat link composer dock: a floating glass card over the messages,
+         * like the panel's phone bar (.shell-bar) — inset from the edges, so
+         * nothing fills the strip under it and iOS Safari keeps its own
+         * toolbar glass too. Real blur on phones on purpose: it is one small
+         * bar (the «ط۱۳» no-blur rule targets `backdrop-blur` utilities and
+         * cards, not this class). The shadow ends a few px below the card;
+         * a long one is cut by Safari's toolbar into a grey band.
+         */
+        .chat-dock {
+                border: 1px solid rgba(255, 255, 255, 0.8);
+                border-radius: var(--radius-sheet);
+                background: rgba(255, 255, 255, 0.62);
+                box-shadow: 0 -4px 16px -6px rgba(17, 17, 17, 0.1), 0 2px 6px -2px rgba(17, 17, 17, 0.08), 0 0 0 1px rgba(17, 17, 17, 0.04);
+                -webkit-backdrop-filter: blur(20px) saturate(160%);
+                backdrop-filter: blur(20px) saturate(160%);
+        }
+        .chat-dock [data-composer-pill] { background: rgba(255, 255, 255, 0.86); }
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+                .chat-dock { background: rgba(255, 255, 255, 0.96); }
+        }
+        @media (prefers-reduced-transparency: reduce) {
+                .chat-dock { background: var(--bg-elevated); -webkit-backdrop-filter: none; backdrop-filter: none; }
+                .chat-dock [data-composer-pill] { background: #fff; }
+        }
+
+        /* A phone sheet while the keyboard is open: its frame is the visible
+           area (useKeyboardFit), and the sheet never grows past it, so its
+           header stays on screen above the keyboard. */
+        .sheet-overlay[data-keyboard] > .sheet-panel { max-height: 100% !important; }
+
         .admin-typing-dot {
                 width: 0.32rem;
                 height: 0.32rem;

@@ -59,6 +59,11 @@ export interface ChatLinkSettings {
         website: string | null
         /** Show a few of the agent's products on the intro state. */
         showcase: boolean
+        /**
+         * Visitors may ask by voice (mic in the composer). Transcribed on the
+         * business's AI credit, answered in text. Default on, like the widget.
+         */
+        voiceInput: boolean
         /** Daily opening hours (Tehran time); outside them the page says «بسته». */
         hoursEnabled: boolean
         /** 'HH:MM', or '' when not set. */
@@ -100,6 +105,7 @@ export const DEFAULT_CHAT_LINK_SETTINGS: ChatLinkSettings = {
         instagram: null,
         website: null,
         showcase: false,
+        voiceInput: true,
         hoursEnabled: false,
         openAt: '',
         closeAt: '',
@@ -206,6 +212,7 @@ export function normalizeChatLinkSettings(raw: unknown): ChatLinkSettings {
                                 : null,
                 website: httpsUrl(c.website),
                 showcase: c.showcase === true,
+                voiceInput: c.voiceInput !== false,
                 hoursEnabled: c.hoursEnabled === true,
                 openAt: typeof c.openAt === 'string' && CLOCK.test(c.openAt) ? c.openAt : '',
                 closeAt: typeof c.closeAt === 'string' && CLOCK.test(c.closeAt) ? c.closeAt : '',

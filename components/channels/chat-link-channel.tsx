@@ -800,6 +800,15 @@ export function ChatLinkChannel({
                                                                         <CustomerFormNote agentId={agentId} leadCapture={effectiveSettings.leadCapture} required={effectiveSettings.leadCaptureRequired} />
                                                                 </Section>
 
+                                                                <Section title={tc('voiceInputLabel')}>
+                                                                        <Toggle
+                                                                                label={tc('voiceInputLabel')}
+                                                                                hint={tc('voiceInputHint')}
+                                                                                checked={settings.voiceInput}
+                                                                                onChange={(v) => patch({ voiceInput: v })}
+                                                                        />
+                                                                </Section>
+
                                                                 <Section title={t('hours')}>
                                                                         <Toggle
                                                                                 label={t('hours')}
