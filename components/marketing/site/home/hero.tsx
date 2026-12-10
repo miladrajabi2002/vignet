@@ -79,6 +79,28 @@ pill: 'An AI agent for businesses',
  * flight when the loop starts); `channel` names the channel the message
  * comes from, `result` indexes the results column.
  */
+/**
+ * W8 (owner's pick): the agent's reply is written out word by word once the
+ * thinking dots stop, instead of landing as a finished block. Plain inline
+ * spans on the hero's 12s clock (`.vg-w1`–`.vg-w3` in site.css), 35ms apart,
+ * so the bubble keeps its size and bidi order; reduced motion shows the text.
+ */
+const TYPED_CLOCK = ['vg-w1', 'vg-w2', 'vg-w3'] as const
+
+function TypedReply({ text, beat }: { text: string; beat: number }) {
+	const words = text.split(' ')
+	return (
+		<>
+			{words.map((word, index) => (
+				<span key={index} className={TYPED_CLOCK[beat]} style={{ '--w': index } as CSSProperties}>
+					{index > 0 ? ' ' : ''}
+					{word}
+				</span>
+			))}
+		</>
+	)
+}
+
 const HERO_BEATS: readonly { channel: ChannelId; inAt: number; result: number; outAt: number }[] = [
 	{ channel: 'instagram', inAt: -0.5, result: 0, outAt: 1.4 },
 	{ channel: 'telegram', inAt: 3.3, result: 2, outAt: 5.4 },
@@ -288,8 +310,8 @@ function WideStage({ locale, geo, className }: { locale: SiteLocale; geo: StageG
 						className={cn('bg-vg-ink px-3.5 py-2.5 text-[13px] leading-[1.8] text-white', ['vg-r1', 'vg-r2', 'vg-r3'][i])}
 						style={{ ...place({ x: geo.bubble.x, y: geo.bubble.replyY, w: geo.bubble.w }, m, W), borderRadius: bubbleOut }}
 					>
-						{reply.text}
-						<div className="mt-0.5 text-[12px] text-white">{reply.source}</div>
+						<TypedReply text={reply.text} beat={i} />
+						<div className={cn('mt-0.5 text-[12px] text-white', TYPED_CLOCK[i])} style={{ '--w': reply.text.split(' ').length } as CSSProperties}>{reply.source}</div>
 					</div>
 				))}
 				{copy.chips.map((chip, i) => (

@@ -228,6 +228,16 @@
 @keyframes vg-r1 { 0%, 11% { opacity: 0; transform: translateY(8px); } 14%, 29% { opacity: 1; transform: none; } 33%, 100% { opacity: 0; } }
 @keyframes vg-r2 { 0%, 44% { opacity: 0; transform: translateY(8px); } 47%, 62% { opacity: 1; transform: none; } 66%, 100% { opacity: 0; } }
 @keyframes vg-r3 { 0%, 77% { opacity: 0; transform: translateY(8px); } 80%, 95% { opacity: 1; transform: none; } 99%, 100% { opacity: 0; } }
+/* W8: each reply's words appear one after another as its bubble lands (same
+   12s clock; a word fades in over 180ms, the next starts 35ms later). Resting
+   opacity is 1, so the reduced-motion freeze shows the whole reply. */
+.vg-w1, .vg-w2, .vg-w3 { animation: 12s linear infinite; animation-delay: calc(var(--w, 0) * 35ms); }
+.vg-w1 { animation-name: vg-w1; }
+.vg-w2 { animation-name: vg-w2; }
+.vg-w3 { animation-name: vg-w3; }
+@keyframes vg-w1 { 0%, 11% { opacity: 0; } 12.5%, 100% { opacity: 1; } }
+@keyframes vg-w2 { 0%, 44% { opacity: 0; } 45.5%, 100% { opacity: 1; } }
+@keyframes vg-w3 { 0%, 77% { opacity: 0; } 78.5%, 100% { opacity: 1; } }
 @keyframes vg-g1 { 0%, 30%, 100% { border-color: rgba(17, 17, 17, .08); box-shadow: none; } 4%, 26% { border-color: rgba(138, 99, 0, .55); box-shadow: 0 0 0 4px rgba(138, 99, 0, .08); } }
 @keyframes vg-g2 { 0%, 34%, 63%, 100% { border-color: rgba(17, 17, 17, .08); box-shadow: none; } 37%, 59% { border-color: rgba(138, 99, 0, .55); box-shadow: 0 0 0 4px rgba(138, 99, 0, .08); } }
 @keyframes vg-g3 { 0%, 67%, 96%, 100% { border-color: rgba(17, 17, 17, .08); box-shadow: none; } 70%, 92% { border-color: rgba(138, 99, 0, .55); box-shadow: 0 0 0 4px rgba(138, 99, 0, .08); } }
