@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
-import { animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'framer-motion'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { Check, ChevronLeft, ChevronRight, Loader2, X } from '@/components/ui/icons'
 import { EASE } from '@/lib/motion'
 import { cn } from '@/lib/utils'
@@ -172,11 +172,12 @@ function SlideToConfirm({ label, armedLabel, knobLabel, armed, busy, disabled, o
 
 	const settle = (to: number) => animate(x, to, reduce ? { duration: 0 } : { duration: 0.28, ease: EASE.enter })
 
-	const onDragEnd = async (_: unknown, info: PanInfo) => {
+	const onDragEnd = async () => {
 		// The click that may follow this pointer-up belongs to the drag, not a tap.
 		window.requestAnimationFrame(() => { dragged.current = false })
 		if (disabled) return
-		if (progress.get() < 0.9 && info.velocity.x * sign < 800) {
+		// Distance only: a quick flick that stops short is not a confirmation.
+		if (progress.get() < 0.9) {
 			settle(0)
 			return
 		}

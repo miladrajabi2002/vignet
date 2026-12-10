@@ -10,13 +10,20 @@ import { useEffect, useState, type ReactNode } from 'react'
  */
 const played = new Set<string>()
 
+/** The last row starts at 320ms and runs 280ms: after this the cascade is over. */
+const CASCADE_MS = 700
+
 export function useStaggerOnce(id: string, fade = false): string {
-	const [className] = useState(() =>
+	const [className, setClassName] = useState(() =>
 		typeof window !== 'undefined' && played.has(id) ? '' : fade ? 'ui-stagger ui-stagger-fade' : 'ui-stagger',
 	)
 	useEffect(() => {
 		played.add(id)
-	}, [id])
+		if (!className) return
+		// Rows added later (a search, the next page) show at once, not 320ms late.
+		const timer = window.setTimeout(() => setClassName(''), CASCADE_MS)
+		return () => window.clearTimeout(timer)
+	}, [id, className])
 	return className
 }
 

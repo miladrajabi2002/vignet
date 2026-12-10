@@ -45,8 +45,12 @@ export function CreditMeter({
 		} catch {
 			/* storage blocked: show the meter as is */
 		}
-		if (seen === null || !Number.isFinite(seen) || seen >= balanceIRR) return
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+		if (seen === null || !Number.isFinite(seen) || seen >= balanceIRR || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			// Nothing to fill in: show the current count (also after a lower balance).
+			setFrom(filled)
+			setShown(filled)
+			return
+		}
 		const before = Math.max(0, Math.min(filled, Math.round((filled * seen) / balanceIRR)))
 		setFrom(before)
 		setShown(before)

@@ -100,30 +100,26 @@ function asBooking(value: unknown): Receipt['booking'] {
  * W7 (owner's pick): a booking the server recorded, as a small card under the
  * reply that made it: the service, day and time, and where it stands. A
  * confirmed booking that just arrived gets a short burst of gold sparks around
- * its mark (once, after mount, only within a minute of the message); a held
- * or pending one says what it waits for instead. Older receipts carry no
+ * its mark (once, after mount, only within a minute of the message); one
+ * held for its deposit says so instead. Older receipts carry no
  * details and show nothing, as before.
  */
 function BookingReceiptCard({ booking, locale, createdAt }: { booking: NonNullable<Receipt['booking']>; locale: Locale; createdAt?: string }) {
   const fa = locale === 'fa'
-  const confirmed = booking.rescheduled || booking.status === 'CONFIRMED'
+  const confirmed = booking.rescheduled || booking.status === 'CONFIRMED' || !booking.status
   const [spark, setSpark] = useState(false)
   useEffect(() => {
     if (!createdAt || booking.rescheduled || booking.status !== 'CONFIRMED') return
     if (Date.now() - new Date(createdAt).getTime() < 60_000) setSpark(true)
   }, [createdAt, booking.rescheduled, booking.status])
+  // A booking is only PENDING while its deposit is awaited (lib/bookings/service.ts).
+  const held = !booking.rescheduled && (booking.status === 'AWAITING_PAYMENT' || booking.status === 'PENDING')
   const title = booking.rescheduled
     ? (fa ? 'نوبت جابه‌جا شد' : 'Appointment moved')
-    : booking.status === 'AWAITING_PAYMENT'
+    : held
       ? (fa ? 'نوبت نگه داشته شد' : 'Appointment held')
-      : booking.status === 'PENDING'
-        ? (fa ? 'درخواست نوبت ثبت شد' : 'Appointment requested')
-        : (fa ? 'نوبت ثبت شد' : 'Appointment booked')
-  const waiting = booking.status === 'AWAITING_PAYMENT'
-    ? (fa ? 'منتظر پیش‌پرداخت' : 'Waiting for the deposit')
-    : booking.status === 'PENDING' && !booking.rescheduled
-      ? (fa ? 'منتظر تأیید شما' : 'Waiting for your approval')
-      : null
+      : (fa ? 'نوبت ثبت شد' : 'Appointment booked')
+  const waiting = held ? (fa ? 'منتظر پیش‌پرداخت' : 'Waiting for the deposit') : null
   return (
     <span role="listitem" className="appt-receipt flex w-full max-w-xs items-center gap-3 rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2.5 text-start shadow-[var(--elev-1)]">
       <span

@@ -44,7 +44,7 @@ export interface ConversationBookingReceipt {
   date: string
   /** Local clock time, «17:00». */
   time: string
-  /** CONFIRMED, PENDING (the owner approves it) or AWAITING_PAYMENT (a deposit holds it). */
+  /** CONFIRMED, or held for its deposit: AWAITING_PAYMENT (a card was sent) or PENDING. */
   status?: 'CONFIRMED' | 'PENDING' | 'AWAITING_PAYMENT'
   rescheduled?: boolean
 }

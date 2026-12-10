@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion'
 import { EASE } from '@/lib/motion'
@@ -18,7 +18,8 @@ export interface DeckRow {
 	primary?: boolean
 }
 
-export const DOT_TONE: Record<DeckTone, string> = { warn: 'bg-[#d97706]', bad: 'bg-[#dc2626]', neutral: 'bg-[#c9c5bf]' }
+/** The same dots as the desktop rows (waiting.tsx keeps its own copy: it is a server module). */
+const DOT_TONE: Record<DeckTone, string> = { warn: 'bg-[#d97706]', bad: 'bg-[#dc2626]', neutral: 'bg-[#c9c5bf]' }
 
 /** How the cards under the top one peek out: lower, smaller, quieter. */
 const DEPTH = [
@@ -38,6 +39,8 @@ export function WaitingDeck({ rows, lang }: { rows: DeckRow[]; lang: 'fa' | 'en'
 	const reduce = useReducedMotion()
 	const [top, setTop] = useState(0)
 	const [leaving, setLeaving] = useState<string | null>(null)
+	// A swipe that starts on the action must not also open it.
+	const dragged = useRef(false)
 	const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
 	const count = rows.length
 	const at = top % count
@@ -51,12 +54,13 @@ export function WaitingDeck({ rows, lang }: { rows: DeckRow[]; lang: 'fa' | 'en'
 		else setLeaving(rows[at].key)
 	}
 	const onDragEnd = (_: unknown, info: PanInfo) => {
+		window.requestAnimationFrame(() => { dragged.current = false })
 		if (Math.abs(info.offset.x) > 72 || Math.abs(info.velocity.x) > 500) next()
 	}
 
 	return (
 		<div className="px-3.5 pb-3.5" role="group" aria-roledescription={fa ? 'دستهٔ کارت' : 'card deck'} aria-label={fa ? 'منتظر شما' : 'Waiting for you'}>
-			<div className="relative h-[104px]">
+			<div className="relative h-[124px]">
 				<AnimatePresence initial={false}>
 					{visible.slice().reverse().map(({ row, depth }) => {
 						const isTop = depth === 0
@@ -67,7 +71,7 @@ export function WaitingDeck({ rows, lang }: { rows: DeckRow[]; lang: 'fa' | 'en'
 								aria-hidden={!isTop || undefined}
 								inert={!isTop || undefined}
 								className={cn(
-									'absolute inset-x-0 top-0 flex h-[88px] flex-col justify-between rounded-card border border-[var(--border-subtle)] px-3.5 py-2.5',
+									'absolute inset-x-0 top-0 flex h-[108px] flex-col justify-between rounded-card border border-[var(--border-subtle)] px-3.5 py-2.5',
 									isTop ? 'bg-[var(--bg-elevated)] shadow-[var(--elev-1)]' : 'bg-[var(--bg-muted)]',
 								)}
 								style={{ zIndex: 3 - depth, transformOrigin: 'top center' }}
@@ -83,6 +87,7 @@ export function WaitingDeck({ rows, lang }: { rows: DeckRow[]; lang: 'fa' | 'en'
 								}}
 								drag={isTop && !leaving && !reduce ? 'x' : false}
 								dragSnapToOrigin
+								onDragStart={() => { dragged.current = true }}
 								dragElastic={0.5}
 								onDragEnd={isTop ? onDragEnd : undefined}
 							>
@@ -100,16 +105,17 @@ export function WaitingDeck({ rows, lang }: { rows: DeckRow[]; lang: 'fa' | 'en'
 									<span className="flex items-center gap-1.5">
 										<button
 											type="button"
-											onClick={next}
-											className="spatial-press inline-flex min-h-9 items-center rounded-chip px-3 text-[13px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+											onClick={() => { if (!dragged.current) next() }}
+											className="spatial-press inline-flex min-h-10 items-center rounded-chip px-3 text-[13px] font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
 										>
 											{fa ? 'بعدی' : 'Next'}
 										</button>
 										<Link
 											href={row.href}
 											draggable={false}
+											onClick={(event) => { if (dragged.current) event.preventDefault() }}
 											className={cn(
-												'spatial-press inline-flex min-h-9 items-center rounded-chip px-3.5 text-[13px] font-bold',
+												'spatial-press inline-flex min-h-10 items-center rounded-chip px-3.5 text-[13px] font-bold',
 												row.primary ? 'bg-black text-white' : 'bg-[var(--bg-hover)] text-[var(--text-primary)]',
 											)}
 										>

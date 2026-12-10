@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import { LiveArrivalItem, LiveArrivalProvider } from '@/components/crm/live-arrivals'
 import { Chip, OvCard } from './parts'
 import { NotifyRow } from './notify-row'
-import { DOT_TONE, WaitingDeck } from './waiting-deck'
+import { WaitingDeck } from './waiting-deck'
 
 export type WaitingTone = 'warn' | 'bad' | 'neutral'
 
@@ -25,6 +25,7 @@ const ICON_TONE: Record<WaitingTone, string> = {
   bad: 'bg-[var(--danger-soft)] text-[var(--danger-ink)]',
   neutral: 'bg-[var(--bg-base)] text-[var(--text-secondary)]',
 }
+const DOT_TONE: Record<WaitingTone, string> = { warn: 'bg-[#d97706]', bad: 'bg-[#dc2626]', neutral: 'bg-[#c9c5bf]' }
 
 /**
  * «چه چیزی منتظر من است؟»: each thing that needs the owner counted once,
