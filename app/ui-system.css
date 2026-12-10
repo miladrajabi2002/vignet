@@ -797,3 +797,26 @@ html[dir='rtl'] .ui-upload-ring { transform: rotate(-90deg) scaleY(-1); }
 @media (prefers-reduced-motion: reduce) {
 	.chart-rise .recharts-bar-rectangle path { animation: none; }
 }
+
+/* ── The AI credit as ticks (W3, owner's pick) ──────────────────────────
+   components/dashboard/credit-meter.tsx: a lit tick is full height and ink;
+   an unlit one is half height and faint. Under the low-credit line the lit
+   ticks turn amber (warn, not gold: gold means live/AI). Ticks that a top-up
+   adds light up one after another (the delay is set per tick). */
+.credit-ticks { display: flex; align-items: flex-end; gap: 3px; block-size: 14px; }
+.credit-ticks > span {
+	flex: none;
+	inline-size: 6px;
+	block-size: 100%;
+	border-radius: 2px;
+	background: var(--text-primary);
+	opacity: 0.12;
+	transform: scaleY(0.5);
+	transform-origin: bottom;
+	transition: opacity var(--motion-enter) var(--ease-spatial), transform var(--motion-enter) var(--ease-spatial);
+}
+.credit-ticks > span[data-on] { opacity: 1; transform: none; }
+.credit-ticks--low > span { background: var(--warn-ink); }
+@media (prefers-reduced-motion: reduce) {
+	.credit-ticks > span { transition: none; }
+}

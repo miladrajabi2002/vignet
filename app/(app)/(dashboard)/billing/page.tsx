@@ -10,6 +10,7 @@ import { CUSTOMER_WHERE } from '@/lib/crm/customer'
 import { StatsCard } from '@/components/dashboard/stats-card'
 import { PlanCheckout } from '@/components/dashboard/plan-checkout'
 import { CreditTopup } from '@/components/dashboard/credit-topup'
+import { CreditMeter } from '@/components/dashboard/credit-meter'
 import { formatDateTime } from '@/lib/format'
 import { formatLocalizedDate } from '@/lib/localized-date'
 import { getEffectivePlanDefs, getEffectivePlanReplyPricesIRR, isPaidPlan, isUnlimitedPlanLimit, PAID_PLANS, PERIOD_DAYS, unlimitedPlanLabel } from '@/lib/billing/plans'
@@ -252,6 +253,12 @@ export default async function BillingPage(
           <p className="min-w-0">
             <span className="block text-[12px] text-[var(--text-muted)]">{locale === 'fa' ? 'اعتبار هوش مصنوعی · منقضی نمی‌شود' : 'AI credit · never expires'}</span>
             <span className="text-xl font-bold tabular-nums text-[var(--text-primary)]">{nf.format(balanceIRR / 10)} <span className="text-xs font-normal text-[var(--text-muted)]">{toman}</span></span>
+            <CreditMeter
+              replies={replyTiers.find((tier) => tier.id === 'fast')?.replies ?? replyTiers[0]?.replies ?? 0}
+              balanceIRR={balanceIRR}
+              scope={ws}
+              locale={locale === 'fa' ? 'fa' : 'en'}
+            />
           </p>
           <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
             <a href="#credit-topup" className="spatial-press inline-flex min-h-11 items-center justify-center rounded-btn border border-[var(--border-default)] bg-white px-4 text-sm font-semibold text-[var(--text-primary)]">
