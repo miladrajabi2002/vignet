@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, ChevronLeft } from "@/components/ui/icons";
 import { Sparkline } from "@/components/admin/sparkline";
+import { StatValue } from "@/components/admin/stat-value";
 import { computePeriodTrend, computeTrend, isTrendGood } from "@/components/admin/series-trend";
 import { TableLabels } from "@/components/admin/table-labels";
 import { cn } from "@/lib/utils";
@@ -139,6 +140,7 @@ const STAT_TILE = "bg-[var(--bg-muted)] text-[var(--text-secondary)]";
 export function StatCard({
   label,
   value,
+  unit,
   sub,
   icon,
   tone = "default",
@@ -151,7 +153,10 @@ export function StatCard({
   trendDays = 7,
 }: {
   label: string;
+  /** A number rolls to its new value when it changes (W1); a string is shown as is. */
   value: string | number;
+  /** Shown small after a numeric value, e.g. «تومان». */
+  unit?: string;
   sub?: string;
   icon?: React.ReactNode;
   tone?: StatTone;
@@ -214,6 +219,17 @@ export function StatCard({
             <span className="whitespace-nowrap text-[12px] font-normal text-[var(--text-muted)] sm:text-[13px]">
               {unitMatch[2]}
             </span>
+          </>
+        ) : typeof value === "number" ? (
+          <>
+            <span className="whitespace-nowrap">
+              <StatValue value={value} id={label} />
+            </span>
+            {unit && (
+              <span className="whitespace-nowrap text-[12px] font-normal text-[var(--text-muted)] sm:text-[13px]">
+                {unit}
+              </span>
+            )}
           </>
         ) : (
           valueText

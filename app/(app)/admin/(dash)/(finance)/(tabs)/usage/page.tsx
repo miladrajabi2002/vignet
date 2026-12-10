@@ -114,13 +114,14 @@ export default async function AdminUsagePage({ searchParams }: { searchParams: P
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 max-lg:[&>*:first-child]:col-span-2">
         <StatCard
           label="کل درخواست‌ها"
-          value={fa(callCount)}
+          value={callCount}
           icon={<Gauge className="h-5 w-5" />}
           tone="info"
         />
          <StatCard
            label="مبلغ کسرشده"
-           value={`${Math.round(totalChargedIRR / 10).toLocaleString('fa-IR')} تومان`}
+           value={Math.round(totalChargedIRR / 10)}
+           unit="تومان"
            icon={<Wallet className="h-5 w-5" />}
            tone="success"
          />

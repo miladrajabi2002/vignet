@@ -13,7 +13,6 @@ import {
 import {
   PageHeader,
   StatCard,
-  fmtIRR,
   fmtUSD,
   fa,
 } from './ui'
@@ -224,7 +223,8 @@ export default async function AdminOverviewPage(
         <div className="grid grid-cols-2 gap-3 min-[1380px]:grid-cols-4">
         <StatCard
           label="میانگین کسر هر پاسخ"
-          value={fmtIRR(aiOverview.requests > 0 ? Math.round(aiOverview.chargedIRR / aiOverview.requests) : 0)}
+          value={Math.round((aiOverview.requests > 0 ? Math.round(aiOverview.chargedIRR / aiOverview.requests) : 0) / 10)}
+          unit="تومان"
           sub={`${fa(aiOverview.requests)} پاسخ موفق — ۳۰ روز`}
           icon={<Coins className="h-5 w-5" />}
           tone="info"
@@ -242,7 +242,8 @@ export default async function AdminOverviewPage(
         />
         <StatCard
           label="درآمد کل (پس از کسر هزینه AI)"
-          value={fmtIRR(netRevenueIRR)}
+          value={Math.round(netRevenueIRR / 10)}
+          unit="تومان"
           sub={`کسر هزینه AI: ${fmtUSD(finance.openRouterCostUSD)} · ${fa(revenueKPIs.paidCount)} پرداخت موفق`}
           icon={<CircleDollarSign className="h-5 w-5" />}
           tone={netRevenueIRR >= 0 ? 'success' : 'danger'}
