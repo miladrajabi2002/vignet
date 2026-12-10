@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils'
 import { LiveArrivalItem, LiveArrivalProvider } from '@/components/crm/live-arrivals'
 import { Chip, OvCard } from './parts'
 import { NotifyRow } from './notify-row'
-import { WaitingDeck } from './waiting-deck'
 
 export type WaitingTone = 'warn' | 'bad' | 'neutral'
 
@@ -57,16 +56,9 @@ export function OverviewWaiting({
       </div>
 
       {rows.length ? (
-        <>
-        {/* W5: two or more things waiting are a deck on phones. */}
-        {rows.length > 1 && (
-          <div className="lg:hidden">
-            <WaitingDeck lang={lang} rows={rows.map(({ key, title, detail, href, action, tone, primary }) => ({ key, title, detail, href, action, tone, primary }))} />
-          </div>
-        )}
-        {/* OV-x2: a new row comes in with the inbox's own entrance. */}
+        // OV-x2: a new row comes in with the inbox's own entrance.
         <LiveArrivalProvider ids={rows.map((row) => row.key)}>
-        <ul className={cn('m-0 list-none p-0', rows.length > 1 && 'max-lg:hidden')}>
+        <ul className="m-0 list-none p-0">
           {rows.map((row) => {
             const Icon = row.icon
             return (
@@ -97,7 +89,6 @@ export function OverviewWaiting({
           })}
         </ul>
         </LiveArrivalProvider>
-        </>
       ) : (
         // One inset per card: the empty state sits on the card itself, so the
         // notifications callout below is the only filled block.
