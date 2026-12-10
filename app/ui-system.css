@@ -771,3 +771,29 @@ html[dir='rtl'] .ui-upload-ring { transform: rotate(-90deg) scaleY(-1); }
 @media (prefers-reduced-motion: reduce) {
 	.ui-stagger > * { animation: none; }
 }
+
+/* ── A monthly chart's bars rise once (W2, owner's pick) ────────────────
+   components/admin/trend-chart.tsx MonthlyBarChart: on first paint each bar
+   grows from the baseline on the arriving curve, 30ms after its neighbour.
+   CSS on the drawn rectangles, so recharts' own animation stays off and a
+   tooltip or resize never replays it. */
+.chart-rise .recharts-bar-rectangle path {
+	transform-box: fill-box;
+	transform-origin: bottom;
+	animation: ui-bar-rise var(--motion-reveal) var(--ease-spatial) backwards;
+}
+.chart-rise .recharts-bar-rectangle:nth-child(2) path { animation-delay: 30ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(3) path { animation-delay: 60ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(4) path { animation-delay: 90ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(5) path { animation-delay: 120ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(6) path { animation-delay: 150ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(7) path { animation-delay: 180ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(8) path { animation-delay: 210ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(9) path { animation-delay: 240ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(10) path { animation-delay: 270ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(11) path { animation-delay: 300ms; }
+.chart-rise .recharts-bar-rectangle:nth-child(n + 12) path { animation-delay: 330ms; }
+@keyframes ui-bar-rise { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) {
+	.chart-rise .recharts-bar-rectangle path { animation: none; }
+}

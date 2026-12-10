@@ -96,7 +96,8 @@ describe('owner console shell', () => {
       expect(text, `${file} imports a motion explainer`).not.toMatch(/components\/motion\/|live-empty-state|vg-anim/)
       expect(text, `${file} runs a decorative loop`).not.toMatch(/animate-(?:ping|pulse|bounce)/)
     }
-    // Charts paint instantly; recharts' mount animation stays off.
+    // Charts paint instantly; recharts' mount animation stays off. (The monthly
+    // chart's one-time bar rise, W2, is CSS in app/ui-system.css.)
     for (const chart of ['components/admin/trend-chart.tsx', 'components/admin/sparkline.tsx', 'components/admin/server-stats-widget.tsx']) {
       const text = source(chart)
       expect(text).toContain('isAnimationActive={false}')

@@ -124,11 +124,12 @@ function formatAxisTick(v: number, kind: FormatKind = 'number'): string {
   return n.toLocaleString('fa-IR', { maximumFractionDigits: 2 })
 }
 
-function ChartHead({ title, subtitle }: { title: string; subtitle?: string }) {
+function ChartHead({ title, subtitle, finding }: { title: string; subtitle?: string; finding?: React.ReactNode }) {
   return (
     <div className="mb-4">
       <h3 className="ui-h3">{title}</h3>
       {subtitle && <p className="ui-caption mt-0.5">{subtitle}</p>}
+      {finding}
     </div>
   )
 }
@@ -362,10 +363,26 @@ export function MonthlyBarChart({
   height?: number
   format?: FormatKind
 }) {
+  // W2 (owner's pick): the chart says what it found. The best month is named
+  // above the plot and its bar keeps the series colour; the rest step back
+  // to light grey. A chart of zeros has no peak.
+  let peak = -1
+  data.forEach((point, index) => {
+    if (point.value > 0 && (peak < 0 || point.value > data[peak].value)) peak = index
+  })
   return (
     <div className={CHART_CARD}>
-      <ChartHead title={title} subtitle={subtitle} />
-      <div style={{ height }}>
+      <ChartHead
+        title={title}
+        subtitle={subtitle}
+        finding={peak >= 0 ? (
+          <p className="mt-2 text-[15px] font-bold leading-6 text-[var(--text-primary)]">
+            اوج: {formatMonthTick(data[peak].month)}
+            <span className="ms-1.5 text-[13px] font-normal tabular-nums text-[var(--text-secondary)]">{formatValue(data[peak].value, format)}</span>
+          </p>
+        ) : undefined}
+      />
+      <div style={{ height }} className="chart-rise">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 5" />
@@ -384,7 +401,11 @@ export function MonthlyBarChart({
               formatter={(v) => [formatValue(Number(v), format), title]}
               labelFormatter={formatMonthTick}
             />
-            <Bar dataKey="value" fill={color} radius={[5, 5, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="value" fill={color} radius={[5, 5, 0, 0]} isAnimationActive={false}>
+              {data.map((point, index) => (
+                <Cell key={point.month} fill={peak < 0 || index === peak ? color : SECONDARY_FILL} />
+              ))}
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
       </div>
