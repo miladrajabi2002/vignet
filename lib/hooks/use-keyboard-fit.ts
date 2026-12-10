@@ -18,21 +18,20 @@ import { scrollBoxTo } from '@/lib/scroll-box'
  * - A zoomed page (vv.scale > 1) is not a keyboard: nothing is pinned.
  * - The page itself never scrolls while mounted (html overflow hidden).
  *
- * While the keyboard is open the shell carries `data-keyboard`, so CSS can
- * cap what sits inside it to the space that is left (see .sheet-panel).
+ * Only for a shell that IS the whole page. Never on a sheet or dialog over a
+ * page that scrolls (the payment sheet, Ask Vigent): there iOS already keeps
+ * the fixed layer above the keyboard, and moving it by vv.offsetTop as well
+ * pushed the sheet down behind the keyboard (Dec 2026).
  *
  * `onKeyboard` runs each time the keyboard is (still) open after a viewport
  * change; by default the focused field is brought into view inside its own
- * scroll area (never by scrolling the page). `active: false` detaches, for a
- * shell that only exists while open (pass the open flag). `page: false` is for
- * an overlay over a scrolled page (a sheet): it leaves the page's overflow
- * and scroll position alone — the page shell owns those.
+ * scroll area (never by scrolling the page).
  */
 export function useKeyboardFit(
   rootRef: RefObject<HTMLElement | null>,
-  options: { query?: string; onKeyboard?: () => void; active?: boolean; page?: boolean } = {},
+  options: { query?: string; onKeyboard?: () => void } = {},
 ) {
-  const { query = '(max-width: 767px)', active = true, page = true } = options
+  const { query = '(max-width: 767px)' } = options
   const onKeyboard = useRef(options.onKeyboard)
   useLayoutEffect(() => {
     onKeyboard.current = options.onKeyboard
@@ -40,7 +39,7 @@ export function useKeyboardFit(
 
   useLayoutEffect(() => {
     const root = rootRef.current
-    if (!active || !root || typeof window.matchMedia !== 'function') return
+    if (!root || typeof window.matchMedia !== 'function') return
     const media = window.matchMedia(query)
     const vv = window.visualViewport
     const html = document.documentElement
@@ -48,15 +47,14 @@ export function useKeyboardFit(
     const release = () => {
       root.style.removeProperty('height')
       root.style.removeProperty('top')
-      root.removeAttribute('data-keyboard')
     }
     const fit = () => {
       if (!media.matches) {
         release()
-        if (page) html.style.overflow = previous
+        html.style.overflow = previous
         return
       }
-      if (page) html.style.overflow = 'hidden'
+      html.style.overflow = 'hidden'
       if (!vv) return
       // The layout viewport keeps its height under the keyboard; the visual one shrinks.
       const layoutHeight = Math.max(window.innerHeight, html.clientHeight)
@@ -64,12 +62,11 @@ export function useKeyboardFit(
       if (keyboard) {
         root.style.height = `${vv.height}px`
         root.style.top = `${vv.offsetTop}px`
-        root.setAttribute('data-keyboard', '')
         if (onKeyboard.current) onKeyboard.current()
         else keepFocusedFieldInView(root)
       } else {
         release()
-        if (page && vv.scale < 1.05 && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0)
+        if (vv.scale < 1.05 && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0)
       }
     }
     let frame = 0
@@ -99,10 +96,10 @@ export function useKeyboardFit(
       window.removeEventListener('orientationchange', settle)
       root.removeEventListener('focusin', settle)
       root.removeEventListener('focusout', settle)
-      if (page) html.style.overflow = previous
+      html.style.overflow = previous
       release()
     }
-  }, [rootRef, query, active, page])
+  }, [rootRef, query])
 }
 
 /**

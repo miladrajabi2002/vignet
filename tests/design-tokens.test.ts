@@ -104,4 +104,12 @@ describe('design tokens', () => {
       .filter((rel) => /\bvisualViewport\b/.test(readFileSync(path.join(root, rel), 'utf8').replace(/\/\/.*$/gm, '')))
     expect(off).toEqual([])
   })
+
+  it('uses useKeyboardFit only on shells that are the whole page', () => {
+    // On a sheet over a scrolling page it pushed the sheet behind the iOS
+    // keyboard (payment sheet, Dec 2026): iOS already keeps those above it.
+    const PAGE_SHELLS = ['app/(app)/c/[slug]/chat-client.tsx', 'components/vigento/vigento-chat.tsx']
+    const users = files.filter((rel) => /\buseKeyboardFit\(/.test(readFileSync(path.join(root, rel), 'utf8')))
+    expect(users.sort()).toEqual(PAGE_SHELLS.sort())
+  })
 })

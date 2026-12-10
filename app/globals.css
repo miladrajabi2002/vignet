@@ -588,11 +588,6 @@
                 .chat-dock [data-composer-pill] { background: #fff; }
         }
 
-        /* A phone sheet while the keyboard is open: its frame is the visible
-           area (useKeyboardFit), and the sheet never grows past it, so its
-           header stays on screen above the keyboard. */
-        .sheet-overlay[data-keyboard] > .sheet-panel { max-height: 100% !important; }
-
         .admin-typing-dot {
                 width: 0.32rem;
                 height: 0.32rem;

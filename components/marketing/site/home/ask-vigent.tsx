@@ -21,7 +21,6 @@ import { VoiceWave } from '@/components/chat/voice-wave'
 import { ASK_INTENT_KEY, type AskIntent } from '@/components/marketing/ask-link'
 import type { SiteLocale } from '../ui'
 import { scrollBoxTo } from '@/lib/scroll-box'
-import { useKeyboardFit } from '@/lib/hooks/use-keyboard-fit'
 
 type Msg = { id: string; role: 'user' | 'assistant'; content: string; voice?: boolean }
 
@@ -538,10 +537,6 @@ function AskSheet({ locale, chat, intent, onClose, fa }: { locale: SiteLocale; c
 	const [prefill] = useState(() => (intent.q ? { text: intent.q, id: Date.now() } : null))
 	const [shown, setShown] = useState(false)
 	const [dragY, setDragY] = useState(0)
-	// Phones: the sheet's frame follows the visible viewport while the keyboard
-	// is open, so the chat sits above it with its header on screen.
-	const frameRef = useRef<HTMLDivElement>(null)
-	useKeyboardFit(frameRef, { query: '(max-width: 1023px)', page: false })
 	const drag = useRef<{ y: number; t: number } | null>(null)
 	const closing = useRef(false)
 
@@ -607,14 +602,14 @@ function AskSheet({ locale, chat, intent, onClose, fa }: { locale: SiteLocale; c
 	}
 
 	return (
-		<div ref={frameRef} className="sheet-overlay fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label={COPY[locale].title} dir={fa ? 'rtl' : 'ltr'}>
+		<div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label={COPY[locale].title} dir={fa ? 'rtl' : 'ltr'}>
 			<div
 				className="absolute inset-0 bg-black/50 transition-opacity duration-enter motion-reduce:transition-none"
 				style={{ opacity: shown ? Math.max(0.3, 1 - dragY / 500) : 0 }}
 				onClick={close}
 				aria-hidden
 			/>
-			<div className="sheet-panel absolute inset-x-0 bottom-0 flex h-[min(92dvh,46rem)] flex-col px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] motion-reduce:!transition-none" style={panelStyle}>
+			<div className="absolute inset-x-0 bottom-0 flex h-[min(92dvh,46rem)] flex-col px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] motion-reduce:!transition-none" style={panelStyle}>
 				<div className="flex justify-center py-2 touch-none" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
 					<span className="h-1.5 w-11 rounded-full bg-white/70" aria-hidden />
 				</div>
