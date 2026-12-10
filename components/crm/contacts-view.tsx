@@ -42,6 +42,7 @@ import {
 import { LiveEmptyState } from '@/components/ui/live-empty-state'
 import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { SegmentIndicator } from '@/components/ui/segment-indicator'
+import { StaggerOnce } from '@/components/ui/stagger-once'
 
 export interface ContactRow {
         id: string
@@ -886,7 +887,7 @@ function ListView({
                 <div>
                         {/* Phones: the conversations inbox's card (.cv-mlist) and row — picture
                             with the app mark, name and time, then the last message and the stage. */}
-                        <div className="cv-mlist divide-y divide-[var(--border-subtle)] overflow-hidden md:hidden">
+                        <StaggerOnce id="contacts-m" className="cv-mlist divide-y divide-[var(--border-subtle)] overflow-hidden md:hidden">
                                 {rows.map((c) => {
                                         const name = rowDisplayName(c, t('anonymous'))
                                         const normalizedStage = STAGES.includes(c.stage as Stage) ? c.stage as Stage : 'lead'
@@ -939,7 +940,7 @@ function ListView({
                                                 </LiveArrivalItem>
                                         )
                                 })}
-                        </div>
+                        </StaggerOnce>
 
                         {/* Desktop: the column table (artifact «لیست مشتریان دسکتاپ — طرح الف»).
                             Columns drop by width: channels from lg, score and conversations from xl. */}
@@ -953,7 +954,7 @@ function ListView({
                                         <span className={DESKTOP_COL.conversations}>{t('conversations')}</span>
                                         <span className={DESKTOP_COL.activity}>{t('lastSeen')}</span>
                                 </div>
-                                <div className="divide-y divide-[var(--border-subtle)]">
+                                <StaggerOnce id="contacts" className="divide-y divide-[var(--border-subtle)]">
                                 {rows.map((c) => {
                                         const name = rowDisplayName(c, t('anonymous'))
                                         const firstChannel = c.channels[0]
@@ -1030,7 +1031,7 @@ function ListView({
                                                 </LiveArrivalItem>
                                         )
                                 })}
-                                </div>
+                                </StaggerOnce>
                         </div>
                 </div>
         )

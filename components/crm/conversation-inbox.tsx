@@ -33,6 +33,7 @@ import { InboxRowPending } from '@/components/crm/inbox-row-pending'
 import { readCustomerSeenAt } from '@/lib/conversations/seen'
 import { pinnedConversationIds } from '@/lib/conversations/pins'
 import { cn } from '@/lib/utils'
+import { StaggerOnce } from '@/components/ui/stagger-once'
 
 /*
  * The conversation inbox (artifact «پنل طلایی» · note 2), one server component
@@ -540,7 +541,7 @@ export async function ConversationInbox({
 					<div className="cv-inbox-list">
 						{mode === 'page' && <MobileConversationList empty={emptyInbox} rows={mobileRows} />}
 						{pageItems.length > 0 ? (
-							<div className="cv-rows">{desktopRows}</div>
+							<StaggerOnce id="inbox" className="cv-rows">{desktopRows}</StaggerOnce>
 						) : (
 							<div className="cv-rows-empty">
 								{/* Tablets: the full empty card. Desktop: the 300px list column gets a quiet note (the pane beside it explains). */}

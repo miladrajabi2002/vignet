@@ -2,6 +2,7 @@
 
 import { useTabReveal } from '@/components/ui/tab-panel'
 import { formatPhone } from '@/lib/phone'
+import { StaggerOnce } from '@/components/ui/stagger-once'
 import Link from 'next/link'
 import { useRef, useState, type MouseEvent } from 'react'
 import {
@@ -68,7 +69,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
 
   return (
     <>
-      <div className="grid gap-3 md:hidden">
+      <StaggerOnce id="admin-users-m" className="grid gap-3 md:hidden">
         {users.map((user) => (
           <button
             key={user.id}
@@ -113,7 +114,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
             </span>
           </button>
         ))}
-      </div>
+      </StaggerOnce>
 
       <MobileBottomSheet
         open={selected !== null}

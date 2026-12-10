@@ -6,6 +6,8 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { Loader2, RotateCcw } from '@/components/ui/icons'
 import { useTranslations } from 'next-intl'
 import { LiveArrivalItem } from '@/components/crm/live-arrivals'
+import { cn } from '@/lib/utils'
+import { useStaggerOnce } from '@/components/ui/stagger-once'
 import { SWIPE_RESTORED, SwipeUndoStrip, swipeRestoreMotion } from '@/components/ui/swipe-row'
 import { UNDO_PICKUP_TTL_MS, UNDO_RESTORE_ENDPOINTS } from '@/lib/undo-queue'
 
@@ -26,6 +28,7 @@ export function useConversationInlineUndo() {
 export function MobileConversationList({ rows, empty }: { rows: InboxRow[]; empty: ReactNode }) {
   const router = useRouter()
   const reduceMotion = useReducedMotion()
+  const stagger = useStaggerOnce('inbox-m')
   const [deleted, setDeleted] = useState<DeletedRow[]>([])
   const [refreshingRestore, refreshRestore] = useTransition()
   const retained = new Map(deleted.map((item) => [item.id, item]))
@@ -68,7 +71,7 @@ export function MobileConversationList({ rows, empty }: { rows: InboxRow[]; empt
 
   return (
     <InlineUndoContext.Provider value={offerUndo}>
-      <div className="cv-mlist divide-y divide-[var(--border-subtle)] overflow-hidden rounded-b-card md:hidden md:[@media(hover:none)_and_(pointer:coarse)]:block">
+      <div className={cn('cv-mlist divide-y divide-[var(--border-subtle)] overflow-hidden rounded-b-card md:hidden md:[@media(hover:none)_and_(pointer:coarse)]:block', stagger)}>
         {visible.length === 0 ? <div className="p-3">{empty}</div> : visible.map((row) => {
           const item = retained.get(row.id)
           return (

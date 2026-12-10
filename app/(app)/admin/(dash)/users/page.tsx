@@ -33,6 +33,7 @@ import { PlanRing, PlanRingLegend } from '@/components/ui/plan-ring'
 import { planStanding } from '@/lib/billing/plan-standing'
 import { countPlansEndingSoon, planEndingSoonWhere } from '@/lib/admin/user-switcher'
 import { EdgeFade } from '@/components/dashboard/scroll-fx'
+import { StaggerOnce } from '@/components/ui/stagger-once'
 
 export const dynamic = 'force-dynamic'
 
@@ -392,7 +393,7 @@ export default async function AdminUsersPage(
               <Th>تاریخ عضویت</Th>
             </tr>
           </thead>
-          <tbody>
+          <StaggerOnce id="admin-users" as="tbody" fade>
             {items.map((u) => {
               const ws = u.workspace
               const standing = ws ? standingOf(ws) : null
@@ -446,7 +447,7 @@ export default async function AdminUsersPage(
                 </tr>
               )
             })}
-          </tbody>
+          </StaggerOnce>
         </TableShell>
         </div>
         </div>
