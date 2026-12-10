@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { BookOpen, ChevronDown, Package } from '@/components/ui/icons'
 import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 type Sources = {
   agentId?: string
@@ -78,7 +79,7 @@ export function MessageSources({
                   <Link href={`/products/${product.id}/edit`} className="flex items-start gap-2 rounded-xl p-1.5 hover:bg-[var(--bg-surface)]">
                     <Package className="mt-0.5 size-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
                     <span className="min-w-0 flex-1">
-                      <span className="block font-semibold text-[var(--text-primary)]">{product.name}</span>
+                      <span className="block font-semibold text-[var(--text-primary)]">{fa ? product.name : panelName(product.name, 'en')}</span>
                       <span className="block text-[12px] text-[var(--text-muted)]">
                         {fa ? 'محصول' : 'Product'}
                         {product.price != null ? ` · ${nf(product.price)} ${fa ? 'تومان' : 'Toman'}` : ''}

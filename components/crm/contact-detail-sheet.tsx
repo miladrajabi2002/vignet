@@ -43,6 +43,7 @@ import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { cn } from '@/lib/utils'
 import { SegmentIndicator } from '@/components/ui/segment-indicator'
 import { TabPanel } from '@/components/ui/tab-panel'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 type DetailTab = 'overview' | 'conversations' | 'edit'
 
@@ -750,7 +751,7 @@ function PurchasesSummary({ contactId, entries, locale, onAdd }: { contactId: st
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-medium text-[var(--text-primary)]">
                     {entry.kind === 'paid'
-                      ? entry.purchase.lines.map((line) => (line.quantity > 1 ? `${nf.format(line.quantity)}× ${line.name}` : line.name)).join('، ') || (fa ? `سفارش #${displayOrderCode(entry.purchase.code)}` : `Order #${displayOrderCode(entry.purchase.code)}`)
+                      ? entry.purchase.lines.map((line) => (line.quantity > 1 ? `${nf.format(line.quantity)}× ${panelName(line.name, locale)}` : panelName(line.name, locale))).join(fa ? '، ' : ', ') || (fa ? `سفارش #${displayOrderCode(entry.purchase.code)}` : `Order #${displayOrderCode(entry.purchase.code)}`)
                       : entry.order.title}
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-[var(--text-muted)]">
@@ -777,7 +778,7 @@ function PurchasesSummary({ contactId, entries, locale, onAdd }: { contactId: st
                     {(entry.order.items.length ? entry.order.items : [{ name: entry.order.title, quantity: 1, unitPrice: null }]).map((line, index) => (
                       <li key={index} className="flex items-start gap-2 py-2 text-[13px]">
                         <span className="shrink-0 font-bold tabular-nums text-[var(--text-secondary)]">{nf.format(line.quantity)}×</span>
-                        <span className="min-w-0 flex-1 break-words text-[var(--text-primary)]">{line.name}</span>
+                        <span className="min-w-0 flex-1 break-words text-[var(--text-primary)]">{panelName(line.name, locale)}</span>
                         {line.unitPrice != null && <span className="shrink-0 tabular-nums text-[var(--text-primary)]">{nf.format(Math.round(line.unitPrice * line.quantity))}</span>}
                       </li>
                     ))}

@@ -11,6 +11,7 @@ import { ProductImage } from '@/components/products/product-image'
 import { toEnglishDigits } from '@/lib/phone'
 import type { PayItem } from '@/lib/payments/card/items'
 import { cn } from '@/lib/utils'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 /** A line in the editor: a payment item plus a key for React and the photo it was picked with. */
 export type EditorItem = PayItem & { key: string; image?: string | null }
@@ -94,7 +95,7 @@ function ProductSearch({ fa, onPick, onClose }: { fa: boolean; onPick: (product:
 										<button type="button" disabled={product.active === false} onClick={() => onPick(product)} className="flex min-h-12 w-full items-center gap-2.5 rounded-control px-2 py-1 text-start hover:bg-[var(--bg-hover)] disabled:opacity-45">
 											{image ? <ProductImage src={image} alt="" loading="lazy" className="size-9 shrink-0 rounded-lg bg-[var(--bg-muted)] object-cover" /> : <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--bg-muted)] text-[var(--text-muted)]"><Package className="size-4" aria-hidden /></span>}
 											<span className="min-w-0 flex-1">
-												<span className="block truncate text-[13px] font-medium text-[var(--text-primary)]">{product.name}</span>
+												<span className="block truncate text-[13px] font-medium text-[var(--text-primary)]">{fa ? product.name : panelName(product.name, 'en')}</span>
 												<span className="block text-[12px] tabular-nums text-[var(--text-muted)]">{product.price != null ? `${nf.format(product.price)} ${fa ? 'تومان' : 'Toman'}` : (fa ? 'بدون قیمت' : 'No price')}</span>
 											</span>
 											<Plus className="size-4 shrink-0 text-[var(--text-muted)]" aria-hidden />
@@ -132,7 +133,7 @@ export function ItemsEditor({ items, onChange, fa, disabled }: { items: EditorIt
 							<div className="min-w-0 flex-1">
 								{item.productId ? (
 									<>
-										<p className="truncate text-[13px] font-medium text-[var(--text-primary)]">{item.name}</p>
+										<p className="truncate text-[13px] font-medium text-[var(--text-primary)]">{fa ? item.name : panelName(item.name, 'en')}</p>
 										<p className="text-[12px] tabular-nums text-[var(--text-muted)]">{item.unitPrice != null ? `${nf.format(item.unitPrice)} ${fa ? 'تومان' : 'Toman'}` : (fa ? 'بدون قیمت' : 'No price')}</p>
 									</>
 								) : (

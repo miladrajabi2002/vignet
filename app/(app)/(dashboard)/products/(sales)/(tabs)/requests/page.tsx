@@ -15,6 +15,7 @@ import { dateLocaleTag } from '@/lib/localized-date'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
 import { REQUEST_ACTION_STATUSES, REQUEST_CLOSED_STATUSES, REQUEST_LISTED_STATUSES, REQUEST_PAYING_STATUSES, isDeletableRequest } from '@/lib/commerce/request-states'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export const generateMetadata = dashboardTitle('درخواست‌های چت', 'Chat requests')
 
@@ -147,7 +148,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
   const byProduct = new Map<string, { name: string; alerts: typeof alerts }>()
   for (const alert of alerts) {
     const key = `${alert.productId}:${alert.variationId ?? ''}`
-    const label = alert.variantLabel ? `${alert.productName} — ${alert.variantLabel}` : alert.productName
+    const label = panelName(alert.variantLabel ? `${alert.productName} — ${alert.variantLabel}` : alert.productName, locale)
     const entry = byProduct.get(key) ?? { name: label, alerts: [] }
     entry.alerts.push(alert)
     byProduct.set(key, entry)
@@ -260,7 +261,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                         {items.length ? items.map((item, index) => (
                           <p key={index} className="flex items-start gap-2 leading-6">
                             <span className="num-center mt-0.5 grid h-5 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{num(item.quantity ?? 1)}×</span>
-                            <span className="min-w-0 break-words">{item.name ?? '—'}{item.variant ? <span className="text-[var(--text-muted)]"> · {item.variant}</span> : null}</span>
+                            <span className="min-w-0 break-words">{item.name ? panelName(item.name, locale) : '—'}{item.variant ? <span className="text-[var(--text-muted)]"> · {panelName(item.variant, locale)}</span> : null}</span>
                           </p>
                         )) : <p className="text-[var(--text-muted)]">—</p>}
                       </dd>

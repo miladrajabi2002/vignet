@@ -32,6 +32,7 @@ import { LiveEmptyState } from '@/components/ui/live-empty-state'
 import { PRODUCTS_VIEW_COOKIE } from '@/lib/products/view-preference'
 import { STOCK_FILTER_KEYS, stockFilterWhere, type StockFilter } from '@/lib/products/stock-filter'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export const generateMetadata = dashboardTitle('محصولات', 'Products')
 
@@ -419,7 +420,7 @@ export default async function ProductsPage(
           </DashboardPanel>
           <DashboardPanel title={fa ? 'پرجستجوترین محصولات' : 'Most viewed products'} subtitle={fa ? 'بر اساس دفعاتی که ایجنت دنبالشان گشته' : 'By agent query count'}>
             <DashboardBarList
-              data={topProductsByQuery.map((p) => ({ label: p.name, value: p.queryCount }))}
+              data={topProductsByQuery.map((p) => ({ label: panelName(p.name, locale), value: p.queryCount }))}
               emptyText={fa ? 'هنوز محصولی جستجو نشده است' : 'No products queried yet'}
             />
           </DashboardPanel>

@@ -21,6 +21,7 @@ import {
 import { CopyButton } from '@/components/ui/copy-button'
 import { ProductImage } from '@/components/products/product-image'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export const generateMetadata = dashboardTitle('محصول', 'Product')
 
@@ -115,7 +116,7 @@ export default async function ProductDetailPage(
           )}
         </div>
         <div className="min-w-0">
-          <h1 className="text-base font-medium leading-7 text-[var(--text-primary)] md:text-[22px]">{product.name}</h1>
+          <h1 className="text-base font-medium leading-7 text-[var(--text-primary)] md:text-[22px]">{panelName(product.name, locale)}</h1>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <span className={`inline-flex h-[26px] items-center gap-1.5 rounded-full px-2.5 text-xs font-medium ${product.active ? 'bg-[#e8f4ec] text-[#11622f]' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]'}`}>
               <span className="h-[7px] w-[7px] rounded-full bg-current" aria-hidden="true" />
@@ -137,14 +138,14 @@ export default async function ProductDetailPage(
             ) : (
               <div className="mt-3 flex flex-wrap gap-3">
                 <div className="relative h-56 w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-muted)] sm:h-[236px] sm:w-[236px]">
-                  <ProductImage src={product.images[0]} alt={product.name} width={640} height={640} decoding="async" className="h-full w-full object-cover" />
+                  <ProductImage src={product.images[0]} alt={panelName(product.name, locale)} width={640} height={640} decoding="async" className="h-full w-full object-cover" />
                   <span className="absolute end-2.5 top-2.5 inline-flex h-[26px] items-center rounded-full bg-scrim/80 px-2.5 text-xs font-medium text-snow">{L('تصویر اصلی', 'Main image')}</span>
                 </div>
                 {extraImages.length > 0 && (
                   <div className="grid w-full grid-cols-4 gap-3 sm:w-[236px] sm:grid-cols-2">
                     {extraImages.map((src, i) => (
                       <div key={`${src}-${i}`} className="aspect-square overflow-hidden rounded-2xl bg-[var(--bg-muted)] sm:aspect-auto sm:h-28">
-                        <ProductImage src={src} alt={`${product.name} ${i + 2}`} width={240} height={240} className="h-full w-full object-cover" />
+                        <ProductImage src={src} alt={`${panelName(product.name, locale)} ${i + 2}`} width={240} height={240} className="h-full w-full object-cover" />
                       </div>
                     ))}
                   </div>
@@ -327,7 +328,7 @@ export default async function ProductDetailPage(
           {/* Category & tags */}
           <section className={`${card} max-lg:order-7`} aria-labelledby="pd-cat">
             <h2 id="pd-cat" className={cardTitle}>{L('دسته و تگ', 'Category & tags')}</h2>
-            <p className="mt-3 text-sm text-[var(--text-primary)]">{product.category?.name ?? t('form.noCategory')}</p>
+            <p className="mt-3 text-sm text-[var(--text-primary)]">{product.category ? panelName(product.category.name, locale) : t('form.noCategory')}</p>
             {product.tags.length > 0 ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {product.tags.map((tag) => (

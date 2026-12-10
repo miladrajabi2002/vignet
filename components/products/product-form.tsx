@@ -16,6 +16,7 @@ import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-bu
 import { buttonClass } from '@/components/ui/button-styles'
 import { UploadDropzone, uploadFileWithProgress } from '@/components/ui/upload-dropzone'
 import { ProductImage } from '@/components/products/product-image'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export interface CategoryOption {
   id: string
@@ -294,7 +295,7 @@ export function ProductForm({
             {form.images[0] ? <ProductImage src={form.images[0]} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center text-[var(--text-muted)]"><ImageOff className="h-5 w-5" aria-hidden="true" /></span>}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-base font-medium leading-7 text-[var(--text-primary)] md:text-[22px]">{form.name || t('namePlaceholder')}</p>
+            <p className="truncate text-base font-medium leading-7 text-[var(--text-primary)] md:text-[22px]">{form.name ? panelName(form.name, persianDigits ? 'fa' : 'en') : t('namePlaceholder')}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-medium">
               <span className={cn('inline-flex h-[26px] items-center gap-1.5 rounded-full px-2.5', form.active ? 'bg-[#e8f4ec] text-[#11622f]' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]')}>
                 <span className="h-[7px] w-[7px] rounded-full bg-current" aria-hidden="true" />{form.active ? L('فعال', 'Active') : L('غیرفعال', 'Inactive')}
@@ -686,7 +687,7 @@ export function ProductForm({
                   ariaLabel={t('category')}
                   options={[
                     { value: '', label: t('noCategory') },
-                    ...categories.map((category) => ({ value: category.id, label: category.name })),
+                    ...categories.map((category) => ({ value: category.id, label: panelName(category.name, persianDigits ? 'fa' : 'en') })),
                   ]}
                 />
               </Field>

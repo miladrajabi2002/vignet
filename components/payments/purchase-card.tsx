@@ -5,6 +5,7 @@ import { PaymentHandledButton } from '@/components/payments/payment-actions'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import type { Purchase } from '@/lib/payments/card/fulfilment'
 import { cn } from '@/lib/utils'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 const CONFIRMED_BY: Record<string, [string, string]> = {
 	AUTO: ['خودکار با پیامک بانک', 'By the bank SMS'],
@@ -55,7 +56,7 @@ export function PurchaseCard({ purchase, locale, conversationLink = true, action
 					<li key={index} className="flex items-start gap-3 py-2.5 first:pt-0">
 						<span className="num-center mt-0.5 grid h-6 min-w-7 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{nf.format(line.quantity)}×</span>
 						<span className="min-w-0 flex-1">
-							<span className="block break-words text-[13px] font-medium leading-6 text-[var(--text-primary)]">{line.name}</span>
+							<span className="block break-words text-[13px] font-medium leading-6 text-[var(--text-primary)]">{panelName(line.name, locale)}</span>
 							{line.variant || (line.unitPrice != null && line.quantity > 1) ? (
 								<span className="block text-[12px] text-[var(--text-muted)]">
 									{[line.variant, line.unitPrice != null && line.quantity > 1 ? `${fa ? 'هر عدد' : 'each'} ${money(line.unitPrice)}` : null].filter(Boolean).join(' · ')}

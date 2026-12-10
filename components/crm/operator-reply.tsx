@@ -19,6 +19,7 @@ import type { ThreadMessage } from './conversation-thread'
 import { ProductImage } from '@/components/products/product-image'
 import { AmountField, formatAmountInput, ItemsEditor, itemsTotal, toPayItems, type EditorItem } from '@/components/payments/payment-request-fields'
 import { MIN_PAY_AMOUNT_TOMAN, paymentCreateErrorText } from '@/lib/payments/card/create-errors'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 type DeliveryFeedback = {
   status: 'sent' | 'stored' | 'unavailable' | 'failed'
@@ -471,7 +472,7 @@ export function OperatorReply({
               <li key={product.id} className="flex w-44 shrink-0 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-white p-1.5">
                 <ProductThumb product={product} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12px] font-medium text-[var(--text-primary)]" title={product.name}>{product.name}</p>
+                  <p className="truncate text-[12px] font-medium text-[var(--text-primary)]" title={panelName(product.name, locale)}>{panelName(product.name, locale)}</p>
                   <p className="truncate text-[12px] tabular-nums text-[var(--text-muted)]">
                     {product.price != null ? `${nf.format(product.price)} ${fa ? 'تومان' : 'Toman'}` : '—'}
                   </p>
@@ -480,7 +481,7 @@ export function OperatorReply({
                   type="button"
                   onClick={() => toggleProduct(product)}
                   disabled={busy}
-                  aria-label={fa ? `حذف ${product.name}` : `Remove ${product.name}`}
+                  aria-label={fa ? `حذف ${product.name}` : `Remove ${panelName(product.name, 'en')}`}
                   className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -913,7 +914,7 @@ function ProductPicker({
                     </span>
                     <ProductThumb product={product} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium text-[var(--text-primary)]">{product.name}</span>
+                      <span className="block truncate text-[13px] font-medium text-[var(--text-primary)]">{fa ? product.name : panelName(product.name, 'en')}</span>
                       <span className="block truncate text-[12px] tabular-nums text-[var(--text-secondary)]">
                         {product.price != null ? `${nf.format(product.price)} ${fa ? 'تومان' : 'Toman'}` : (fa ? 'بدون قیمت' : 'No price')}
                         {inactive

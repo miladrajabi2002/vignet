@@ -7,6 +7,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { DialogShell } from '@/components/ui/dialog-shell'
 import { MaterialSelect } from '@/components/ui/material-select'
 import type { CategoryNode } from '@/components/products/categories-sheet'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 type Impact = { products: number; activeProducts: number; children: string[]; synced: boolean }
 
@@ -68,7 +69,7 @@ export function DeleteCategoryDialog({
         <div className="flex items-start gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-red-500/10 text-red-600"><Trash2 className="h-5 w-5" /></span>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-[var(--text-primary)]">{fa ? `حذف «${category.name}»` : `Delete “${category.name}”`}</p>
+            <p className="text-sm font-bold text-[var(--text-primary)]">{fa ? `حذف «${category.name}»` : `Delete “${panelName(category.name, 'en')}”`}</p>
             <p className="mt-1 text-[13px] leading-6 text-[var(--text-secondary)]">
               {fa ? 'خود محصولات حذف نمی‌شوند؛ فقط این دسته از ساختار کاتالوگ و منو برداشته می‌شود.' : 'Products are never deleted; only this category leaves the catalog and menu structure.'}
             </p>
@@ -116,7 +117,7 @@ export function DeleteCategoryDialog({
               ariaLabel={fa ? 'محصولاتش کجا بروند؟' : 'Where should its products go?'}
               value={moveTo}
               onValueChange={setMoveTo}
-              options={[{ value: '', label: fa ? 'بدون دسته بمانند' : 'Leave without a category' }, ...targets.map((item) => ({ value: item.id, label: item.name }))]}
+              options={[{ value: '', label: fa ? 'بدون دسته بمانند' : 'Leave without a category' }, ...targets.map((item) => ({ value: item.id, label: fa ? item.name : panelName(item.name, 'en') }))]}
             />
           </div>
         )}

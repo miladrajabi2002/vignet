@@ -16,6 +16,7 @@ import { queueUndo } from '@/lib/undo-queue'
 import { cn } from '@/lib/utils'
 import { ProductImage } from '@/components/products/product-image'
 import { DANGER_ICON_BUTTON } from '@/components/ui/button-styles'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export interface ProductRow {
   id: string
@@ -207,7 +208,7 @@ export function ProductTable({
                 <SelectCheckbox
                   selection={selection}
                   id={product.id}
-                  label={fa ? `انتخاب ${product.name}` : `Select ${product.name}`}
+                  label={fa ? `انتخاب ${product.name}` : `Select ${panelName(product.name, locale)}`}
                 />
                 <span className={cn('grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[var(--bg-muted)] text-[var(--text-muted)]', !product.active && 'opacity-60')}>
                   {product.images[0] ? (
@@ -222,14 +223,15 @@ export function ProductTable({
                 <div className="ui-ptable-name min-w-0">
                   <Link
                     href={`/products/${product.id}`}
-                    title={product.name}
-                    className={cn('block truncate text-[13px] font-bold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]', product.active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]')}
+                    title={panelName(product.name, locale)}
+                    dir="auto"
+                    className={cn('ui-name block truncate text-[13px] font-bold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]', product.active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]')}
                   >
-                    {product.name}
+                    {panelName(product.name, locale)}
                   </Link>
                   <p className="flex min-w-0 items-center gap-1.5 truncate text-[12px] text-[var(--text-muted)]">
                     {locked && <Store className="h-3 w-3 shrink-0" aria-label={fa ? 'همگام با فروشگاه' : 'Synced from the store'} />}
-                    <span className="truncate">{product.category?.name ?? (fa ? 'بدون دسته' : 'No category')}</span>
+                    <span className="truncate">{product.category ? panelName(product.category.name, locale) : (fa ? 'بدون دسته' : 'No category')}</span>
                     {failedId === product.id && <span role="alert" className="shrink-0 text-[var(--red)]">· {fa ? 'ذخیره نشد' : 'Not saved'}</span>}
                   </p>
                 </div>
@@ -239,7 +241,7 @@ export function ProductTable({
                     value={product.price}
                     display={product.price != null ? nf.format(product.price) : '—'}
                     muted={product.price == null}
-                    label={fa ? `قیمت ${product.name}` : `Price of ${product.name}`}
+                    label={fa ? `قیمت ${product.name}` : `Price of ${panelName(product.name, locale)}`}
                     disabled={locked}
                     disabledTitle={lockedTitle}
                     suffix={product.comparePrice != null && product.price != null && product.comparePrice > product.price ? (
@@ -255,7 +257,7 @@ export function ProductTable({
                     display={product.stock === null ? t('unlimited') : out ? t('outOfStock') : (fa ? `${nf.format(product.stock)} عدد` : `${product.stock} units`)}
                     tone={out ? 'danger' : low ? 'warn' : undefined}
                     muted={product.stock === null}
-                    label={fa ? `موجودی ${product.name}` : `Stock of ${product.name}`}
+                    label={fa ? `موجودی ${product.name}` : `Stock of ${panelName(product.name, locale)}`}
                     hint={fa ? 'خالی یعنی نامحدود' : 'Empty = unlimited'}
                     disabled={locked}
                     disabledTitle={lockedTitle}
@@ -274,14 +276,14 @@ export function ProductTable({
                   <Switch
                     checked={product.active}
                     onChange={(value) => void patch(product.id, { active: value })}
-                    aria-label={fa ? `نمایش ${product.name} به مشتری` : `Show ${product.name} to customers`}
+                    aria-label={fa ? `نمایش ${product.name} به مشتری` : `Show ${panelName(product.name, locale)} to customers`}
                     title={fa ? 'نمایش به مشتری' : 'Show to customers'}
                   />
                 </div>
 
                 <RowMenu
                   fa={fa}
-                  title={product.name}
+                  title={panelName(product.name, locale)}
                   editHref={`/products/${product.id}/edit`}
                   editLabel={t('edit')}
                   deleteLabel={t('delete')}
