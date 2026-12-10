@@ -7,7 +7,7 @@
  * 16px inputs (no iOS zoom), streaming replies with product cards.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight as BackArrow } from 'lucide-react'
@@ -33,6 +33,7 @@ import { parseCheckoutDirective, type CheckoutCard } from '@/lib/commerce/checko
 import { LATIN_DIGIT_RE, latinDigitToPersian } from '@/lib/agent/parsers/digits'
 import { scrollBoxTo } from '@/lib/scroll-box'
 import { keepFocusedFieldInView, useKeyboardFit } from '@/lib/hooks/use-keyboard-fit'
+import { EASE } from '@/lib/motion'
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -172,6 +173,16 @@ export function ChatLinkClient({
 	const accent = settings.primaryColor
 	const onAccent = contrastOn(accent)
 	const reduce = useReducedMotion()
+	// W9: the suggested question just tapped and where its button was. A ref,
+	// not a field on the message: messages are saved, and a reload must not
+	// replay the move.
+	const pickedRef = useRef<{ text: string; rect: DOMRect; at: number } | null>(null)
+	const takePicked = useCallback(() => {
+		const picked = pickedRef.current
+		pickedRef.current = null
+		// A send that never showed the message must not move a later one.
+		return picked && performance.now() - picked.at < 1500 ? picked.rect : null
+	}, [])
 
 	const convKey = `vgt-cl-conv-${slug}`
 	const msgsKey = `vgt-cl-msgs-${slug}`
@@ -1030,7 +1041,10 @@ export function ChatLinkClient({
 								leadRef.current = null
 								setLeadPending(false)
 							}}
-							onPick={(q) => void send(q)}
+							onPick={(q, from) => {
+								pickedRef.current = from ? { text: q, rect: from, at: performance.now() } : null
+								void send(q)
+							}}
 						/>
 					) : (
 						<div dir="ltr" className="flex flex-col gap-2.5 pb-2">
@@ -1041,6 +1055,7 @@ export function ChatLinkClient({
 									tick={ticks.get(m.id)}
 									accent={accent}
 									onAccent={onAccent}
+									takeFlip={m.role === 'user' && pickedRef.current?.text === m.text ? takePicked : undefined}
 									onRetry={
 										m.role === 'error' && m.retryText
 											? () => void send(m.retryText!, { appendUser: false, removeErrorId: m.id })
@@ -1193,6 +1208,14 @@ function Avatar({
 	)
 }
 
+/**
+ * The first screen settles in one short cascade (M4, owner's pick): avatar,
+ * name, welcome, then the suggested questions, all within half a second on the
+ * arriving curve. It used to take about a second before the buttons could be
+ * tapped.
+ */
+const INTRO_IN = { duration: 0.28, ease: EASE.enter }
+
 function Intro(props: {
 	name: string
 	avatar: string | null
@@ -1217,7 +1240,8 @@ function Intro(props: {
 	setLeadPhone: (v: string) => void
 	submitLead: () => void
 	onSkip: () => void
-	onPick: (q: string) => void
+	/** `from` is the tapped button's place, so the first message can grow out of it (W9). */
+	onPick: (q: string, from?: DOMRect) => void
 }) {
 	const reduce = useReducedMotion()
 	const {
@@ -1272,7 +1296,7 @@ function Intro(props: {
 			<motion.div
 				initial={reduce ? false : { opacity: 0, scale: 0.96 }}
 				animate={{ opacity: 1, scale: 1 }}
-				transition={{ duration: 0.5, ease: 'easeOut' }}
+				transition={{ ...INTRO_IN, delay: 0 }}
 				// Over a cover the avatar sits on its lower edge, like a profile photo.
 				// zoom (not scale) so the smaller avatar also takes less room.
 				className={cn(cover && !leadPending && '-mt-9 rounded-sheet bg-[var(--bg-surface)] p-1', '[@media(max-height:760px)]:[zoom:0.76]')}
@@ -1284,7 +1308,7 @@ function Intro(props: {
 				<motion.span
 					initial={reduce ? false : { opacity: 0, y: 8 }}
 					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.15, duration: 0.45 }}
+					transition={{ ...INTRO_IN, delay: 0.04 }}
 					className="mt-5 inline-flex min-h-9 items-center gap-1.5 rounded-full [@media(max-height:760px)]:mt-3 border border-black/[0.08] bg-white/85 px-3.5 text-[12px] tracking-wide text-zinc-600 shadow-[var(--elev-1)] md:backdrop-blur"
 				>
 					<Sparkles className="h-3 w-3" style={{ color: accent }} />
@@ -1295,7 +1319,7 @@ function Intro(props: {
 			<motion.h1
 				initial={reduce ? false : { opacity: 0, y: 8 }}
 				animate={{ opacity: 1, y: 0 }}
-				transition={{ delay: 0.22, duration: 0.45 }}
+				transition={{ ...INTRO_IN, delay: 0.08 }}
 				className="mt-3 text-2xl font-bold tracking-tight"
 			>
 				{name}
@@ -1305,7 +1329,7 @@ function Intro(props: {
 				<motion.p
 					initial={reduce ? false : { opacity: 0, y: 8 }}
 					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.3, duration: 0.45 }}
+					transition={{ ...INTRO_IN, delay: 0.12 }}
 					className="mt-1.5 max-w-xs text-sm text-zinc-500"
 				>
 					{tagline}
@@ -1325,7 +1349,7 @@ function Intro(props: {
 				<motion.div
 					initial={reduce ? false : { opacity: 0, y: 10 }}
 					animate={{ opacity: 1, y: 0 }}
-					transition={{ delay: 0.4, duration: 0.5 }}
+					transition={{ ...INTRO_IN, delay: 0.16 }}
 					className="mt-3 w-full max-w-sm rounded-card border border-black/[0.08] bg-white p-4 text-start shadow-[var(--elev-1)] md:max-w-md md:p-5 [@media(max-height:700px)]:!p-4"
 				>
 					{/* Before asking for a number, say hello and why the number is asked. */}
@@ -1398,7 +1422,7 @@ function Intro(props: {
 						<motion.div
 							initial={reduce ? false : { opacity: 0, y: 10 }}
 							animate={{ opacity: 1, y: 0 }}
-							transition={{ delay: 0.4, duration: 0.5 }}
+							transition={{ ...INTRO_IN, delay: 0.16 }}
 							className="mt-7 max-w-sm rounded-card rounded-es-[6px] border [@media(max-height:760px)]:mt-4 border-black/[0.07] bg-white/92 px-4 py-3.5 text-start text-sm leading-7 text-zinc-800 shadow-[var(--elev-1)] md:backdrop-blur"
 						>
 							{welcomeMessage}
@@ -1418,8 +1442,8 @@ function Intro(props: {
 									key={q}
 									initial={reduce ? false : { opacity: 0, y: 8 }}
 									animate={{ opacity: 1, y: 0 }}
-									transition={{ delay: 0.5 + i * 0.07, duration: 0.4 }}
-									onClick={() => onPick(q)}
+									transition={{ ...INTRO_IN, duration: 0.24, delay: 0.18 + i * 0.03 }}
+									onClick={(event) => onPick(q, event.currentTarget.getBoundingClientRect())}
 									className="min-h-11 rounded-full border border-black/10 bg-white/85 px-4 py-2 text-[13px] text-zinc-700 shadow-sm transition-[border-color,box-shadow,transform] duration-press hover:border-black/25 hover:shadow active:scale-[0.97]"
 								>
 									{q}
@@ -1471,6 +1495,7 @@ function MessageRow({
 	accent,
 	onAccent,
 	onRetry,
+	takeFlip,
 }: {
 	msg: Msg
 	/** The customer's own message: reached us (one tick) or read (two). */
@@ -1478,7 +1503,33 @@ function MessageRow({
 	accent: string
 	onAccent: string
 	onRetry?: () => void
+	/** W9: this message was a suggested question; returns where its button was. */
+	takeFlip?: () => DOMRect | null
 }) {
+	const flipRef = useRef<HTMLDivElement>(null)
+	const flipping = Boolean(takeFlip)
+	useLayoutEffect(() => {
+		const from = takeFlip?.()
+		const bubble = flipRef.current
+		if (!from || !bubble || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+		// The tapped button becomes this bubble: it starts where the button was,
+		// at its size, and settles into place on the arriving curve.
+		const to = bubble.getBoundingClientRect()
+		if (!to.width || !to.height) return
+		bubble.animate(
+			[
+				{
+					transformOrigin: 'top left',
+					transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+					opacity: 0.7,
+				},
+				{ transformOrigin: 'top left', transform: 'none', opacity: 1 },
+			],
+			{ duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+		)
+		// Only on mount: the button is gone once this row exists.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [])
 	if (msg.role === 'error') {
 		return (
 			<motion.div
@@ -1504,12 +1555,13 @@ function MessageRow({
 	const isUser = msg.role === 'user'
 	return (
 		<motion.div
-			initial={{ opacity: 0, y: 10 }}
+			initial={flipping ? false : { opacity: 0, y: 10 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.3, ease: 'easeOut' }}
 			className={isUser ? 'flex justify-end' : 'flex justify-start'}
 		>
 			<div
+				ref={flipRef}
 				className={
 					isUser
 						? 'max-w-[min(85%,35rem)]'
