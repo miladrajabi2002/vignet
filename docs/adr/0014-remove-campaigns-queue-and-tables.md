@@ -1,12 +1,12 @@
 # ADR-0014: حذف کامل پیام انبوه، همراه جدول‌هایش
 
-- **وضعیت:** پذیرفته (هنوز اجرا نشده)
+- **وضعیت:** پذیرفته
 - **تاریخ تصمیم:** ۱۰ دسامبر ۲۰۲۶
 - **تصمیم‌گیرنده:** صاحب محصول
 
 ## زمینه
 
-رابط پیام انبوه از پنل حذف شده ([ADR-0012](0012-retired-whatsapp-and-message-campaigns.md))، ولی worker و جدول‌هایش مانده‌اند. در کد هیچ‌جا کاری به صف `campaigns` اضافه نمی‌شود. در تاریخ تصمیم، دیتابیس یک کمپین `COMPLETED` و یک `DRAFT` داشت.
+رابط پیام انبوه از پنل حذف شده بود ([ADR-0012](0012-retired-whatsapp-and-message-campaigns.md))، ولی worker و جدول‌هایش مانده بودند. در کد هیچ‌جا کاری به صف `campaigns` اضافه نمی‌شد. در تاریخ تصمیم، دیتابیس یک کمپین `COMPLETED` و یک `DRAFT` داشت.
 
 ## گزینه‌ها
 
@@ -16,14 +16,15 @@
 
 ## تصمیم
 
-گزینهٔ ۲: صف `campaigns`، worker آن، [`lib/campaigns/`](../../lib/campaigns/) و جدول‌های کمپین حذف می‌شوند.
+گزینهٔ ۲: صف `campaigns`، worker آن، `lib/campaigns/` و جدول‌های کمپین حذف می‌شوند.
 
 ## پیامدها
 
 - حذف جدول‌ها migration می‌خواهد و داده‌های کمپین‌های قبلی برنمی‌گردد.
 - بازگشت پیام انبوه یعنی ساختن دوباره و یک ADR تازه.
-- پیش از حذف، وابستگی‌های دیگر به این جدول‌ها باید برداشته شوند (مثلاً ادغام مخاطب در [`lib/crm/contact-identity.ts`](../../lib/crm/contact-identity.ts)).
+- migration پیش از restart سرویس‌ها اجرا می‌شود، پس کدی که جدول‌ها را می‌خواند باید پیش از آن (در انتشار جدا) برداشته شده باشد.
+- رضایت و لغو پیام تبلیغاتی روی مخاطب (`marketingOptIn`) و رویداد `campaign_sent` در تاریخچهٔ گفتگو می‌مانند.
 
 ## در کد
 
-[`worker/index.ts`](../../worker/index.ts)، [`lib/queue/connection.ts`](../../lib/queue/connection.ts)، [`prisma/schema.prisma`](../../prisma/schema.prisma)
+[`prisma/migrations/20261210120000_drop_message_campaigns/`](../../prisma/migrations/20261210120000_drop_message_campaigns/migration.sql)

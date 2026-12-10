@@ -106,7 +106,6 @@ model Workspace {
   chatLinks                ChatLink[]
   vigentoRuns              VigentoRun[]
   vigentoThreads           WorkspaceVigentoThread[]
-  campaigns                Campaign[]
   services                 Service[]
   appointments             Appointment[]
   inboundEvents            InboundEvent[]
@@ -774,7 +773,6 @@ model Contact {
 
   workspace          Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   conversations      Conversation[]
-  campaignRecipients CampaignRecipient[]
   appointments       Appointment[]
   courseEnrollments  CourseEnrollment[]
   manualOrders       ContactManualOrder[]
@@ -1424,74 +1422,6 @@ model WorkspaceVigentoMessage {
 enum VigentoUserMessageRole {
   USER
   ASSISTANT
-}
-
-// Campaigns are frozen, auditable batches. Creating a DRAFT never sends;
-// explicit confirmation transitions it to QUEUED and a worker processes each
-// unique recipient while re-checking consent and channel eligibility.
-model Campaign {
-  id                     String         @id @default(cuid())
-  workspaceId            String
-  name                   String
-  message                String         @db.Text
-  status                 CampaignStatus @default(DRAFT)
-  audienceSnapshot       Json
-  expectedRecipientCount Int
-  eligibleCount          Int            @default(0)
-  excludedCount          Int            @default(0)
-  sentCount              Int            @default(0)
-  failedCount            Int            @default(0)
-  skippedCount           Int            @default(0)
-  confirmedAt            DateTime?
-  startedAt              DateTime?
-  completedAt            DateTime?
-  createdAt              DateTime       @default(now())
-  updatedAt              DateTime       @updatedAt
-
-  workspace  Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  recipients CampaignRecipient[]
-
-  @@index([workspaceId, createdAt])
-  @@index([status, createdAt])
-}
-
-enum CampaignStatus {
-  DRAFT
-  QUEUED
-  SENDING
-  COMPLETED
-  PARTIAL
-  FAILED
-  CANCELLED
-}
-
-model CampaignRecipient {
-  id             String                  @id @default(cuid())
-  campaignId     String
-  contactId      String
-  status         CampaignRecipientStatus @default(PENDING)
-  channel        ChannelType?
-  conversationId String?
-  errorCode      String?
-  attemptCount   Int                     @default(0)
-  sentAt         DateTime?
-  createdAt      DateTime                @default(now())
-  updatedAt      DateTime                @updatedAt
-
-  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  contact  Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
-
-  @@unique([campaignId, contactId])
-  @@index([campaignId, status])
-  @@index([contactId])
-}
-
-enum CampaignRecipientStatus {
-  PENDING
-  SENDING
-  SENT
-  FAILED
-  SKIPPED
 }
 
 // ─── NOTIFICATION (in-app bell; may also fan out to email/SMS) ────────

@@ -61,7 +61,6 @@ worker ──► lib/channels/handler.ts → handleInbound
 | `conversation-summary` | خلاصهٔ گفتگوهای طولانی |
 | `notifications` | اعلان پنل، push و پیامک |
 | `agent-improvement` | تحلیل و بهبود ایجنت |
-| `campaigns` | پیام انبوه (رابطش از پنل حذف شده؛ در انتظار حذف، [ADR-0014](adr/0014-remove-campaigns-queue-and-tables.md)) |
 
 [`worker/scheduler.ts`](../worker/scheduler.ts) با `setInterval` کارهای دوره‌ای را اجرا می‌کند: همگام‌سازی فروشگاه (هر ۳۰ دقیقه)، تازه‌سازی دانش، سلامت کانال‌ها، تمدید توکن اینستاگرام، انقضای اشتراک و trial، یادآوری نوبت، پاک‌سازی داده، پایش حافظهٔ Redis و منابع سرور.
 

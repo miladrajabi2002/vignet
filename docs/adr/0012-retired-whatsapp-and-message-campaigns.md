@@ -17,7 +17,7 @@
 ## پیامدها
 
 - جدول `OperatorChannel` با داده‌اش تا یک migration پاک‌سازی می‌ماند.
-- صف `campaigns` و [`lib/campaigns/`](../../lib/campaigns/) هنوز در worker اجرا می‌شوند. حذف کامل آن‌ها و جدول‌هایشان در [ADR-0014](0014-remove-campaigns-queue-and-tables.md) تصمیم گرفته شد.
+- صف `campaigns`، کد و جدول‌های کمپین بعداً حذف شدند ([ADR-0014](0014-remove-campaigns-queue-and-tables.md)).
 
 ## در کد
 
