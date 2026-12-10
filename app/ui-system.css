@@ -18,6 +18,10 @@
  *   ط۱۷ .ui-h1 / .ui-h2 / .ui-h3 / .ui-body / .ui-caption type scale
  *   ط۱۸ the motion rules (checked by tests/motion-rules.test.ts)
  *   ط۱۹ <details> open and close, inline errors settle in
+ *   (end of file) owner's picks from «حرکت و ویجت‌های زنده»
+ *       (.design/premium-motion-before-after.html): .ui-pop popovers (M5),
+ *       .ui-stagger lists (M2), .chart-rise bars (W2), .credit-ticks (W3),
+ *       .appt-receipt booking card (W7)
  */
 
 :root {

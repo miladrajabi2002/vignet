@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حرکت و ویجت‌های زنده</title>
+<meta name="claude:search" content="A before-and-after design review page in Persian. Each item replays two small app screens side by side, one with the current motion or layout and one with the proposed change, with a replay button, notes on where it lives in the code, and a checkbox to pick it. Covers easing, staggered lists, button press, short durations, menus opening from their button, rolling numbers, peak-bar charts, credit meters, slide to confirm, card stacks, timelines and chat quick replies. Similar to a motion design comparison board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800;900&display=swap">
+<style>
+/* VOICE design review, calm and exact — the owner ticks what to build
+   IDEA the second video's side-by-side replay, rebuilt with Vigent's own screens
+   PICTURE each item is a live before/after pair of small panel screens with a replay button
+   COLOUR panel tokens: warm canvas, white screens, ink; Vigent gold (--signal) stands in for the video's orange
+   TYPE Vazirmatn 900 for the big figures, 400–700 for text
+   LAYOUT intro with a tally strip, item cards (pair beside notes when wide, stacked on phones), sticky pick bar */
+:root{color-scheme:light dark;
+--outer:light-dark(#ebe9e4,#0f0e0d);--page:light-dark(#f5f5f3,#171614);--elev:light-dark(#ffffff,#211f1c);--muted:light-dark(#efeeea,#2a2824);
+--ink:light-dark(#111111,#f3f1ec);--on-ink:light-dark(#ffffff,#111111);--t2:light-dark(#55524c,#b3ada3);--t3:light-dark(#77726b,#8f897f);
+--line:light-dark(rgba(17,17,17,.09),rgba(255,255,255,.1));--gold:light-dark(#c08a00,#e0b14a);--gold-soft:light-dark(#fdf1cf,#3a2f12);--gold-ink:light-dark(#8a6300,#ecc56b);
+--ok:light-dark(#15803d,#4ade80);--ok-soft:light-dark(#e6f4ea,#13301d);--bad:light-dark(#b42318,#f4a39b);--bad-soft:light-dark(#fdecec,#3a1716);
+--ease:cubic-bezier(.23,1,.32,1);--font:'Vazirmatn','IRANSansWeb',Tahoma,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--outer);color:var(--ink);font:16px/1.75 var(--font);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+code{font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;background:var(--muted);border-radius:6px;padding:1px 6px}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 16px 140px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.15;font-weight:900;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+.lede{color:var(--t2);max-width:68ch;margin:0}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:22px 0 10px}
+.tally a{display:grid;gap:2px;text-decoration:none;color:inherit;background:var(--page);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.tally b{font-size:30px;font-weight:900;line-height:1.1}
+.tally span{font-size:14px;color:var(--t2)}
+.tally a.g b{color:var(--gold-ink)}
+.tally a.k b{color:var(--ok)}
+.small{font-size:13.5px;color:var(--t3);margin:6px 0 0}
+h2{font-size:clamp(24px,3.4vw,32px);line-height:1.2;font-weight:800;margin:46px 0 4px;text-wrap:balance}
+.sec-l{color:var(--t2);margin:0 0 6px;max-width:70ch}
+.it{background:var(--page);border:1px solid var(--line);border-radius:26px;padding:16px;display:grid;gap:14px;margin-top:14px;scroll-margin-top:16px}
+@media(min-width:900px){.it{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;padding:20px}.hd{grid-column:1/-1}}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.id{font-weight:800;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:1px 11px;font-size:14px}
+.hd h3{margin:0;font-size:20px;line-height:1.4;font-weight:800;flex:1 1 220px}
+.st,.ar{font-size:13px;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.st.done{background:var(--ok-soft);color:var(--ok)}
+.st.gap{background:var(--gold-soft);color:var(--gold-ink)}
+.st.new{background:var(--muted);color:var(--t2)}
+.ar{border:1px solid var(--line);color:var(--t2)}
+.stage{display:grid;gap:10px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,236px),1fr));gap:10px}
+.pane{display:grid;gap:8px;background:var(--outer);border-radius:22px;padding:10px}
+.tag{justify-self:start;font-size:13px;font-weight:800;border-radius:999px;padding:0 11px}
+.pane[data-s=b] .tag{background:var(--bad-soft);color:var(--bad)}
+.pane[data-s=a] .tag{background:var(--ink);color:var(--on-ink)}
+.cap{margin:0;font-size:13px;color:var(--t3);text-align:center}
+.rp{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--elev);font-weight:700;font-size:14px;transition:transform 160ms var(--ease)}
+.rp:active{transform:scale(.96)}
+.rp:focus-visible,.pick input:focus-visible+span,.bar button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.nt p{margin:0 0 10px;color:var(--t2)}
+.nt dl{margin:0 0 12px;display:grid;gap:4px}
+.nt dt{font-size:13px;color:var(--t3)}
+.nt dd{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.pick{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick span{display:inline-flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:999px;padding:6px 16px 6px 12px;background:var(--elev);transition:background-color 160ms ease,color 160ms ease,transform 160ms var(--ease)}
+.pick span::before{content:'';width:18px;height:18px;border-radius:6px;border:1.5px solid var(--t3);display:inline-block}
+.pick input:checked+span{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.pick input:checked+span::before{border-color:var(--on-ink);background:var(--on-ink);box-shadow:inset 0 0 0 3px var(--ink)}
+.pick:active span{transform:scale(.97)}
+.skip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:14px}
+.skip div{background:var(--page);border:1px solid var(--line);border-radius:20px;padding:14px 16px}
+.skip b{display:block;font-size:16px}
+.skip p{margin:4px 0 0;color:var(--t2);font-size:15px}
+.bar{position:fixed;inset-inline:0;bottom:0;padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.bar>div{display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:760px;width:100%;background:var(--ink);color:var(--on-ink);border-radius:22px;padding:8px 8px 8px 16px;box-shadow:0 18px 40px -18px rgba(0,0,0,.5)}
+.bar p{margin:0;flex:1 1 200px;font-size:15px;padding-inline-start:6px}
+.bar button{min-height:44px;border:0;border-radius:16px;padding:0 18px;background:var(--on-ink);color:var(--ink);font-weight:800;transition:transform 160ms var(--ease)}
+.bar button:active{transform:scale(.96)}
+.bar button:disabled{opacity:.4;cursor:default}
+/* ── the small screens ── */
+.scr{position:relative;height:300px;background:var(--elev);border-radius:20px;overflow:hidden;padding:14px;font-size:13px;line-height:1.6;box-shadow:0 0 0 1px var(--line),0 14px 30px -24px rgba(0,0,0,.45)}
+.scr small{font-size:12px;color:var(--t3)}
+.sh{display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;margin-bottom:4px}
+.sh b{font-size:12px;background:var(--gold-soft);color:var(--gold-ink);border-radius:999px;padding:0 8px}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row.dim{opacity:.45}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--muted);font-weight:800;font-size:13px}
+.row b{display:block;font-size:13px;line-height:1.4}
+.row small,.row time{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--t3)}
+.sheet{position:absolute;inset-inline:0;bottom:0;background:var(--elev);border-radius:20px 20px 0 0;padding:14px;box-shadow:0 -12px 30px -12px rgba(0,0,0,.3);display:grid;gap:6px}
+.sheet b{font-size:14px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.opt.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.msg{background:var(--muted);border-radius:16px;padding:10px 12px;margin:8px 0 12px}
+.msg p{margin:2px 0 0}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.b1,.b2{min-height:44px;border-radius:14px;border:1px solid var(--line);font-weight:700;font-size:13.5px}
+.b1{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.b2{background:var(--elev)}
+.full{width:100%}
+.scr[data-s=a] .pb{transition:transform 160ms var(--ease)}
+.scr[data-s=a] .pb:active{transform:scale(.96)}
+.hint{margin:12px 0 0;text-align:center;font-size:12px;color:var(--t3)}
+.tapd{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:9}
+.wel{display:grid;justify-items:center;gap:8px;padding-top:10px;text-align:center}
+.bigav{width:62px;height:62px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-size:24px;font-weight:900}
+.bub{max-width:86%;border-radius:16px;padding:8px 12px;font-size:13px}
+.bub.in{background:var(--muted);border-start-start-radius:6px;justify-self:start}
+.wel .bub.in{justify-self:center;border-start-start-radius:16px}
+.bub.out,.bub.me{background:var(--ink);color:var(--on-ink);border-start-end-radius:6px;justify-self:end}
+.bub small{display:block;color:inherit;opacity:.7}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.chips span{border:1px solid var(--line);background:var(--elev);border-radius:999px;padding:6px 12px;font-size:12.5px;white-space:nowrap}
+.rdy{position:absolute;inset-inline:14px;bottom:12px;height:4px;border-radius:4px;background:var(--muted);overflow:hidden}
+.rdy i{display:block;height:100%;background:var(--gold);transform-origin:right}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.top b{font-size:16px;font-weight:800}
+.dots{width:36px;height:30px;border-radius:10px;border:1px solid var(--line);background:var(--elev);font-size:11px;letter-spacing:1px}
+.menu{position:absolute;top:50px;inset-inline-end:12px;width:66%;background:var(--elev);border-radius:16px;padding:6px;box-shadow:0 0 0 1px var(--line),0 16px 34px -14px rgba(0,0,0,.45);display:grid}
+.menu span{padding:7px 10px;border-radius:10px;font-size:12.5px}
+.menu span:first-child{background:var(--muted)}
+.menu .red{color:var(--bad)}
+.seg{display:inline-flex;background:var(--muted);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg span{padding:3px 12px;border-radius:9px;font-size:12px;color:var(--t2)}
+.seg .on{background:var(--elev);color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stat{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.stat div{display:flex;align-items:baseline;gap:6px}
+.stat b{font-size:30px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat em{font-style:normal;font-size:12px;color:var(--t3)}
+.odo{display:inline-flex;direction:ltr}
+.dg{display:inline-block;height:1.2em;overflow:hidden;vertical-align:bottom}
+.col{display:block;transition:transform 650ms var(--ease)}
+.col i{display:block;height:1.2em;line-height:1.2em;font-style:normal;text-align:center}
+.lab{display:block;font-size:12px;color:var(--t3)}
+.big{font-size:34px;font-weight:900;line-height:1.15;display:flex;align-items:baseline;gap:8px}
+.big em{font-style:normal;font-size:13px;font-weight:500;color:var(--t3)}
+.bars{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:10px}
+.scr[data-s=a] .bars{height:140px;margin-top:18px}
+.bars i{position:relative;flex:1;border-radius:6px 6px 3px 3px;background:var(--muted);transform-origin:bottom}
+.scr[data-s=b] .bars i{background:color-mix(in srgb,var(--ink) 22%,var(--elev))}
+.bars i.pk{background:var(--ink)}
+.pill{position:absolute;bottom:calc(100% + 6px);left:50%;translate:-50% 0;background:var(--gold);color:#111;font-size:11px;font-weight:800;border-radius:999px;padding:0 8px;white-space:nowrap}
+.ax{display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-top:4px}
+.crr{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 8px}
+.crr b{font-size:15px}
+.thin{height:6px;border-radius:6px;background:var(--muted);overflow:hidden;margin-bottom:16px}
+.thin i{display:block;height:100%;background:var(--ink)}
+.ttl{font-size:27px;font-weight:900;line-height:1.15;margin:2px 0 4px}
+.ttl span{display:block}
+.hot{color:var(--gold-ink)}
+.hot.ok{color:var(--ok)}
+.ticks{display:flex;gap:3px;height:34px;margin:12px 0 14px}
+.ticks i{flex:1;border-radius:3px;background:var(--muted);transition:background-color 220ms ease,transform 220ms var(--ease)}
+.ticks i.on{background:var(--gold)}
+.ticks.full i.on{background:var(--ok)}
+.b1.wait,.b1.fin{background:var(--muted);color:var(--t2);border-color:var(--muted)}
+.b1.fin{background:var(--ok-soft);color:var(--ok)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.b1,.b2,.cf,.cx{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.amt{font-size:30px;font-weight:900;line-height:1.2;margin:2px 0}
+.amt em{font-style:normal;font-size:13px;font-weight:500;color:var(--t3)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+.cf,.cx{min-height:46px;border-radius:16px;font-weight:800;font-size:13px;border:1px solid}
+.cf{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.cf.armed{background:var(--ok);color:var(--elev);border-color:var(--ok)}
+.cx{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.paid{margin-top:18px;min-height:46px;border-radius:16px;background:var(--ok-soft);color:var(--ok);font-weight:800;display:grid;place-items:center}
+.trk{position:relative;height:56px;border-radius:999px;background:var(--muted);margin-top:18px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.trk .fill{position:absolute;inset-block:0;right:0;width:56px;border-radius:999px;background:color-mix(in srgb,var(--ok) 22%,var(--muted))}
+.trk .tl{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:var(--t2);font-size:13px;padding-inline-start:40px}
+.knob{position:absolute;top:4px;right:4px;width:48px;height:48px;border-radius:50%;border:0;background:var(--ink);color:var(--on-ink);font-size:20px;display:grid;place-items:center;cursor:grab;touch-action:none}
+.knob:active{cursor:grabbing}
+.trk.done{background:var(--ok)}
+.trk.done .fill,.trk.done .knob{opacity:0}
+.trk.done .tl{color:var(--elev);padding:0}
+.ghost{display:block;margin:10px auto 0;min-height:40px;border:0;background:none;color:var(--t3);font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+.deck{position:absolute;inset-inline:14px;bottom:16px;height:178px}
+.cd{position:absolute;inset:0;background:var(--elev);border:1px solid var(--line);border-radius:22px;padding:14px;display:grid;align-content:space-between;transform-origin:50% 0;transition:transform 340ms var(--ease),opacity 200ms ease,background-color 200ms ease}
+.cd:not(.top){background:var(--muted)}
+.cd.top{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.cd.top small{color:inherit;opacity:.65}
+.cdh{display:flex;justify-content:space-between;align-items:baseline}
+.cdh b{font-size:15px}
+.cd p{margin:0;font-size:13.5px;line-height:1.6}
+.cdb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cdb button{min-height:42px;border-radius:14px;border:0;font-weight:800;font-size:13px;background:color-mix(in srgb,currentColor 14%,transparent);transition:transform 160ms var(--ease)}
+.cdb button:active{transform:scale(.96)}
+.cd.top .cdb .reply{background:var(--gold);color:#111}
+.ap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ap time{font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}
+.ap b{display:block;font-size:13px}
+.ttl1{font-size:28px;font-weight:900;line-height:1.15}
+.cdn{margin-top:6px;font-weight:700;color:var(--gold-ink);font-size:15px;display:flex;align-items:baseline;gap:6px}
+.cdn .odo{font-size:22px;font-weight:900}
+.tln{position:absolute;inset-inline:0;bottom:16px;height:92px;overflow:hidden}
+.strip{position:absolute;top:0;bottom:0;right:50%;width:0}
+.blk{position:absolute;top:28px;height:34px;border-radius:10px;background:var(--muted);font-size:11px;padding:0 8px;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+.blk.nx{background:var(--ink);color:var(--on-ink);font-weight:700}
+.blk.past{opacity:.4}
+.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.tick span{position:absolute;bottom:0;right:4px;font-size:11px;color:var(--t3);white-space:nowrap}
+.now{position:absolute;top:8px;bottom:18px;right:50%;width:2px;background:var(--gold);border-radius:2px}
+.now::before{content:'';position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.chat{display:grid;gap:8px;align-content:start}
+.sys{justify-self:center;font-size:12px;color:var(--t3);background:var(--muted);border-radius:999px;padding:2px 12px}
+.oc{position:relative;justify-self:end;width:86%;background:var(--ink);color:var(--on-ink);border-radius:20px;padding:12px 14px;display:grid;gap:2px}
+.oc small{color:inherit;opacity:.65}
+.oc b{font-size:15px}
+.och{display:flex;justify-content:space-between;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 10px;background:color-mix(in srgb,currentColor 16%,transparent)}
+.chip.ok{background:var(--gold);color:#111}
+.spk{position:absolute;width:6px;height:6px;border-radius:2px;background:var(--gold);pointer-events:none}
+.hs{display:grid;gap:10px;align-content:start}
+.core{justify-self:center;width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:grid;place-items:center;font-weight:800;font-size:12px;box-shadow:0 0 0 8px var(--muted)}
+.caret{display:inline-block;width:2px;height:1.1em;background:var(--gold);vertical-align:-3px;margin-inline-start:2px;animation:bl .9s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.typing{justify-self:start;display:inline-flex;gap:4px;background:var(--muted);border-radius:14px;padding:10px 12px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--t3);animation:td 1s ease-in-out infinite}
+.typing i:nth-child(2){animation-delay:.15s}
+.typing i:nth-child(3){animation-delay:.3s}
+@keyframes td{50%{transform:translateY(-3px);opacity:.5}}
+.cl{display:grid;gap:10px;align-content:start}
+.cl .chips{justify-content:flex-start}
+.hid{visibility:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between}
+.one{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--elev);font-size:16px;line-height:1;display:grid;place-items:center;transition:transform 160ms var(--ease)}
+.one:active{transform:scale(.94)}
+.wt{grid-template-columns:8px minmax(0,1fr) auto}
+.dot{width:8px;height:8px;border-radius:50%}
+.act{font-size:12.5px;font-weight:800;border-radius:12px;padding:6px 12px;background:var(--muted)}
+.act.on{background:var(--ink);color:var(--on-ink)}
+.scr .bars.ink i{background:var(--ink)}
+.rcp{justify-self:end;display:inline-flex;align-items:center;font-size:12px;color:#b45309;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);border-radius:999px;padding:3px 10px}
+.away{position:absolute;top:12px;left:50%;translate:-50% 0;opacity:0;font-size:12px;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:2px 12px;white-space:nowrap;pointer-events:none}
+.think{justify-self:center;font-size:12px;color:var(--t3);opacity:0}
+.scr .two{margin-top:14px}
+@media(prefers-reduced-motion:reduce){.caret,.typing i,.spin{animation:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>قبل و بعد: حرکت و ویجت‌های زنده</h1>
+<p class="lede">دو ویدیو را فریم‌به‌فریم دیدم. ویدیوی دوم پنج نکتهٔ حرکتی برای «ارزان ← پریمیوم» است؛ آن‌ها را با کد ویجنت تطبیق دادم. ویدیوی اول کارت‌های کوچکی است که هر کدام یک عدد یا یک کار را زنده نشان می‌دهند؛ از آن نُه ایده برای پنل، ادمین و سایت درآوردم. هر مورد را پخش کنید، و هر کدام را خواستید تیک بزنید.</p>
+<nav class="tally" aria-label="خلاصه">
+<a class="k" href="#motion"><b>۲ از ۵</b><span>نکتهٔ ویدیوی دوم که پنل کامل رعایت می‌کند: M1 و M3</span></a>
+<a class="g" href="#M2"><b>۳</b><span>نکته که جای کار دارد: M2، M4 و کمی M5</span></a>
+<a href="#widgets"><b>۹</b><span>ایدهٔ ویجت زنده از ویدیوی اول</span></a>
+<a href="#skip"><b>۷</b><span>کارت دیگر ویدیو که عمداً کنار گذاشتم</span></a>
+</nav>
+<p class="small">رنگ نارنجی ویدیو را با طلایی خود ویجنت (<code>--signal</code>) عوض کردم. در بخش M «قبل» از مقدارهای واقعی کد آمده؛ در بخش W «قبل» نسخهٔ ساده‌شدهٔ صفحهٔ فعلی است. نام‌ها و عددها نمونه‌اند.</p>
+
+<h2 id="motion">ویدیوی دوم: پنج نکتهٔ حرکتی</h2>
+<p class="sec-l">در ویدیو هر دو گوشی یک اپ‌اند و فقط حرکت فرق دارد. این‌جا هم همین‌طور است.</p>
+
+<article class="it" id="M1" data-demo="ease">
+<div class="hd"><span class="id">M1</span><h3>هیچ‌وقت linear؛ شروع تند، توقف نرم</h3><span class="st done">پنل از قبل دارد</span><span class="ar">همه‌جا</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>پنل یک منحنی مشترک دارد (<code>--ease-spatial</code>) و همهٔ ورودها با آن است. هر جا linear مانده، زمان‌سنج، نوار پیشرفت یا حلقهٔ نگه‌داشتن است، و آن‌جا linear درست است چون خود زمان را نشان می‌دهد.</p>
+<dl><dt>کجا</dt><dd><code>app/globals.css:177</code><code>lib/motion.ts</code></dd></dl></div>
+</article>
+
+<article class="it" id="M2" data-demo="stagger">
+<div class="hd"><span class="id">M2</span><h3>فهرست‌ها پله‌ای بیایند، نه همه با هم</h3><span class="st gap">جای کار دارد</span><span class="ar">پنل · ادمین</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>فهرست گفتگوها، مخاطب‌ها و جدول کاربران ادمین یک‌باره ظاهر می‌شوند. پیشنهاد: فقط بار اولی که صفحه باز می‌شود، و فقط برای ۶ تا ۸ ردیف اول، هر ردیف ۴۰ میلی‌ثانیه بعد از قبلی. موقع فیلتر، رفرش یا رسیدن پیام تازه پله‌ای نمی‌آید، چون آن‌جا مزاحم است. شیت «بیشتر» موبایل هم عمداً یک‌تکه می‌آید و همان‌طور می‌ماند.</p>
+<dl><dt>کجا</dt><dd><code>components/crm/conversation-inbox.tsx</code><code>components/crm/contacts-view.tsx</code><code>app/(app)/admin/(dash)/users/page.tsx</code></dd></dl>
+<label class="pick"><input type="checkbox" value="M2"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="M3" data-demo="press">
+<div class="hd"><span class="id">M3</span><h3>دکمه باید فشرده شود</h3><span class="st done">پنل از قبل دارد</span><span class="ar">همه‌جا</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>همهٔ دکمه‌ها با <code>spatial-press</code> در ۱۶۰ میلی‌ثانیه به ۰٫۹۶ یا ۰٫۹۷ کوچک می‌شوند. ردیف‌های تمام‌عرض عمداً کوچک نمی‌شوند و فقط رنگ می‌گیرند، چون لبه‌شان روی گوشی ۹ پیکسل جابه‌جا می‌شد.</p>
+<dl><dt>کجا</dt><dd><code>app/globals.css:779</code><code>app/globals.css:916</code></dd></dl></div>
+</article>
+
+<article class="it" id="M4" data-demo="dur">
+<div class="hd"><span class="id">M4</span><h3>کوتاه نگهش دار: ۲۰۰ تا ۳۰۰ میلی‌ثانیه</h3><span class="st gap">جای کار دارد</span><span class="ar">لینک چت عمومی · پنل</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>صفحهٔ چت عمومی (<code>/c/…</code>) حدود یک ثانیه طول می‌کشد تا دکمه‌های پیشنهادی بیایند: آواتار ۵۰۰ میلی‌ثانیه، پیام خوش‌آمد ۴۰۰ تأخیر و ۵۰۰ اجرا، دکمه‌ها از ۵۰۰ به بعد. بعد از تغییر همه زیر ۳۰۰ است و مهمان زودتر می‌تواند بزند. مرحله‌های راه‌اندازی هم ۵۰۰ میلی‌ثانیه‌اند و همین کار را لازم دارند.</p>
+<dl><dt>کجا</dt><dd><code>app/(app)/c/[slug]/chat-client.tsx:1275</code><code>chat-client.tsx:1401</code><code>chat-client.tsx:1414</code><code>components/onboarding/onboarding-flow.tsx:122</code></dd></dl>
+<label class="pick"><input type="checkbox" value="M4"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="M5" data-demo="origin">
+<div class="hd"><span class="id">M5</span><h3>منو از همان جایی باز شود که زدید</h3><span class="st gap">تقریباً هست</span><span class="ar">پنل · دسکتاپ</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>منوی اعلان‌ها از خود زنگ باز می‌شود و منوی انتخاب و action sheet هم مبدأ را از دکمه می‌گیرند. دو جا روی دسکتاپ هنوز بی‌حرکت و یک‌باره ظاهر می‌شوند: پنجرهٔ تعویض حساب و منوی حذف گروهی. کار کوچکی است: همان رشد از دکمه در ۲۰۰ میلی‌ثانیه.</p>
+<dl><dt>درست است</dt><dd><code>components/dashboard/notification-bell.tsx:525</code><code>components/ui/material-select.tsx:222</code><code>components/ui/action-sheet.tsx:615</code></dd><dt>جای کار</dt><dd><code>components/dashboard/user-switcher.tsx:373</code><code>components/ui/bulk-delete-menu.tsx</code></dd></dl>
+<label class="pick"><input type="checkbox" value="M5"><span>این را بساز</span></label></div>
+</article>
+
+<h2 id="widgets">ویدیوی اول: ویجت‌های زنده</h2>
+<p class="sec-l">چیزی که آن کارت‌ها را قشنگ می‌کند: یک عدد یا جملهٔ درشت، یک رنگ تأکید، و حرکتی که خود داده را نشان می‌دهد، نه تزئین. این‌جا هر کدام روی یک صفحهٔ ویجنت. سایت عمومی فقط یک مورد دارد (W8)، چون صحنه‌هایش از قبل پرحرکت‌اند؛ دو مورد دیگر مال لینک چت عمومی است که مشتری‌های شما می‌بینند.</p>
+
+<article class="it" id="W1" data-demo="roll">
+<div class="hd"><span class="id">W1</span><h3>عددهای غلتان در کارت‌های آمار</h3><span class="st new">پیشنهاد تازه</span><span class="ar">ادمین</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>در صفحهٔ اصلی ادمین، با عوض کردن بازه، صفحه از سرور دوباره ساخته می‌شود: اسکلت می‌آید و بعد عددهای تازه. پیشنهاد: عدد قبلی هر کارت نگه داشته شود و بعد از بارگذاری، رقم‌ها از آن به عدد تازه بغلتند، با همان <code>RollingNumber</code> که نوار KPI پنل دارد.</p>
+<dl><dt>کجا</dt><dd><code>app/(app)/admin/(dash)/ui.tsx:139</code><code>components/admin/range-switch.tsx</code><code>components/ui/rolling-number.tsx</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W1"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="W2" data-demo="peak">
+<div class="hd"><span class="id">W2</span><h3>نمودار با یافته‌اش: ستون اوج و برچسبش</h3><span class="st new">پیشنهاد تازه</span><span class="ar">ادمین</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>نمودارهای ماهانهٔ ادمین همهٔ ستون‌ها را مشکی و بی‌حرکت می‌کشند (<code>isAnimationActive={false}</code>). پیشنهاد: نتیجه عنوان شود («اوج: مهر»)، ستون اوج مشکی با برچسب و بقیه خاکستری، و ستون‌ها از پایین پله‌ای بالا بیایند؛ همان زبانی که صحنهٔ زندهٔ داشبورد پنل از قبل دارد. (کارت‌های «Zone 4» و «deepest» در ویدیو.)</p>
+<dl><dt>کجا</dt><dd><code>components/admin/trend-chart.tsx:350</code><code>app/globals.css:2610</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W2"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="W3" data-demo="credit">
+<div class="hd"><span class="id">W3</span><h3>کنتور اعتبار که خودش جمله است</h3><span class="st new">پیشنهاد تازه</span><span class="ar">پنل</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>در صفحهٔ «اشتراک و اعتبار»، اعتبار هوش مصنوعی فقط یک عدد به تومان است. وقتی کم شد، کارت خودش بگوید «اعتبار رو به اتمام است.» با نوار شیاردار و تخمین تعداد پاسخ. «افزایش اعتبار» مثل الان به درگاه می‌رود؛ وقتی برگشتید و سرور پرداخت را ثبت کرد، نوار پر می‌شود و «شارژ شد» می‌آید. آستانهٔ «کم» را باید تعیین کنیم. حلقهٔ روزها در نوار کناری («پنل طلایی») دست نمی‌خورد. (کارت «Fern is thirsty» در ویدیو.)</p>
+<dl><dt>کجا</dt><dd><code>app/(app)/(dashboard)/billing/page.tsx:251</code><code>components/dashboard/credit-topup.tsx</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W3"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="W4" data-demo="slide">
+<div class="hd"><span class="id">W4</span><h3>کشیدن برای تأیید دستی پرداخت</h3><span class="st new">بازنگری یک تصمیم</span><span class="ar">پنل</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>امروز تأیید دستی دو ضربه است: ضربهٔ اول دکمه را چهار ثانیه آماده نگه می‌دارد و ضربهٔ دوم می‌فرستد. کشیدن همان احتیاط را با یک حرکت می‌دهد و تصادفی زده نمی‌شود. اگر وسط راه ول کنید برمی‌گردد. <b>این تصمیمِ ثبت‌شدهٔ امروز صاحب محصول را عوض می‌کند</b>، و «پرداخت‌شده» مثل الان فقط بعد از پاسخ سرور نشان داده می‌شود. (کارت «Call the landlord» در ویدیو.)</p>
+<dl><dt>کجا</dt><dd><code>components/payments/card-pay-owner-actions.tsx</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W4"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="W5" data-demo="stack">
+<div class="hd"><span class="id">W5</span><h3>«منتظر شما» به شکل دستهٔ کارت</h3><span class="st new">پیشنهاد تازه</span><span class="ar">پنل · موبایل</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>روی گوشی، ردیف‌های «منتظر شما» (گفتگوهای منتظر پاسخ، پرداخت‌ها و نوبت‌های منتظر تأیید و…) یک دسته کارت شوند: فوری‌ترین رو، با دکمهٔ کار خودش و «بعدی». کارت کنار می‌رود و بعدی بالا می‌آید. عیبش: همه با یک نگاه دیده نمی‌شوند؛ برای همین فقط روی گوشی و فقط وقتی بیش از یک ردیف هست. در «بعد» خودتان هم «بعدی» را بزنید. (کارت «Inbox» در ویدیو.)</p>
+<dl><dt>کجا</dt><dd><code>components/dashboard/overview/waiting.tsx</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W5"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="W6" data-demo="time">
+<div class="hd"><span class="id">W6</span><h3>نوبت بعدی با شمارش معکوس و نوار زمان</h3><span class="st new">پیشنهاد تازه</span><span class="ar">پنل</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>بالای روزِ نوبت‌ها: نوبت بعدی درشت، «تا ۱۲ دقیقه دیگر» با رقم غلتان، و یک نوار زمان افقی با خط «الان» که روی نوبت‌ها جلو می‌رود. پخش این‌جا تندتر از واقعیت است. (کارت «Design crit» در ویدیو.)</p>
+<dl><dt>کجا</dt><dd><code>components/bookings/appointments-workspace.tsx</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W6"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="W7" data-demo="order">
+<div class="hd"><span class="id">W7</span><h3>رسید نوبت در گفتگو، کارت به‌جای برچسب</h3><span class="st new">پیشنهاد تازه</span><span class="ar">پنل</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>امروز زیر پیام ایجنت یک برچسب کهربایی کوچک می‌آید: «نوبت تأیید و در تقویم ثبت شد». این رسیدها فقط وقتی ثبت می‌شوند که سرور کار را انجام داده. پیشنهاد: برای رسیدهای مهم (نوبت، ثبت‌نام دوره) یک کارت با خدمت و ساعت، و وقتی زنده می‌رسد چند جرقهٔ کوچک طلایی؛ با باز کردن دوبارهٔ گفتگو جرقه‌ای نیست. رسید امروز فقط نوع کار را نگه می‌دارد، پس برای ساعت و خدمت باید جزئیات نوبت هم کنارش ذخیره شود. (کارت «Buy oat milk» در ویدیو.)</p>
+<dl><dt>کجا</dt><dd><code>components/crm/conversation-activity.tsx:252</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W7"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="W8" data-demo="type">
+<div class="hd"><span class="id">W8</span><h3>جواب ایجنت در صفحهٔ اول سایت تایپ شود</h3><span class="st new">پیشنهاد تازه</span><span class="ar">سایت عمومی</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>در صحنهٔ بالای صفحهٔ اول، بعد از «در حال فکر»، حباب جواب کامل با یک محو ظاهر می‌شود. پیشنهاد: حباب خالی بیاید و جواب کلمه‌به‌کلمه با مکان‌نمای طلایی نوشته شود، بعد منبع جواب. صحنه حلقهٔ CSS دوازده‌ثانیه‌ای است، پس نوشتن هم باید در همان زمان‌بندی جا شود. (کارت «Live captions» در ویدیو.)</p>
+<dl><dt>کجا</dt><dd><code>components/marketing/site/home/hero.tsx:283</code><code>components/marketing/site/site.css:228</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W8"><span>این را بساز</span></label></div>
+</article>
+
+<article class="it" id="W9" data-demo="chip">
+<div class="hd"><span class="id">W9</span><h3>دکمهٔ پیشنهادی خودش پیام شود</h3><span class="st new">پیشنهاد تازه</span><span class="ar">لینک چت عمومی</span></div>
+<div class="stage" data-stage></div>
+<div class="nt"><p>در لینک چت عمومی، دکمهٔ پیشنهادی که مهمان می‌زند خودش جابه‌جا شود و پیامِ او شود؛ بقیه کنار بروند و ایجنت شروع به نوشتن کند. (کارت «Divan» در ویدیو.)</p>
+<dl><dt>کجا</dt><dd><code>app/(app)/c/[slug]/chat-client.tsx:1414</code></dd></dl>
+<label class="pick"><input type="checkbox" value="W9"><span>این را بساز</span></label></div>
+</article>
+
+<h2 id="skip">از ویدیو، ولی کنار گذاشتم</h2>
+<div class="skip">
+<div><b>«Listening» و «Read aloud»</b><p>حلقه‌های شنیدن و برجسته‌شدن کلمه‌ها هنگام پخش، هر دو مال صداست. کامپوزر صوتی همین الان با گزینهٔ A شما بازطراحی شد (commit 06bf7683)؛ دست نمی‌زنم.</p></div>
+<div><b>ترجمه، قطب‌نما، ارتفاع‌سنج، «Leave by 8:20»</b><p>داده یا قابلیتی با این شکل در ویجنت نیست.</p></div>
+<div><b>«Suggestion: Start now?»</b><p>پنل از قبل نکته‌های پنل (panel-tips) را دارد؛ چیز تازه‌ای اضافه نمی‌کند.</p></div>
+<div><b>فلش «Assistant · Ready to start»</b><p>نمایشی است و در پنل معادل روشنی ندارد.</p></div>
+<div><b>تایمر سیاه «Running»</b><p>شاید برای «زمان از تحویل به اپراتور»، ولی امروز چنین زمان‌سنجی در پنل نیست.</p></div>
+<div><b>قوس خورشید «ساعت طلایی»</b><p>می‌شود «تا پایان ساعت کاری» شود؛ ارزشش کمتر از بقیه است.</p></div>
+<div><b>شبکهٔ نقطه‌ای «۲۲ روز پیاپی»</b><p>می‌تواند «روزهای فعال ایجنت» در تحلیل شود. اگر خواستید بگویید تا اضافه‌اش کنم.</p></div>
+</div>
+</main>
+
+<div class="bar" role="region" aria-label="انتخاب‌ها"><div><p id="picked">هنوز چیزی انتخاب نکرده‌اید.</p><button id="copy" type="button" disabled>کپی انتخاب‌ها</button></div></div>
+
+<script>
+{
+const R = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const E = 'cubic-bezier(.23,1,.32,1)', EX = 'cubic-bezier(.55,0,1,.45)';
+const DIG = '۰۱۲۳۴۵۶۷۸۹';
+const A = (el, kf, o) => el ? el.animate(kf, Object.assign({ fill: 'both', easing: E }, o)) : null;
+const at = (ctx, ms, fn) => ctx.t.push(setTimeout(fn, ms));
+const q = (r, s) => r.querySelector(s);
+const qa = (r, s) => [...r.querySelectorAll(s)];
+
+const PEOPLE = [
+	['مریم ک.', 'سلام، این مدل سایز ۳۹ هم دارید؟', '۲ دقیقه'],
+	['علی ر.', 'برای پنج‌شنبه نوبت خالی هست؟', '۵ دقیقه'],
+	['نگار س.', 'کارت‌به‌کارت کردم، رسیدش را فرستادم.', '۹ دقیقه'],
+	['حامد ت.', 'ارسال به شیراز چند روز طول می‌کشد؟', '۱۴ دقیقه'],
+	['سارا ج.', 'قیمت پک سه‌تایی چند است؟', '۲۰ دقیقه'],
+	['رضا م.', 'ممنون، به دستم رسید.', '۱ ساعت'],
+];
+const rows = (n, cls = '') => PEOPLE.slice(0, n).map(([nm, m, t]) =>
+	`<div class="row ${cls}"><span class="av">${nm[0]}</span><span><b>${nm}</b><small>${m}</small></span><time>${t}</time></div>`).join('');
+
+function tap(scr, el) {
+	if (!el) return;
+	const a = scr.getBoundingClientRect(), b = el.getBoundingClientRect();
+	const d = document.createElement('span');
+	d.className = 'tapd';
+	d.style.left = (b.left - a.left + b.width / 2) + 'px';
+	d.style.top = (b.top - a.top + b.height / 2) + 'px';
+	scr.appendChild(d);
+	const an = A(d, [{ transform: 'scale(.4)', opacity: .55 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: 480 });
+	an.finished.then(() => d.remove()).catch(() => {});
+}
+
+function odoSet(el, str, animate, dur) {
+	const ch = [...str];
+	if (!animate || el.children.length !== ch.length) {
+		el.innerHTML = ch.map(c => DIG.includes(c)
+			? `<span class="dg"><span class="col">${[...DIG].map(d => `<i>${d}</i>`).join('')}</span></span>`
+			: `<span>${c}</span>`).join('');
+	}
+	[...el.children].forEach((s, i) => {
+		const col = s.firstElementChild;
+		if (!col) return;
+		const v = DIG.indexOf(ch[i]);
+		if (!animate) col.style.transition = 'none';
+		else { col.style.transition = ''; col.style.transitionDuration = (dur || 650) + 'ms'; col.style.transitionDelay = ((ch.length - 1 - i) * 35) + 'ms'; }
+		col.style.transform = `translateY(${-v * 1.2}em)`;
+		if (!animate) { col.offsetHeight; col.style.transition = ''; }
+	});
+}
+
+function tween(dur, ease, step, done) {
+	const t0 = performance.now();
+	const f = now => { const p = Math.min(1, (now - t0) / dur); step(ease(p)); p < 1 ? requestAnimationFrame(f) : done && done(); };
+	requestAnimationFrame(f);
+}
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const easeInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+
+const DEMOS = {
+	ease: {
+		cap: { b: 'linear، ۷۰۰ میلی‌ثانیه', a: 'ease-out، ۷۰۰ میلی‌ثانیه' },
+		html: () => `<div class="sh">گفتگوها</div>${rows(5, 'dim')}<div class="sheet"><b>مرتب‌سازی گفتگوها</b><span class="opt on">تازه‌ترین</span><span class="opt">منتظر پاسخ</span><span class="opt">خوانده‌نشده</span></div>`,
+		play: (c, s) => A(q(c, '.sheet'), [{ transform: 'translateY(110%)' }, { transform: 'none' }], { duration: 700, easing: s === 'b' ? 'linear' : E }),
+	},
+	stagger: {
+		cap: { b: 'همه با هم', a: 'پله‌ای، ۴۰ میلی‌ثانیه' },
+		html: () => `<div class="sh">گفتگوها</div>${rows(6)}`,
+		play: (c, s) => qa(c, '.row').forEach((r, i) => A(r, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: s === 'a' ? i * 40 : 0 })),
+	},
+	press: {
+		cap: { b: 'بدون بازخورد', a: 'scale ۰٫۹۶، ۱۶۰ میلی‌ثانیه' },
+		html: () => `<div class="sh">پیام تازه</div><div class="msg"><b>نگار س.</b><p>کارت‌به‌کارت کردم، رسیدش را فرستادم.</p></div><div class="btns"><button class="b2 pb" type="button">بعداً</button><button class="b1 pb" type="button">جواب بده</button></div><p class="hint">دکمه‌ها را خودتان هم بزنید</p>`,
+		play: (c, s, ctx) => at(ctx, 350, () => {
+			const b = q(c, '.b1');
+			tap(c, b);
+			if (s === 'a') A(b, [{ transform: 'scale(1)' }, { transform: 'scale(.96)', offset: .3 }, { transform: 'scale(1)' }], { duration: 520, fill: 'none' });
+		}),
+	},
+	dur: {
+		cap: { b: '۱٬۰۴۰ میلی‌ثانیه تا آماده شدن دکمه‌ها', a: '۴۶۰ میلی‌ثانیه' },
+		html: () => `<div class="wel"><span class="bigav">ف</span><b>فروشگاه نمونه</b><div class="bub in">سلام! دربارهٔ محصول‌ها سؤالی دارید؟</div><div class="chips"><span>قیمت‌ها</span><span>زمان ارسال</span><span>ساعت کاری</span></div></div><div class="rdy"><i></i></div>`,
+		play: (c, s) => {
+			const b = s === 'b';
+			const ez = b ? 'ease-out' : E;
+			A(q(c, '.bigav'), [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: b ? 500 : 260, easing: ez });
+			A(q(c, '.bub'), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: b ? 500 : 260, delay: b ? 400 : 80, easing: ez });
+			qa(c, '.chips span').forEach((el, i) => A(el, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: b ? 400 : 240, delay: b ? 500 + i * 70 : 140 + i * 40, easing: ez }));
+			A(q(c, '.rdy i'), [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: b ? 1040 : 460, easing: 'linear' });
+		},
+	},
+	origin: {
+		cap: { b: 'از وسط خودش', a: 'از خود دکمه' },
+		html: () => `<div class="top"><b>امروز</b><button class="dots" type="button" aria-label="بیشتر">•••</button></div>${rows(5, 'dim')}<div class="menu"><span>ویرایش فهرست</span><span>مرتب‌سازی با زمان</span><span>اشتراک‌گذاری</span><span class="red">حذف انجام‌شده‌ها</span></div>`,
+		play: (c, s, ctx) => {
+			const m = q(c, '.menu');
+			m.style.transformOrigin = s === 'a' ? 'top left' : 'center';
+			A(m, [{ opacity: 0, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1)' }], { duration: 1 });
+			at(ctx, 300, () => { tap(c, q(c, '.dots')); A(m, [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }], { duration: 240 }); });
+		},
+	},
+	roll: {
+		V: { 7: ['۱۴۸٫۲', '۲۱۸'], 30: ['۶۱۹٫۵', '۹۴۳'] },
+		cap: { b: 'اسکلت، بعد عدد تازه', a: 'رقم‌ها از عدد قبلی می‌غلتند' },
+		html: (s, ctx) => { const r = ctx.st.r || 7; return `<div class="seg"><span class="${r === 7 ? 'on' : ''}">۷ روز</span><span class="${r === 30 ? 'on' : ''}">۳۰ روز</span></div><div class="stat"><small>درآمد خالص</small><div><b class="odo"></b><em>میلیون تومان</em></div></div><div class="stat"><small>کاربران تازه</small><div><b class="odo"></b><em>نفر</em></div></div>`; },
+		init(c, s, ctx) { const r = ctx.st.r || 7; qa(c, '.odo').forEach((el, i) => s === 'b' ? (el.textContent = this.V[r][i]) : odoSet(el, this.V[r][i], false)); },
+		pre(ctx) { ctx.st.r = (ctx.st.r || 7) === 7 ? 30 : 7; },
+		play(c, s, ctx) {
+			const r = ctx.st.r;
+			at(ctx, 450, () => {
+				qa(c, '.seg span').forEach((el, i) => el.classList.toggle('on', (i === 0) === (r === 7)));
+				tap(c, q(c, '.seg .on'));
+				if (s === 'b') qa(c, '.stat div').forEach(el => { el.style.visibility = 'hidden'; el.parentNode.style.background = 'var(--muted)'; });
+				else qa(c, '.odo').forEach((el, i) => odoSet(el, this.V[r][i], true));
+			});
+			if (s === 'b') at(ctx, 1150, () => qa(c, '.stat div').forEach((el, i) => { el.style.visibility = ''; el.parentNode.style.background = ''; q(el, '.odo').textContent = this.V[r][i]; }));
+		},
+	},
+	peak: {
+		D: [31, 38, 44, 52, 47, 84, 72, 61],
+		cap: { b: 'همه مشکی، بی‌حرکت', a: 'یافته عنوان است، اوج برچسب دارد' },
+		html(s) {
+			const mx = Math.max(...this.D);
+			const bars = this.D.map(v => `<i class="${s === 'a' && v === mx ? 'pk' : ''}" style="height:${v / mx * 100}%">${s === 'a' && v === mx ? '<span class="pill">اوج</span>' : ''}</i>`).join('');
+			const ax = '<div class="ax"><span>اردیبهشت</span><span>آذر</span></div>';
+			return s === 'b'
+				? `<div class="sh">درآمد ماهانه</div><small>۸ ماه اخیر · میلیون تومان</small><div class="bars ink">${bars}</div>${ax}`
+				: `<small class="lab">درآمد ماهانه، ۸ ماه اخیر</small><div class="big">اوج: مهر<em>۸۴ میلیون تومان</em></div><div class="bars">${bars}</div>${ax}`;
+		},
+		play(c, s) {
+			if (s === 'b') return;
+			A(q(c, '.big'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300 });
+			qa(c, '.bars i').forEach((el, i) => A(el, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 460, delay: 120 + i * 40 }));
+			A(q(c, '.pill'), [{ opacity: 0, transform: 'translateY(6px) scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 120 + 8 * 40 + 220 });
+		},
+	},
+	credit: {
+		N: 32,
+		cap: { b: 'رفت به درگاه، برگشت، عدد عوض شده', a: 'با رسید سرور، نوار پر می‌شود' },
+		html(s) {
+			if (s === 'b') return `<div class="sh">اشتراک و اعتبار</div><div class="crr"><small>اعتبار هوش مصنوعی · منقضی نمی‌شود</small></div><div class="amt v">۸۴٬۰۰۰ <em>تومان</em></div><div class="two"><button class="b2 go" type="button">افزایش اعتبار</button><button class="b1" type="button">تمدید</button></div>`;
+			const t = Array.from({ length: this.N }, (_, i) => `<i class="${i < 3 ? 'on' : ''}"></i>`).join('');
+			return `<small class="lab">اعتبار هوش مصنوعی</small><div class="ttl"><span>اعتبار</span><span class="hot">رو به اتمام است.</span></div><small class="sub">۸۴٬۰۰۰ تومان · حدود ۹۰ پاسخ دیگر</small><div class="ticks">${t}</div><button class="b1 full go" type="button">افزایش اعتبار</button><span class="away">بازگشت از درگاه</span>`;
+		},
+		play(c, s, ctx) {
+			const go = q(c, '.go');
+			const away = () => A(c, [{ opacity: 1 }, { opacity: .35, offset: .3 }, { opacity: .35, offset: .7 }, { opacity: 1 }], { duration: 900, easing: 'ease-in-out', fill: 'none' });
+			if (s === 'b') {
+				at(ctx, 700, () => { tap(c, go); away(); });
+				at(ctx, 1300, () => { q(c, '.v').innerHTML = '۵۸۴٬۰۰۰ <em>تومان</em>'; });
+				return;
+			}
+			qa(c, '.ticks i.on').forEach(el => A(el, [{ opacity: 1 }, { opacity: .3 }, { opacity: 1 }], { duration: 700, easing: 'ease-in-out', fill: 'none' }));
+			at(ctx, 750, () => {
+				tap(c, go);
+				A(go, [{ transform: 'scale(1)' }, { transform: 'scale(.96)', offset: .3 }, { transform: 'scale(1)' }], { duration: 420, fill: 'none' });
+				go.className = 'b1 full go wait';
+				go.innerHTML = '<i class="spin"></i> رفتن به درگاه…';
+			});
+			at(ctx, 1150, away);
+			at(ctx, 1500, () => A(q(c, '.away'), [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none', offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 1500, fill: 'none' }));
+			at(ctx, 1650, () => {
+				go.className = 'b1 full go fin';
+				go.textContent = '✓ شارژ شد';
+				const tk = q(c, '.ticks');
+				tk.classList.add('full');
+				qa(tk, 'i').forEach((el, i) => at(ctx, 200 + i * 16, () => el.classList.add('on')));
+				const h = q(c, '.hot');
+				A(h, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280 });
+				h.textContent = 'شارژ شد.';
+				h.classList.add('ok');
+				q(c, '.sub').textContent = '۵۸۴٬۰۰۰ تومان · حدود ۶۴۰ پاسخ';
+			});
+		},
+	},
+	slide: {
+		cap: { b: 'دو ضربه: آماده، بعد ارسال', a: 'یک کشیدن' },
+		head: '<small class="lab st-l">کارت‌به‌کارت · منتظر تأیید</small><div class="amt">۴۵۰٬۰۰۰ <em>تومان</em></div><small>از ن. احمدی · ساعت ۱۴:۰۲، پیامک بانک هنوز نیامده</small>',
+		html(s) {
+			return s === 'b'
+				? `${this.head}<div class="two"><button class="cf" type="button">تأیید دستی</button><button class="cx" type="button">لغو</button></div>`
+				: `${this.head}<div class="trk"><i class="fill"></i><span class="tl">بکشید تا تأیید شود</span><button class="knob" type="button" aria-label="برای تأیید بکشید">←</button></div><button class="ghost" type="button">لغو این پرداخت</button>`;
+		},
+		init(c, s, ctx) {
+			if (s === 'b') {
+				const cf = q(c, '.cf');
+				let armed = false, tm = 0;
+				cf.onclick = () => {
+					if (!armed) { armed = true; cf.classList.add('armed'); cf.textContent = 'دوباره بزنید تا تأیید شود'; tm = setTimeout(() => { armed = false; cf.classList.remove('armed'); cf.textContent = 'تأیید دستی'; }, 4000); ctx.t.push(tm); return; }
+					clearTimeout(tm);
+					cf.innerHTML = '<i class="spin"></i>';
+					at(ctx, 700, () => { q(c, '.st-l').textContent = 'کارت‌به‌کارت · پرداخت‌شده'; q(c, '.two').outerHTML = '<div class="paid">✓ پرداخت‌شده · با تأیید شما</div>'; });
+				};
+				return;
+			}
+			const trk = q(c, '.trk'), kn = q(c, '.knob'), fill = q(c, '.fill'), tl = q(c, '.tl');
+			const max = () => trk.clientWidth - kn.offsetWidth - 8;
+			let x = 0, done = false;
+			const set = v => { x = v; kn.style.transform = `translateX(${-v}px)`; fill.style.width = (v + 56) + 'px'; tl.style.opacity = String(1 - Math.min(1, v / (max() * .6))); };
+			const confirm = () => {
+				done = true;
+				kn.innerHTML = '<i class="spin"></i>';
+				at(ctx, 700, () => { trk.classList.add('done'); tl.style.opacity = '1'; tl.textContent = '✓ پرداخت‌شده'; q(c, '.st-l').textContent = 'کارت‌به‌کارت · پرداخت‌شده با تأیید شما'; q(c, '.ghost').style.visibility = 'hidden'; });
+			};
+			const release = () => { if (done) return; if (x > max() * .9) { set(max()); confirm(); } else { const f = x; tween(280, easeOut, p => set(f * (1 - p))); } };
+			ctx.slide = { set, max, confirm, isDone: () => done };
+			let sx = 0, sv = 0, on = false;
+			kn.addEventListener('pointerdown', e => { if (done) return; on = true; sx = e.clientX; sv = x; kn.setPointerCapture(e.pointerId); });
+			kn.addEventListener('pointermove', e => { if (!on) return; set(Math.max(0, Math.min(max(), sv + (sx - e.clientX)))); });
+			kn.addEventListener('pointerup', () => { if (!on) return; on = false; release(); });
+			kn.addEventListener('pointercancel', () => { on = false; release(); });
+			kn.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !done) { e.preventDefault(); set(max()); confirm(); } });
+		},
+		play(c, s, ctx) {
+			if (s === 'b') {
+				at(ctx, 400, () => { tap(c, q(c, '.cf')); q(c, '.cf').click(); });
+				at(ctx, 1500, () => { tap(c, q(c, '.cf')); q(c, '.cf').click(); });
+				return;
+			}
+			const sl = ctx.slide;
+			at(ctx, 400, () => { tap(c, q(c, '.knob')); tween(650, easeInOut, p => sl.set(sl.max() * p), () => sl.confirm()); });
+		},
+	},
+	stack: {
+		W: [['۲ گفتگو منتظر پاسخ شماست', 'قدیمی‌ترین: ۱۲ دقیقه پیش', 'پاسخ', '#dc2626'], ['۱ پرداخت منتظر تأیید شما', 'واریز کارت‌به‌کارت که باید بررسی شود', 'بررسی', '#d97706'], ['۳ نوبت منتظر تأیید شما', 'رزروهایی که هنوز قطعی نشده‌اند', 'بررسی', '#d97706']],
+		cap: { b: 'فهرست ثابت', a: 'یکی‌یکی، با دکمهٔ کار خودش' },
+		html(s) {
+			if (s === 'b') return `<div class="sh">منتظر شما <b>۳</b></div>${this.W.map(([t, d, a, c], i) => `<div class="row wt"><span class="dot" style="background:${c}"></span><span><b>${t}</b><small>${d}</small></span><span class="act${i ? '' : ' on'}">${a}</span></div>`).join('')}`;
+			return `<div class="sh">منتظر شما <b class="cnt">۱ از ۳</b></div><div class="deck">${this.W.map(([t, d, a], i) => `<div class="cd" data-i="${i}"><div class="cdh"><b>${t}</b></div><p>${d}</p><div class="cdb"><button class="later" type="button">بعدی</button><button class="reply" type="button">${a}</button></div></div>`).join('')}</div>`;
+		},
+		init(c, s, ctx) {
+			if (s === 'b') return;
+			const deck = q(c, '.deck');
+			const pos = (el, i) => { el.style.transform = `translateY(${-i * 14}px) scale(${1 - i * .06})`; el.style.zIndex = String(10 - i); el.classList.toggle('top', i === 0); el.inert = i !== 0; };
+			const lay = () => [...deck.children].forEach(pos);
+			lay();
+			const later = () => {
+				const top = deck.firstElementChild;
+				if (!top || ctx.busy) return;
+				ctx.busy = true;
+				const an = A(top, [{ transform: top.style.transform, opacity: 1 }, { transform: 'translateX(-125%) rotate(-10deg)', opacity: 0 }], { duration: 300, easing: EX, fill: 'forwards' });
+				deck.appendChild(top);
+				[...deck.children].slice(0, -1).forEach(pos);
+				q(c, '.cnt').textContent = DIG[Number(deck.firstElementChild.dataset.i) + 1] + ' از ۳';
+				an.finished.then(() => { top.style.transition = 'none'; an.cancel(); lay(); top.offsetHeight; top.style.transition = ''; A(top, [{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'none' }); ctx.busy = false; }).catch(() => { ctx.busy = false; });
+			};
+			ctx.later = later;
+			deck.addEventListener('click', e => { if (e.target.closest('.later')) later(); });
+		},
+		play(c, s, ctx) {
+			if (s === 'b') return;
+			at(ctx, 700, () => { tap(c, q(c, '.cd.top .later')); ctx.later(); });
+			at(ctx, 1800, () => { tap(c, q(c, '.cd.top .later')); ctx.later(); });
+		},
+	},
+	time: {
+		P: 3, NOW: 14 * 60 + 18, FROM: 14 * 60,
+		B: [[13 * 60, 45, 'رنگ مو', 'past'], [14 * 60 + 30, 30, 'کوتاهی مو', 'nx'], [15 * 60 + 15, 45, 'رنگ مو', ''], [16 * 60, 60, 'کراتینه', '']],
+		cap: { b: 'فهرست ساعت‌ها', a: 'شمارش معکوس و خط «الان» (تند شده)' },
+		html(s) {
+			if (s === 'b') return `<div class="sh">امروز، ۴ نوبت</div>${[['۱۴:۳۰', 'کوتاهی مو', 'مریم ک.'], ['۱۵:۱۵', 'رنگ مو', 'سارا ج.'], ['۱۶:۰۰', 'کراتینه', 'نگار س.'], ['۱۷:۳۰', 'کوتاهی مو', 'الهام ر.']].map(([t, n, p]) => `<div class="ap"><time>${t}</time><span><b>${n}</b><small>${p}</small></span></div>`).join('')}`;
+			const P = this.P, from = this.FROM;
+			const ticks = [13, 14, 15, 16, 17].map(h => `<i class="tick" style="right:${(h * 60 - from) * P}px"><span>${DIG[1]}${DIG[h - 10]}</span></i>`).join('');
+			const blks = this.B.map(([m, d, n, k]) => `<i class="blk ${k}" style="right:${(m - from) * P}px;width:${d * P - 4}px">${n}</i>`).join('');
+			return `<small class="lab">نوبت بعدی</small><div class="ttl1">کوتاهی مو</div><small>مریم ک. · صندلی ۲</small><div class="cdn">تا <b class="odo"></b> دقیقه دیگر</div><div class="tln"><div class="strip">${ticks}${blks}</div><i class="now"></i></div>`;
+		},
+		init(c, s) {
+			if (s === 'b') return;
+			odoSet(q(c, '.odo'), '۱۲', false);
+			q(c, '.strip').style.transform = `translateX(${(this.NOW - this.FROM) * this.P}px)`;
+		},
+		play(c, s, ctx) {
+			if (s === 'b') { qa(c, '.ap').forEach(el => A(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 })); return; }
+			const st = q(c, '.strip'), o = q(c, '.odo');
+			odoSet(o, '۳۰', false);
+			A(st, [{ transform: 'translateX(0px)' }, { transform: `translateX(${(this.NOW - this.FROM) * this.P}px)` }], { duration: 1400, delay: 300, easing: 'cubic-bezier(.45,0,.55,1)' });
+			at(ctx, 300, () => odoSet(o, '۱۲', true, 1300));
+		},
+	},
+	order: {
+		cap: { b: 'برچسب کوچک زیر پیام', a: 'کارت نوبت، جرقه وقتی زنده می‌رسد' },
+		html(s) {
+			const msg = '<div class="bub in"><small>مریم ک. · اینستاگرام</small>پنج‌شنبه ساعت ۴ برای کوتاهی مو وقت هست؟</div>';
+			const rep = '<div class="bub out rep">بله، پنج‌شنبه ساعت ۱۶ برایتان ثبت شد.</div>';
+			return s === 'b'
+				? `<div class="chat">${msg}${rep}<span class="rcp">نوبت تأیید و در تقویم ثبت شد</span></div>`
+				: `<div class="chat">${msg}${rep}<div class="oc"><div class="och"><small>نوبت · کوتاهی مو</small><span class="chip ok">✓ در تقویم</span></div><b>پنج‌شنبه · ساعت ۱۶:۰۰</b><small>صندلی ۲، ۳۰ دقیقه</small></div></div>`;
+		},
+		play(c, s, ctx) {
+			const rep = q(c, '.rep');
+			A(rep, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 200 });
+			if (s === 'b') { A(q(c, '.rcp'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 500 }); return; }
+			const oc = q(c, '.oc'), chip = q(c, '.chip');
+			A(oc, [{ opacity: 0, transform: 'translateY(10px) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 500 });
+			A(chip, [{ transform: 'scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, delay: 820 });
+			at(ctx, 860, () => {
+				const cx = chip.offsetLeft + chip.offsetWidth / 2, cy = chip.offsetTop + chip.offsetHeight / 2;
+				for (let i = 0; i < 12; i++) {
+					const p = document.createElement('i');
+					p.className = 'spk';
+					p.style.left = cx + 'px'; p.style.top = cy + 'px';
+					oc.appendChild(p);
+					const a = (i / 12) * Math.PI * 2 + (i % 2) * .3, r = 26 + (i % 3) * 10;
+					A(p, [{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * r}px), calc(-50% + ${Math.sin(a) * r}px)) rotate(${i * 40}deg) scale(.4)`, opacity: 0 }], { duration: 650 }).finished.then(() => p.remove()).catch(() => {});
+				}
+			});
+		},
+	},
+	type: {
+		T: 'بله، سایز ۳۹ در مشکی و کرم هست. کدام را ثبت کنم؟',
+		cap: { b: 'در حال فکر، بعد کل جواب با یک محو', a: 'در حال فکر، بعد کلمه‌به‌کلمه' },
+		html() { return `<div class="hs"><div class="bub in"><small>اینستاگرام · مریم</small>این کفش سایز ۳۹ دارد؟</div><div class="core">ویجنت</div><span class="think">در حال فکر</span><div class="bub out rp2"><span class="tx">${this.T}</span><small class="src">از موجودی انبار</small></div></div>`; },
+		play(c, s, ctx) {
+			const b = q(c, '.rp2'), tx = q(c, '.tx'), src = q(c, '.src'), th = q(c, '.think');
+			A(th, [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 800, easing: 'ease-in-out' });
+			if (s === 'b') { A(b, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: 800, easing: 'ease-in-out' }); return; }
+			src.style.opacity = '0';
+			tx.textContent = '';
+			A(b, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: 800 });
+			const words = this.T.split(' ');
+			at(ctx, 820, () => { tx.innerHTML = '<span class="w"></span><span class="caret"></span>'; });
+			words.forEach((w, i) => at(ctx, 900 + i * 70, () => { const el = q(tx, '.w'); if (el) el.textContent += (i ? ' ' : '') + w; }));
+			at(ctx, 900 + words.length * 70 + 250, () => { const cr = q(tx, '.caret'); if (cr) cr.remove(); A(src, [{ opacity: 0 }, { opacity: .7 }], { duration: 260 }); src.style.opacity = ''; });
+		},
+	},
+	chip: {
+		cap: { b: 'دکمه‌ها غیب، پیام ظاهر', a: 'همان دکمه پیام می‌شود' },
+		html: () => `<div class="cl"><div class="bub in">سلام! دربارهٔ چه چیزی سؤال دارید؟</div><div class="chips"><span>قیمت‌ها</span><span class="pk">زمان ارسال</span><span>ساعت کاری</span></div><div class="bub me hid">زمان ارسال</div><div class="typing hid"><i></i><i></i><i></i></div></div>`,
+		play(c, s, ctx) {
+			const chips = q(c, '.chips'), pk = q(c, '.pk'), me = q(c, '.me'), ty = q(c, '.typing');
+			at(ctx, 600, () => tap(c, pk));
+			if (s === 'b') {
+				at(ctx, 700, () => { chips.classList.add('hid'); me.classList.remove('hid'); });
+				at(ctx, 1000, () => ty.classList.remove('hid'));
+				return;
+			}
+			at(ctx, 600, () => A(pk, [{ transform: 'scale(1)' }, { transform: 'scale(.95)' }], { duration: 120 }));
+			at(ctx, 720, () => {
+				const a = pk.getBoundingClientRect(), b = me.getBoundingClientRect();
+				const fs = getComputedStyle(pk), ts = getComputedStyle(me);
+				me.classList.remove('hid');
+				me.style.transformOrigin = 'top left';
+				A(me, [{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`, backgroundColor: fs.backgroundColor, color: fs.color, borderRadius: '999px' }, { transform: 'none', backgroundColor: ts.backgroundColor, color: ts.color, borderRadius: ts.borderRadius }], { duration: 360, fill: 'none' });
+				pk.style.opacity = '0';
+				qa(chips, 'span:not(.pk)').forEach(el => A(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.9)' }], { duration: 180, easing: EX, fill: 'forwards' }));
+			});
+			at(ctx, 1150, () => { ty.classList.remove('hid'); A(ty, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240 }); });
+		},
+	},
+};
+
+function drawScr(art, scr) {
+	const D = DEMOS[art.dataset.demo];
+	if (scr._ctx) scr._ctx.t.forEach(clearTimeout);
+	scr._ctx = { t: [], st: scr._st || (scr._st = {}) };
+	scr.innerHTML = D.html(scr.dataset.s, scr._ctx);
+	if (D.init) D.init(scr, scr.dataset.s, scr._ctx);
+}
+function runScr(art, scr) {
+	const D = DEMOS[art.dataset.demo];
+	drawScr(art, scr);
+	if (D.pre) D.pre(scr._ctx);
+	requestAnimationFrame(() => { if (D.play) D.play(scr, scr.dataset.s, scr._ctx); });
+}
+const run = art => qa(art, '.scr').forEach(scr => runScr(art, scr));
+
+const arts = qa(document, '.it[data-demo]');
+arts.forEach(art => {
+	const D = DEMOS[art.dataset.demo];
+	const st = q(art, '[data-stage]');
+	st.innerHTML = `<div class="pair">${['b', 'a'].map(s => `<div class="pane" data-s="${s}"><div class="ph"><span class="tag">${s === 'b' ? 'قبل' : 'بعد'}</span><button class="one" type="button" aria-label="پخش دوبارهٔ ${s === 'b' ? 'قبل' : 'بعد'}">↻</button></div><div class="scr" data-s="${s}"></div><p class="cap">${D.cap[s]}</p></div>`).join('')}</div><button class="rp" type="button"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M11 2.5v9L3 7z" fill="currentColor"/></svg>پخش دوبارهٔ هر دو</button>`;
+	qa(st, '.scr').forEach(scr => { try { drawScr(art, scr); } catch (e) { console.error(art.id, e); } });
+	q(st, '.rp').addEventListener('click', () => run(art));
+	qa(st, '.pane').forEach(p => q(p, '.one').addEventListener('click', () => runScr(art, q(p, '.scr'))));
+});
+
+if (!R && 'IntersectionObserver' in window) {
+	const seen = new IntersectionObserver(es => es.forEach(e => {
+		if (!e.isIntersecting) return;
+		seen.unobserve(e.target);
+		runScr(e.target.closest('.it'), e.target);
+	}), { threshold: .6 });
+	qa(document, '.it[data-demo] .scr').forEach(scr => seen.observe(scr));
+}
+
+const KEY = 'vg-premium-picks';
+const boxes = qa(document, '.pick input');
+const picked = document.getElementById('picked'), copy = document.getElementById('copy');
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { saved = []; }
+boxes.forEach(b => { b.checked = saved.includes(b.value); });
+const ids = () => boxes.filter(b => b.checked).map(b => b.value);
+const sync = () => {
+	const v = ids();
+	picked.textContent = v.length ? 'انتخاب‌ها: ' + v.join('، ') : 'هنوز چیزی انتخاب نکرده‌اید.';
+	copy.disabled = !v.length;
+	try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {}
+};
+boxes.forEach(b => b.addEventListener('change', sync));
+sync();
+copy.addEventListener('click', async () => {
+	const text = 'انتخاب‌های من از «حرکت و ویجت‌های زنده»: ' + ids().join('، ');
+	try { await navigator.clipboard.writeText(text); copy.textContent = 'کپی شد'; }
+	catch (e) { copy.textContent = 'کپی نشد؛ شناسه‌ها را بنویسید'; }
+	setTimeout(() => { copy.textContent = 'کپی انتخاب‌ها'; }, 1800);
+});
+}
+</script>
+</body>
+</html>
