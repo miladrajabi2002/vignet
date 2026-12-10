@@ -542,7 +542,7 @@ function AskSheet({ locale, chat, intent, onClose, fa }: { locale: SiteLocale; c
 	// Phones: the sheet's frame follows the visible viewport while the keyboard
 	// is open, so the chat sits above it with its header on screen.
 	const frameRef = useRef<HTMLDivElement>(null)
-	useKeyboardFit(frameRef, { query: '(max-width: 1023px)' })
+	useKeyboardFit(frameRef, { query: '(max-width: 1023px)', page: false })
 	const drag = useRef<{ y: number; t: number } | null>(null)
 	const closing = useRef(false)
 

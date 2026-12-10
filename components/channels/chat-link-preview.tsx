@@ -149,12 +149,8 @@ export function ChatLinkPreview({
 
                                         <div className="relative flex h-[520px] flex-col bg-white/55">
                                                 <div className="flex items-center gap-2.5 border-b border-black/[0.06] bg-white/85 px-3 py-2.5">
-                                                        <span className="relative">
-                                                                {face(34)}
-                                                                {!closed && (
-                                                                        <span className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
-                                                                )}
-                                                        </span>
+                                                        {/* One online dot, next to the status line (as on the page). */}
+                                                        <span className="relative">{face(34)}</span>
                                                         <div className="min-w-0 flex-1">
                                                                 <div className="truncate text-xs font-bold leading-tight text-zinc-900">{name}</div>
                                                                 <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
@@ -265,7 +261,8 @@ export function ChatLinkPreview({
 
                                                 {/* The lead form replaces the composer on the real page, too. */}
                                                 {shown !== 'lead' && (
-                                                        <div className="border-t border-black/[0.06] bg-white/85 px-3 py-2.5">
+                                                        // The page's floating glass dock (.chat-dock), drawn in place.
+                                                        <div className="chat-dock mx-2 mb-2 px-2 pb-2 pt-2">
                                                                 {/* Same pill as the shared composer: dir=ltr so the send button is
                                                                     on the visual right, radius/min-height from COMPOSER_GEOMETRY. */}
                                                                 <div
@@ -283,6 +280,7 @@ export function ChatLinkPreview({
                                                                         {/* Inert by design — a preview has nothing to send. The opacity
                                                                             override keeps the brand color readable while disabled. */}
                                                                         <SendButton
+                                                                                mode={settings.voiceInput ? 'mic' : 'send'}
                                                                                 disabled
                                                                                 label={tConv('send')}
                                                                                 className="disabled:cursor-default disabled:opacity-100"

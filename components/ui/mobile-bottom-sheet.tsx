@@ -178,10 +178,10 @@ export function MobileBottomSheet({
   // is open, so the sheet sits above the keyboard with its header on screen
   // (.sheet-panel is capped to that space in globals.css).
   const overlayRef = useRef<HTMLDivElement>(null)
-  useKeyboardFit(overlayRef, { active: open })
   const closeRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
   const [mounted, setMounted] = useState(false)
+  useKeyboardFit(overlayRef, { active: open && mounted, page: false })
   const [isDesktopViewport, setIsDesktopViewport] = useState(false)
   const usesDesktopDialogMotion = !mobileOnly && isDesktopViewport
   const reduceMotion = useReducedMotion()

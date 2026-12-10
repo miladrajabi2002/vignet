@@ -24,13 +24,15 @@ import { scrollBoxTo } from '@/lib/scroll-box'
  * `onKeyboard` runs each time the keyboard is (still) open after a viewport
  * change; by default the focused field is brought into view inside its own
  * scroll area (never by scrolling the page). `active: false` detaches, for a
- * shell that only exists while open (pass the open flag).
+ * shell that only exists while open (pass the open flag). `page: false` is for
+ * an overlay over a scrolled page (a sheet): it leaves the page's overflow
+ * and scroll position alone — the page shell owns those.
  */
 export function useKeyboardFit(
   rootRef: RefObject<HTMLElement | null>,
-  options: { query?: string; onKeyboard?: () => void; active?: boolean } = {},
+  options: { query?: string; onKeyboard?: () => void; active?: boolean; page?: boolean } = {},
 ) {
-  const { query = '(max-width: 767px)', active = true } = options
+  const { query = '(max-width: 767px)', active = true, page = true } = options
   const onKeyboard = useRef(options.onKeyboard)
   useLayoutEffect(() => {
     onKeyboard.current = options.onKeyboard
@@ -51,10 +53,10 @@ export function useKeyboardFit(
     const fit = () => {
       if (!media.matches) {
         release()
-        html.style.overflow = previous
+        if (page) html.style.overflow = previous
         return
       }
-      html.style.overflow = 'hidden'
+      if (page) html.style.overflow = 'hidden'
       if (!vv) return
       // The layout viewport keeps its height under the keyboard; the visual one shrinks.
       const layoutHeight = Math.max(window.innerHeight, html.clientHeight)
@@ -67,7 +69,7 @@ export function useKeyboardFit(
         else keepFocusedFieldInView(root)
       } else {
         release()
-        if (vv.scale < 1.05 && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0)
+        if (page && vv.scale < 1.05 && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0)
       }
     }
     let frame = 0
@@ -97,10 +99,10 @@ export function useKeyboardFit(
       window.removeEventListener('orientationchange', settle)
       root.removeEventListener('focusin', settle)
       root.removeEventListener('focusout', settle)
-      html.style.overflow = previous
+      if (page) html.style.overflow = previous
       release()
     }
-  }, [rootRef, query, active])
+  }, [rootRef, query, active, page])
 }
 
 /**
