@@ -41,7 +41,7 @@ export function PlanTabs({ plans, label }: { plans: PlanView[]; label: string })
 	const plan = plans[active]
 	return (
 		<div className="w-full">
-			<div role="tablist" aria-label={label} className="grid grid-cols-3 gap-1 rounded-2xl bg-black/5 p-1">
+			<div role="tablist" aria-label={label} className="grid grid-cols-3 gap-1 rounded-control bg-black/5 p-1">
 				{plans.map((item, index) => {
 					const on = index === active
 					return (
@@ -53,7 +53,7 @@ export function PlanTabs({ plans, label }: { plans: PlanView[]; label: string })
 							aria-selected={on}
 							aria-controls="plan-panel"
 							onClick={() => setActive(index)}
-							className={cn('vg-press min-h-11 rounded-xl text-[13px] font-bold', on ? 'bg-white text-vg-ink shadow-[var(--elev-1)]' : 'text-vg-sub')}
+							className={cn('vg-press min-h-11 rounded-chip text-[13px] font-bold', on ? 'bg-white text-vg-ink shadow-[var(--elev-1)]' : 'text-vg-sub')}
 						>
 							{item.name}
 						</button>
