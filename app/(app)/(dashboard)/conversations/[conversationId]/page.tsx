@@ -115,9 +115,6 @@ export default async function ConversationThreadPage(props: {
                                                 insight={insight}
                                                 copyLabel={t('copy')}
                                                 copiedLabel={t('copied')}
-                                                who={who}
-                                                avatar={avatar}
-                                                letter={letter}
                                                 followers={followers}
                                         />
                                 }

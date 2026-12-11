@@ -1,12 +1,8 @@
 import {
   AlertTriangle,
-  CircleDot,
   Frown,
-  Gauge,
   Package,
-
   Smile,
-  Sparkles,
   Target,
 } from '@/components/ui/icons'
 import { relativeTime } from '@/lib/format'
@@ -179,11 +175,6 @@ function probabilityTone(probability: number): string {
   return 'border-black/10 bg-black/[0.04] text-[var(--text-secondary)]'
 }
 
-function progressTone(probability: number): string {
-  if (probability >= 75) return 'bg-emerald-500'
-  return 'bg-black/30'
-}
-
 export function SalesInsightBadge({
   insight,
   locale,
@@ -317,6 +308,12 @@ export function SatisfactionText({
   )
 }
 
+/**
+ * «فروش» in the conversation's details column (D1-A): the purchase
+ * likelihood as one large number with its bar, readiness and stage beside it,
+ * then satisfaction, urgency and tone in three quiet cells, and only then the
+ * signals and objections that explain the number.
+ */
 export function SalesInsightCard({
   insight,
   locale,
@@ -324,134 +321,102 @@ export function SalesInsightCard({
   insight: SalesInsightView
   locale: Locale
 }) {
+  const fa = locale === 'fa'
   const probability = clampPercent(insight.buyerProbability)
   const converted = insight.leadType === 'EXISTING_CUSTOMER'
   const confidence = clampPercent(insight.confidence * 100)
-  const nf = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
+  const nf = new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US')
   const signals = insight.signalCodes.slice(0, 3)
   const objections = insight.objections.filter(Boolean).slice(0, 2)
   const risks = insight.riskFlags.slice(0, 2)
-  const satisfactionScore = typeof insight.satisfaction === 'number' ? clampPercent(insight.satisfaction) : null
-  // Neutral readings are not shown anywhere (see SatisfactionText).
-  const satisfaction = satisfactionScore !== null && satisfactionBucket(satisfactionScore) !== 'neutral' ? satisfactionScore : null
-  const showSentiment = insight.sentiment !== 'NEUTRAL'
+  const satisfaction = typeof insight.satisfaction === 'number' ? LABELS.satisfaction[locale][satisfactionBucket(clampPercent(insight.satisfaction))] : (fa ? 'نامشخص' : 'Unclear')
   const topics = (insight.topics ?? []).slice(0, 3)
+  const cells = [
+    { label: fa ? 'رضایت' : 'Satisfaction', value: satisfaction },
+    { label: fa ? 'فوریت' : 'Urgency', value: LABELS.urgency[locale][insight.urgency] },
+    { label: fa ? 'لحن' : 'Tone', value: LABELS.sentiment[locale][insight.sentiment] },
+  ]
+  const tag = 'inline-flex h-6 items-center whitespace-nowrap rounded-full bg-[rgba(var(--ink-rgb),0.06)] px-2.5 text-[12px] font-medium text-[var(--text-secondary)]'
 
   return (
-    <section className="spatial-surface rounded-card p-4" aria-labelledby="sales-insight-title">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <h2 id="sales-insight-title">{locale === 'fa' ? 'تحلیل فروش این گفتگو' : 'Conversation sales intelligence'}</h2>
-          </div>
-          <p className="mt-1 text-[12px] leading-5 text-[var(--text-muted)]">
-            {locale === 'fa'
-              ? `تحلیل‌شده ${relativeTime(new Date(insight.analyzedAt), locale)} · اطمینان ${nf.format(confidence)}٪`
-              : `Analyzed ${relativeTime(new Date(insight.analyzedAt), locale)} · ${nf.format(confidence)}% confidence`}
-          </p>
+    <section className="rounded-card border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 shadow-[var(--elev-1)]" aria-label={fa ? 'تحلیل فروش این گفتگو' : 'Conversation sales intelligence'}>
+      <div className="flex items-end justify-between gap-2.5">
+        <div className="shrink-0">
+          <p className="text-[12px] text-[var(--text-muted)]">{converted ? (fa ? 'وضعیت خرید' : 'Purchase status') : (fa ? 'احتمال خرید' : 'Purchase likelihood')}</p>
+          <p className="text-[28px] font-bold leading-10 tabular-nums text-[var(--text-primary)]">{converted ? (fa ? 'خرید کرده' : 'Converted') : `${nf.format(probability)}٪`}</p>
         </div>
-        <SalesInsightBadge insight={insight} locale={locale} />
+        <div className="flex min-w-0 flex-wrap justify-end gap-1.5 pb-1.5">
+          <span className={tag}>{LABELS.readiness[locale][insight.buyerReadiness]}</span>
+          <span className={tag}>{LABELS.stage[locale][insight.stage]}</span>
+        </div>
       </div>
-
-      <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-3">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[12px] text-[var(--text-muted)]">{converted ? (locale === 'fa' ? 'وضعیت خرید' : 'Purchase status') : (locale === 'fa' ? 'احتمال تبدیل به خریدار' : 'Purchase likelihood')}</p>
-            <p className="mt-0.5 text-2xl font-bold tabular-nums text-[var(--text-primary)]">{converted ? (locale === 'fa' ? 'خرید کرده' : 'Converted') : `${nf.format(probability)}٪`}</p>
-          </div>
-          <div className="text-end text-[12px] leading-5 text-[var(--text-secondary)]">
-            <p>{LABELS.readiness[locale][insight.buyerReadiness]}</p>
-            <p>{LABELS.stage[locale][insight.stage]}</p>
-          </div>
-        </div>
+      {!converted && (
         <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-black/[0.06]"
+          className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--bg-muted)]"
           role="progressbar"
-          aria-label={locale === 'fa' ? 'احتمال خرید' : 'Purchase probability'}
+          aria-label={fa ? 'احتمال خرید' : 'Purchase probability'}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={probability}
         >
-          <div className={cn('h-full rounded-full', progressTone(probability))} style={{ width: `${probability}%` }} />
+          <div className={cn('h-full rounded-full', probability >= 75 ? 'bg-[var(--ok)]' : 'bg-[var(--text-primary)]')} style={{ width: `${probability}%` }} />
         </div>
-      </div>
-
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        {satisfaction !== null && (
-          <div className="col-span-2">
-            <Metric
-              icon={<Smile className="h-3.5 w-3.5" />}
-              label={locale === 'fa' ? 'رضایت مشتری' : 'Customer satisfaction'}
-              value={`${LABELS.satisfaction[locale][satisfactionBucket(satisfaction)]} · ${nf.format(satisfaction)}٪`}
-            />
-          </div>
-        )}
-        {showSentiment && (
-          <Metric
-            icon={<CircleDot className="h-3.5 w-3.5" />}
-            label={locale === 'fa' ? 'لحن' : 'Sentiment'}
-            value={LABELS.sentiment[locale][insight.sentiment]}
-          />
-        )}
-        <div className={showSentiment ? undefined : 'col-span-2'}>
-          <Metric
-            icon={<Gauge className="h-3.5 w-3.5" />}
-            label={locale === 'fa' ? 'فوریت' : 'Urgency'}
-            value={LABELS.urgency[locale][insight.urgency]}
-          />
-        </div>
-      </div>
-
-      {topics.length > 0 && (
-        <p className="mt-3 text-xs leading-5 text-[var(--text-secondary)]">
-          <span className="font-semibold">{locale === 'fa' ? 'موضوع گفتگو: ' : 'Topics: '}</span>
-          {topics.map((topic) => topicLabel(topic, locale)).join(locale === 'fa' ? '، ' : ', ')}
-        </p>
       )}
 
-      {(insight.explanation || signals.length > 0) && (
-        <div className="mt-3">
-          <p className="text-[12px] font-semibold text-[var(--text-secondary)]">{locale === 'fa' ? 'نشانه‌های تصمیم' : 'Decision signals'}</p>
-          {insight.explanation && <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{insight.explanation}</p>}
+      <dl className="mt-3.5 grid grid-cols-3 border-t border-[var(--border-subtle)] pt-3">
+        {cells.map((cell, index) => (
+          <div key={cell.label} className={cn('min-w-0 px-1 text-center', index > 0 && 'border-s border-[var(--border-subtle)]')}>
+            <dt className="text-[12px] text-[var(--text-muted)]">{cell.label}</dt>
+            <dd className="mt-0.5 truncate text-[13px] font-medium text-[var(--text-primary)]">{cell.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {(insight.explanation || signals.length > 0 || topics.length > 0) && (
+        <div className="mt-3.5 border-t border-[var(--border-subtle)] pt-3">
+          <p className="text-[12px] text-[var(--text-muted)]">{fa ? 'نشانه‌های تصمیم' : 'Decision signals'}</p>
+          {insight.explanation && <p className="mt-1 text-[13px] leading-[22px] text-[var(--text-secondary)]">{insight.explanation}</p>}
           {signals.length > 0 && (
-            <ul className="mt-2 space-y-1.5">
+            <ul className="mt-1.5 space-y-1">
               {signals.map((code) => (
-                <li key={code} className="flex items-start gap-2 text-xs leading-5 text-[var(--text-secondary)]">
-                  <CircleDot className="mt-1 h-3 w-3 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-                  <span>{signalLabel(code, locale)}</span>
+                <li key={code} className="flex items-center gap-2 text-[13px] leading-[22px] text-[var(--text-secondary)]">
+                  <span className="h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--text-muted)]" aria-hidden="true" />
+                  {signalLabel(code, locale)}
                 </li>
               ))}
             </ul>
+          )}
+          {topics.length > 0 && (
+            <p className="mt-1.5 text-[12px] leading-5 text-[var(--text-secondary)]">
+              {fa ? 'موضوع: ' : 'Topics: '}
+              {topics.map((topic) => topicLabel(topic, locale)).join(fa ? '، ' : ', ')}
+            </p>
           )}
         </div>
       )}
 
       {(objections.length > 0 || risks.length > 0) && (
-        <div className="mt-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] p-3">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold text-amber-800">
-            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-            {locale === 'fa' ? 'مانع یا نکته حساس' : 'Objection or sensitive point'}
-          </p>
-          <ul className="mt-1.5 space-y-1 text-xs leading-5 text-[var(--text-secondary)]">
-            {objections.map((objection) => <li key={objection}>• {objectionLabel(objection, locale)}</li>)}
-            {risks.map((risk) => <li key={risk}>• {riskLabel(risk, locale)}</li>)}
-          </ul>
-        </div>
+        <ul className="mt-3 space-y-1">
+          {objections.map((objection) => (
+            <li key={objection} className="flex items-center gap-1.5 text-[13px] text-[var(--text-secondary)]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              <span>{fa ? 'نکتهٔ حساس: ' : 'Sensitive point: '}<b className="font-medium text-[var(--text-primary)]">{objectionLabel(objection, locale)}</b></span>
+            </li>
+          ))}
+          {risks.map((risk) => (
+            <li key={risk} className="flex items-center gap-1.5 text-[13px] font-medium text-[var(--danger-ink)]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {riskLabel(risk, locale)}
+            </li>
+          ))}
+        </ul>
       )}
 
       <p className="mt-3 text-[12px] leading-5 text-[var(--text-muted)]">
-        {locale === 'fa' ? 'این عدد فقط تخمینی برای کمک به تصمیم شماست، نه قول خرید.' : 'This is a decision-support estimate, not a purchase guarantee.'}
+        {fa
+          ? `تحلیل ${relativeTime(new Date(insight.analyzedAt), locale)} · اطمینان ${nf.format(confidence)}٪ · تخمین است، نه قول خرید`
+          : `Analyzed ${relativeTime(new Date(insight.analyzedAt), locale)} · ${nf.format(confidence)}% confidence · an estimate, not a promise`}
       </p>
     </section>
-  )
-}
-
-function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-base)] p-2.5">
-      <p className="flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">{icon}{label}</p>
-      <p className="mt-1 truncate text-xs font-medium text-[var(--text-primary)]">{value}</p>
-    </div>
   )
 }

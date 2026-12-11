@@ -29,7 +29,7 @@ type Status = 'OPEN' | 'RESOLVED' | 'HANDED_OFF'
  * from is a small mark on the picture's corner (as in the inbox), never a
  * word under the name. There is no online dot: Instagram and Telegram do not
  * say whether the customer is online. «حل شد», «…» and the AI switch live in
- * the menu that opens from the round ⋮ button at the bar's far end (or a tap
+ * the menu that opens from the quiet ⋮ button at the bar's far end (or a tap
  * on the name).
  *
  * Phones: a fixed, full-width bar from the start (no floating card, no change

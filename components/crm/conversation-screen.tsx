@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { MessageSquareText, UserRound } from '@/components/ui/icons'
+import { MessageSquareText, UserRound, X } from '@/components/ui/icons'
 import { CV_INFO_COOKIE, writePref } from '@/lib/dashboard/ui-prefs'
 import { cn } from '@/lib/utils'
 
@@ -26,6 +26,26 @@ const ScreenContext = createContext<ScreenState | null>(null)
 /** The details toggle of the surrounding screen, if any (desktop). */
 export function useConversationScreen() {
 	return useContext(ScreenContext)
+}
+
+/**
+ * The head of the desktop details pane (D1-A): «جزئیات» level with the
+ * conversation's bar, and a close button beside it (⌘I does the same).
+ * Hidden on phones, where the «جزئیات» tab already names the page.
+ */
+export function DetailsPaneHead({ locale }: { locale: 'fa' | 'en' }) {
+	const screen = useContext(ScreenContext)
+	const fa = locale === 'fa'
+	if (!screen) return null
+	const close = fa ? 'بستن جزئیات' : 'Close details'
+	return (
+		<div className="cv-info-head">
+			<h2>{fa ? 'جزئیات' : 'Details'}</h2>
+			<button type="button" onClick={screen.toggleInfo} aria-label={close} title={`${close} · ⌘I`}>
+				<X className="h-4 w-4" aria-hidden="true" />
+			</button>
+		</div>
+	)
 }
 
 export function ConversationScreen({

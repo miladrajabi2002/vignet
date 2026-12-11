@@ -12,11 +12,8 @@ import {
   Trash2,
 } from '@/components/ui/icons'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { Switch } from '@/components/ui/switch'
-import { IconSwap } from '@/components/ui/icon-swap'
+import { SegmentIndicator } from '@/components/ui/segment-indicator'
 import { OPERATOR_TAKEOVER_EVENT, type OperatorTakeoverDetail } from '@/lib/conversations/takeover-event'
-import { SatisfactionText } from '@/components/crm/sales-insight'
-import { satisfactionBucket } from '@/lib/ai/turn-signal'
 import { queueUndo } from '@/lib/undo-queue'
 import { haptic } from '@/lib/haptics'
 import { cn } from '@/lib/utils'
@@ -143,19 +140,16 @@ export function ConversationDeleteAction({
 }
 
 /**
- * Who answers next (agent or operator), above the side tabs because it is the
- * one control an operator reaches for mid-conversation, and the customer's
- * satisfaction as the AI reads it from the thread (no manual score).
+ * Who answers next: the agent or the owner, as a two-option segmented
+ * control near the top of the details column, because it is the one control
+ * an owner reaches for mid-conversation. Satisfaction lives in «فروش».
  */
 export function ConversationActions({
   conversationId,
   status: initialStatus,
-  satisfaction,
 }: {
   conversationId: string
   status: Status
-  /** Automatic 0–100 read; null until the thread shows evidence either way. */
-  satisfaction?: number | null
 }) {
   const t = useTranslations('conversations')
   const locale = useLocale() === 'en' ? 'en' : 'fa'
@@ -223,50 +217,47 @@ export function ConversationActions({
 
   const resolved = status === 'RESOLVED'
   const automaticReplies = !resolved && aiMode
+  const fa = locale === 'fa'
+  const options = [
+    { key: 'ai', on: automaticReplies, next: true, icon: Bot, label: fa ? 'ایجنت AI' : 'AI agent' },
+    { key: 'me', on: !resolved && !aiMode, next: false, icon: Headset, label: fa ? 'خودم' : 'Me' },
+  ] as const
 
   return (
-    <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-card border border-[var(--border-subtle)] bg-white">
-      <div className="ai-control p-3.5" data-took-over={tookOver ? 'true' : undefined}>
-        <div className="flex items-center gap-3">
-          <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors duration-[160ms]', automaticReplies ? 'bg-[var(--signal-soft)] text-[var(--signal-strong)]' : 'bg-[var(--bg-muted)] text-[var(--text-secondary)]')}>
-            <IconSwap
-              active={!automaticReplies}
-              idle={<Bot className="h-4 w-4" />}
-              done={<Headset className="h-4 w-4" />}
-            />
-          </span>
-          <p className="min-w-0 flex-1 text-[13px] font-bold text-[var(--text-primary)]">{t('aiControlTitle')}</p>
-          <Switch
-            checked={automaticReplies}
-            onChange={toggleAi}
+    <div className="ai-control rounded-control" data-took-over={tookOver ? 'true' : undefined}>
+      {/* D1-A: who replies is a two-way choice, said in words, not a bare switch. */}
+      <div role="radiogroup" aria-label={t('aiControlTitle')} className="ui-seg grid-cols-2">
+        {options.map(({ key, on, next, icon: Icon, label }) => (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            data-active={on}
             disabled={resolved || togglingAi}
-            aria-label={t('aiControlTitle')}
-          />
-        </div>
-        <p key={tookOver ? 'took-over' : 'steady'} role={tookOver ? 'status' : undefined} className={cn('mt-2 text-[12px] leading-5', tookOver ? 'ai-control-note font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)]')}>
-          {resolved
-            ? t('aiControlClosed')
-            : tookOver
-              ? t('aiControlTookOver')
-              : automaticReplies
-                ? t('aiControlAutomatic')
-                : t('aiControlOperatorOnly')}
+            onClick={() => { if (!on) void toggleAi(next) }}
+            className="ui-seg-tab min-h-10 text-[13px] aria-checked:font-bold disabled:cursor-not-allowed"
+          >
+            <Icon className={cn('h-4 w-4', key === 'ai' && on && 'text-[var(--signal)]')} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+        <SegmentIndicator />
+      </div>
+      <p key={tookOver ? 'took-over' : 'steady'} role={tookOver ? 'status' : undefined} className={cn('mt-2 px-1.5 text-[12px] leading-5', tookOver ? 'ai-control-note font-semibold text-[var(--text-primary)]' : 'text-[var(--text-muted)]')}>
+        {resolved
+          ? t('aiControlClosed')
+          : tookOver
+            ? t('aiControlTookOver')
+            : automaticReplies
+              ? t('aiControlAutomatic')
+              : t('aiControlOperatorOnly')}
+      </p>
+      {modeError && (
+        <p role="alert" className="mt-1.5 px-1.5 text-[12px] text-[var(--red)]">
+          {t('aiControlError')}
         </p>
-        {modeError && (
-          <p role="alert" className="mt-1.5 text-[12px] text-[var(--red)]">
-            {t('aiControlError')}
-          </p>
-        )}
-      </div>
-
-      <div className="flex min-h-11 items-center justify-between gap-2 px-3.5 py-1.5">
-        <span className="text-[13px] text-[var(--text-secondary)]">{t('csat')}</span>
-        {/* SatisfactionText draws nothing for a neutral read, which left this
-            row with a label and no value. */}
-        {typeof satisfaction === 'number' && satisfactionBucket(satisfaction) !== 'neutral'
-          ? <SatisfactionText satisfaction={satisfaction} locale={locale} showScore />
-          : <span className="text-[12px] text-[var(--text-muted)]">{typeof satisfaction === 'number' ? t('csatNeutral') : t('csatPending')}</span>}
-      </div>
+      )}
     </div>
   )
 }
@@ -300,7 +291,7 @@ export function HandoffAlertResolve({ alertId, resolved: initiallyResolved }: { 
 
   if (resolved) {
     return (
-      <p className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
+      <p className="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
         {t('alertResolved')}
       </p>
@@ -312,7 +303,7 @@ export function HandoffAlertResolve({ alertId, resolved: initiallyResolved }: { 
       type="button"
       onClick={() => void resolveAlert()}
       disabled={resolving}
-      className="spatial-press mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-control border border-amber-500/30 bg-white px-3 text-[12px] font-medium text-amber-900 hover:border-amber-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
+      className="spatial-press inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3.5 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-50"
     >
       {resolving ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
       {t('resolveAlert')}
