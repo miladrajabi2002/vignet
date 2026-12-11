@@ -835,6 +835,19 @@
                 text-align: center;
         }
 
+        /* In running text («۲ از ۴ کار») the number is bottom-aligned in a line
+           box as tall as the surrounding line-height (1.8 on the dashboard), so a
+           1.2em window put its digit (line-height − 1.2em) / 2 below the words
+           beside it. One `lh` tall, with the same line-height, the window is the
+           line box itself and the digit lands on the text's baseline. Pills keep
+           1.2em: they centre the window themselves (.rolling-number-pill). */
+        @supports (height: 1lh) {
+                :not(.rolling-number-pill) > .rolling-number :is(.rn-col, .rn-stack > span, .rn-static) {
+                        height: 1lh;
+                        line-height: inherit;
+                }
+        }
+
         /* A RollingNumber inside a count pill (bell, nav and tab counts). As an
            inline box it sat in a line box as tall as the inherited line-height
            (1.8 on the dashboard; tailwind-merge drops a pill's leading-none when
