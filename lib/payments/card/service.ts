@@ -19,7 +19,7 @@ import { notifyWorkspace } from '@/lib/notifications/create'
 import { allocateAmount, tomanToRial } from '@/lib/payments/card/amount'
 import type { PayItem } from '@/lib/payments/card/items'
 import { bankByKey, detectBank, luhnValid, panDigits } from '@/lib/payments/card/bins'
-import { cardPayMarker, composeCardPayNotice, payToman, type CardPayStatus, type CardPayView } from '@/lib/payments/card/pay-card'
+import { cardPayMarker, composeCardPayNotice, payToman, type CardPayLine, type CardPayStatus, type CardPayView } from '@/lib/payments/card/pay-card'
 import { getGatewayUsage, getPlatformGatewaySettings } from '@/lib/payments/card/platform'
 import { LATE_SMS_GRACE_MS, readPayGatewaySettings, type PayGatewaySettings } from '@/lib/payments/card/settings'
 import { paymentSubject, readPurpose, settlePaymentPurpose } from '@/lib/payments/card/prepay-service'
@@ -657,6 +657,8 @@ export async function issueCardPayForDraft(params: {
   lang: 'fa' | 'en'
   /** Pay first: the shipping details are asked after the payment. */
   needsDetails?: boolean
+  /** The cart's lines, listed on the messenger invoice. */
+  lines?: CardPayLine[]
 }): Promise<{ text: string; view: CardPayView } | { error: CreatePaymentError }> {
   await cancelOpenCardPayments({ orderDraftId: params.draftId })
   const created = await createCardPayment({
@@ -675,7 +677,11 @@ export async function issueCardPayForDraft(params: {
     where: { id: params.draftId },
     data: { status: CARD_DRAFT_PENDING, checkoutMode: 'CARD_TRANSFER', expecting: null, grandTotal: params.total, submittedAt: now, paymentMethodTitle: 'کارت‌به‌کارت' },
   })
-  const view: CardPayView = { ...cardPayView(created.payment, created.card, params.ctx.settings, params.lang), ...(params.needsDetails ? { needsDetails: true } : {}) }
+  const view: CardPayView = {
+    ...cardPayView(created.payment, created.card, params.ctx.settings, params.lang),
+    ...(params.needsDetails ? { needsDetails: true } : {}),
+    ...(params.lines?.length ? { lines: params.lines } : {}),
+  }
   const { composeCardPayMessage } = await import('@/lib/payments/card/pay-card')
   return { text: composeCardPayMessage(view), view }
 }

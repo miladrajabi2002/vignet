@@ -12,6 +12,7 @@
  * (a valid Iranian mobile, a 10-digit postal code, a line with street cues,
  * a known city) or when the agent has just asked for exactly that field.
  */
+import type { CardPayLine } from '@/lib/payments/card/pay-card'
 import { displayPhone, normalizeIranianMobile, toEnglishDigits } from '@/lib/phone'
 import { findIranianCity } from '@/lib/ai/fact-capture'
 import { looksLikePersonName } from '@/lib/ai/customer-identification'
@@ -365,6 +366,11 @@ function faNumber(value: number): string {
 
 function itemLabel(item: OrderDraftItem): string {
   return item.variant ? `${item.name} — ${item.variant}` : item.name
+}
+
+/** A cart's lines for the payment card's invoice, named as the summary names them. */
+export function cardPayLinesOf(items: OrderDraftItem[]): CardPayLine[] {
+  return items.map((item) => ({ name: itemLabel(item), quantity: item.quantity, total: item.unitPrice != null ? Math.round(item.unitPrice * item.quantity) : null }))
 }
 
 function slotLabels(missing: OrderSlot[], draft: OrderDraftState, lang: OrderLang): string[] {

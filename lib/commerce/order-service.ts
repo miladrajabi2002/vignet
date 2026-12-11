@@ -25,6 +25,7 @@ import { fixedLabel, matchVariantInText, nextVariantQuestion, type VariantMatch 
 import type { CatalogProduct } from '@/lib/ai/rag'
 import {
   applyOrderSlots,
+  cardPayLinesOf,
   composeCancelConfirmQuestion,
   composeCancelKept,
   composeCartChange,
@@ -913,7 +914,7 @@ async function openCheckoutTurn(params: OrderCaptureTurnParams, open: OpenChecko
   // The customer would rather pay by card-to-card: the unpaid store order is
   // cancelled and the same cart gets the business's card instead.
   if (params.cardPay && !closed && !cue && signals.cardTransfer) {
-    const text = await issueCardPay(params, open.id, orderRef(open), draftPayable(open), { name: open.customerName, phone: open.customerPhone }, rowNeedsDetails(open))
+    const text = await issueCardPay(params, open.id, orderRef(open), draftPayable(open), { name: open.customerName, phone: open.customerPhone }, parseItems(open.items), rowNeedsDetails(open))
     if (text) {
       await svc.cancelCheckoutOnStore(open.id)
       return { kind: 'reply', text, draftId: open.id }
@@ -1008,7 +1009,7 @@ function rowNeedsDetails(row: Pick<OpenCheckoutRow, 'items' | 'customerName' | '
 }
 
 /** Send the business's card for a confirmed cart; null when the gateway cannot take it. */
-async function issueCardPay(params: OrderCaptureTurnParams, draftId: string, code: string, total: number | null, customer: { name: string | null; phone: string | null }, needsDetails = false): Promise<string | null> {
+async function issueCardPay(params: OrderCaptureTurnParams, draftId: string, code: string, total: number | null, customer: { name: string | null; phone: string | null }, items: OrderDraftItem[], needsDetails = false): Promise<string | null> {
   const ctx = params.cardPay
   if (!ctx || total == null || total > ctx.maxAmount) return null
   const svc = await cardPayService()
@@ -1022,6 +1023,7 @@ async function issueCardPay(params: OrderCaptureTurnParams, draftId: string, cod
     customerPhone: customer.phone,
     lang: params.lang,
     needsDetails,
+    lines: cardPayLinesOf(items),
   })
   return 'text' in issued ? issued.text : null
 }
@@ -1041,7 +1043,8 @@ async function openCardPayTurn(params: OrderCaptureTurnParams, open: OpenCheckou
   if (closed && !asksCard && !signals.orderIntent && !cue && !claims) return null
   const payment = await svc.openCardPaymentOfDraft(open.id)
   const settings = params.cardPay?.settings
-  const view = payment && settings ? { ...svc.cardPayView(payment, payment.card, settings, lang), ...(rowNeedsDetails(open) ? { needsDetails: true } : {}) } : null
+  const lines = cardPayLinesOf(parseItems(open.items))
+  const view = payment && settings ? { ...svc.cardPayView(payment, payment.card, settings, lang), ...(rowNeedsDetails(open) ? { needsDetails: true } : {}), ...(lines.length ? { lines } : {}) } : null
   const live = payment?.status === 'PENDING' && payment.expiresAt.getTime() > Date.now()
 
   if (claims && payment) {
@@ -1089,7 +1092,7 @@ async function openCardPayTurn(params: OrderCaptureTurnParams, open: OpenCheckou
       return { kind: 'reply', text: composeCardPayNotice({ status: 'CLAIMED', code: orderRef(open), amount: payment.baseAmount, lang }) ?? '', draftId: open.id }
     }
     // The deadline passed: a new amount on the same order.
-    const fresh = await issueCardPay(params, open.id, orderRef(open), draftPayable(open), { name: open.customerName, phone: open.customerPhone }, rowNeedsDetails(open))
+    const fresh = await issueCardPay(params, open.id, orderRef(open), draftPayable(open), { name: open.customerName, phone: open.customerPhone }, parseItems(open.items), rowNeedsDetails(open))
     if (fresh) return { kind: 'reply', text: fresh, draftId: open.id }
   }
 
@@ -1633,7 +1636,7 @@ async function resolveCartTurn(params: OrderCaptureTurnParams, signals: OrderTur
       }
       state.number ??= await assignOrderNumber(params.workspaceId, row.id)
       if (params.cardPay) {
-        const text = await issueCardPay(params, row.id, orderRef(state), orderTotal(state), { name: state.customerName, phone: state.customerPhone }, payFirstFor(state) && missingDeliverySlots(state).length > 0)
+        const text = await issueCardPay(params, row.id, orderRef(state), orderTotal(state), { name: state.customerName, phone: state.customerPhone }, state.items, payFirstFor(state) && missingDeliverySlots(state).length > 0)
         if (text) return { kind: 'reply', text, draftId: row.id }
         // Pay first, but the gateway refused the cart: the operator takes it,
         // and an operator order needs the customer's details first.

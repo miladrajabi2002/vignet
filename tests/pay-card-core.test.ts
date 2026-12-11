@@ -142,6 +142,38 @@ describe('payment card in a reply', () => {
     expect(tail).toContain('1,250,347')
   })
 
+  it('lists a chat cart on the messenger invoice', async () => {
+    const { cardPayInvoiceText, cardPayMarker, cardPaySplitMessages, parseCardPayDirective } = await import('@/lib/payments/card/pay-card')
+    const withCart = { ...card, delivery: 'link' as const, lines: [
+      { name: 'مانتو صورتی — M', quantity: 1, total: 1_000_000 },
+      { name: 'شال کرم', quantity: 2, total: 250_000 },
+    ] }
+    const text = cardPayInvoiceText(withCart)
+    expect(text).toContain('🧾 فاکتور سفارش A7K2Q9')
+    expect(text).toContain('🛍 مانتو صورتی — M × ۱ — ۱٬۰۰۰٬۰۰۰')
+    expect(text).toContain('🛍 شال کرم × ۲ — ۲۵۰٬۰۰۰')
+    expect(text).toContain('💳 قابل پرداخت: ۱٬۲۵۰٬۳۴۷ تومان')
+    // The lines add up to less than the amount: the difference is the transfer's identifier.
+    expect(text).toContain('۳۴۷ تومان آخرش شناسهٔ واریز')
+    expect(text).not.toContain(card.pan)
+    // The lines survive the marker, and the card mode's first message lists them too.
+    const parsed = parseCardPayDirective(cardPayMarker(withCart)).cardPay
+    expect(parsed?.lines).toEqual(withCart.lines)
+    expect(cardPaySplitMessages(withCart)[0]).toContain('🛍 شال کرم × ۲')
+    // No lines (a booking, an older card): the short invoice as before.
+    expect(cardPayInvoiceText(card)).toContain('💰 مبلغ: ۱٬۲۵۰٬۳۴۷ تومان')
+    expect(cardPayInvoiceText(card)).not.toContain('فاکتور')
+  })
+
+  it('keeps a long cart inside Instagram’s 640 characters', async () => {
+    const { cardPayInvoiceText } = await import('@/lib/payments/card/pay-card')
+    const lines = Array.from({ length: 12 }, (_, i) => ({ name: `محصول با نام نسبتاً بلند شمارهٔ ${i + 1} — رنگ و سایز`, quantity: 1, total: 100_000 }))
+    const text = cardPayInvoiceText({ ...card, amount: 1_200_347, lines, needsDetails: true })
+    expect(text).toContain('… و ۷ قلم دیگر')
+    expect(text).toContain('بعد از واریز')
+    expect(text.length).toBeLessThanOrEqual(640)
+  })
+
   it('tells the customer each state in their language', async () => {
     const { composeCardPayNotice } = await import('@/lib/payments/card/pay-card')
     expect(composeCardPayNotice({ status: 'PAID', code: 'A7K2Q9', amount: 1_250_000, lang: 'fa' })).toContain('پرداختتون رسید')

@@ -4,7 +4,7 @@
  * so the server, the chat link and the dashboard thread share one shape.
  */
 import { bankByKey } from '@/lib/payments/card/bins'
-import { groupDigits, tomanToRial } from '@/lib/payments/card/amount'
+import { AMOUNT_ID_RANGE, groupDigits, tomanToRial } from '@/lib/payments/card/amount'
 
 export const CARDPAY_MARKER_PREFIX = '[[cardpay:'
 
@@ -41,7 +41,23 @@ export interface CardPayView {
   needsDetails?: boolean
   /** For the embeddable widget, which has no bank table: name, face colours, whether a logo exists. */
   bank?: { name: string; deep: string; light: string; logo: boolean }
+  /** A chat cart's lines, so the messenger invoice reads like one («مانتو صورتی × ۱ — ۳٬۴۵۰٬۰۰۰»). */
+  lines?: CardPayLine[]
 }
+
+/** One line of the cart a card pays for. */
+export interface CardPayLine {
+  /** Product and variant, as the order summary names it. */
+  name: string
+  quantity: number
+  /** Whole tomans for the line; null when it has no price. */
+  total: number | null
+}
+
+/** Lines a marker may carry; the invoice shows fewer (CARDPAY_INVOICE_LINES). */
+const MAX_LINES = 20
+/** Lines the messenger invoice lists before «و n قلم دیگر» (Instagram caps it at 640 characters). */
+export const CARDPAY_INVOICE_LINES = 5
 
 export function cardPayMarker(card: CardPayView): string {
   return `${CARDPAY_MARKER_PREFIX}${JSON.stringify(card)}]]`
@@ -72,7 +88,24 @@ function asCardPay(value: unknown): CardPayView | null {
     ...(typeof row.title === 'string' && row.title.trim() ? { title: row.title.trim().slice(0, 80) } : {}),
     ...(row.delivery === 'link' || row.delivery === 'card' ? { delivery: row.delivery } : {}),
     ...(row.needsDetails === true ? { needsDetails: true } : {}),
+    ...(() => {
+      const lines = asLines(row.lines)
+      return lines.length ? { lines } : {}
+    })(),
   }
+}
+
+function asLines(value: unknown): CardPayLine[] {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, MAX_LINES).flatMap((entry): CardPayLine[] => {
+    if (!entry || typeof entry !== 'object') return []
+    const line = entry as Record<string, unknown>
+    const name = typeof line.name === 'string' ? line.name.trim().slice(0, 80) : ''
+    const quantity = typeof line.quantity === 'number' && Number.isFinite(line.quantity) ? Math.max(1, Math.round(line.quantity)) : 0
+    if (!name || !quantity) return []
+    const total = typeof line.total === 'number' && Number.isFinite(line.total) && line.total >= 0 ? Math.round(line.total) : null
+    return [{ name, quantity, total }]
+  })
 }
 
 /** The card's heading: what it pays for. */
@@ -127,9 +160,10 @@ function bankName(card: Pick<CardPayView, 'bankKey' | 'lang'>): string {
 export function cardPaySplitMessages(card: CardPayView, now = new Date()): string[] {
   const fa = card.lang !== 'en'
   const left = minutesLeft(card.expiresAt, now)
+  const cart = cardPayCartLines(card).map((line) => `${line}\n`).join('')
   const head = fa
-    ? `💳 ${cardPayHeading(card)}\n${bankName(card)}${card.holder ? ` — به نام ${card.holder}` : ''}\nشماره کارت و مبلغ دقیق رو جدا می‌فرستم که راحت کپی کنید 👇`
-    : `💳 ${cardPayHeading(card)}\n${bankName(card)}${card.holder ? ` — ${card.holder}` : ''}\nThe card number and the exact amount follow as separate messages so they are easy to copy 👇`
+    ? `💳 ${cardPayHeading(card)}\n${cart}${bankName(card)}${card.holder ? ` — به نام ${card.holder}` : ''}\nشماره کارت و مبلغ دقیق رو جدا می‌فرستم که راحت کپی کنید 👇`
+    : `💳 ${cardPayHeading(card)}\n${cart}${bankName(card)}${card.holder ? ` — ${card.holder}` : ''}\nThe card number and the exact amount follow as separate messages so they are easy to copy 👇`
   const tail = fa
     ? `مبلغ بالا به ریاله (${groupDigits(tomanToRial(card.amount))} ریال = ${groupDigits(card.amount)} تومان) و باید دقیقاً همین باشه؛ چند رقم آخرش شناسهٔ واریز شماست و بعد از واریز همین‌جا خودکار تأیید می‌شه.${left ? ` مهلت: ${left.toLocaleString('fa-IR')} دقیقه.` : ''}`
     : `The amount above is in Rial (${groupDigits(tomanToRial(card.amount))} Rial = ${groupDigits(card.amount)} Toman) and must be exact; it is confirmed here automatically after the transfer.${left ? ` Valid for ${left} minutes.` : ''}`
@@ -137,25 +171,52 @@ export function cardPaySplitMessages(card: CardPayView, now = new Date()): strin
 }
 
 /**
+ * The cart under a chat order's heading: each line with its price (five at
+ * most, then «و n قلم دیگر»), a rule, and what to pay. When the lines add up
+ * to less than the amount, the difference is the transfer's identifier and
+ * one short line says so, so the sum never looks wrong. Empty when the card
+ * carries no lines (bookings, courses, cards issued before lines existed).
+ */
+export function cardPayCartLines(card: Pick<CardPayView, 'lines' | 'amount' | 'lang'>): string[] {
+  const lines = card.lines ?? []
+  if (!lines.length) return []
+  const fa = card.lang !== 'en'
+  const number = (value: number) => (fa ? value.toLocaleString('fa-IR') : value.toLocaleString('en-US'))
+  const shown = lines.slice(0, CARDPAY_INVOICE_LINES).map((line) => `🛍 ${line.name} × ${number(line.quantity)}${line.total != null ? ` — ${number(line.total)}` : ''}`)
+  const more = lines.length - shown.length
+  if (more > 0) shown.push(fa ? `… و ${number(more)} قلم دیگر` : `… and ${more} more`)
+  const sum = lines.every((line) => line.total != null) ? lines.reduce((total, line) => total + (line.total ?? 0), 0) : null
+  const identifier = sum != null && card.amount > sum && card.amount - sum <= AMOUNT_ID_RANGE ? card.amount - sum : 0
+  return [
+    ...shown,
+    '────────────',
+    fa ? `💳 قابل پرداخت: ${payToman(card.amount, 'fa')}` : `💳 To pay: ${payToman(card.amount, 'en')}`,
+    identifier ? (fa ? `(${number(identifier)} تومان آخرش شناسهٔ واریز شماست)` : `(the last ${identifier} Toman identify your transfer)`) : '',
+  ].filter(Boolean)
+}
+
+/**
  * Link delivery on messengers: a short invoice whose button opens the hosted
  * payment page (card, exact amount, live status, then the address form).
- * No card number travels in the chat.
+ * No card number travels in the chat. A chat cart's invoice lists its lines.
  */
 export function cardPayInvoiceText(card: CardPayView, now = new Date()): string {
   const fa = card.lang !== 'en'
   const left = minutesLeft(card.expiresAt, now)
+  const cart = cardPayCartLines(card)
+  const head = cart.length
+    ? [fa ? `🧾 فاکتور ${cardPayHeading(card)}` : `🧾 Invoice — ${cardPayHeading(card)}`, ...cart]
+    : [`🧾 ${cardPayHeading(card)}`, fa ? `💰 مبلغ: ${payToman(card.amount, 'fa')}` : `💰 Amount: ${payToman(card.amount, 'en')}`]
   const lines = fa
     ? [
-        `🧾 ${cardPayHeading(card)}`,
-        `💰 مبلغ: ${payToman(card.amount, 'fa')}`,
+        ...head,
         left ? `⏳ مهلت پرداخت: ${left.toLocaleString('fa-IR')} دقیقه` : '',
         card.needsDetails
           ? 'کارت و مبلغ دقیق توی صفحهٔ پرداخته؛ بعد از واریز، آدرس و مشخصات ارسال رو همون‌جا ثبت می‌کنید.'
           : 'کارت و مبلغ دقیق توی صفحهٔ پرداخته و واریز همون‌جا خودکار تأیید می‌شه.',
       ]
     : [
-        `🧾 ${cardPayHeading(card)}`,
-        `💰 Amount: ${payToman(card.amount, 'en')}`,
+        ...head,
         left ? `⏳ Pay within ${left} minutes` : '',
         card.needsDetails
           ? 'The card and the exact amount are on the payment page; after the transfer you enter your shipping details right there.'

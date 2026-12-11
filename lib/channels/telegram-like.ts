@@ -1,7 +1,7 @@
 import { checkoutButtonLabel, checkoutCardText, type CheckoutCard } from '@/lib/commerce/checkout-link'
 import { groupDigits } from '@/lib/payments/card/amount'
 import { bankByKey } from '@/lib/payments/card/bins'
-import { cardPayHeading, cardPayInvoiceText, cardPayLinkLabel, minutesLeft, type CardPayView } from '@/lib/payments/card/pay-card'
+import { cardPayCartLines, cardPayHeading, cardPayInvoiceText, cardPayLinkLabel, minutesLeft, type CardPayView } from '@/lib/payments/card/pay-card'
 import type { ChannelType } from '@prisma/client'
 import type {
   InboundMessage,
@@ -398,9 +398,11 @@ export function createTelegramLikeAdapter(opts: {
       const html = channel === 'TELEGRAM'
       const mono = (value: string) => (html ? `<code>${value}</code>` : value)
       const esc = (value: string) => (html ? escapeHtml(value) : value)
+      const cart = cardPayCartLines(card).map(esc)
       const lines = fa
         ? [
             `💳 ${html ? '<b>' : ''}${esc(cardPayHeading(card))}${html ? '</b>' : ''}`,
+            ...cart,
             `${esc(bank.fa)}${card.holder ? ` — به نام ${esc(card.holder)}` : ''}`,
             '',
             'شماره کارت:',
@@ -413,6 +415,7 @@ export function createTelegramLikeAdapter(opts: {
           ]
         : [
             `💳 ${html ? '<b>' : ''}${esc(cardPayHeading(card))}${html ? '</b>' : ''}`,
+            ...cart,
             `${esc(bank.en)}${card.holder ? ` — ${esc(card.holder)}` : ''}`,
             '',
             'Card number:',
