@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useLocale } from 'next-intl'
-import { Banknote, ChevronLeft, ChevronRight, Loader2 } from '@/components/ui/icons'
+import { ChevronLeft, ChevronRight, Loader2, Smartphone } from '@/components/ui/icons'
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet'
 import { SAVED_BEAT_MS, SaveButton, useSaveState } from '@/components/ui/save-button'
 import {
@@ -63,7 +63,6 @@ export function UnmatchedDepositRow({
 	const Chevron = fa ? ChevronLeft : ChevronRight
 	const number = (value: number) => value.toLocaleString(fa ? 'fa-IR' : 'en-US')
 	const amountLabel = amount != null ? `${number(amount)} ${fa ? 'تومان' : 'Toman'}` : (fa ? 'مبلغ نامشخص' : 'Unknown amount')
-	const nearest = suggestions[0]
 
 	useEffect(() => {
 		if (!armed) return
@@ -109,14 +108,15 @@ export function UnmatchedDepositRow({
 				aria-haspopup="dialog"
 				className={DECISION_ROW_CLASS}
 			>
-				<span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--signal-soft)] text-[var(--signal)] ring-1 ring-[var(--signal-border)]">
-					<Banknote className="size-[18px]" aria-hidden />
+				{/* Owner's pick P1: the same amber row as a payment waiting for you. */}
+				<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--warn-soft)] text-[var(--warn-ink)]">
+					<Smartphone className="size-[17px]" />
 				</span>
 				<span className="grid min-w-0 flex-1 leading-6">
-					<b className="truncate text-[15px] text-[var(--text-primary)]">{fa ? 'واریز بدون سفارش' : 'Deposit with no order'}</b>
+					<b className="truncate text-[15px] text-[var(--text-primary)]">{fa ? 'واریزی که به پرداختی نخورد' : 'A deposit that matched no payment'}</b>
 					<span className="truncate text-[12px] text-[var(--text-muted)]">
 						{fa ? 'پیامک بانک' : 'Bank SMS'}{ago ? ` · ${ago}` : ''}
-						{nearest ? <> · {fa ? 'نزدیک به' : 'close to'} <span dir="ltr" className="font-mono">{nearest.label}</span></> : null}
+						{suggestions.length ? ` · ${fa ? `${number(suggestions.length)} پرداخت نزدیک` : `${suggestions.length} close payment${suggestions.length === 1 ? '' : 's'}`}` : ''}
 					</span>
 				</span>
 				<span className="grid shrink-0 justify-items-end">
@@ -124,8 +124,8 @@ export function UnmatchedDepositRow({
 						<DecisionStamp tone={outcome === 'attached' ? 'good' : 'quiet'} label={outcome === 'attached' ? (fa ? 'وصل شد' : 'Attached') : (fa ? 'نادیده گرفته شد' : 'Dismissed')} />
 					) : (
 						<>
-							<b className="text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{amount != null ? number(amount) : '—'}</b>
-							<span className="text-[12px] text-[var(--text-muted)]">{fa ? 'منتظر وصل شدن' : 'Not attached yet'}</span>
+							<b className="text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{amount != null ? number(amount) : '—'}{amount != null ? <span className="ms-1 text-[12px] font-normal text-[var(--text-muted)] md:hidden">{fa ? 'تومان' : 'Toman'}</span> : null}</b>
+							<span className="text-[12px] text-[var(--text-muted)] max-md:hidden">{fa ? 'انتخاب پرداخت' : 'Pick the payment'}</span>
 						</>
 					)}
 				</span>

@@ -63,7 +63,7 @@ VigentPay دقیقاً مثل یک سایت فروشگاهی از API عمومی
 - واریز کمتر یا بیشتر را مالک به پرداخت وصل می‌کند (`partialAmount`، `overpaidAmount`).
 - **پیش‌پرداخت** نوبت و دوره: `NONE`، `FIXED`، `PERCENT`، `FULL` ([`lib/payments/card/prepay.ts`](../lib/payments/card/prepay.ts)).
 - سایت‌های متصل: `POST /api/pay/v1/create` و `/verify` با کلید سایت، و callback امضاشده ([`app/api/pay/v1/`](../app/api/pay/v1/)).
-- پنل: `/payments` (کارت‌ها، دستگاه‌ها، سایت‌ها، تنظیمات). صفحهٔ پرداخت مشتری: [`app/(app)/pay/[authority]/`](../app/(app)/pay/[authority]/).
+- پنل: `/payments` (کارت‌ها، دستگاه‌ها، سایت‌ها، تنظیمات). فهرست پرداخت‌ها با `?q=` جستجو می‌شود (نام، شماره یا نام کاربری مشتری، کد سفارش، توضیح، مبلغ؛ [`lib/payments/card/search.ts`](../lib/payments/card/search.ts)) و با `?f=` فیلتر می‌شود، ۲۵ تا در هر صفحه (`?page=`)؛ رفتارش در [S-PAY-05](SCENARIOS.md#s-pay-05--فهرست-پرداخت‌ها-در-پنل). صفحهٔ پرداخت مشتری: [`app/(app)/pay/[authority]/`](../app/(app)/pay/[authority]/).
 
 تست‌ها: [`tests/pay-card-core.test.ts`](../tests/pay-card-core.test.ts)، [`tests/pay-deposit-near.test.ts`](../tests/pay-deposit-near.test.ts)، [`tests/pay-site-orders.test.ts`](../tests/pay-site-orders.test.ts)، [`tests/vigentpay-billing.test.ts`](../tests/vigentpay-billing.test.ts)، و smoke زنده `scripts/pay-gateway-advanced-smoke.ts`.
 

@@ -746,6 +746,97 @@ html[data-theme] {
 	.vg-handoff-x:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 }
 
+/* ── Payments list (owner's picks P1, P3-A, P5-A; canvas «صفحهٔ پرداخت‌ها با طراحی جدید») ──
+   From 768px one card like the contacts list: the filter bar, a column head,
+   then rows split by full hairlines. Phones read like the conversations
+   inbox: search and the segmented statuses on the page colour, then the
+   list as its own card with day labels and hairlines that start after the
+   picture. */
+@layer components {
+	.py-list {
+		min-width: 0;
+		overflow: hidden;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-card);
+		background: var(--bg-elevated);
+		box-shadow: var(--elev-1);
+	}
+	.py-filters { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-subtle); }
+	.py-search-row { display: flex; flex: 0 1 20rem; min-width: 0; align-items: center; gap: 0.5rem; }
+	.py-search { flex: 1; }
+	.py-search-action { display: none; }
+	.py-filters .filter-chips[data-variant='segmented'] { flex: none; }
+	.py-filters-end { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
+	.py-thead,
+	.py-row {
+		display: grid;
+		grid-template-columns: 2.5rem minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(13rem, auto);
+		align-items: center;
+		column-gap: 1rem;
+		padding-inline: 1.25rem;
+	}
+	.py-thead { padding-block: 0.5rem; border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); font-size: 12px; font-weight: 500; color: var(--text-muted); }
+	.py-row { min-height: 4rem; padding-block: 0.625rem; cursor: pointer; transition: background-color 160ms ease; }
+	.py-row:hover, .py-row:focus-visible, .py-row-on { background: var(--bg-surface); }
+	.py-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus-ring); }
+	.py-row:active { background: var(--bg-hover); }
+	.py-row-name { font-size: 13px; }
+	.py-item + .py-item { border-top: 1px solid var(--border-subtle); }
+	.py-glab { padding: 0.75rem 1.25rem 0.25rem; font-size: 12px; font-weight: 500; color: var(--text-muted); }
+	.py-glab:not(:first-child) { border-top: 1px solid var(--border-subtle); }
+	.py-rows-empty { margin: 0; padding: 2rem 1rem; text-align: center; font-size: 13px; color: var(--text-muted); }
+	.py-pages { border-top: 1px solid var(--border-subtle); padding: 0.5rem; }
+	/* Tablets: the search takes its own row over the statuses. */
+	@media (min-width: 768px) and (max-width: 1023px) {
+		.py-filters { flex-wrap: wrap; }
+		.py-search-row { flex: 1 1 100%; }
+	}
+
+	@media (max-width: 767px) {
+		.py-list { overflow: visible; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+		.py-filters { display: block; padding: 0; border: 0; }
+		.py-filters-end, .py-thead { display: none; }
+		.py-search-action { display: block; }
+		/* The field itself: .search-row (globals.css). */
+		.py-filters .filter-chips[data-variant='segmented'] { margin-top: 0.625rem; flex-wrap: nowrap; }
+		.py-filters .filter-chips[data-variant='segmented'] .filter-chip { flex: 1 1 auto; min-height: 2rem; padding-inline: 0.375rem; }
+		.py-filters .filter-chips[data-variant='segmented'] .filter-chip:is([aria-pressed='true'], [aria-current='true']) { font-weight: 700; }
+		/* Only what waits for you keeps its number (the inbox's badge). */
+		.py-filters .filter-chips[data-variant='segmented'] .filter-chip-count:not([data-alert]) { display: none; }
+		.py-rows,
+		.py-rows-empty {
+			margin-top: 0.75rem;
+			overflow: hidden;
+			border: 1px solid var(--border-subtle);
+			border-radius: var(--radius-card);
+			background: var(--bg-elevated);
+			box-shadow: var(--elev-1);
+		}
+		.py-row { display: flex; gap: 0.75rem; min-height: 0; padding: 0.6875rem 1rem; }
+		.py-pages { margin-top: 0.5rem; border: 0; padding: 0; }
+		.py-row-name { font-size: 15px; }
+		.py-glab { padding: 0.75rem 1rem 0.125rem; }
+		/* Hairlines start after the picture; a group label is a full-width break. */
+		.py-item { position: relative; }
+		.py-item + .py-item { border-top: 0; }
+		.py-item + .py-item::before {
+			content: '';
+			position: absolute;
+			z-index: 1;
+			top: 0;
+			inset-inline: 4.625rem 1rem;
+			border-top: 1px solid var(--border-subtle);
+			pointer-events: none;
+		}
+	}
+}
+
+/* Unlayered: the picture's own size utilities would win over a layered rule. */
+@media (max-width: 767px) {
+	.py-av, .py-av > :first-child:not(svg) { width: 2.875rem; height: 2.875rem; }
+	.py-av > :first-child:not(svg) { font-size: 15px; }
+}
+
 /* ── Conversations: the inbox and the three-pane surface (artifact note 2) ── */
 @layer components {
 	/* Phones and tablets: the inbox is today's list card. */

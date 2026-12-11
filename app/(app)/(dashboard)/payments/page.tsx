@@ -1,11 +1,14 @@
 import Link from 'next/link'
 import { getLocale } from 'next-intl/server'
-import { Bot, ChevronDown, TrendingUp, WalletCards } from '@/components/ui/icons'
+import { Bot, TrendingUp, WalletCards } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { cn } from '@/lib/utils'
+import type { Prisma } from '@prisma/client'
+import { redirect } from 'next/navigation'
 import { PaymentsShell } from '@/components/payments/payments-shell'
-import { FilterChips } from '@/components/ui/filter-chips'
+import { Pagination } from '@/components/ui/pagination'
+import { PaymentsSearchForm } from '@/components/payments/payments-search-form'
 import { PaymentReviewRow } from '@/components/payments/payment-review-sheet'
 import { UnmatchedDepositRow } from '@/components/payments/unmatched-deposit-row'
 import { PaymentsList, type PaymentRowData } from '@/components/payments/payments-list'
@@ -16,8 +19,9 @@ import { loadGatewayOverview, NOT_TEST } from '@/lib/payments/card/dashboard'
 import { depositFit, depositGapLabel, pendingDeposits } from '@/lib/payments/card/ingest'
 import { payPageUrl } from '@/lib/payments/card/service'
 import { readPayItems, type PayItem } from '@/lib/payments/card/items'
+import { paymentSearchWhere } from '@/lib/payments/card/search'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
-import { channelAvatarFor, channelHandleFor, contactDisplayName } from '@/lib/crm/display'
+import { channelAvatarFor, channelHandleFor, contactDisplayName, visitorIdentity } from '@/lib/crm/display'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { LiveRefreshProbe } from '@/components/crm/live-arrivals'
 import { pageLiveVersion } from '@/lib/live/page-version'
@@ -58,8 +62,13 @@ function draftPayItems(items: unknown): PayItem[] {
   })))
 }
 
-export default async function PaymentsPage(props: { searchParams: Promise<{ f?: string }> }) {
-  const { f } = await props.searchParams
+/** Payments per page of the list; a chat's claims lead page one on top of these. */
+const PAGE_SIZE = 25
+
+export default async function PaymentsPage(props: { searchParams: Promise<{ f?: string; q?: string; page?: string }> }) {
+  const { f, q, page: pageParam } = await props.searchParams
+  const query = (q ?? '').trim().slice(0, 120)
+  const page = Math.max(1, Math.min(1000, Number.parseInt(pageParam ?? '1', 10) || 1))
   const filter: Filter = (FILTERS as readonly string[]).includes(f ?? '') ? (f as Filter) : 'all'
   const user = await requireUser()
   const locale = (await getLocale()) === 'en' ? 'en' : 'fa'
@@ -73,21 +82,44 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
   // Until the gateway is set up once, the page is the setup and nothing else.
   if (!overview.activated) return <PaymentsShell active="payments" overview={overview} locale={locale} />
 
-  const [payments, unmatched, paidToday, paidWeek] = await Promise.all([
-    prisma.cardPayment.findMany({
-      // The setup's own test transfers are never listed or counted.
-      where: { workspaceId: user.workspaceId, ...NOT_TEST },
-      orderBy: [{ createdAt: 'desc' }],
-      take: 60,
-      include: { card: { select: { bankKey: true, last4: true } }, site: { select: { name: true } } },
-    }),
+  const include = { card: { select: { bankKey: true, last4: true } }, site: { select: { name: true } } } as const
+  // The setup's own test transfers are never listed or counted. R1-A: a claim
+  // with no conversation waits in «منتظر تصمیم شما», never in the list.
+  const listBase: Prisma.CardPaymentWhereInput = {
+    workspaceId: user.workspaceId,
+    AND: [
+      NOT_TEST,
+      { NOT: { status: 'CLAIMED', conversationId: null } },
+      // P4-A: the search narrows the list only; what waits for a decision stays whole.
+      ...(query ? [await paymentSearchWhere(user.workspaceId, query)] : []),
+    ],
+  }
+  const filterWhere: Prisma.CardPaymentWhereInput = filter === 'pending' ? { status: { in: ['PENDING', 'CLAIMED'] } }
+    : filter === 'paid' ? { status: 'PAID' }
+    : filter === 'chat' ? { conversationId: { not: null } }
+    : {}
+  // A chat's claim leads page one; the rest goes by date, PAGE_SIZE at a time.
+  const pagedWhere: Prisma.CardPaymentWhereInput = { AND: [listBase, filterWhere, { status: { not: 'CLAIMED' } }] }
+
+  const [review, chatClaims, paged, pagedTotal, pendingCount, listTotal, anyPayment, unmatched, paidToday, paidWeek] = await Promise.all([
+    prisma.cardPayment.findMany({ where: { workspaceId: user.workspaceId, ...NOT_TEST, status: 'CLAIMED', conversationId: null }, orderBy: [{ createdAt: 'desc' }], take: 30, include }),
+    page === 1
+      ? prisma.cardPayment.findMany({ where: { AND: [listBase, filterWhere, { status: 'CLAIMED' }] }, orderBy: [{ createdAt: 'desc' }], take: 30, include })
+      : Promise.resolve([]),
+    prisma.cardPayment.findMany({ where: pagedWhere, orderBy: [{ createdAt: 'desc' }], skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, include }),
+    prisma.cardPayment.count({ where: pagedWhere }),
+    prisma.cardPayment.count({ where: { AND: [listBase, { status: { in: ['PENDING', 'CLAIMED'] } }] } }),
+    prisma.cardPayment.count({ where: { AND: [listBase, filterWhere] } }),
+    prisma.cardPayment.findFirst({ where: { workspaceId: user.workspaceId, ...NOT_TEST }, select: { id: true } }).then(Boolean),
     // Only deposits close to a payment of their last 12 hours wait for the owner.
     pendingDeposits(user.workspaceId),
     prisma.cardPayment.aggregate({ where: { workspaceId: user.workspaceId, status: 'PAID', paidAt: { gte: dayStart }, ...NOT_TEST }, _sum: { baseAmount: true }, _count: true }),
     prisma.cardPayment.findMany({ where: { workspaceId: user.workspaceId, status: 'PAID', paidAt: { gte: weekStart }, ...NOT_TEST }, select: { paidAt: true, baseAmount: true } }),
   ])
+  const totalPages = Math.max(1, Math.ceil(pagedTotal / PAGE_SIZE))
+  const rest = [...chatClaims, ...paged]
   // Chat orders: their lines, and once paid whether they reached the WooCommerce store.
-  const draftIds = [...new Set(payments.flatMap((payment) => (payment.orderDraftId ? [payment.orderDraftId] : [])))]
+  const draftIds = [...new Set([...review, ...rest].flatMap((payment) => (payment.orderDraftId ? [payment.orderDraftId] : [])))]
   const drafts = new Map(
     (draftIds.length
       ? await prisma.orderDraft.findMany({ where: { id: { in: draftIds } }, select: { id: true, items: true, checkoutMode: true, externalOrderNumber: true, storeSyncAt: true, storeSyncError: true } })
@@ -95,7 +127,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
     ).map((draft) => [draft.id, draft]),
   )
   // Who each payment came from: the conversation's customer, their app and last words.
-  const conversationIds = [...new Set(payments.flatMap((payment) => (payment.conversationId ? [payment.conversationId] : [])))]
+  const conversationIds = [...new Set([...review, ...rest].flatMap((payment) => (payment.conversationId ? [payment.conversationId] : [])))]
   const conversations = new Map(
     (conversationIds.length
       ? await prisma.conversation.findMany({
@@ -112,19 +144,29 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
       : []
     ).map((conversation) => [conversation.id, conversation]),
   )
-  // R1-A: «منتظر تصمیم شما» holds only what has no conversation to be decided
-  // in: a claim from a link or a site, and deposits no payment matched. A
-  // chat's claim waits in its conversation and leads the list here.
-  const review = payments.filter((payment) => payment.status === 'CLAIMED' && !payment.conversationId)
-  const all = payments
-    .filter((payment) => !(payment.status === 'CLAIMED' && !payment.conversationId))
-    .sort((a, b) => Number(b.status === 'CLAIMED') - Number(a.status === 'CLAIMED'))
-  const counts = { pending: all.filter((payment) => payment.status === 'PENDING' || payment.status === 'CLAIMED').length }
-  const rest = all.filter((payment) =>
-    filter === 'pending' ? payment.status === 'PENDING' || payment.status === 'CLAIMED'
-      : filter === 'paid' ? payment.status === 'PAID'
-      : filter === 'chat' ? Boolean(payment.conversationId)
-      : true)
+  // P3-A: the list in day groups, as the inbox's labels; a chat's claim leads
+  // in its own group (R1-A). Keys are Tehran days, so they compare as text.
+  const zone = 'Asia/Tehran'
+  const dayOf = (date: Date) => DAY_KEY.format(date)
+  const today = dayOf(new Date())
+  const yesterday = dayOf(new Date(Date.now() - 86_400_000))
+  const weekFirstDay = dayOf(new Date(Date.now() - 6 * 86_400_000))
+  const monthLabel = new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-US', { month: 'long', year: 'numeric', timeZone: zone })
+  const clockLabel = new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-GB', { timeStyle: 'short', timeZone: zone })
+  const weekdayLabel = new Intl.DateTimeFormat(fa ? 'fa-IR' : 'en-GB', { weekday: 'long', timeZone: zone })
+  const dateLabel = new Intl.DateTimeFormat(fa ? 'fa-IR-u-ca-persian' : 'en-GB', { day: 'numeric', month: 'long', timeZone: zone })
+  const placeOf = (payment: (typeof rest)[number]) => {
+    const day = dayOf(payment.createdAt)
+    const group = payment.status === 'CLAIMED' && payment.conversationId ? (fa ? 'منتظر تأیید شما' : 'Waiting for you')
+      : day === today ? (fa ? 'امروز' : 'Today')
+      : day === yesterday ? (fa ? 'دیروز' : 'Yesterday')
+      : day >= weekFirstDay ? (fa ? 'این هفته' : 'This week')
+      : monthLabel.format(payment.createdAt)
+    const when = day === today || day === yesterday ? clockLabel.format(payment.createdAt)
+      : day >= weekFirstDay ? weekdayLabel.format(payment.createdAt)
+      : dateLabel.format(payment.createdAt)
+    return { group, when }
+  }
   const rows: PaymentRowData[] = rest.map((payment) => {
     const subject = payment.purpose === 'BOOKING' ? (fa ? 'بیعانهٔ نوبت' : 'Booking deposit') : payment.purpose === 'COURSE' ? (fa ? 'ثبت‌نام دوره' : 'Course seat') : payment.source === 'LINK' && payment.conversationId ? (fa ? 'درخواست پرداخت در گفتگو' : 'Payment request in chat') : (SOURCE[payment.source] ?? SOURCE.LINK)[fa ? 0 : 1]
     const draft = payment.orderDraftId ? drafts.get(payment.orderDraftId) : undefined
@@ -138,7 +180,16 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
           channel: conversation.channel,
           channelId: conversation.externalId,
           anonymousLabel: fa ? 'مشتری' : 'Customer',
+          visitorSeed: conversation.contactId ?? conversation.externalId ?? conversation.id,
+          locale,
         })
+      : null
+    const avatar = conversation
+      ? contactAvatarSrc({ contactId: conversation.contactId, channel: conversation.channel, rawUrl: contact ? channelAvatarFor({ channel: conversation.channel, ...contact }) : null })
+      : null
+    // D-8: a site or chat-link visitor with no name gets the inbox's letter picture.
+    const visitor = conversation && !avatar
+      ? visitorIdentity({ channel: conversation.channel, name: contact?.name, phone: contact?.phone, seed: conversation.contactId ?? conversation.externalId ?? conversation.id, locale })
       : null
     const lastMessage = conversation?.messages[0]?.content?.replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90) || null
     const storeOrder = draft && draft.checkoutMode === 'CARD_TRANSFER' && payment.status === 'PAID' && (draft.externalOrderNumber || draft.storeSyncAt || draft.storeSyncError)
@@ -172,12 +223,14 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
             id: conversation.id,
             name,
             channel: conversation.channel,
-            avatar: contactAvatarSrc({ contactId: conversation.contactId, channel: conversation.channel, rawUrl: contact ? channelAvatarFor({ channel: conversation.channel, ...contact }) : null }),
+            avatar,
+            letter: visitor ? { initial: visitor.initial, tone: visitor.tone } : null,
             lastMessage,
           }
         : null,
       items: draft ? draftPayItems(draft.items) : readPayItems(payment.items),
       storeOrder,
+      ...placeOf(payment),
     }
   })
   const hasCard = overview.cards.some((card) => card.active)
@@ -203,24 +256,56 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
   ]
   const locked = !overview.platformEnabled ? 'platform' as const : !hasCard ? 'card' as const : null
   const waiting = review.length > 0 || unmatched.length > 0
-  // Desktop rows: tiles, the limit note (when shown), then list beside review.
-  const listRow = overview.usage.reached ? '2xl:row-start-3' : '2xl:row-start-2'
+  const pageHref = (target: number) => {
+    const params = new URLSearchParams()
+    if (query) params.set('q', query)
+    if (filter !== 'all') params.set('f', filter)
+    if (target > 1) params.set('page', String(target))
+    const search = params.toString()
+    return search ? `/payments?${search}` : '/payments'
+  }
+  // A page past the end (payments deleted, an old link) goes to the last one.
+  if (page > totalPages) redirect(pageHref(totalPages))
+  const countLabel = (count: number) => (fa ? `${count.toLocaleString(numbers)} پرداخت` : `${count} payments`)
+  const bulkDelete = (square?: boolean) => (
+    <BulkDeleteMenu
+      endpoint="/api/payments/bulk"
+      undoKind="payment"
+      entityLabel={fa ? 'تراکنش' : 'payments'}
+      iconOnly
+      // Phones: the 46px square beside the search, the shape of the conversations filter button.
+      triggerClassName={square ? 'spatial-press inline-flex size-[2.875rem] shrink-0 items-center justify-center rounded-control border border-[rgba(var(--ink-rgb),0.09)] bg-[var(--bg-elevated)] text-[var(--danger-ink)] shadow-[0_1px_2px_rgba(17,17,17,0.04)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]' : undefined}
+      options={[
+        { scope: 'closed', label: fa ? 'حذف تراکنش‌های ناموفق' : 'Delete failed payments', hint: fa ? 'منقضی، لغوشده یا ردشده' : 'Expired, withdrawn or rejected' },
+        { scope: 'older_90d', label: fa ? 'حذف تراکنش‌های قدیمی‌تر از سه ماه' : 'Delete payments older than 3 months', hint: fa ? 'ساخته‌شده بیش از ۹۰ روز پیش' : 'Created more than 90 days ago' },
+        { scope: 'all', label: fa ? 'حذف همهٔ تراکنش‌های بسته‌شده' : 'Delete every closed payment', hint: fa ? 'پرداخت‌شده‌ها هم؛ باز‌ها می‌مانند' : 'Paid ones too; open ones stay' },
+      ]}
+      extraWarning={fa
+        ? 'پرداخت‌های باز (در انتظار واریز یا بررسی) حذف نمی‌شوند و پرداخت‌شده‌ها از آمار درآمد هم بیرون می‌روند'
+        : 'Open payments (waiting for a transfer or your review) are kept, and paid ones also leave the revenue figures'}
+    />
+  )
 
   return (
-    <PaymentsShell active="payments" overview={overview} locale={locale} live action={<NewPaymentButton locked={locked} />}>
+    <PaymentsShell
+      active="payments"
+      overview={overview}
+      locale={locale}
+      // P7: on phones the count sits under the title.
+      mobileSummary={!query && filter === 'all' && listTotal ? countLabel(listTotal) : undefined}
+      action={<NewPaymentButton locked={locked} />}
+    >
       <LiveRefreshProbe resource="payments" initialVersion={await pageLiveVersion('payments', user.workspaceId)} />
-      {/* PY-D2: four tiles in a row from 1024px; from 1536px the review column
-          stands beside the list. (Narrower, the list's five columns would not
-          fit beside it, so review sits above the list there.) */}
-      <div className="flex flex-col gap-4 sm:gap-5 2xl:grid 2xl:grid-cols-[minmax(0,1fr)_23rem] 2xl:items-start 2xl:gap-5">
-      {/* Each tile with its last seven days: two by two on phones, one row
-          of four from 1024px (PY-D2). While something waits for a decision
-          the phone shows them as one line that opens them (PY-A2). */}
-      <section className={cn('grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4 2xl:col-span-2 2xl:row-start-1', waiting && 'max-lg:hidden')}>
+      <div className="flex flex-col gap-4 sm:gap-5">
+      {/* P6-A: the two figures and what waits for a decision share one row
+          from 1280px (two tiles, then the review card under them, from
+          1024px). Phones: the review rows lead, and while something waits
+          the figures sit under them as one card of two halves. */}
+      <section className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.6fr)] xl:items-stretch">
         {tiles.map((tile) => {
           const Icon = tile.icon
           return (
-            <div key={tile.label} className="spatial-surface flex min-w-0 flex-col rounded-card p-3 shadow-[0_1px_2px_rgba(17,17,17,.04),0_10px_28px_-14px_rgba(17,17,17,.16)] sm:p-4">
+            <div key={tile.label} className={cn('spatial-surface flex min-w-0 flex-col rounded-card p-3 shadow-[var(--elev-1)] sm:p-4', waiting && 'max-lg:hidden')}>
               <div className="flex items-start justify-between gap-2">
                 <p className="text-[12px] leading-5 text-[var(--text-muted)] sm:text-[13px]">{tile.label}</p>
                 <span className={cn('hidden size-8 shrink-0 place-items-center rounded-xl sm:grid', tile.tint)}><Icon className="size-4" aria-hidden /></span>
@@ -239,155 +324,145 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
             </div>
           )
         })}
-      </section>
 
-      {waiting && (
-        <details className="group spatial-surface rounded-card lg:hidden">
-          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[13px] [&::-webkit-details-marker]:hidden">
-            <span className="min-w-0 flex-1 truncate text-[var(--text-secondary)]">
-              {tiles.slice(0, 2).map((tile, index) => (
-                <span key={tile.label}>
-                  {index > 0 && <span aria-hidden="true" className="mx-1.5 text-[var(--text-hint)]">·</span>}
-                  {tile.label} <b className="font-extrabold tabular-nums text-[var(--text-primary)]">{tile.value}</b>{tile.unit ? <span className="text-[var(--text-muted)]"> {tile.unit}</span> : null}
-                </span>
-              ))}
-            </span>
-            <ChevronDown className="size-4 shrink-0 text-[var(--text-muted)] transition-transform duration-press group-open:rotate-180" aria-hidden />
-            <span className="sr-only">{fa ? 'نمایش همهٔ آمار' : 'Show all numbers'}</span>
-          </summary>
-          <div className="grid grid-cols-2 gap-2 border-t border-[var(--border-subtle)] p-2">
+        {waiting && (
+          // Phones while something waits: the two figures as one card of two
+          // even halves, always shown (no line that opens them).
+          <div className="spatial-surface col-span-2 grid grid-cols-2 divide-x divide-[var(--border-subtle)] rounded-card shadow-[var(--elev-1)] lg:hidden rtl:divide-x-reverse">
             {tiles.map((tile) => (
-              <div key={tile.label} className="min-w-0 rounded-xl bg-[var(--bg-muted)] px-3 py-2.5">
-                <p className="truncate text-[12px] text-[var(--text-muted)]">{tile.label}</p>
-                <p className="mt-0.5 truncate text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{tile.value}{tile.unit ? <span className="ms-1 text-[12px] font-normal text-[var(--text-muted)]">{tile.unit}</span> : null}</p>
+              <div key={tile.label} className="grid min-w-0 grid-rows-[auto_auto_1.5rem_auto] px-3.5 py-3">
+                <p className="truncate text-[12px] leading-5 text-[var(--text-muted)]">{tile.label}</p>
+                <p className="mt-0.5 truncate text-[18px] font-extrabold tabular-nums leading-7 text-[var(--text-primary)]">{tile.value}{tile.unit ? <span className="ms-1 text-[12px] font-normal text-[var(--text-muted)]">{tile.unit}</span> : null}</p>
+                {tile.bar != null ? (
+                  <span className="block h-1.5 self-center overflow-hidden rounded-full bg-[var(--bg-muted)]"><span className="block h-full rounded-full bg-[#8a6300]" style={{ width: `${tile.bar}%` }} /></span>
+                ) : (
+                  <div className="-mx-1 self-center">
+                    <Sparkline data={tile.series} color={tile.stroke} height={22} fluid labels={dayLabels} valueFormat={tile.format} />
+                  </div>
+                )}
+                <p className="mt-0.5 truncate text-[12px] leading-5 text-[var(--text-muted)]">{tile.hint}</p>
               </div>
             ))}
           </div>
-        </details>
-      )}
+        )}
+
+        {waiting && (
+          // Phones: the rows alone, as the strip over the conversations inbox.
+          <section aria-label={fa ? 'منتظر تصمیم شما' : 'Waiting for your decision'} className="spatial-surface col-span-2 max-lg:order-first overflow-hidden rounded-card shadow-[var(--elev-1)] xl:col-span-1">
+            <header className="hidden flex-wrap items-center gap-x-2.5 gap-y-0.5 px-4 pb-2.5 pt-3.5 sm:px-5 md:flex">
+              <h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'منتظر تصمیم شما' : 'Waiting for your decision'}</h2>
+              <span className="num-center inline-grid h-[22px] min-w-[22px] place-items-center rounded-full bg-amber-50 px-1.5 text-[12px] font-bold tabular-nums text-amber-700 ring-1 ring-inset ring-amber-200">{(review.length + unmatched.length).toLocaleString(numbers)}</span>
+              <p className="ms-auto text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'تا تصمیم شما، به مشتری نمی‌گوییم پرداخت تأیید شده است.' : 'Until you decide, the customer is not told the payment is confirmed.'}</p>
+            </header>
+            <ul className="divide-y divide-[var(--border-subtle)] md:border-t md:border-[var(--border-subtle)]">
+              {review.map((payment) => {
+                const conversation = payment.conversationId ? conversations.get(payment.conversationId) : undefined
+                const contact = conversation?.contact
+                const name = payment.customerName || (conversation
+                  ? contactDisplayName({
+                      name: contact?.name,
+                      phone: contact?.phone,
+                      handle: contact ? channelHandleFor({ channel: conversation.channel, ...contact }) : null,
+                      channel: conversation.channel,
+                      channelId: conversation.externalId,
+                      anonymousLabel: fa ? 'مشتری' : 'Customer',
+                    })
+                  : (fa ? 'مشتری' : 'Customer'))
+                const avatar = conversation
+                  ? contactAvatarSrc({ contactId: conversation.contactId, channel: conversation.channel, rawUrl: contact ? channelAvatarFor({ channel: conversation.channel, ...contact }) : null })
+                  : null
+                return (
+                  <PaymentReviewRow
+                    key={payment.id}
+                    locale={locale}
+                    name={name}
+                    avatar={avatar}
+                    conversationId={payment.conversationId}
+                    customerBlocked={conversation?.contactId ? Boolean(contact?.cardPayBlockedAt) : null}
+                    payment={{
+                      id: payment.id,
+                      code: displayOrderCode(payment.reference),
+                      payAmount: payment.payAmount,
+                      bankKey: payment.card.bankKey,
+                      last4: payment.card.last4,
+                      customerName: payment.customerName,
+                      claimedAt: (payment.claimedAt ?? payment.createdAt).toISOString(),
+                    }}
+                  />
+                )
+              })}
+              {unmatched.map(({ sms, candidates }) => (
+                <UnmatchedDepositRow
+                  key={sms.id}
+                  smsId={sms.id}
+                  amount={sms.amount}
+                  receivedAt={sms.receivedAt.toISOString()}
+                  // Rows stored before escaped line breaks were read still carry a literal «\n».
+                  smsText={sms.text.replace(/\\n/g, '\n')}
+                  suggestions={candidates.map((payment) => {
+                    const fit = depositFit(sms.amount, payment.payAmount)
+                    const gap = sms.amount != null && sms.amount !== payment.payAmount ? depositGapLabel(sms.amount, payment.payAmount, locale) : null
+                    const hint = !gap ? null
+                      : fit.kind === 'SHORT' ? (fa ? `${gap}؛ بقیه از مشتری خواسته می‌شود` : `${gap}; the rest is asked for`)
+                      : fa ? `${gap}؛ تأیید می‌شود` : `${gap}; it is confirmed`
+                    return { id: payment.id, label: `#${displayOrderCode(payment.reference)}`, name: payment.customerName, amount: money(payment.payAmount), hint, short: fit.kind === 'SHORT' }
+                  })}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+      </section>
       {overview.usage.reached && (
-        <p role="status" className="2xl:col-span-2 2xl:row-start-2 rounded-card border border-amber-200 bg-amber-50 p-3.5 text-sm leading-7 text-amber-900">
+        <p role="status" className="rounded-card border border-amber-200 bg-amber-50 p-3.5 text-sm leading-7 text-amber-900">
           {fa ? 'سقف پرداخت‌های این ماهِ پلن شما پر شده؛ تا ماه بعد یا ارتقای پلن، سفارش‌های تازه به اپراتور سپرده می‌شوند.' : 'This month’s payment limit of your plan is reached; until next month or an upgrade, new orders go to your operator.'}{' '}
           <Link href="/billing" className="ui-link">{fa ? 'دیدن پلن‌ها' : 'See plans'}</Link>
         </p>
       )}
 
-      {waiting && (
-        <section aria-labelledby="decide-title" className={cn('spatial-surface max-lg:order-first overflow-hidden rounded-card shadow-[0_1px_2px_rgba(17,17,17,.04),0_10px_28px_-14px_rgba(17,17,17,.16)] 2xl:sticky-aside 2xl:col-start-2', listRow)}>
-          <header className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-4 pb-2.5 pt-3.5 sm:px-5">
-            <h2 id="decide-title" className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'منتظر تصمیم شما' : 'Waiting for your decision'}</h2>
-            <span className="num-center inline-grid h-[22px] min-w-[22px] place-items-center rounded-full bg-amber-50 px-1.5 text-[12px] font-bold tabular-nums text-amber-700 ring-1 ring-inset ring-amber-200">{(review.length + unmatched.length).toLocaleString(numbers)}</span>
-            <p className="ms-auto text-[12px] leading-5 text-[var(--text-muted)]">{fa ? 'تا تصمیم شما، به مشتری نمی‌گوییم پرداخت تأیید شده است.' : 'Until you decide, the customer is not told the payment is confirmed.'}</p>
-          </header>
-          <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
-            {review.map((payment) => {
-              const conversation = payment.conversationId ? conversations.get(payment.conversationId) : undefined
-              const contact = conversation?.contact
-              const name = payment.customerName || (conversation
-                ? contactDisplayName({
-                    name: contact?.name,
-                    phone: contact?.phone,
-                    handle: contact ? channelHandleFor({ channel: conversation.channel, ...contact }) : null,
-                    channel: conversation.channel,
-                    channelId: conversation.externalId,
-                    anonymousLabel: fa ? 'مشتری' : 'Customer',
-                  })
-                : (fa ? 'مشتری' : 'Customer'))
-              const avatar = conversation
-                ? contactAvatarSrc({ contactId: conversation.contactId, channel: conversation.channel, rawUrl: contact ? channelAvatarFor({ channel: conversation.channel, ...contact }) : null })
-                : null
-              return (
-                <PaymentReviewRow
-                  key={payment.id}
-                  locale={locale}
-                  name={name}
-                  avatar={avatar}
-                  conversationId={payment.conversationId}
-                  customerBlocked={conversation?.contactId ? Boolean(contact?.cardPayBlockedAt) : null}
-                  payment={{
-                    id: payment.id,
-                    code: displayOrderCode(payment.reference),
-                    payAmount: payment.payAmount,
-                    bankKey: payment.card.bankKey,
-                    last4: payment.card.last4,
-                    customerName: payment.customerName,
-                    claimedAt: (payment.claimedAt ?? payment.createdAt).toISOString(),
-                  }}
-                />
-              )
-            })}
-            {unmatched.map(({ sms, candidates }) => (
-              <UnmatchedDepositRow
-                key={sms.id}
-                smsId={sms.id}
-                amount={sms.amount}
-                receivedAt={sms.receivedAt.toISOString()}
-                // Rows stored before escaped line breaks were read still carry a literal «\n».
-                smsText={sms.text.replace(/\\n/g, '\n')}
-                suggestions={candidates.map((payment) => {
-                  const fit = depositFit(sms.amount, payment.payAmount)
-                  const gap = sms.amount != null && sms.amount !== payment.payAmount ? depositGapLabel(sms.amount, payment.payAmount, locale) : null
-                  const hint = !gap ? null
-                    : fit.kind === 'SHORT' ? (fa ? `${gap}؛ بقیه از مشتری خواسته می‌شود` : `${gap}; the rest is asked for`)
-                    : fa ? `${gap}؛ تأیید می‌شود` : `${gap}; it is confirmed`
-                  return { id: payment.id, label: `#${displayOrderCode(payment.reference)}`, name: payment.customerName, amount: money(payment.payAmount), hint, short: fit.kind === 'SHORT' }
-                })}
-              />
-            ))}
-          </ul>
+      {/* P1 / P5-A: phones read like the conversations inbox (search and the
+          segmented statuses on the page colour, then the list as its own
+          card); from 768px one card like the contacts list: the filter bar,
+          then the column table. */}
+      {!anyPayment ? (
+        <section className="spatial-surface grid justify-items-center gap-1.5 rounded-card px-3 pb-8 pt-7 text-center shadow-[var(--elev-1)]">
+          <span className="mb-1 grid size-14 place-items-center rounded-2xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><WalletCards className="size-6" aria-hidden /></span>
+          <p className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'هنوز پرداختی نیامده' : 'No payments yet'}</p>
+          <p className="max-w-md text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'اولین سفارشی که در گفتگو تأیید شود، یا اولین پرداختی که با دکمهٔ «پرداخت تازه» بسازید، این‌جا می‌آید.' : 'The first order confirmed in a conversation, or the first payment you make with «New payment», appears here.'}</p>
+          <Link href="/payments/settings" className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)]"><Bot className="size-4" aria-hidden />{fa ? 'روش پرداخت ایجنت‌ها' : 'How agents take payment'}</Link>
+        </section>
+      ) : (
+        <section className="py-list" aria-label={fa ? 'پرداخت‌ها' : 'Payments'}>
+          <PaymentsSearchForm
+            defaultQuery={query}
+            defaultFilter={filter === 'all' ? '' : filter}
+            filters={FILTERS.map((key) => ({
+              key: key === 'all' ? '' : key,
+              label: { all: ['همه', 'All'], pending: ['در انتظار', 'Waiting'], paid: ['پرداخت‌شده', 'Paid'], chat: ['از گفتگو', 'From chats'] }[key][fa ? 0 : 1],
+              count: key === 'pending' ? pendingCount : null,
+              alert: key === 'pending',
+            }))}
+            labels={{
+              search: fa ? 'جستجوی پرداخت‌ها' : 'Search payments',
+              placeholder: fa ? 'نام، کد سفارش یا مبلغ…' : 'Name, order code or amount…',
+              clear: fa ? 'پاک کردن جستجو' : 'Clear search',
+              filter: fa ? 'فیلتر پرداخت‌ها' : 'Filter payments',
+            }}
+            action={bulkDelete(true)}
+            end={<><span className="text-[13px] tabular-nums text-[var(--text-muted)]">{countLabel(listTotal)}</span>{bulkDelete()}</>}
+          />
+          {rows.length === 0 ? (
+            <p className="py-rows-empty">{query ? (fa ? 'پرداختی با این جستجو پیدا نشد.' : 'No payment matches this search.') : (fa ? 'پرداختی با این فیلتر نیست.' : 'No payment matches this filter.')}</p>
+          ) : (
+            <PaymentsList rows={rows} />
+          )}
+          {totalPages > 1 ? (
+            <div className="py-pages">
+              <Pagination page={page} totalPages={totalPages} hasNext={page < totalPages} makeHref={pageHref} />
+            </div>
+          ) : null}
         </section>
       )}
-
-      <section className={cn('spatial-surface min-w-0 overflow-hidden rounded-card shadow-[0_1px_2px_rgba(17,17,17,.04),0_10px_28px_-14px_rgba(17,17,17,.16)]', waiting ? cn('2xl:col-start-1', listRow) : '2xl:col-span-2')}>
-        <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 sm:px-5">
-          <h2 className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'پرداخت‌ها' : 'Payments'}</h2>
-          <div className="flex items-center gap-2">
-            {rest.length ? <span className="text-[13px] tabular-nums text-[var(--text-muted)]">{fa ? `${rest.length.toLocaleString(numbers)} پرداخت` : `${rest.length} payments`}</span> : null}
-            {all.length ? (
-              <BulkDeleteMenu
-                endpoint="/api/payments/bulk"
-                undoKind="payment"
-                entityLabel={fa ? 'تراکنش' : 'payments'}
-                compactOnMobile
-                options={[
-                  { scope: 'closed', label: fa ? 'حذف تراکنش‌های ناموفق' : 'Delete failed payments', hint: fa ? 'منقضی، لغوشده یا ردشده' : 'Expired, withdrawn or rejected' },
-                  { scope: 'older_90d', label: fa ? 'حذف تراکنش‌های قدیمی‌تر از سه ماه' : 'Delete payments older than 3 months', hint: fa ? 'ساخته‌شده بیش از ۹۰ روز پیش' : 'Created more than 90 days ago' },
-                  { scope: 'all', label: fa ? 'حذف همهٔ تراکنش‌های بسته‌شده' : 'Delete every closed payment', hint: fa ? 'پرداخت‌شده‌ها هم؛ باز‌ها می‌مانند' : 'Paid ones too; open ones stay' },
-                ]}
-                extraWarning={fa
-                  ? 'پرداخت‌های باز (در انتظار واریز یا بررسی) حذف نمی‌شوند و پرداخت‌شده‌ها از آمار درآمد هم بیرون می‌روند'
-                  : 'Open payments (waiting for a transfer or your review) are kept, and paid ones also leave the revenue figures'}
-              />
-            ) : null}
-          </div>
-        </div>
-        {/* SH-H2: the shared status chips, with counts. */}
-        {all.length ? (
-          <FilterChips
-            label={fa ? 'فیلتر پرداخت‌ها' : 'Filter payments'}
-            active={filter}
-            className="px-4 pb-3 sm:px-5"
-            items={FILTERS.map((key) => ({
-              key,
-              href: key === 'all' ? '/payments' : `/payments?f=${key}`,
-              label: { all: ['همه', 'All'], pending: ['در انتظار', 'Waiting'], paid: ['پرداخت‌شده', 'Paid'], chat: ['از گفتگو', 'From chats'] }[key][fa ? 0 : 1],
-              count: key === 'pending' ? counts.pending : null,
-            }))}
-          />
-        ) : null}
-        {all.length === 0 ? (
-          <div className="grid justify-items-center gap-1.5 px-3 pb-8 pt-5 text-center">
-            <span className="mb-1 grid size-14 place-items-center rounded-2xl bg-[var(--bg-muted)] text-[var(--text-primary)]"><WalletCards className="size-6" aria-hidden /></span>
-            <p className="text-[15px] font-bold text-[var(--text-primary)]">{fa ? 'هنوز پرداختی نیامده' : 'No payments yet'}</p>
-            <p className="max-w-md text-[13px] leading-7 text-[var(--text-secondary)]">{fa ? 'اولین سفارشی که در گفتگو تأیید شود، یا اولین پرداختی که با دکمهٔ «پرداخت تازه» بسازید، این‌جا می‌آید.' : 'The first order confirmed in a conversation, or the first payment you make with «New payment», appears here.'}</p>
-            <Link href="/payments/settings" className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-4 text-[13px] font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)]"><Bot className="size-4" aria-hidden />{fa ? 'روش پرداخت ایجنت‌ها' : 'How agents take payment'}</Link>
-          </div>
-        ) : rows.length === 0 ? (
-          <p className="border-t border-[var(--border-subtle)] px-4 py-8 text-center text-[13px] text-[var(--text-muted)]">{fa ? 'پرداختی با این فیلتر نیست.' : 'No payment matches this filter.'}</p>
-        ) : (
-          <PaymentsList rows={rows} />
-        )}
-      </section>
       </div>
     </PaymentsShell>
   )

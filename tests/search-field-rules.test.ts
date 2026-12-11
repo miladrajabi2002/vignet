@@ -53,6 +53,7 @@ describe('search field rules', () => {
 
 	it('lists that put their search on the page colour on phones use .search-row', () => {
 		for (const file of [
+			'components/payments/payments-search-form.tsx',
 			'components/dashboard/conversation-filters.tsx',
 			'components/crm/contacts-view.tsx',
 			'components/services/service-catalog.tsx',

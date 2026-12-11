@@ -572,16 +572,25 @@ export function PaymentReviewRow({
 				aria-haspopup="dialog"
 				className={DECISION_ROW_CLASS}
 			>
-				<span className="relative shrink-0">
+				{/* Phones (owner's pick P1): the row of the strip over the conversations
+				    inbox, an amber mark and what waits; from 768px the customer. */}
+				<span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--warn-soft)] text-[var(--warn-ink)] md:hidden">
+					<TriangleAlert className="size-[17px]" />
+				</span>
+				<span className="relative shrink-0 max-md:hidden">
 					<ContactAvatar src={avatar} alt={name} size="md" />
 					<span aria-hidden className="absolute -bottom-0.5 -end-0.5 size-3 rounded-full bg-amber-500 ring-2 ring-white" />
 				</span>
 				<span className="grid min-w-0 flex-1 leading-6">
-					<b dir="auto" className="ui-name truncate text-[15px] text-[var(--text-primary)]">{name}</b>
+					<b className="truncate text-[15px] text-[var(--text-primary)] md:hidden">{fa ? 'پرداخت منتظر تأیید شما' : 'Payment waiting for you'}</b>
+					<b dir="auto" className="ui-name truncate text-[15px] text-[var(--text-primary)] max-md:hidden">{name}</b>
 					<span className="truncate text-[12px] text-[var(--text-muted)]">
 						<span dir="ltr" className="font-mono">#{payment.code}</span>
-						{ago ? ` · ${ago}` : ''}
-						{' · '}<span dir="ltr" className="font-mono">…{payment.last4}</span>
+						<span className="md:hidden"> · <bdi>{name}</bdi></span>
+						<span className="max-md:hidden">
+							{ago ? ` · ${ago}` : ''}
+							{' · '}<span dir="ltr" className="font-mono">…{payment.last4}</span>
+						</span>
 					</span>
 				</span>
 				<span className="grid shrink-0 justify-items-end">
@@ -589,8 +598,8 @@ export function PaymentReviewRow({
 						<DecisionStamp tone={outcome === 'confirmed' ? 'good' : 'bad'} label={outcome === 'confirmed' ? (fa ? 'تأیید شد' : 'Confirmed') : (fa ? 'رد شد' : 'Rejected')} />
 					) : (
 						<>
-							<b className="text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{payment.payAmount.toLocaleString(fa ? 'fa-IR' : 'en-US')}</b>
-							<span className="text-[12px] text-[var(--text-muted)]">{fa ? 'می‌گوید پرداخت کرده' : 'says they paid'}</span>
+							<b className="text-[15px] font-extrabold tabular-nums text-[var(--text-primary)]">{payment.payAmount.toLocaleString(fa ? 'fa-IR' : 'en-US')}<span className="ms-1 text-[12px] font-normal text-[var(--text-muted)] md:hidden">{fa ? 'تومان' : 'Toman'}</span></b>
+							<span className="text-[12px] text-[var(--text-muted)] max-md:hidden">{fa ? 'می‌گوید پرداخت کرده' : 'says they paid'}</span>
 						</>
 					)}
 				</span>

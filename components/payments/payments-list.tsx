@@ -2,16 +2,16 @@
 
 import { AnimatePresence } from 'framer-motion'
 import { LiveArrivalItem, LiveArrivalProvider } from '@/components/crm/live-arrivals'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useLocale } from 'next-intl'
-import { Check, ChevronLeft, Copy, MessageSquareText, PackageCheck, PackageX, ReceiptText, Trash2, X } from '@/components/ui/icons'
+import { Check, Copy, Link2, MessageSquareText, PackageCheck, PackageX, ReceiptText, Store, Trash2, X } from '@/components/ui/icons'
 import type { ChannelType } from '@prisma/client'
 import { SideSheet } from '@/components/ui/side-sheet'
 import { PaymentStatusChip } from '@/components/payments/payment-status-chip'
 import { ContactAvatar } from '@/components/crm/contact-avatar'
-import { ChannelAvatarMark, ChannelDot, channelLabel } from '@/components/crm/channel-badge'
+import { ChannelAvatarMark, channelLabel } from '@/components/crm/channel-badge'
 import { BankMark } from '@/components/payments/bank-card'
 import { CustomerCardPaySwitch } from '@/components/payments/payment-actions'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -49,9 +49,13 @@ export interface PaymentRowData {
 	resolvedAt: string | null
 	expiresAt: string
 	payUrl: string
-	conversation: { id: string; name: string; channel: ChannelType; avatar: string | null; lastMessage: string | null } | null
+	conversation: { id: string; name: string; channel: ChannelType; avatar: string | null; letter: { initial: string; tone: { bg: string; fg: string } } | null; lastMessage: string | null } | null
 	items: PayItem[]
 	storeOrder: { number: string | null; queued: boolean; error: string | null } | null
+	/** The list's group (P3-A): «منتظر تأیید شما» for a chat's claim, else its Tehran day. */
+	group: string
+	/** When it was made, short: the clock today and yesterday, the weekday this week, else the date. */
+	when: string
 }
 
 function useFormat() {
@@ -62,15 +66,28 @@ function useFormat() {
 	return { fa, numbers, time: (value: string) => time.format(new Date(value)), clock: (value: string) => clock.format(new Date(value)), num: (value: number) => value.toLocaleString(numbers) }
 }
 
-/** Who the payment came from: the conversation's customer and their app. */
-function FromChip({ conversation }: { conversation: NonNullable<PaymentRowData['conversation']> }) {
+/**
+ * Who the payment came from (owner's pick P2-A): the customer's picture with
+ * their app's mark, as in the inbox; a site's payment shows a shop, a bare
+ * payment link a link. The card it was paid to is on the row's amount line
+ * and in the detail.
+ */
+function RowAvatar({ row }: { row: PaymentRowData }) {
 	const { fa } = useFormat()
+	if (row.conversation) {
+		return (
+			<span className="py-av relative shrink-0">
+				<ContactAvatar src={row.conversation.avatar} letter={row.conversation.letter} alt="" size="md" />
+				<ChannelAvatarMark type={row.conversation.channel} size="xs" />
+				<span className="sr-only">{fa ? `از ${channelLabel(row.conversation.channel, 'fa')}` : `on ${channelLabel(row.conversation.channel, 'en')}`}</span>
+			</span>
+		)
+	}
+	const site = row.source === 'API'
+	const Icon = site ? Store : Link2
 	return (
-		<span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-[var(--bg-muted)] py-0.5 pe-2 ps-0.5 text-[12px] font-medium text-[var(--text-primary)]">
-			<ContactAvatar src={conversation.avatar} alt="" size="xs" className="!size-[18px] border-0" />
-			<span className="truncate">{conversation.name}</span>
-			<ChannelDot type={conversation.channel} size="xs" />
-			<span className="sr-only">{fa ? `از ${channelLabel(conversation.channel, 'fa')}` : `on ${channelLabel(conversation.channel, 'en')}`}</span>
+		<span aria-hidden className={cn('py-av grid size-10 shrink-0 place-items-center rounded-full', site ? 'bg-[var(--text-primary)] text-[var(--on-ink)]' : 'bg-[rgba(var(--ink-rgb),0.06)] text-[var(--text-secondary)]')}>
+			<Icon className="size-[18px]" />
 		</span>
 	)
 }
@@ -406,7 +423,7 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
  * items and the timeline.
  */
 export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
-	const { fa, num, time } = useFormat()
+	const { fa, num } = useFormat()
 	const router = useRouter()
 	const [openId, setOpenId] = useState<string | null>(null)
 	const selected = rows.find((row) => row.id === openId) ?? null
@@ -420,7 +437,8 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 
 	return (
 		<>
-			<div aria-hidden className="hidden grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,.9fr)_minmax(0,.9fr)_minmax(13rem,auto)] gap-4 border-y border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-2 text-[12px] font-medium text-[var(--text-muted)] md:grid">
+			{/* P5-A: the column table from 768px, as the contacts list. */}
+			<div aria-hidden className="py-thead">
 				<span />
 				<span>{fa ? 'پرداخت' : 'Payment'}</span>
 				<span>{fa ? 'مبلغ' : 'Amount'}</span>
@@ -428,18 +446,24 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 				<span className="text-end">{fa ? 'کارها' : 'Actions'}</span>
 			</div>
 			<LiveArrivalProvider ids={rows.map((row) => row.id)}>
-			<ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] md:border-t-0">
-				{rows.map((row) => {
+			<ul className="py-rows">
+				{rows.map((row, index) => {
 					const open = row.status === 'PENDING' || row.status === 'CLAIMED'
-					const meta = [row.conversation ? null : row.subject, row.siteName, !row.conversation && row.customerName && row.title !== row.customerName ? row.customerName : null, time(row.createdAt)].filter(Boolean).join(' · ')
+					const who = row.conversation?.name ?? row.customerName
+					const meta = [who && who !== row.title ? who : null, row.siteName ?? row.subject].filter(Boolean).join(' · ')
+					const waitsInChat = Boolean(inChat(row))
+					const startsGroup = index === 0 || rows[index - 1].group !== row.group
 					return (
-						<li key={row.id}>
+						<Fragment key={row.id}>
+							{/* P3-A: a day label opens each group, as the inbox's group labels. */}
+							{startsGroup ? <li role="presentation" className="py-glab">{row.group}</li> : null}
+							<li className="py-item">
 							{/* PY-x2: a new payment comes in like a new conversation or order. */}
 							<LiveArrivalItem itemId={row.id}>
 							<div
 								role="button"
 								tabIndex={0}
-								aria-label={inChat(row)
+								aria-label={waitsInChat
 									? (fa ? `منتظر تأیید شما در گفتگو: ${row.title}، ${num(row.payAmount)} تومان` : `Waiting for you in the chat: ${row.title}, ${row.payAmount} Toman`)
 									: (fa ? `جزئیات ${row.title}، ${num(row.baseAmount)} تومان` : `Details of ${row.title}, ${row.baseAmount} Toman`)}
 								onClick={() => openRow(row)}
@@ -448,36 +472,37 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 									if (event.target !== event.currentTarget) return
 									if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRow(row) }
 								}}
-								className={cn(
-									'grid cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors hover:bg-[var(--bg-surface)] focus-visible:bg-[var(--bg-surface)] focus-visible:outline-none active:bg-[var(--bg-hover)] sm:px-5 md:grid-cols-[2.25rem_minmax(0,1.6fr)_minmax(0,.9fr)_minmax(0,.9fr)_minmax(13rem,auto)] md:gap-x-4',
-									openId === row.id && 'bg-[var(--bg-surface)]',
-								)}
+								className={cn('py-row', openId === row.id && 'py-row-on')}
 							>
-								<span className="row-span-2 md:row-span-1"><BankMark bankKey={row.bankKey} size={36} /></span>
-								<div className="min-w-0">
-									<p className="flex min-w-0 items-center gap-2">
-										<span className="truncate text-[13px] font-bold text-[var(--text-primary)]">{row.title}</span>
-										<span dir="ltr" className="hidden shrink-0 font-mono text-[12px] text-[var(--text-muted)] sm:inline">#{displayOrderCode(row.reference)}</span>
+								<RowAvatar row={row} />
+								<div className="min-w-0 flex-1">
+									<p className="flex min-w-0 items-baseline gap-2">
+										<span className="py-row-name truncate font-bold text-[var(--text-primary)]">{row.title}</span>
+										<span dir="ltr" className="hidden shrink-0 font-mono text-[12px] text-[var(--text-muted)] md:inline">#{displayOrderCode(row.reference)}</span>
+										{/* Phones: the amount ends the first line. */}
+										<span className="ms-auto shrink-0 whitespace-nowrap text-[15px] font-extrabold tabular-nums text-[var(--text-primary)] md:hidden">{num(row.baseAmount)} <span className="text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span></span>
 									</p>
-									<p className="mt-0.5 hidden min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)] md:flex">
-										{row.conversation ? <FromChip conversation={row.conversation} /> : null}
-										<span className="truncate">{meta}</span>
+									<p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-[var(--text-muted)] md:text-[12px]">
+										<span className="flex shrink-0 items-center gap-1.5 md:hidden">
+											<PaymentStatusChip status={row.status} confirmedBy={row.confirmedBy} size="sm" />
+											<MoneyChip row={row} />
+										</span>
+										<span className="min-w-0 flex-1 truncate">{meta}<span className="max-md:hidden"> · {row.when}</span></span>
+										<span className="shrink-0 text-[12px] md:hidden">{row.when}</span>
+										{waitsInChat ? <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-amber-500 ring-[3px] ring-amber-100 md:hidden" /> : null}
 									</p>
 								</div>
-								<div className="text-end md:text-start">
+								<div className="hidden min-w-0 md:block">
 									<p className="whitespace-nowrap text-[15px] font-bold tabular-nums text-[var(--text-primary)]">{num(row.baseAmount)} <span className="text-[12px] font-normal text-[var(--text-muted)]">{fa ? 'تومان' : 'Toman'}</span></p>
-									<p className="hidden truncate text-[12px] text-[var(--text-muted)] md:block">{fa ? 'واریز دقیق' : 'Exact'} <span className="tabular-nums">{num(row.payAmount)}</span> · <span dir="ltr" className="font-mono">••{row.last4}</span></p>
+									<p className="truncate text-[12px] text-[var(--text-muted)]">{fa ? 'واریز دقیق' : 'Exact'} <span className="tabular-nums">{num(row.payAmount)}</span> · <span dir="ltr" className="font-mono">••{row.last4}</span></p>
 								</div>
-								{/* Phones: status and where it came from on the second line, a chevron at the end. */}
-								<div className="col-start-2 col-end-4 flex min-w-0 items-center gap-1.5 md:col-auto">
+								<div className="hidden min-w-0 flex-wrap items-center gap-1.5 md:flex">
 									<PaymentStatusChip status={row.status} confirmedBy={row.confirmedBy} size="sm" />
 									<MoneyChip row={row} />
-									<span className="hidden md:inline-flex"><StoreOrderChip order={row.storeOrder} /></span>
-									<span className="flex min-w-0 md:hidden">{row.conversation ? <FromChip conversation={row.conversation} /> : <span className="truncate text-[12px] text-[var(--text-muted)]">{row.subject}</span>}</span>
-									<ChevronLeft className="ms-auto size-4 shrink-0 text-[var(--text-hint)] md:hidden ltr:rotate-180" aria-hidden />
+									<StoreOrderChip order={row.storeOrder} />
 								</div>
 								<div className="hidden items-center justify-end gap-1.5 md:flex">
-									{inChat(row) ? (
+									{waitsInChat ? (
 										<span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border-default)] px-3.5 text-[13px] font-medium text-[var(--text-primary)]"><MessageSquareText className="size-4" aria-hidden />{fa ? 'بررسی در گفتگو' : 'Review in chat'}</span>
 									) : open ? (
 										<>
@@ -493,7 +518,8 @@ export function PaymentsList({ rows }: { rows: PaymentRowData[] }) {
 								</div>
 							</div>
 							</LiveArrivalItem>
-						</li>
+							</li>
+						</Fragment>
 					)
 				})}
 			</ul>

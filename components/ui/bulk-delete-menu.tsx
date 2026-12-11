@@ -65,6 +65,8 @@ interface BulkDeleteMenuProps {
   compactOnMobile?: boolean
   /** A quiet round trash icon at every width (a pane head's icon row). */
   iconOnly?: boolean
+  /** With `iconOnly`: the trigger's own look, e.g. the square button beside a list's search. */
+  triggerClassName?: string
 }
 
 type Pending = { kind: 'scope'; option: BulkDeleteOption } | { kind: 'selection' }
@@ -80,6 +82,7 @@ export function BulkDeleteMenu({
   onDeleted,
   compactOnMobile = false,
   iconOnly = false,
+  triggerClassName,
 }: BulkDeleteMenuProps) {
   const router = useRouter()
   const locale = useLocale()
@@ -380,7 +383,7 @@ export function BulkDeleteMenu({
         title={triggerLabel}
         className={iconOnly
           // The conversation pane's header is 32px tall; same look, smaller circle.
-          ? cn(DANGER_ICON_BUTTON, 'size-8 before:-inset-1.5')
+          ? triggerClassName ?? cn(DANGER_ICON_BUTTON, 'size-8 before:-inset-1.5')
           : buttonClass(
             'danger-quiet',
             'md',

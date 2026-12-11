@@ -8,7 +8,6 @@ import { SectionHead } from '@/components/dashboard/section-head'
 import { BackButton } from '@/components/dashboard/back-button'
 import { GatewaySetup } from '@/components/payments/gateway-setup'
 import type { GatewayOverview } from '@/lib/payments/card/dashboard'
-import { LiveDot } from '@/components/dashboard/page-header'
 import { GATEWAY_SETUP_STEPS, gatewaySetupState } from '@/lib/payments/card/setup'
 
 export type PaymentsTab = 'payments' | 'cards' | 'devices' | 'sites' | 'settings'
@@ -44,7 +43,7 @@ const JUST_ACTIVATED_MS = 30 * 60_000
  * page is the setup and nothing else; the other tabs send the owner back
  * to it.
  */
-export function PaymentsShell({ active, overview, locale, action, live, children }: { active: PaymentsTab; overview: GatewayOverview; locale: 'fa' | 'en'; action?: ReactNode; /** The page refreshes itself: shows the live dot. */ live?: boolean; children?: ReactNode }) {
+export function PaymentsShell({ active, overview, locale, action, mobileSummary, children }: { active: PaymentsTab; overview: GatewayOverview; locale: 'fa' | 'en'; action?: ReactNode; /** Phones only, in place of the summary line (P7: the payments count). */ mobileSummary?: ReactNode; children?: ReactNode }) {
 	const fa = locale !== 'en'
 	const numbers = fa ? 'fa-IR' : 'en-US'
 	const setup = gatewaySetupState(overview)
@@ -77,14 +76,16 @@ export function PaymentsShell({ active, overview, locale, action, live, children
 			<SectionHead
 					className="mb-1"
 					icon={<WalletCards aria-hidden />}
-					light={state.light === 'alert' ? 'off' : state.light === 'setup' ? 'warn' : state.light === 'live' ? 'live' : 'idle'}
+					light={state.light === 'alert' ? 'off' : state.light === 'setup' ? 'warn' : state.light === 'live' ? 'on' : 'idle'}
 					lightLabel={state.text}
 					title={fa ? 'درگاه پرداخت' : 'Payment gateway'}
-					titleExtra={live ? <LiveDot label={fa ? 'به‌روزرسانی زنده' : 'Live updates'} /> : undefined}
 					status={<span role="status" className={cn('inline-flex min-h-7 items-center rounded-full px-3 text-[13px] font-bold', PILL[state.tone])}>{state.text}</span>}
-					summary={<span className="max-sm:hidden">{fa
-						? 'مشتری کارت‌به‌کارت می‌کند و ویجنت از روی پیامک واریز بانک، پرداخت را خودکار تأیید می‌کند.'
-						: 'Customers pay by card-to-card and Vigent confirms the payment from your bank’s deposit SMS.'}</span>}
+					summary={<>
+						<span className="max-sm:hidden">{fa
+							? 'مشتری کارت‌به‌کارت می‌کند و ویجنت از روی پیامک واریز بانک، پرداخت را خودکار تأیید می‌کند.'
+							: 'Customers pay by card-to-card and Vigent confirms the payment from your bank’s deposit SMS.'}</span>
+						{mobileSummary ? <span className="tabular-nums sm:hidden">{mobileSummary}</span> : null}
+					</>}
 					// PY-x5: the SMS phone's page sits under Settings, with a way back to it.
 					back={active === 'devices' ? <BackButton href="/payments/settings" label={fa ? 'تنظیمات درگاه' : 'Gateway settings'} variant="icon" /> : undefined}
 					actions={action && !settingUp ? action : undefined}
