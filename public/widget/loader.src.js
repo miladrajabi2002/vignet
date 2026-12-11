@@ -941,12 +941,12 @@
                         '-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:vgt-shim 1.8s linear infinite;}' +
                         '@keyframes vgt-shim{from{background-position:100% 0;}to{background-position:-150% 0;}}' +
                         // Voice failure capsule (owner's pick P2, same as the React composer): a dark
-                        // one-line pill springs out of the send button and folds back into it.
+                        // one-line pill grows out of the send button and folds back into it.
                         '.vgt-island{position:absolute;right:4px;bottom:calc(100% + 10px);z-index:6;display:flex;align-items:center;gap:6px;height:40px;' +
                         'max-width:calc(100% - 8px);padding:0 6px;border-radius:999px;background:rgba(17,17,17,.94);color:#fff;direction:ltr;' +
                         'box-shadow:0 12px 30px -12px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08);transform-origin:right center;' +
-                        'animation:vgt-island-in 460ms cubic-bezier(.34,1.45,.64,1) both;}' +
-                        '.vgt-island.vgt-out{animation:vgt-island-out 240ms cubic-bezier(.4,0,.2,1) forwards;}' +
+                        'animation:vgt-island-in 460ms cubic-bezier(.23,1,.32,1) both;}' +
+                        '.vgt-island.vgt-out{animation:vgt-island-out 240ms cubic-bezier(.55,0,1,.45) forwards;}' +
                         '.vgt-island-text{min-width:0;padding:0 6px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
                         'animation:vgt-island-text 260ms 140ms cubic-bezier(.23,1,.32,1) both;}' +
                         '.vgt-island-ic{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.14);}' +
