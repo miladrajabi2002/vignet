@@ -16,7 +16,7 @@ export function SolutionsStrip({ locale }: { locale: SiteLocale }) {
 	const slugs = SOLUTION_ORDER.filter((slug) => locale === 'fa' || hasEnglishSolution(slug))
 	const shown = slugs.length >= 4 ? slugs.slice(0, slugs.length - (slugs.length % 4)) : slugs
 	return (
-		<section aria-labelledby="solutions-strip-title" className="vg-cv pt-14 md:pt-20 lg:pb-[120px] lg:pt-0">
+		<section aria-labelledby="solutions-strip-title" className="vg-cv pt-14 md:pt-20 lg:py-[120px]">
 			<Container>
 				<div className="vg-rv flex flex-col items-center text-center">
 					<SectionPill icon={Target}>{c.pill}</SectionPill>
