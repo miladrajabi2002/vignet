@@ -111,8 +111,10 @@ export function MobileNav({
 	// "More" reads as the current tab when the open page lives inside the sheet.
 	const moreActive = sheetNav.some((item) => isDashboardNavActive(pathname, item, nav))
 	const hasNewInSheet = sheetNav.some(({ key }) => newModules.includes(key))
-	// Something inside the sheet needs the owner: the «More» item says so.
-	const alertInSheet = sheetNav.some(({ key }) => navStatus?.[key]?.tone === 'alert')
+	// Something inside the sheet needs the owner: the «More» item says so,
+	// in red only for a failure; work that merely waits gets the ink dot.
+	const errorInSheet = sheetNav.some(({ key }) => navStatus?.[key]?.tone === 'alert' && !navStatus[key]?.count)
+	const waitingInSheet = sheetNav.some(({ key }) => navStatus?.[key]?.tone === 'alert' && Boolean(navStatus[key]?.count))
 	const numberLocale = locale === 'en' ? 'en-US' : 'fa-IR'
 
 	function showDrawer(trigger: HTMLElement) {
@@ -324,9 +326,9 @@ export function MobileNav({
 						>
 							<span className={cn('shell-bar-icon relative grid h-8 w-12 place-items-center rounded-full transition-colors duration-press', moreActive ? 'bg-black/[0.07]' : 'group-hover:bg-black/[0.045]')}>
 								<NavGlyph name="more" className="h-[1.15rem] w-[1.15rem]" />
-								{alertInSheet ? (
+								{errorInSheet ? (
 									<span aria-hidden="true" className="absolute end-2.5 top-1 h-2 w-2 rounded-full bg-red-600 ring-2 ring-white" />
-								) : hasNewInSheet && (
+								) : (waitingInSheet || hasNewInSheet) && (
 									<span aria-hidden="true" className="absolute end-2.5 top-1 h-2 w-2 rounded-full bg-[var(--text-primary)] ring-2 ring-white" />
 								)}
 							</span>
