@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ShoppingBag, Smartphone } from '@/components/ui/icons'
+import { InstagramGlyph, RubikaIcon } from '@/components/marketing/social-links'
 import { CHANNEL_TONES, type ChannelKey } from '@/components/ui/channel-mark'
 import { channelLabel } from '@/components/crm/channel-badge'
 import { ago, numberFormat, type OverviewChannel } from '@/lib/dashboard/overview'
@@ -28,37 +29,44 @@ interface Tile {
  */
 const CHANNEL_ORDER: ChannelKey[] = ['INSTAGRAM', 'TELEGRAM', 'BALE', 'RUBIKA', 'WEB_WIDGET', 'CHAT_LINK']
 
-/**
- * Instagram's and Rubika's logos keep their own colours and ignore
- * currentColor, so the grey of a tile that is not connected does not reach
- * them; they are desaturated instead, to match the other grey marks.
- */
-const FULL_COLOUR_MARKS = new Set<ChannelKey>(['INSTAGRAM', 'RUBIKA'])
-
 const TILE: Record<State, string> = {
   on: 'border-[var(--border-subtle)] bg-white',
   warn: 'border-[#f2d79a] bg-[var(--signal-soft)]',
   down: 'border-[#f3b4ae] bg-[#fffafa]',
   off: 'border-[var(--border-subtle)] bg-white',
 }
-const DETAIL: Record<State, string> = {
+/* A tile that was never connected has no detail line and no dot: it is grey
+   with a «+», and red stays for a connection that worked and broke (D7). */
+const DETAIL: Record<Exclude<State, 'off'>, string> = {
   on: 'text-[var(--text-muted)]',
   warn: 'font-semibold text-[var(--warn-ink)]',
   down: 'font-semibold text-[var(--danger-ink)]',
-  off: 'font-semibold text-[var(--danger-ink)]',
 }
-const DOT: Record<State, string> = {
+const DOT: Record<Exclude<State, 'off'>, string> = {
   on: 'bg-[#16a34a]',
   warn: 'bg-[#d97706]',
   down: 'bg-[#dc2626]',
-  off: 'border-2 border-[#dc2626]',
+}
+
+/**
+ * Instagram's and Rubika's logos keep their own colours and ignore
+ * currentColor; greyed and faded they read as a smudge beside the grey
+ * Telegram and Bale marks. A tile that is not connected draws them in one
+ * colour instead: Instagram's line glyph, and Rubika's hexagon with its white
+ * cut kept.
+ */
+function OffMark({ type, Icon }: { type: ChannelKey; Icon: (typeof CHANNEL_TONES)[ChannelKey]['icon'] }) {
+  if (type === 'INSTAGRAM') return <InstagramGlyph className="h-3.5 w-3.5" strokeWidth={2.2} />
+  if (type === 'RUBIKA') return <RubikaIcon className="h-3.5 w-3.5 [&_path:not([fill='#fff'])]:fill-current" />
+  return <Icon className="h-3.5 w-3.5" />
 }
 
 /**
  * «اتصالات»: the six apps in pairs, then the WooCommerce store and the
  * bank-SMS phones on a row each, always in a fixed order. Connected ones show a green dot
- * and their last message; the rest a red one and «وصل نیست», and open the
- * page where they are connected.
+ * and their last message; a broken one turns red. One never connected is grey
+ * with «+ وصل کنید» (a round «+» on the phone, where the label would cut the
+ * name short) and opens the page where it is connected.
  */
 /* The share bar: the leading app in chart gold, the rest in fading ink. */
 const SHARE_FILL = ['var(--chart)', 'rgba(var(--ink-rgb), 0.62)', 'rgba(var(--ink-rgb), 0.4)', 'rgba(var(--ink-rgb), 0.24)', 'rgba(var(--ink-rgb), 0.13)']
@@ -127,7 +135,7 @@ export function Connections({
           className="grid h-7 w-7 shrink-0 place-items-center rounded-chip"
           style={state === 'off' ? { background: '#f0f0ee', color: '#8f8a84' } : { background: tone.tint, color: tone.color }}
         >
-          <Icon className={cn('h-3.5 w-3.5', state === 'off' && FULL_COLOUR_MARKS.has(type) && 'opacity-[.55] grayscale')} />
+          {state === 'off' ? <OffMark type={type} Icon={Icon} /> : <Icon className="h-3.5 w-3.5" />}
         </span>
       ),
     })
@@ -231,10 +239,17 @@ export function Connections({
           >
             {tile.mark}
             <span className="min-w-0 flex-1">
-              <b className="block truncate text-[13px] leading-[18px] lg:text-[13px] lg:leading-[19px]">{tile.name}</b>
-              <span className={cn('block truncate text-[12px] leading-4 lg:text-[12px] lg:leading-[17px]', DETAIL[tile.state])}>{tile.detail}</span>
+              <b className={cn('block truncate text-[13px] leading-[18px] lg:text-[13px] lg:leading-[19px]', tile.state === 'off' && 'font-medium text-[var(--text-secondary)]')}>{tile.name}</b>
+              {tile.state !== 'off' && <span className={cn('block truncate text-[12px] leading-4 lg:text-[12px] lg:leading-[17px]', DETAIL[tile.state])}>{tile.detail}</span>}
             </span>
-            <span aria-hidden className={cn('box-border h-2 w-2 shrink-0 rounded-full', DOT[tile.state])} />
+            {tile.state === 'off' ? (
+              <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-[var(--border-default)] bg-white text-[15px] font-medium leading-none text-[var(--text-primary)] lg:h-6 lg:w-auto lg:gap-0.5 lg:px-2 lg:text-[12px]">
+                <span aria-hidden>+</span>
+                <span className="max-lg:sr-only">{fa ? 'وصل کنید' : 'Connect'}</span>
+              </span>
+            ) : (
+              <span aria-hidden className={cn('box-border h-2 w-2 shrink-0 rounded-full', DOT[tile.state])} />
+            )}
           </Link>
         ))}
       </div>

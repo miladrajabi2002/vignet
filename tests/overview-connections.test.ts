@@ -53,6 +53,18 @@ describe('overview connections', () => {
     expect(renderConnections(null, [])).not.toContain('>وصل است<')
   })
 
+  it('greys a never-connected app with «وصل کنید» and keeps red for a broken one (D7)', () => {
+    const tiles = (html: string) => html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? []
+    const html = renderConnections(null, [widget, { ...widget, id: 'bale', type: 'BALE', health: 'down' }])
+    const instagram = tiles(html).find((tile) => tile.includes('>اینستاگرام<')) ?? ''
+    expect(instagram).toContain('وصل کنید')
+    expect(instagram).not.toContain('وصل نیست')
+    expect(instagram).not.toMatch(/danger|#dc2626|grayscale/)
+    const bale = tiles(html).find((tile) => tile.includes('>بله<')) ?? ''
+    expect(bale).toContain('قطع است')
+    expect(bale).toContain('#dc2626')
+  })
+
   it('links WooCommerce to its own page and the All link to integrations', () => {
     const links = renderConnections(null).match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? []
     expect(links.find((link) => link.includes('>ووکامرس<'))).toContain('href="/store"')
