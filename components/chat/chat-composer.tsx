@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { ChevronRight, ChevronUp, Loader2, Lock, Sparkles, Trash2, X } from '@/components/ui/icons'
 // The send button keeps Lucide's line glyphs: the Solar Bold arrow and mic read as blobs at 18px.
-import { ArrowUp, Mic, Square } from 'lucide-react'
+import { ArrowUp, Mic, MicOff, Square } from 'lucide-react'
 import { LOCK_PX, MAX_RECORD_SECONDS, useHoldToRecord } from '@/components/vigento/use-hold-to-record'
 import { RecordingRing, VoiceWave } from '@/components/chat/voice-wave'
 import { IconSwap } from '@/components/ui/icon-swap'
@@ -69,6 +69,14 @@ export interface ChatComposerHandle {
  * The finished recording is transcribed (POST /api/voice/stt, charged to the
  * workspace's AI credit) and handed to onTranscript, which is expected to send it.
  */
+/** Why a handed-off recording produced no message; shown in the capsule above the send button. */
+export interface ChatComposerVoiceFailure {
+	/** One short line, e.g. «متوجه نشدم، دوباره بگویید». */
+	message: string
+	/** The fault was ours: offer to send the same recording again (needs voice.retryLabel). */
+	retryable?: boolean
+}
+
 export interface ChatComposerVoice {
 	/** The transcript of the finished recording (via /api/voice/stt, signed-in pages). */
 	onTranscript?: (text: string) => void
@@ -78,8 +86,14 @@ export interface ChatComposerVoice {
 	 * the business's credit (/api/voice/stt needs a signed-in user). While the
 	 * returned promise is pending the composer shows the transcribing state, so
 	 * resolve it once the words are known (the message then appears as text).
+	 * Resolve with a failure when no words came: the composer shows it in a
+	 * capsule above the send button instead of the caller adding a chat row.
 	 */
-	onAudio?: (audio: Blob) => void | Promise<void>
+	onAudio?: (audio: Blob) => void | Promise<void | ChatComposerVoiceFailure>
+	/** The capsule's button that sends a failed recording again. */
+	retryLabel?: string
+	/** Aria label of the capsule's close button (shown with retry). */
+	dismissLabel?: string
 	/**
 	 * MIC_DENIED, UNSUPPORTED, TOO_SHORT, HOLD_HINT (released too soon), EMPTY
 	 * (nothing heard), or the STT route's error code (NO_CREDIT, AI_UNAVAILABLE,
@@ -201,15 +215,41 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 			}
 		}, [])
 
+		// The failure capsule (owner's pick P2). A retryable one keeps its recording
+		// and stays until it is used or closed; the rest fold away after 3.2s.
+		const [notice, setNotice] = useState<{ id: number; message: string; audio?: Blob; leaving?: boolean } | null>(null)
+		const noticeTimer = useRef<number | undefined>(undefined)
+		useEffect(() => {
+			const timer = noticeTimer
+			return () => window.clearTimeout(timer.current)
+		}, [])
+		const clearNotice = useCallback(() => {
+			window.clearTimeout(noticeTimer.current)
+			setNotice(null)
+		}, [])
+		const dismissNotice = useCallback(() => {
+			window.clearTimeout(noticeTimer.current)
+			setNotice((n) => (n && !n.leaving ? { ...n, leaving: true } : n))
+			noticeTimer.current = window.setTimeout(() => setNotice(null), 240)
+		}, [])
+		const showNotice = (failure: ChatComposerVoiceFailure, audio: Blob) => {
+			window.clearTimeout(noticeTimer.current)
+			const retry = failure.retryable && voiceRef.current?.retryLabel ? audio : undefined
+			setNotice({ id: Date.now(), message: failure.message, audio: retry })
+			if (!retry) noticeTimer.current = window.setTimeout(dismissNotice, 3200)
+		}
+
 		const transcribe = async (audio: Blob) => {
 			const handOff = voiceRef.current?.onAudio
 			setTranscribing(true)
 			if (handOff) {
+				let failure: ChatComposerVoiceFailure | void = undefined
 				try {
-					await handOff(audio)
+					failure = await handOff(audio)
 				} finally {
 					if (mounted.current) setTranscribing(false)
 				}
+				if (failure && mounted.current) showNotice(failure, audio)
 				return
 			}
 			try {
@@ -236,7 +276,10 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 			blocked: busy || disabled || transcribing,
 			onAudio: (audio) => void transcribe(audio),
 			onError: (code) => voiceRef.current?.onError?.(code),
-			onBegin: () => textareaRef.current?.blur(),
+			onBegin: () => {
+				textareaRef.current?.blur()
+				clearNotice()
+			},
 		})
 		const { rec, holding, locked, drag } = hold
 
@@ -337,7 +380,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 								onClick={() => hold.cancelVoice()}
 								aria-label={voice.cancelLabel}
 								title={voice.cancelLabel}
-								className="grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--text-primary)_7%,transparent)] text-[var(--text-secondary)] transition-colors duration-press hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] active:scale-[0.94] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/40"
+								className="spatial-press spatial-press--tight grid size-10 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--text-primary)_7%,transparent)] text-[var(--text-secondary)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black/40"
 							>
 								<X className="size-[18px]" />
 							</button>
@@ -371,7 +414,10 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						placeholder={placeholder}
 						aria-label={inputLabel}
 						enterKeyHint="send"
-						onChange={(e) => onChange(e.target.value)}
+						onChange={(e) => {
+							if (notice) dismissNotice()
+							onChange(e.target.value)
+						}}
 						onCompositionStart={() => {
 							composingRef.current = true
 						}}
@@ -401,6 +447,52 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(
 						}}
 					/>
 					{!recording && !transcribing && leading}
+					{notice && (
+						// Anchored over the send button (always on the visual right) and
+						// growing toward the field. Not tied to `voice`: VOICE_DISABLED
+						// removes the mic but its capsule must still say why.
+						<div
+							key={notice.id}
+							role="status"
+							aria-live="polite"
+							className={cn(
+								'vg-island absolute bottom-full right-1 z-20 mb-2.5 flex h-10 max-w-[calc(100%-0.5rem)] items-center gap-1.5 rounded-full bg-[rgba(17,17,17,0.94)] px-1.5 text-white',
+								'shadow-[0_12px_30px_-12px_rgba(0,0,0,0.55),inset_0_0_0_1px_rgba(255,255,255,0.08)]',
+								notice.leaving && 'vg-island-out',
+							)}
+						>
+							{notice.audio && (
+								<>
+									<button
+										type="button"
+										onClick={dismissNotice}
+										aria-label={voice?.dismissLabel}
+										className="relative grid size-7 shrink-0 place-items-center rounded-full text-white/65 transition-colors hover:text-white before:absolute before:-inset-2 before:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70"
+									>
+										<X className="size-4" />
+									</button>
+									<button
+										type="button"
+										disabled={busy || disabled || transcribing}
+										onClick={() => {
+											const audio = notice.audio
+											clearNotice()
+											if (audio) void transcribe(audio)
+										}}
+										className="spatial-press relative h-7 shrink-0 rounded-full bg-white px-3 text-[13px] font-bold text-[#111] before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
+									>
+										{voice?.retryLabel}
+									</button>
+								</>
+							)}
+							<span dir="auto" className="vg-island-text min-w-0 truncate px-1.5 text-[13px] font-semibold">
+								{notice.message}
+							</span>
+							<span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-white/[0.14]">
+								<MicOff strokeWidth={2.25} className="size-[15px]" />
+							</span>
+						</div>
+					)}
 					<SendButton
 						onClick={submit}
 						busy={(busy && !recording) || transcribing}

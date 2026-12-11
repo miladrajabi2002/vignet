@@ -17,7 +17,7 @@ import { contrastOn } from '@/lib/widget/config'
 import type { ChatLinkSettings } from '@/lib/chat-link/config'
 import { toEnglishDigits } from '@/lib/phone'
 import { cn } from '@/lib/utils'
-import { ChatComposer } from '@/components/chat/chat-composer'
+import { ChatComposer, type ChatComposerVoiceFailure } from '@/components/chat/chat-composer'
 import { ConversationBubble, ConversationText } from '@/components/chat/conversation-bubble'
 import { TypingIndicator } from '@/components/chat/typing-indicator'
 import { TYPING_PING_MS } from '@/lib/live/typing-store'
@@ -119,16 +119,31 @@ function errorText(code?: string): string {
 			return 'ظرفیت گفتگوی این صفحه فعلاً تکمیل است. کمی بعد سر بزنید.'
 		case 'OPERATOR_ACTIVE':
 			return 'پیامت ثبت شد؛ ادامه این گفتگو در اختیار اپراتور است.'
-		case 'STT_FAILED':
-		case 'EMPTY_TRANSCRIPT':
-			return 'صدا واضح شنیده نشد؛ دوباره بگویید یا بنویسید.'
-		case 'VOICE_DISABLED':
-		case 'NO_CREDIT':
-			return 'پیام صوتی الان در دسترس نیست؛ لطفاً بنویسید.'
-		case 'TOO_LARGE':
-			return 'پیام صوتی خیلی طولانی بود.'
 		default:
 			return 'ارسال پیام ناموفق بود. دوباره تلاش کنید.'
+	}
+}
+
+/**
+ * A voice question that failed before its words arrived: the composer's capsule
+ * says why (owner's pick P2). Null = not a voice fault; it stays a chat row.
+ * No code means the request itself failed, so the same recording can go again.
+ */
+function voiceFailure(code?: string): ChatComposerVoiceFailure | null {
+	switch (code) {
+		case 'EMPTY_TRANSCRIPT':
+			return { message: 'متوجه نشدم، دوباره بگویید' }
+		case 'STT_FAILED':
+			return { message: 'تبدیل صدا انجام نشد', retryable: true }
+		case 'TOO_LARGE':
+			return { message: 'پیام صوتی خیلی طولانی بود' }
+		case 'VOICE_DISABLED':
+		case 'NO_CREDIT':
+			return { message: 'پیام صوتی الان در دسترس نیست' }
+		case undefined:
+			return { message: 'پیام صوتی ارسال نشد', retryable: true }
+		default:
+			return null
 	}
 }
 
@@ -270,7 +285,8 @@ export function ChatLinkClient({
 					storedLead = Boolean(leadRef.current)
 				}
 				const cached = JSON.parse(localStorage.getItem(msgsKey) ?? '[]')
-				let restored: Msg[] = Array.isArray(cached) ? cached.slice(-60) : []
+				// Error rows are moments, not history: older saves may still hold some.
+				let restored: Msg[] = Array.isArray(cached) ? cached.filter((m: Msg) => m?.role !== 'error').slice(-60) : []
 				if (id && token && restored.length === 0) {
 					const res = await fetchChatHistory(slug, id, token)
 					if (res.ok) {
@@ -314,7 +330,7 @@ export function ChatLinkClient({
 		try {
 			localStorage.setItem(
 				msgsKey,
-				JSON.stringify(messages.slice(-60)),
+				JSON.stringify(messages.filter((m) => m.role !== 'error').slice(-60)),
 			)
 		} catch {
 			/* ignore quota */
@@ -512,11 +528,14 @@ export function ChatLinkClient({
 				appendUser?: boolean
 				removeErrorId?: string
 				audio?: Blob
-				/** A voice question's words are known (or it failed): the composer leaves its transcribing state. */
-				onHeard?: () => void
+				/** A voice question's words are known (or it failed, and why): the composer leaves its transcribing state. */
+				onHeard?: (failure?: ChatComposerVoiceFailure) => void
 			} = {},
 		) => {
 			const audio = options.audio
+			// Until the transcript arrives, a voice failure belongs to the composer's capsule.
+			let heard = false
+			let failure: ChatComposerVoiceFailure | undefined
 			// A voice question has no bubble until the server sends its transcript:
 			// the composer says it is turning speech into text, then the words appear.
 			let message = text.trim()
@@ -562,6 +581,11 @@ export function ChatLinkClient({
 			}
 			const appendError = (code?: string) => {
 				if (audio && code === 'VOICE_DISABLED') setVoiceOff(true)
+				const voiceFault = audio && !heard ? voiceFailure(code) : null
+				if (voiceFault) {
+					failure = voiceFault
+					return
+				}
 				// OPERATOR_ACTIVE is not a failure: the message waits for a person.
 				if (userId && code !== 'OPERATOR_ACTIVE') {
 					const id = userId
@@ -657,6 +681,7 @@ export function ChatLinkClient({
 							if (evt.type === 'transcript' && typeof evt.text === 'string') {
 								// The voice question's words arrive: they go out as the visitor's text.
 								message = evt.text
+								heard = true
 								if (options.appendUser !== false && !userId) appendUserBubble(evt.text)
 								options.onHeard?.()
 								scrollDown()
@@ -702,7 +727,7 @@ export function ChatLinkClient({
 				dropVoiceBubble()
 				appendError()
 			} finally {
-				options.onHeard?.()
+				options.onHeard?.(failure)
 				setStreaming(false)
 				// Respect a reader who scrolled up mid-stream: don't yank them to the
 				// bottom just because the reply finished.
@@ -1117,10 +1142,12 @@ export function ChatLinkClient({
 												language: 'fa',
 												locale: 'fa',
 												onAudio: (audio) =>
-													new Promise<void>((resolve) => {
+													new Promise<ChatComposerVoiceFailure | void>((resolve) => {
 														setVoiceNote('')
 														void send('', { audio, onHeard: resolve })
 													}),
+												retryLabel: 'دوباره',
+												dismissLabel: 'بستن',
 												onError: (code) => setVoiceNote(voiceNoteText(code)),
 												recordLabel: 'ضبط صدا — نگه دارید و حرف بزنید',
 												sendVoiceLabel: 'فرستادن پیام صوتی',
@@ -1533,6 +1560,7 @@ function MessageRow({
 	if (msg.role === 'error') {
 		return (
 			<motion.div
+				dir="rtl"
 				initial={{ opacity: 0, y: 8 }}
 				animate={{ opacity: 1, y: 0 }}
 				className="mx-auto flex max-w-[92%] items-center gap-2 rounded-2xl border border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700"

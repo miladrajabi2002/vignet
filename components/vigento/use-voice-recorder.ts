@@ -46,15 +46,15 @@ export function useVoiceRecorder({
     onErrorRef.current = onError
   }, [onDone, onError])
 
-  const stopMeter = () => {
+  const stopMeter = useCallback(() => {
     levelEl.current?.style.setProperty('--lvl', '0')
     if (!meter.current) return
     cancelAnimationFrame(meter.current.raf)
     void meter.current.ctx.close().catch(() => null)
     meter.current = null
-  }
+  }, [])
 
-  const startMeter = (stream: MediaStream) => {
+  const startMeter = useCallback((stream: MediaStream) => {
     try {
       const ctx = new AudioContext()
       // Safari starts a context made outside a tap suspended; the meter would sit flat.
@@ -95,7 +95,7 @@ export function useVoiceRecorder({
     } catch {
       /* recording works without the waveform too */
     }
-  }
+  }, [bars])
 
   // The clock ticks once a second while recording.
   useEffect(() => {
@@ -144,7 +144,7 @@ export function useVoiceRecorder({
     } finally {
       starting.current = false
     }
-  }, [bars])
+  }, [bars, startMeter])
 
   /** Ends the recording; `recording` turns false at once so a second call is harmless. */
   const stop = useCallback((cancel = false) => {
@@ -160,7 +160,7 @@ export function useVoiceRecorder({
     } catch {
       s.stream.getTracks().forEach((t) => t.stop())
     }
-  }, [])
+  }, [stopMeter])
 
   useEffect(() => () => {
     const s = session.current
@@ -173,7 +173,7 @@ export function useVoiceRecorder({
     } catch {
       s.stream.getTracks().forEach((t) => t.stop())
     }
-  }, [])
+  }, [stopMeter])
 
   const barRef = useCallback((i: number) => (el: HTMLElement | null) => {
     barEls.current[i] = el

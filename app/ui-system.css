@@ -546,6 +546,8 @@ html[data-vg-holding] * {
 @keyframes vg-wave-breathe { 0%, 100% { opacity: 0.25; scale: 1; } 50% { opacity: 0.8; scale: 1.35; } }
 .vg-rec-dot { animation: vg-rec-dot 1.1s ease-in-out infinite; }
 @keyframes vg-rec-dot { 50% { opacity: 0.25; } }
+/* Not a UI speed: the recording clock ticks once a second, the ring glides between ticks. */
+.vg-rec-ring { transition: stroke-dashoffset 1s linear; }
 .vg-slide-hint {
 	background: linear-gradient(90deg, currentColor 0%, currentColor 40%, var(--text-primary) 50%, currentColor 60%, currentColor 100%);
 	background-size: 250% 100%;
@@ -561,9 +563,19 @@ html[data-vg-holding] * {
 @media (prefers-reduced-motion: reduce) {
 	[data-pressing] > .vg-hold-ring { animation: none; opacity: 1; scale: 1; }
 	.vg-rec-dot, .vg-slide-hint { animation: none; }
-	.vg-wave-bar { transition: none; }
+	.vg-wave-bar, .vg-rec-ring { transition: none; }
 	.vg-wave[data-silent] .vg-wave-bar { animation: none; }
+	.vg-island, .vg-island-out, .vg-island-text { animation: none; }
 }
+/* Voice failure capsule (owner's pick P2): a dark pill grows out of the send
+   button, says what went wrong in one line, then folds back into it. The resting
+   style is the visible one, so reduced motion only drops the movement. */
+.vg-island { transform-origin: right center; animation: vg-island-in 460ms var(--ease-spatial) both; }
+.vg-island-out { animation: vg-island-out 240ms var(--ease-exit) forwards; }
+.vg-island-text { animation: vg-island-text 260ms 140ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+@keyframes vg-island-in { from { opacity: 0; transform: translateY(8px) scale(0.6); } }
+@keyframes vg-island-out { to { opacity: 0; transform: translateY(8px) scale(0.6); } }
+@keyframes vg-island-text { from { opacity: 0; transform: translateX(6px); } }
 
 /* N-5: a reading row settles — the tick pops in, the result fades in (200 ms). */
 .vg-read-tick { animation: vg-read-pop var(--motion-press, 200ms) var(--ease-spatial) both; }

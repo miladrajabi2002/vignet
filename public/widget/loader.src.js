@@ -918,7 +918,7 @@
                         '.vgt-root .vgt-ring circle{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;}' +
                         '.vgt-root .vgt-ring .vgt-ring-track{stroke:var(--vgt-accent-soft);}' +
                         '.vgt-root .vgt-ring .vgt-ring-bar{stroke:var(--vgt-accent-ink);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .3s linear;}' +
-                        '.vgt-recbar{display:none;flex:1;min-width:0;min-height:40px;align-items:center;gap:8px;padding:0 2px;color:var(--vgt-text);font-size:14px;}' +
+                        '.vgt-recbar{display:none;flex:1;min-width:0;min-height:40px;align-items:center;gap:8px;padding:0 2px;color:var(--vgt-text);font-size:15px;}' +
                         '.vgt-inputwrap.vgt-recording .vgt-input{display:none;}' +
                         // RTL reverses the input row; reverse the bar too so cancel stays on the far side from send.
                         '.vgt-root.vgt-rtl .vgt-recbar{flex-direction:row-reverse;}' +
@@ -933,17 +933,36 @@
                         '.vgt-wave.vgt-silent .vgt-wbar{animation:vgt-breathe 1.8s ease-in-out infinite;animation-delay:calc(var(--i,0) * 90ms - 1.8s);}' +
                         '@keyframes vgt-breathe{0%,100%{opacity:.25;transform:scale(1);}50%{opacity:.8;transform:scale(1.35);}}' +
                         // After sending a voice question: its words are on the way.
-                        '.vgt-transline{display:none;flex:1;min-width:0;min-height:40px;align-items:center;gap:8px;padding:0 10px;color:var(--vgt-muted);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;}' +
+                        '.vgt-transline{display:none;flex:1;min-width:0;min-height:40px;align-items:center;gap:8px;padding:0 10px;color:var(--vgt-muted);font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;}' +
                         '.vgt-inputwrap.vgt-transcribing .vgt-input{display:none;}' +
                         '.vgt-inputwrap.vgt-transcribing .vgt-transline{display:flex;}' +
                         '.vgt-root .vgt-transline svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;}' +
                         '.vgt-shim{background:linear-gradient(90deg,currentColor 0%,currentColor 40%,var(--vgt-text) 50%,currentColor 60%,currentColor 100%);background-size:250% 100%;' +
                         '-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:vgt-shim 1.8s linear infinite;}' +
                         '@keyframes vgt-shim{from{background-position:100% 0;}to{background-position:-150% 0;}}' +
+                        // Voice failure capsule (owner's pick P2, same as the React composer): a dark
+                        // one-line pill springs out of the send button and folds back into it.
+                        '.vgt-island{position:absolute;right:4px;bottom:calc(100% + 10px);z-index:6;display:flex;align-items:center;gap:6px;height:40px;' +
+                        'max-width:calc(100% - 8px);padding:0 6px;border-radius:999px;background:rgba(17,17,17,.94);color:#fff;direction:ltr;' +
+                        'box-shadow:0 12px 30px -12px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08);transform-origin:right center;' +
+                        'animation:vgt-island-in 460ms cubic-bezier(.34,1.45,.64,1) both;}' +
+                        '.vgt-island.vgt-out{animation:vgt-island-out 240ms cubic-bezier(.4,0,.2,1) forwards;}' +
+                        '.vgt-island-text{min-width:0;padding:0 6px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
+                        'animation:vgt-island-text 260ms 140ms cubic-bezier(.23,1,.32,1) both;}' +
+                        '.vgt-island-ic{width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.14);}' +
+                        '.vgt-root .vgt-island-ic svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;}' +
+                        '.vgt-root .vgt-island-btn{appearance:none;flex:none;margin:0;border:0;height:28px;padding:0 12px;border-radius:999px!important;' +
+                        'background:#fff;color:#111;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;}' +
+                        '.vgt-root .vgt-island-x{appearance:none;flex:none;margin:0;border:0;width:28px;height:28px;padding:0;border-radius:50%!important;' +
+                        'background:transparent;color:rgba(255,255,255,.65);display:flex;align-items:center;justify-content:center;cursor:pointer;}' +
+                        '.vgt-root .vgt-island-x svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;}' +
+                        '@keyframes vgt-island-in{from{opacity:0;transform:translateY(8px) scale(.6);}}' +
+                        '@keyframes vgt-island-out{to{opacity:0;transform:translateY(8px) scale(.6);}}' +
+                        '@keyframes vgt-island-text{from{opacity:0;transform:translateX(6px);}}' +
                         '.vgt-root .vgt-reccancel{appearance:none;flex:0 0 40px;width:40px;height:40px;margin:0;padding:0;border:0;display:flex;align-items:center;justify-content:center;' +
                         'background:var(--vgt-accent-soft);color:var(--vgt-muted);cursor:pointer;border-radius:50%!important;transition:background .15s,color .15s;}' +
                         '.vgt-root .vgt-reccancel svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;}' +
-                        '.vgt-root .vgt-reccancel:hover{color:#b91c1c;background:#fee2e2;}' +
+                        '.vgt-root .vgt-reccancel:hover{color:var(--vgt-danger);background:var(--vgt-danger-soft);}' +
                         '.vgt-root .vgt-msg svg.vgt-voice-ic{display:inline-block!important;width:13px;height:13px;vertical-align:-2px;margin-inline-end:5px;opacity:.75;}' +
                         // direction:ltr forces "Powered by Vigent" left-to-right even
                         // on RTL (Persian) pages, so the brand reads naturally instead
@@ -1963,6 +1982,73 @@
         function setTranscribing(on) {
                 inputWrap.classList.toggle('vgt-transcribing', !!on)
         }
+        // A voice question that failed before its words arrived says why here, not
+        // as a chat row. A retryable one keeps the recording and waits to be used
+        // or closed; the rest fold away after 3.2s. Removal runs on a timer, so
+        // reduced motion (animation:none) still leaves and arrives correctly.
+        var island = null
+        var islandTimer = null
+        function hideIsland(now) {
+                if (!island) return
+                clearTimeout(islandTimer)
+                var node = island
+                island = null
+                if (now) return void (node.parentNode && node.parentNode.removeChild(node))
+                node.classList.add('vgt-out')
+                setTimeout(function () {
+                        if (node.parentNode) node.parentNode.removeChild(node)
+                }, 240)
+        }
+        function showIsland(failure, audio) {
+                hideIsland(true)
+                var node = el('div', 'vgt-island')
+                node.setAttribute('role', 'status')
+                node.setAttribute('aria-live', 'polite')
+                if (failure.retry) {
+                        var close = el('button', 'vgt-island-x', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>')
+                        close.type = 'button'
+                        close.setAttribute('aria-label', t('بستن', 'Close'))
+                        close.addEventListener('click', function () {
+                                hideIsland()
+                        })
+                        var again = el('button', 'vgt-island-btn')
+                        again.type = 'button'
+                        again.textContent = t('دوباره', 'Retry')
+                        again.addEventListener('click', function () {
+                                if (streaming) return
+                                hideIsland(true)
+                                send(null, false, audio)
+                        })
+                        node.appendChild(close)
+                        node.appendChild(again)
+                }
+                var label = node.appendChild(el('span', 'vgt-island-text'))
+                label.setAttribute('dir', 'auto')
+                label.textContent = failure.message
+                node.appendChild(
+                        el(
+                                'span',
+                                'vgt-island-ic',
+                                '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M18.89 13.23A7 7 0 0 0 19 12v-2M5 10v2a7 7 0 0 0 12 5M15 9.34V5a3 3 0 0 0-5.68-1.33M9 9v3a3 3 0 0 0 5.12 2.12M12 19v3"/></svg>',
+                        ),
+                )
+                inputWrap.appendChild(node)
+                island = node
+                if (!failure.retry) islandTimer = setTimeout(function () {
+                        hideIsland()
+                }, 3200)
+        }
+        // Null = not a voice fault: it stays a chat row. No code = the request
+        // itself failed, so the same recording can go again.
+        function voiceFailure(code) {
+                if (code === 'EMPTY_TRANSCRIPT') return { message: t('متوجه نشدم، دوباره بگویید', 'Didn\u2019t catch that, try again') }
+                if (code === 'STT_FAILED') return { message: t('تبدیل صدا انجام نشد', 'Couldn\u2019t read that voice message'), retry: true }
+                if (code === 'TOO_LARGE') return { message: t('پیام صوتی خیلی طولانی بود', 'That voice message was too long') }
+                if (code === 'VOICE_DISABLED' || code === 'NO_CREDIT')
+                        return { message: t('پیام صوتی الان در دسترس نیست', 'Voice messages aren\u2019t available right now') }
+                if (!code) return { message: t('پیام صوتی ارسال نشد', 'Voice message wasn\u2019t sent'), retry: true }
+                return null
+        }
         function endRecordingUi() {
                 if (recTimer) clearInterval(recTimer)
                 recTimer = null
@@ -1973,6 +2059,7 @@
         }
         function startRecording() {
                 if (recorder || streaming) return
+                hideIsland(true)
                 navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
                         recStream = stream
                         var mime = pickMime()
@@ -3068,12 +3155,6 @@
         }
 
         function errorText(code) {
-		if (code === 'STT_FAILED' || code === 'EMPTY_TRANSCRIPT')
-			return t('صدا واضح شنیده نشد؛ دوباره بگویید یا بنویسید.', 'We could not hear that clearly; try again or type it.')
-		if (code === 'VOICE_DISABLED')
-			return t('پیام صوتی در این گفتگو فعال نیست؛ لطفاً بنویسید.', 'Voice messages are off here; please type instead.')
-		if (code === 'TOO_LARGE')
-			return t('پیام صوتی خیلی طولانی بود.', 'That voice message was too long.')
 		// OPERATOR_ACTIVE means the message WAS delivered — a human took over.
 		// Showing "failed, try again" made visitors resend, filling the
 		// operator inbox with duplicates of the same question.
@@ -3162,6 +3243,13 @@
                 setOperatorTyping(false)
                 // A voice question shows the typing dots only once its words are in.
                 var typing = audio ? null : showTyping()
+                var heardWords = false
+                // The voice question's capsule, or null when this failure is a chat row.
+                function voiceFault(code) {
+                        var f = audio && !heardWords ? voiceFailure(code) : null
+                        if (f) showIsland(f, audio)
+                        return !!f
+                }
                 var group = null
                 var raw = ''
                 function dropTyping() {
@@ -3169,6 +3257,7 @@
                 }
                 // The voice question's words arrived: they go out as the visitor's text.
                 function heard(words) {
+                        heardWords = true
                         setTranscribing(false)
                         if (!words || retrying || userBubble) return
                         text = words
@@ -3242,9 +3331,10 @@
                                                         var code = d && d.error
                                                         dropTick(code)
                                                         if (code === 'VOICE_DISABLED') config.voiceInput = false
-                                                        bubble('error', errorText(code), {
-                                                                retryText: !audio && isRetryableError(code) ? text : null,
-                                                        })
+                                                        if (!voiceFault(code))
+                                                                bubble('error', errorText(code), {
+                                                                        retryText: !audio && isRetryableError(code) ? text : null,
+                                                                })
                                                         setStreaming(false)
                                                 })
                                 }
@@ -3309,9 +3399,10 @@
                                                                         setTranscribing(false)
                                                                         dropTyping()
                                                                         dropTick(evt.error)
-                                                                        bubble('error', errorText(evt.error), {
-                                                                                retryText: isRetryableError(evt.error) ? text : null,
-                                                                        })
+                                                                        if (!voiceFault(evt.error))
+                                                                                bubble('error', errorText(evt.error), {
+                                                                                        retryText: isRetryableError(evt.error) ? text : null,
+                                                                                })
                                                                 }
                                                         } catch (e) {}
                                                 })
@@ -3324,7 +3415,7 @@
                                 setTranscribing(false)
                                 dropTyping()
                                 dropTick()
-                                bubble('error', errorText(), { retryText: audio ? null : text })
+                                if (!voiceFault()) bubble('error', errorText(), { retryText: audio ? null : text })
                                 setStreaming(false)
                         })
         }
@@ -3867,6 +3958,7 @@
                 send()
         })
         input.addEventListener('input', function () {
+                hideIsland()
                 autoGrow()
                 updateSendState()
                 pingTyping()

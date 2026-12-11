@@ -47,7 +47,7 @@ export function RecordingRing({ progress }: { progress: number }) {
 				pathLength={100}
 				strokeDasharray="100"
 				strokeDashoffset={100 * (1 - p)}
-				className="stroke-[var(--accent-strong)] transition-[stroke-dashoffset] duration-1000 ease-linear motion-reduce:transition-none"
+				className="vg-rec-ring stroke-[var(--accent-strong)]"
 			/>
 		</svg>
 	)
