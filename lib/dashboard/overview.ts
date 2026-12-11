@@ -8,6 +8,7 @@
  * broken table never hides the page.
  */
 import { prisma } from '@/lib/prisma'
+import { conversationsAwaitingOwner } from '@/lib/conversations/awaiting-owner'
 import { stockFilterWhere } from '@/lib/products/stock-filter'
 import type { CapabilityKey } from '@/lib/verticals/registry'
 import { awaitingHandlingWhere } from '@/lib/payments/card/fulfilment'
@@ -193,7 +194,7 @@ export async function loadOverviewPulse(workspaceId: string, focus: OverviewFocu
     quiet(prisma.conversation.count({ where: { workspaceId, createdAt: { gte: todayStart } } }), 0, 'today'),
     quiet(prisma.conversation.count({ where: { workspaceId, createdAt: { gte: yesterdayStart, lt: new Date(now.getTime() - DAY_MS) } } }), 0, 'yesterday'),
     quiet(prisma.conversation.count({ where: { workspaceId, status: 'OPEN', lastMessageAt: { gte: new Date(now.getTime() - 10 * MINUTE_MS) } } }), 0, 'talking'),
-    quiet(prisma.conversation.findFirst({ where: { workspaceId, status: 'HANDED_OFF' }, orderBy: [{ lastMessageAt: 'asc' }, { updatedAt: 'asc' }], select: { lastMessageAt: true, updatedAt: true } }), null, 'oldest'),
+    quiet(conversationsAwaitingOwner(workspaceId).then((ids) => prisma.conversation.findFirst({ where: { workspaceId, id: { in: ids } }, orderBy: [{ lastMessageAt: 'asc' }, { updatedAt: 'asc' }], select: { lastMessageAt: true, updatedAt: true } })), null, 'oldest'),
     focus === 'bookings'
       ? quiet(Promise.all([
           prisma.appointment.count({ where: { workspaceId, createdAt: { gte: weekAgo }, status: { not: 'CANCELLED' } } }),
@@ -566,6 +567,8 @@ export interface OverviewChat {
   id: string
   channel: ChannelKey
   status: 'OPEN' | 'HANDED_OFF' | 'RESOLVED' | string
+  /** Handed off and the customer spoke last: the owner's turn (S-HOFF-02). */
+  awaiting: boolean
   who: string
   /** The customer's photo on this app, as the inbox shows it. */
   avatar: string | null
@@ -574,12 +577,16 @@ export interface OverviewChat {
 }
 
 export async function loadRecentChats(workspaceId: string, lang: OverviewLang, take = 6): Promise<OverviewChat[]> {
-  const rows = await quiet(prisma.conversation.findMany({
-    where: { workspaceId },
-    orderBy: [{ lastMessageAt: 'desc' }, { createdAt: 'desc' }],
-    take,
-    select: { id: true, channel: true, status: true, summary: true, lastMessageAt: true, createdAt: true, contact: { select: CONTACT_SELECT } },
-  }), [], 'chats')
+  const [rows, awaitingIds] = await Promise.all([
+    quiet(prisma.conversation.findMany({
+      where: { workspaceId },
+      orderBy: [{ lastMessageAt: 'desc' }, { createdAt: 'desc' }],
+      take,
+      select: { id: true, channel: true, status: true, summary: true, lastMessageAt: true, createdAt: true, contact: { select: CONTACT_SELECT } },
+    }), [], 'chats'),
+    conversationsAwaitingOwner(workspaceId),
+  ])
+  const awaiting = new Set(awaitingIds)
   return rows.map((row) => {
     const contact = row.contact
     const handle = channelHandleFor({
@@ -594,6 +601,7 @@ export async function loadRecentChats(workspaceId: string, lang: OverviewLang, t
       id: row.id,
       channel: row.channel as ChannelKey,
       status: row.status,
+      awaiting: awaiting.has(row.id),
       who: contactDisplayName({
         name: contact?.name,
         phone: contact?.phone,
@@ -724,7 +732,7 @@ export async function loadFeed(params: {
             : (fa ? 'با ایجنت گفتگو کرد' : 'talked to the agent'),
       meta,
       href: `/conversations/${chat.id}`,
-      action: chat.status === 'HANDED_OFF' ? (fa ? 'پاسخ' : 'Reply') : null,
+      action: chat.awaiting ? (fa ? 'پاسخ' : 'Reply') : null,
     })
   }
   for (const payment of payments) {

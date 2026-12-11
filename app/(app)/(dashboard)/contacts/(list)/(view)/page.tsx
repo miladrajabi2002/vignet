@@ -3,6 +3,7 @@ import type { ChannelType, Prisma } from '@prisma/client'
 import { Users, UserPlus, GitMerge, Tag } from '@/components/ui/icons'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { conversationsAwaitingOwner } from '@/lib/conversations/awaiting-owner'
 import { ContactsSummary, type ContactsStats } from '@/components/crm/contacts-summary'
 import { contactBuyerScore, EMPTY_OUTCOMES, outcomesFromDrafts } from '@/lib/crm/buyer-score'
 import { conversationPreviewText } from '@/lib/conversations/preview'
@@ -308,7 +309,7 @@ export default async function ContactsPage(
       prisma.contact.count({ where: { ...scope, lastActivityAt: { gte: new Date(nowMs - 7 * day) } } }),
       prisma.contact.groupBy({ by: ['stage'], where: scope, _count: { _all: true } }),
       prisma.contact.count({ where: { ...scope, createdAt: { gte: new Date(nowMs - 30 * day) } } }),
-      prisma.contact.count({ where: { ...scope, conversations: { some: { status: 'HANDED_OFF', handedOff: true, deletedAt: null } } } }),
+      conversationsAwaitingOwner(user.workspaceId).then((ids) => prisma.contact.count({ where: { ...scope, conversations: { some: { id: { in: ids }, deletedAt: null } } } })),
       Promise.resolve(rows.filter((row) => row.lastActivity && nowMs - new Date(row.lastActivity).getTime() < 30 * day).slice(0, 6)),
     ]).catch(() => [0, 0, 0, [], 0, 0, []] as const)
     const stageCount = (key: string) => (stageGroups as Array<{ stage: string; _count: { _all: number } }>).find((group) => group.stage === key)?._count._all ?? 0

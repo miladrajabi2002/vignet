@@ -5,6 +5,7 @@ import { AlertTriangle, BookOpen, CalendarX2, CreditCard, MessageCircle, Package
 import { requireUser } from '@/lib/session'
 import { AskVigentoFab } from '@/components/dashboard/overview/ask-vigento-fab'
 import { prisma } from '@/lib/prisma'
+import { conversationsAwaitingOwner } from '@/lib/conversations/awaiting-owner'
 import { computeOnboarding } from '@/lib/onboarding'
 import { loadGatewayWeek, type GatewayWeek } from '@/lib/payments/card/dashboard'
 import { loadStageModules, type StageModules } from '@/lib/dashboard/stage-modules'
@@ -109,7 +110,7 @@ export default async function OverviewPage() {
     computeOnboarding(workspaceId),
     prisma.conversation.count({ where: { workspaceId, createdAt: { gte: sevenDaysAgo } } }),
     prisma.contact.count({ where: { workspaceId, identifiedAt: { gte: sevenDaysAgo } } }),
-    prisma.conversation.count({ where: { workspaceId, status: 'HANDED_OFF' } }),
+    conversationsAwaitingOwner(workspaceId).then((ids) => ids.length),
     prisma.conversation.count({ where: { workspaceId, status: 'OPEN' } }),
     prisma.conversation.count({ where: { workspaceId } }),
     prisma.improvementSuggestion.count({ where: { workspaceId, status: 'PENDING' } }),

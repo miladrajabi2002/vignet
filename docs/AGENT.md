@@ -60,6 +60,7 @@
 
 - تصمیم بر پایهٔ رفتار قابل‌مشاهدهٔ گفتگو است، نه حدس شخصیت ([`lib/ai/handoff.ts`](../lib/ai/handoff.ts)).
 - `HandoffAlert` ثبت می‌شود ([`lib/conversations/handoff-alert.ts`](../lib/conversations/handoff-alert.ts)) و مالک اعلان درون‌پنل و Web Push می‌گیرد ([`lib/notifications/create.ts`](../lib/notifications/create.ts)). تا اپراتور جواب ندهد، ایجنت پیام انتظار می‌دهد ([`lib/ai/handoff-wait.ts`](../lib/ai/handoff-wait.ts)).
+- `HANDED_OFF` یعنی «گفتگو دست آدم است»، نه «منتظر جواب شما». پاسخ مالک وضعیت را عوض نمی‌کند تا ایجنت بیرون بماند. «منتظر شما» از پیام‌ها حساب می‌شود: گفتگوی `HANDED_OFF` که بعد از آخرین پیام مشتری هیچ پیام مالک (`metadata.operator = true`) ندارد ([`lib/conversations/awaiting-owner.ts`](../lib/conversations/awaiting-owner.ts)، S-HOFF-02). جواب‌داده‌ها در صندوق زیر «باز» می‌آیند.
 - کارت handoff همیشه خلاصه دارد: اگر مدل در دسترس و بودجه کافی باشد خلاصه با مدل ساخته می‌شود، وگرنه یک خلاصهٔ قطعی (هدف، جزئیاتی که مشتری داده، راه تماس، آخرین پاسخ ایجنت و پیام‌های بی‌جواب) ذخیره می‌شود. خلاصه فقط از پیام‌های جلسهٔ فعلی ساخته می‌شود ([`lib/conversations/summary.ts`](../lib/conversations/summary.ts)).
 
 ## تحلیل و بهبود

@@ -5,6 +5,7 @@ import { cookies } from 'next/headers'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { conversationsAwaitingOwner } from '@/lib/conversations/awaiting-owner'
 import { Sidebar } from '@/components/dashboard/sidebar'
 import { Header } from '@/components/dashboard/header'
 import { workspaceCapabilities } from '@/lib/verticals/profile'
@@ -99,16 +100,14 @@ export default async function DashboardLayout({
     )
   }
 
-  // Conversations handed to a human — shown as a count on the Conversations
-  // nav item (desktop rail + phone bar). Served by @@index([workspaceId, status]).
+  // Handed-off conversations waiting for the owner's answer (S-HOFF-02) — a
+  // count on the Conversations nav item (desktop rail + phone bar).
   // A live Instagram channel promotes Instagram into the phone bar.
   const [workspaceAgents, handedOffCount, instagramChannel, connectedStore, gateway, commerce] = await Promise.all([
     // One agent per business: its nav link opens that agent directly. Workspaces
     // that still have several (or none yet) keep the /agents page.
     prisma.agent.findMany({ where: { workspaceId: user.workspaceId }, select: { id: true }, take: 2 }),
-    prisma.conversation.count({
-      where: { workspaceId: user.workspaceId, status: 'HANDED_OFF' },
-    }),
+    conversationsAwaitingOwner(user.workspaceId).then((ids) => ids.length),
     prisma.agentChannel.findFirst({
       where: { type: 'INSTAGRAM', active: true, agent: { workspaceId: user.workspaceId } },
       select: { id: true },

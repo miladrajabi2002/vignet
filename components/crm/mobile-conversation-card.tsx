@@ -35,6 +35,7 @@ export function MobileConversationCard({
   relativeTimeLabel,
   channel,
   status,
+  displayStatus = status,
   statusLabel,
   attention,
   satisfaction,
@@ -58,7 +59,10 @@ export function MobileConversationCard({
   sourceTag?: string | null
   relativeTimeLabel: string
   channel: ChannelType
+  /** The real status: the swipe's «reply myself» / «auto reply» follows it. */
   status: ConvStatus
+  /** What the row shows: a handed-off chat the owner already answered reads as open. */
+  displayStatus?: ConvStatus
   statusLabel: string
   attention: boolean
   /** Automatic 0–100 satisfaction read; null when there is no evidence yet. */
@@ -170,7 +174,7 @@ export function MobileConversationCard({
             time={relativeTimeLabel}
             preview={preview ?? customerMessageText}
             attention={attention}
-            open={status === 'OPEN'}
+            open={displayStatus === 'OPEN'}
             statusLabel={statusLabel}
             paid={paidWaiting}
             locale={locale}
@@ -280,7 +284,7 @@ export function MobileConversationCard({
               )}
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <ConversationStatusBadge
-                  status={status}
+                  status={displayStatus}
                   label={statusLabel}
                   attention={attention}
                 />

@@ -58,7 +58,7 @@ export function InboxWelcome({ isFa, connections }: { isFa: boolean; connections
 			icon: UserCheck,
 			done: false,
 			title: isFa ? 'هر جا لازم شد، شما وارد شوید' : 'Step in when it matters',
-			body: isFa ? 'گفتگوهایی که به شما سپرده می‌شوند در «منتظر شما» می‌مانند.' : 'Conversations handed to you wait under “Waiting for you”.',
+			body: isFa ? 'گفتگوهایی که به شما سپرده می‌شوند تا جوابشان را بدهید در «منتظر شما» می‌مانند.' : 'Conversations handed to you wait under “Waiting for you” until you answer.',
 		},
 	]
 

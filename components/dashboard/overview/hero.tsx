@@ -721,11 +721,13 @@ function chatsView(props: HeroProps): View {
   const now = new Date(props.now)
   const STATUS: Record<string, { tone: Tone; fa: string; en: string }> = {
     HANDED_OFF: { tone: 'warn', fa: 'منتظر شما', en: 'Needs you' },
+    // Handed off and already answered: yours, but the customer's turn (S-HOFF-02).
+    ANSWERED: { tone: 'neutral', fa: 'دست شما', en: 'With you' },
     OPEN: { tone: 'signal', fa: 'دست ایجنت', en: 'With the agent' },
     RESOLVED: { tone: 'neutral', fa: 'بسته شد', en: 'Closed' },
   }
   const rows: Row[] = props.chats.map((chat) => {
-    const status = STATUS[chat.status] ?? STATUS.OPEN
+    const status = STATUS[chat.status === 'HANDED_OFF' && !chat.awaiting ? 'ANSWERED' : chat.status] ?? STATUS.OPEN
     const at = new Date(chat.at)
     return {
       type: 'item',
@@ -735,7 +737,7 @@ function chatsView(props: HeroProps): View {
       sub: [channelLabel(chat.channel, lang), chat.topic].filter(Boolean).join(' · '),
       value: { main: at >= tehranDayStart(now) ? clock(at, lang) : at >= tehranDayStart(now, -1) ? (fa ? 'دیروز' : 'Yesterday') : dayMonth(at, lang), soft: true },
       chip: { tone: status.tone, text: fa ? status.fa : status.en },
-      action: chat.status === 'HANDED_OFF' ? { label: fa ? 'پاسخ' : 'Reply', href: `/conversations/${chat.id}`, ink: true } : undefined,
+      action: chat.awaiting ? { label: fa ? 'پاسخ' : 'Reply', href: `/conversations/${chat.id}`, ink: true } : undefined,
       quiet: chat.status === 'RESOLVED',
     }
   })

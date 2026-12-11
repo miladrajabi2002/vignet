@@ -32,6 +32,7 @@ import { ConversationSelectCheckbox, ConversationSelectRow, ConversationSelectio
 import { InboxRowPending } from '@/components/crm/inbox-row-pending'
 import { readCustomerSeenAt } from '@/lib/conversations/seen'
 import { pinnedConversationIds } from '@/lib/conversations/pins'
+import { conversationsAwaitingOwner } from '@/lib/conversations/awaiting-owner'
 import { cn } from '@/lib/utils'
 import { StaggerOnce } from '@/components/ui/stagger-once'
 
@@ -113,16 +114,26 @@ export async function ConversationInbox({
 	const salesFilter = VALID_SALES_FILTERS.has(searchParams.sales as SalesFilter) ? (searchParams.sales as SalesFilter) : undefined
 	const query = searchParams.q?.trim().slice(0, 120) || undefined
 
-	const [paidWaitingIds, pinnedIds] = await Promise.all([
+	const [paidWaitingIds, pinnedIds, awaitingIds] = await Promise.all([
 		conversationsAwaitingHandling(workspaceId),
 		pinnedConversationIds(workspaceId),
+		conversationsAwaitingOwner(workspaceId),
 	])
 	const paidWaiting = new Set(paidWaitingIds)
 	const pinnedSet = new Set(pinnedIds)
+	const awaitingOwner = new Set(awaitingIds)
+	// S-HOFF-02: «منتظر شما» is a handed-off chat where the customer spoke last.
+	// Once the owner answers it waits for the customer, so it is listed as «باز».
+	const answeredByOwner: Prisma.ConversationWhereInput = { status: 'HANDED_OFF', id: { notIn: awaitingIds } }
+	const statusWhere: Prisma.ConversationWhereInput | undefined = statusFilter === 'HANDED_OFF'
+		? { id: { in: awaitingIds } }
+		: statusFilter === 'OPEN'
+			? { OR: [{ status: 'OPEN' }, answeredByOwner] }
+			: statusFilter ? { status: statusFilter } : undefined
 
 	const where: Prisma.ConversationWhereInput = { workspaceId }
 	if (channelFilter) where.channel = channelFilter
-	if (statusFilter) where.status = statusFilter
+	if (statusWhere) where.AND = [statusWhere]
 	if (agentFilter) where.agentId = agentFilter
 	if (salesFilter === 'PAID') where.id = { in: paidWaitingIds }
 	else if (salesFilter === 'HIGH_INTENT') where.salesInsight = { is: { buyerProbability: { gte: 50 }, leadType: 'BUYER' } }
@@ -201,9 +212,9 @@ export async function ConversationInbox({
 		showPinned ? prisma.conversation.findMany({ where: { AND: [where, { id: { in: pinnedIds } }] }, select: rowSelect }) : Promise.resolve([]),
 		prisma.conversation.count({ where: { workspaceId } }),
 		prisma.conversation.count({ where: mainWhere }),
-		prisma.conversation.count({ where: { workspaceId, status: 'OPEN' } }),
+		prisma.conversation.count({ where: { workspaceId, OR: [{ status: 'OPEN' }, answeredByOwner] } }),
 		prisma.conversation.count({ where: { workspaceId, status: 'RESOLVED' } }),
-		prisma.conversation.count({ where: { workspaceId, status: 'HANDED_OFF', handedOff: true } }),
+		Promise.resolve(awaitingIds.length),
 		prisma.conversation.groupBy({ by: ['channel'], where: { workspaceId }, _count: { _all: true } }),
 		prisma.agent.findMany({
 			where: { workspaceId, conversations: { some: { deletedAt: null } } },
@@ -304,8 +315,9 @@ export async function ConversationInbox({
 			visitorSeed,
 			locale,
 		})
-		const attention = conversation.handedOff && conversation.status !== 'RESOLVED'
-		const displayStatus: ConvStatus = attention ? 'HANDED_OFF' : conversation.status
+		const attention = awaitingOwner.has(conversation.id)
+		// A handed-off chat the owner already answered reads as «باز»; its actions still follow the real status.
+		const displayStatus: ConvStatus = attention ? 'HANDED_OFF' : conversation.status === 'HANDED_OFF' ? 'OPEN' : conversation.status
 		// Our last message: two ticks, blue once the customer has seen it (lib/conversations/seen.ts).
 		const seenAt = readCustomerSeenAt(conversation.metadata)
 		const ticks: 'sent' | 'seen' | null = last?.role === 'ASSISTANT'
@@ -396,7 +408,8 @@ export async function ConversationInbox({
 						buyerProbability={c.salesInsight && c.salesInsight.leadType !== 'UNCLEAR' ? c.salesInsight : null}
 						relativeTimeLabel={smartTime(item.when, locale)}
 						channel={c.channel}
-						status={item.displayStatus}
+						status={c.status}
+						displayStatus={item.displayStatus}
 						statusLabel={item.statusLabel}
 						attention={item.attention}
 						satisfaction={c.salesInsight?.satisfaction ?? null}
@@ -450,7 +463,7 @@ export async function ConversationInbox({
 								trailing={<InboxRowPending />}
 							/>
 						</ConversationLink>
-						<InboxConversationActions conversationId={c.id} status={item.displayStatus} who={item.who} pinned={item.pinned} />
+						<InboxConversationActions conversationId={c.id} status={c.status} who={item.who} pinned={item.pinned} />
 					</div>
 				</LiveArrivalItem>
 			</div>

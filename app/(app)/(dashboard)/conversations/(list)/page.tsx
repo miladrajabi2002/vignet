@@ -7,6 +7,7 @@ import { ConversationInbox, InboxBulkMenu, type InboxSearchParams } from '@/comp
 import { InboxWelcome } from '@/components/crm/inbox-first-run'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import { prisma } from '@/lib/prisma'
+import { conversationsAwaitingOwner } from '@/lib/conversations/awaiting-owner'
 
 export const generateMetadata = dashboardTitle('گفتگوها', 'Conversations')
 
@@ -24,7 +25,7 @@ export default async function ConversationsPage(props: { searchParams: Promise<I
 	const isFa = locale === 'fa'
 	// Phones: who waits for you and how many apps feed the inbox, as in the artifact («۴ منتظر شما · ۶ اتصال»).
 	const [waiting, connections, anyConversation] = await Promise.all([
-		prisma.conversation.count({ where: { workspaceId: user.workspaceId, status: 'HANDED_OFF', handedOff: true } }),
+		conversationsAwaitingOwner(user.workspaceId).then((ids) => ids.length),
 		prisma.agentChannel.count({ where: { active: true, agent: { workspaceId: user.workspaceId } } }),
 		// Desktop: a workspace that never had a conversation gets the first-run pane, not «none selected».
 		prisma.conversation.findFirst({ where: { workspaceId: user.workspaceId }, select: { id: true } }),
