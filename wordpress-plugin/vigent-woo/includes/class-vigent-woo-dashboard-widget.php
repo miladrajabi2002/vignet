@@ -77,7 +77,7 @@ class Vigent_Woo_Dashboard_Widget {
 		// Quick actions
 		echo '<div style="display:flex; gap:6px; flex-wrap:wrap;">';
 		printf(
-			'<a href="%s" style="display:inline-flex; align-items:center; gap:4px; padding:6px 12px; background:#6366f1; color:#fff; border-radius:6px; text-decoration:none; font-size:12px; font-weight:600;">%s</a>',
+			'<a href="%s" style="display:inline-flex; align-items:center; gap:4px; padding:6px 12px; background:#8a6300; color:#fff; border-radius:6px; text-decoration:none; font-size:12px; font-weight:600;">%s</a>',
 			esc_url( admin_url( 'admin.php?page=vigent-woo' ) ),
 			esc_html__( 'داشبورد', 'vigent-woo' )
 		);
