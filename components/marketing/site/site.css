@@ -37,7 +37,7 @@
 	.vg-zoom:hover img { transform: scale(1.04); }
 	.vg-btn-dark:hover { background-color: #2a2a2e; }
 	.vg-btn-ghost:hover { background-color: #ffffff; border-color: rgba(17, 17, 17, .2); }
-	.vg-btn-light:hover { background-color: #ecebf5; }
+	.vg-btn-light:hover { background-color: #ebebea; }
 	.vg-btn-ghost-dark:hover { background-color: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .3); }
 	.vg-navlink:hover { color: #111111; background-color: rgba(17, 17, 17, .05); }
 	.vg-flink:hover { color: #111111; }
@@ -86,7 +86,7 @@
 @media (hover: hover) and (pointer: fine) {
 	:is(.vg-glass[data-tone='dark'], html[data-theme='dark'] .vg-glass) .vg-navlink:hover { color: #ffffff; background-color: rgba(255, 255, 255, .1); }
 	:is(.vg-glass[data-tone='dark'], html[data-theme='dark'] .vg-glass) .vg-btn-ghost:hover { background-color: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .3); }
-	:is(.vg-glass[data-tone='dark'], html[data-theme='dark'] .vg-glass) .vg-btn-dark:hover { background-color: #ecebf5; }
+	:is(.vg-glass[data-tone='dark'], html[data-theme='dark'] .vg-glass) .vg-btn-dark:hover { background-color: #ebebea; }
 }
 @media (prefers-reduced-motion: reduce) {
 	.vg-glass, .vg-logo-on-light, .vg-logo-on-dark { transition: none; }
@@ -301,15 +301,15 @@
 	position: absolute; inset: 0; transform-origin: inherit;
 	/* Stops follow an ease-out curve: a straight ramp to zero ends in a visible edge. */
 	background: radial-gradient(ellipse 50% var(--halo-ry) at 50% calc(100% - 5rem),
-		rgba(124, 98, 255, .62), rgba(110, 84, 246, .36) 20%, rgba(96, 68, 236, .18) 42%, rgba(138, 99, 0, .07) 64%, rgba(138, 99, 0, .02) 84%, rgba(138, 99, 0, 0));
+		rgba(242, 200, 91, .5), rgba(227, 180, 58, .3) 20%, rgba(212, 160, 23, .15) 42%, rgba(138, 99, 0, .07) 64%, rgba(138, 99, 0, .02) 84%, rgba(138, 99, 0, 0));
 	animation: vg-dawn-breathe 7s ease-in-out infinite;
 }
 .vg-dawn-planet, .vg-dawn-rim { inset-inline: 0; bottom: 0; height: calc(var(--dawn-hz) + 2rem); }
-.vg-dawn-planet { background: radial-gradient(circle var(--dawn-r) at 50% calc(2rem + var(--dawn-r)), #08080a calc(var(--dawn-r) - 5rem), #15112f calc(var(--dawn-r) - 1px), transparent var(--dawn-r)); }
+.vg-dawn-planet { background: radial-gradient(circle var(--dawn-r) at 50% calc(2rem + var(--dawn-r)), #08080a calc(var(--dawn-r) - 5rem), #16140f calc(var(--dawn-r) - 1px), transparent var(--dawn-r)); }
 .vg-dawn-rim {
 	background: radial-gradient(circle var(--dawn-r) at 50% calc(2rem + var(--dawn-r)),
 		transparent calc(var(--dawn-r) - 2.5px), #fef6d8 calc(var(--dawn-r) - 1.25px), #fef6d8 var(--dawn-r),
-		rgba(150, 128, 255, .6) calc(var(--dawn-r) + 1px), rgba(124, 98, 255, .18) calc(var(--dawn-r) + 10px), transparent calc(var(--dawn-r) + 26px));
+		rgba(242, 200, 91, .55) calc(var(--dawn-r) + 1px), rgba(212, 160, 23, .16) calc(var(--dawn-r) + 10px), transparent calc(var(--dawn-r) + 26px));
 	/* The mask fades the rim toward both ends; growing it from zero width is
 	   what opens the horizon, soft-edged, from its centre. */
 	-webkit-mask: linear-gradient(90deg, transparent 6%, #000 50%, transparent 94%) center / 100% 100% no-repeat;
@@ -327,7 +327,7 @@
 .vg-sig { position: relative; display: inline-block; white-space: nowrap; }
 .vg-sig-ln {
 	position: absolute; inset-inline: -3%; bottom: -.3em; width: 106%; height: .42em; pointer-events: none;
-	fill: #cfc6ff; filter: drop-shadow(0 0 6px rgba(140, 115, 255, .75)); clip-path: inset(-12px -12px -12px -12px);
+	fill: #f2c85b; filter: drop-shadow(0 0 6px rgba(212, 160, 23, .6)); clip-path: inset(-12px -12px -12px -12px);
 }
 .vg-sig-ln-b { opacity: .5; }
 :dir(ltr) .vg-sig-ln, [dir='ltr'] .vg-sig-ln { transform: scaleX(-1); }
@@ -335,7 +335,7 @@
    the end of the phrase instead of beside it. */
 .vg-sig-star { position: absolute; inset-inline-end: -.2em; top: -.46em; width: .46em; height: .46em; }
 @media (min-width: 640px) { .vg-sig-star { inset-inline-end: -.5em; top: -.2em; } }
-.vg-sig-star > svg { display: block; width: 100%; height: 100%; overflow: visible; fill: #fef6d8; filter: drop-shadow(0 0 5px rgba(150, 128, 255, .9)); animation: vg-sig-twinkle 6s ease-in-out infinite; }
+.vg-sig-star > svg { display: block; width: 100%; height: 100%; overflow: visible; fill: #fef6d8; filter: drop-shadow(0 0 5px rgba(242, 200, 91, .85)); animation: vg-sig-twinkle 6s ease-in-out infinite; }
 @keyframes vg-sig-twinkle { 0%, 38%, 62%, 100% { transform: none; opacity: 1; } 50% { transform: scale(.6) rotate(45deg); opacity: .55; } }
 
 /* The entrance, in order: rim 300ms → halo and words 500ms → copy 900ms →
@@ -358,15 +358,15 @@
 .vg-rv-ready .vg-cta.vg-in .vg-sig-star { transition: opacity 300ms ease 2250ms, transform 700ms cubic-bezier(.34, 1.56, .64, 1) 2250ms; }
 /* Words also sharpen out of a soft blur where the compositor can afford it. */
 @media (min-width: 1024px) { .vg-rv-ready .vg-cta:not(.vg-in) .vg-sig-w { filter: blur(6px); } }
-/* Backlight behind the card: violet light spilling from both sides (and a
+/* Backlight behind the card: warm gold light spilling from both sides (and a
    little from the top), fading in as the horizon opens, then breathing slowly. */
 .vg-cta-glow {
 	position: absolute; z-index: 0; pointer-events: none;
 	inset: 8% -2.5rem 6%; border-radius: 3rem;
 	background:
-		radial-gradient(55% 60% at 0% 55%, rgba(139, 118, 220, .42), transparent 72%),
+		radial-gradient(55% 60% at 0% 55%, rgba(242, 200, 91, .36), transparent 72%),
 		radial-gradient(55% 60% at 100% 55%, rgba(212, 160, 23, .42), transparent 72%),
-		radial-gradient(45% 35% at 50% 0%, rgba(139, 118, 220, .22), transparent 75%);
+		radial-gradient(45% 35% at 50% 0%, rgba(242, 200, 91, .2), transparent 75%);
 	filter: blur(42px);
 	animation: vg-cta-breathe 7s ease-in-out infinite;
 }
@@ -462,7 +462,7 @@
 	5%, 11%, 38%, 44%, 71%, 77% { opacity: 1; transform: none; }
 }
 @keyframes vg-l1 { 0%, 14%, 33%, 100% { border-color: rgba(17, 17, 17, .08); box-shadow: 0 1px 2px rgba(17, 17, 17, .04); transform: none; } 17%, 30% { border-color: rgba(21, 128, 61, .45); box-shadow: 0 0 0 4px rgba(21, 128, 61, .08), 0 20px 40px -24px rgba(21, 128, 61, .5); transform: translateY(-2px); } }
-@keyframes vg-l2 { 0%, 47%, 66%, 100% { border-color: rgba(17, 17, 17, .08); box-shadow: 0 1px 2px rgba(17, 17, 17, .04); transform: none; } 50%, 63% { border-color: rgba(126, 34, 206, .45); box-shadow: 0 0 0 4px rgba(126, 34, 206, .08), 0 20px 40px -24px rgba(126, 34, 206, .5); transform: translateY(-2px); } }
+@keyframes vg-l2 { 0%, 47%, 66%, 100% { border-color: rgba(17, 17, 17, .08); box-shadow: 0 1px 2px rgba(17, 17, 17, .04); transform: none; } 50%, 63% { border-color: rgba(17, 17, 17, .32); box-shadow: 0 0 0 4px rgba(17, 17, 17, .06), 0 20px 40px -24px rgba(17, 17, 17, .35); transform: translateY(-2px); } }
 @keyframes vg-l3 { 0%, 80%, 98%, 100% { border-color: rgba(17, 17, 17, .08); box-shadow: 0 1px 2px rgba(17, 17, 17, .04); transform: none; } 83%, 96% { border-color: rgba(29, 78, 216, .45); box-shadow: 0 0 0 4px rgba(29, 78, 216, .08), 0 20px 40px -24px rgba(29, 78, 216, .5); transform: translateY(-2px); } }
 @keyframes vg-shot { 0% { offset-distance: 0%; opacity: 0; } 1% { opacity: 1; } 6% { offset-distance: 100%; opacity: 1; } 7.5%, 100% { offset-distance: 100%; opacity: 0; } }
 
@@ -529,7 +529,7 @@
 .vg-nf-orbit::before { content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #8a6300; box-shadow: 0 0 0 5px rgba(138, 99, 0, .14), 0 0 20px rgba(138, 99, 0, .55); }
 .vg-nf-orbit--inner { inset: 15%; animation-duration: 15s; animation-direction: reverse; }
 .vg-nf-orbit--inner::before { top: -3px; width: 6px; height: 6px; margin-left: -3px; background: #111111; box-shadow: 0 0 0 4px rgba(17, 17, 17, .07); }
-.vg-nf-num { position: relative; font-size: clamp(54px, 15vw, 76px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: transparent; background: linear-gradient(100deg, #111111 0%, #111111 40%, #9b87e4 50%, #111111 60%, #111111 100%) 100% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; animation: vg-nf-sheen 5.5s ease-in-out infinite; }
+.vg-nf-num { position: relative; font-size: clamp(54px, 15vw, 76px); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: transparent; background: linear-gradient(100deg, #111111 0%, #111111 40%, #d4a017 50%, #111111 60%, #111111 100%) 100% 0 / 260% 100%; -webkit-background-clip: text; background-clip: text; animation: vg-nf-sheen 5.5s ease-in-out infinite; }
 @keyframes vg-nf-spin { to { transform: rotate(360deg); } }
 @keyframes vg-nf-breathe { 0%, 100% { opacity: .55; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.04); } }
 @keyframes vg-nf-sheen { 0%, 25% { background-position: 100% 0; } 75%, 100% { background-position: 0 0; } }
@@ -823,7 +823,7 @@
 }
 
 /* «از من بپرس» in the header: a quiet field-like pill (never ink: the Start
-   CTA is the bar's only ink element) with a violet spark. */
+   CTA is the bar's only ink element) with a gold spark. */
 .vg-ask-field { background: rgba(17, 17, 17, .045); box-shadow: inset 0 0 0 1px rgba(17, 17, 17, .06); color: rgba(17, 17, 17, .62); }
 .vg-ask-field .vg-ask-spark { color: var(--signal, #8a6300); transition: transform 240ms var(--vg-ease-out); }
 @media (hover: hover) and (pointer: fine) {
@@ -831,7 +831,7 @@
 	.vg-ask-field:hover .vg-ask-spark { transform: rotate(-14deg) scale(1.08); }
 }
 .vg-glass[data-tone='dark'] .vg-ask-field { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .74); }
-.vg-glass[data-tone='dark'] .vg-ask-field .vg-ask-spark { color: #b4a7ff; }
+.vg-glass[data-tone='dark'] .vg-ask-field .vg-ask-spark { color: #f2c85b; }
 @media (hover: hover) and (pointer: fine) {
 	.vg-glass[data-tone='dark'] .vg-ask-field:hover { background: rgba(255, 255, 255, .13); color: #ffffff; }
 }

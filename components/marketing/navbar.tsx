@@ -230,7 +230,7 @@ export function Navbar({ authenticated }: { authenticated: boolean }) {
 								>
 									{link.label}
 									{/* Scroll-spy moves this state section by section; a soft tint and
-									    a violet dot keep the Start CTA the only ink element in the bar. */}
+									    a gold dot keep the Start CTA the only ink element in the bar. */}
 									{active ? <span aria-hidden className="absolute bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-vg-signal" /> : null}
 								</Link>
 							</li>

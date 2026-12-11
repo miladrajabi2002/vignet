@@ -32,8 +32,8 @@ const PLAN_NAME: Record<Plan, { fa: string; en: string }> = {
 /** The avatar's fill and the icon's colour: a quiet tint of the plan's ring colour. */
 const PLAN_TONE: Record<Plan, { tint: string; ink: string }> = {
   TRIAL: { tint: '#f3f2ef', ink: '#55524c' },
-  STARTER: { tint: '#f3f0ff', ink: '#6d5ae0' },
-  PRO: { tint: '#ece8ff', ink: '#4a2fd0' },
+  STARTER: { tint: '#efeeeb', ink: '#55524c' },
+  PRO: { tint: '#fef6d8', ink: '#8a6300' },
   BUSINESS: { tint: '#ecebe8', ink: '#111111' },
 }
 const EXPIRED_TONE = { tint: '#fef2f2', ink: '#b91c1c' }

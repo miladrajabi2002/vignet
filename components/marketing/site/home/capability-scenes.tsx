@@ -118,7 +118,7 @@ const KEY_EN: typeof KEY_FA = {
 
 const KEY_SCENES = { fa: KEY_FA, en: KEY_EN } satisfies Record<SiteLocale, typeof KEY_FA>
 
-const CHANNEL_COLORS = ['#be185d', '#0369a1', '#00a37a', '#9333ea', '#111111']
+const CHANNEL_COLORS = ['#be185d', '#0369a1', '#00a37a', '#c2410c', '#111111']
 /* Which channel pill lights for each landing message (cap-h1..3). */
 const CHANNEL_LIT: Record<number, string> = { 0: 'cap-h1', 3: 'cap-h2', 4: 'cap-h3' }
 const ROW_LIT = ['cap-h3', 'cap-h2', 'cap-h1']

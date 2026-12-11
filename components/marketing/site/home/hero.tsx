@@ -134,7 +134,7 @@ function HeroChip({ index, text, small = false }: { index: number; text: string;
 const RESULT_ICONS: { icon: IconType; tint: string; color: string }[] = [
 	{ icon: ShoppingBag, tint: '#dcfce7', color: '#15803d' },
 	{ icon: CalendarDays, tint: '#dbeafe', color: '#1d4ed8' },
-	{ icon: UserRound, tint: '#f3e8ff', color: '#7e22ce' },
+	{ icon: UserRound, tint: '#efeeeb', color: '#111111' },
 	{ icon: ArrowLeftRight, tint: '#fef3c7', color: '#b45309' },
 ]
 

@@ -618,7 +618,7 @@ export function ConversationThread({
                                                                 {isLiveMessage && (
                                                                         <motion.span
                                                                                 aria-hidden="true"
-                                                                                className="pointer-events-none absolute -inset-1 z-0 rounded-card bg-gradient-to-br from-amber-600/24 via-fuchsia-400/12 to-emerald-400/18 blur-[2px]"
+                                                                                className="pointer-events-none absolute -inset-1 z-0 rounded-card bg-gradient-to-br from-amber-600/24 via-amber-300/12 to-emerald-400/18 blur-[2px]"
                                                                                 initial={{ opacity: 0.78, transform: 'scale(0.96)' }}
                                                                                 animate={{ opacity: 0, transform: 'scale(1.06)' }}
                                                                                 transition={{ duration: reduceMotion ? 0.45 : 1.15, ease: [0.23, 1, 0.32, 1] }}

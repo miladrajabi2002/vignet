@@ -76,8 +76,8 @@ function Typing({ step, className }: { step: number; className?: string }) {
 	)
 }
 
-function Chip({ step, children, tone = 'ok', className }: { step: number; children: ReactNode; tone?: 'ok' | 'violet' | 'warn' | 'ink'; className?: string }) {
-	const tones = { ok: 'bg-[#dcfce7] text-[#166534]', violet: 'bg-vg-tint text-[#5f4400]', warn: 'bg-[#fef3c7] text-[#92400e]', ink: 'bg-vg-ink text-white' }
+function Chip({ step, children, tone = 'ok', className }: { step: number; children: ReactNode; tone?: 'ok' | 'gold' | 'warn' | 'ink'; className?: string }) {
+	const tones = { ok: 'bg-[#dcfce7] text-[#166534]', gold: 'bg-vg-tint text-[#5f4400]', warn: 'bg-[#fef3c7] text-[#92400e]', ink: 'bg-vg-ink text-white' }
 	return <span className={cn(`vg-t${step}`, 'inline-flex h-7 w-fit items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-medium lg:text-[12px]', tones[tone], className)}>{children}</span>
 }
 
@@ -195,7 +195,7 @@ function EcommerceScene({ locale }: { locale: SiteLocale }) {
 	const stages = [t('گفتگو', 'Chat'), t('پیشنهاد', 'Suggest'), t('سبد', 'Cart'), t('پرداخت', 'Paid')]
 	const stageSteps = [0, 3, 5, 7]
 	const products = [
-		{ name: t('رانینگ ایر', 'Run Air'), price: t('۲٬۴۹۰٬۰۰۰', '2,490,000'), hue: '#e0e7ff' },
+		{ name: t('رانینگ ایر', 'Run Air'), price: t('۲٬۴۹۰٬۰۰۰', '2,490,000'), hue: '#dbeafe' },
 		{ name: t('ترِیل پرو', 'Trail Pro'), price: t('۲٬۸۵۰٬۰۰۰', '2,850,000'), hue: '#f3e7c4' },
 		{ name: t('سیتی لایت', 'City Lite'), price: t('۱٬۹۹۰٬۰۰۰', '1,990,000'), hue: '#dcfce7' },
 	]
@@ -240,7 +240,7 @@ function EcommerceScene({ locale }: { locale: SiteLocale }) {
 				</div>
 				<div className="mt-auto flex flex-wrap justify-center gap-1.5">
 					<Chip step={7}><CheckCheck className="size-3.5" strokeWidth={2} />{t('سفارش #۱۰۴۲ ثبت شد', 'Order #1042 placed')}</Chip>
-					<Chip step={8} tone="violet"><Package className="size-3.5" strokeWidth={2} />{t('موجودی: ۵ ← ۴', 'Stock: 5 → 4')}</Chip>
+					<Chip step={8} tone="gold"><Package className="size-3.5" strokeWidth={2} />{t('موجودی: ۵ ← ۴', 'Stock: 5 → 4')}</Chip>
 				</div>
 			</div>
 		</Frame>
@@ -279,7 +279,7 @@ function SupportScene({ locale }: { locale: SiteLocale }) {
 						<span className="flex items-center gap-1 font-bold text-vg-ink"><Sparkles className="size-3 text-vg-signal" strokeWidth={2} />{t('خلاصهٔ ایجنت', 'Agent summary')}</span>
 						{t('پرداخت ساعت ۱۲:۴۰ با کد پیگیری ۸۴۲۱۹؛ سفارش در حالت «در انتظار» مانده.', 'Paid at 12:40, ref 84219; the order is stuck at “pending”.')}
 					</div>
-					<Chip step={6} tone="violet"><UserCheck className="size-3.5" strokeWidth={2} />{t('ارجاع به رضا · پشتیبانی', 'Assigned to Reza · support')}</Chip>
+					<Chip step={6} tone="gold"><UserCheck className="size-3.5" strokeWidth={2} />{t('ارجاع به رضا · پشتیبانی', 'Assigned to Reza · support')}</Chip>
 					<Chip step={8} className="mt-auto"><CheckCheck className="size-3.5" strokeWidth={2} />{t('پیگیری شد و به مشتری خبر داده شد', 'Fixed and the customer notified')}</Chip>
 				</div>
 			</div>
@@ -338,7 +338,7 @@ function InstagramScene({ locale }: { locale: SiteLocale }) {
 				</div>
 			</div>
 			<div className="flex flex-wrap justify-center gap-1.5">
-				<Chip step={1} tone="violet"><InstagramGlyph className="size-3.5" strokeWidth={2} />{t('کامنت ← دایرکت خودکار', 'Comment → auto DM')}</Chip>
+				<Chip step={1} tone="gold"><InstagramGlyph className="size-3.5" strokeWidth={2} />{t('کامنت ← دایرکت خودکار', 'Comment → auto DM')}</Chip>
 				<Chip step={8}><Zap className="size-3.5" strokeWidth={2} />{t('سناریوی ثابت، بدون مصرف اعتبار', 'Fixed scenario, no credit used')}</Chip>
 			</div>
 		</Frame>
@@ -432,7 +432,7 @@ function WooCommerceScene({ locale }: { locale: SiteLocale }) {
 					<span className="h-px w-8 bg-black/10 lg:h-10 lg:w-px" />
 				</div>
 				<div className="flex grow flex-col gap-2 rounded-2xl bg-vg-bg p-3">
-					<Chip step={2} tone="violet"><Plug className="size-3.5" strokeWidth={2} />{t('همگام شد · ۲ ثانیه پیش', 'Synced · 2 sec ago')}</Chip>
+					<Chip step={2} tone="gold"><Plug className="size-3.5" strokeWidth={2} />{t('همگام شد · ۲ ثانیه پیش', 'Synced · 2 sec ago')}</Chip>
 					<div className={cn(IN, 'vg-t3 bg-white')}>{t('کیف چرم قهوه‌ای چنده؟', 'How much is the brown leather bag?')}</div>
 					<div className="relative flex flex-col">
 						<Typing step={4} className="absolute end-0 top-0 ltr:end-auto ltr:start-0" />
@@ -466,7 +466,7 @@ function CardToCardScene({ locale }: { locale: SiteLocale }) {
 			<div className="vg-t5 flex items-center gap-2 rounded-2xl border border-dashed border-vg-line bg-white px-3 py-2 text-[12px]">
 				<span className="rounded-full bg-vg-bg px-2 py-0.5 text-[11px]">{t('پیامک بانک', 'Bank SMS')}</span>
 				<span className="grow">{t('واریز', 'Deposit')} <b dir="ltr" className="font-mono">12,503,470</b></span>
-				<Chip step={6} tone="violet">{t('تطبیق خورد', 'Matched')}</Chip>
+				<Chip step={6} tone="gold">{t('تطبیق خورد', 'Matched')}</Chip>
 			</div>
 			<div className={cn(OUT, 'vg-t7')}>{t('پرداختتون رسید ✅ سفارش در حال آماده‌سازیه', 'Payment received ✅ your order is being prepared')}</div>
 			<Chip step={8} tone="ink" className="mt-auto self-center">{t('بدون درگاه · بدون اینماد · بدون چک کردن رسید', 'No gateway · no Enamad · no receipt checking')}</Chip>
