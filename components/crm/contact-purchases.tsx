@@ -15,6 +15,7 @@ import type { PayItem } from '@/lib/payments/card/items'
 import { relativeTime } from '@/lib/format'
 import { toEnglishDigits } from '@/lib/phone'
 import { cn } from '@/lib/utils'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export type ManualOrderView = {
   id: string
@@ -125,7 +126,7 @@ export function ContactPurchases({
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 text-[13px] font-medium leading-6 text-[var(--text-primary)]">
                       {entry.kind === 'paid'
-                        ? entry.purchase.lines.map((line) => (line.quantity > 1 ? `${nf.format(line.quantity)}× ${line.name}` : line.name)).join('، ') || (fa ? `سفارش #${displayOrderCode(entry.purchase.code)}` : `Order #${displayOrderCode(entry.purchase.code)}`)
+                        ? entry.purchase.lines.map((line) => (line.quantity > 1 ? `${nf.format(line.quantity)}× ${panelName(line.name, locale)}` : panelName(line.name, locale))).join(fa ? '، ' : ', ') || (fa ? `سفارش #${displayOrderCode(entry.purchase.code)}` : `Order #${displayOrderCode(entry.purchase.code)}`)
                         : entry.order.title}
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[var(--text-muted)]">
@@ -209,7 +210,7 @@ function ManualOrderDetail({ contactId, order, locale }: { contactId: string; or
         {lines.map((line, index) => (
           <li key={index} className="flex items-start gap-3 py-2.5">
             <span className="num-center mt-0.5 grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{nf.format(line.quantity)}×</span>
-            <span className="min-w-0 flex-1 text-[13px] leading-6 text-[var(--text-primary)]">{line.name}</span>
+            <span className="min-w-0 flex-1 text-[13px] leading-6 text-[var(--text-primary)]">{panelName(line.name, locale)}</span>
             {line.unitPrice != null && <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">{money(line.unitPrice * line.quantity)}</span>}
           </li>
         ))}

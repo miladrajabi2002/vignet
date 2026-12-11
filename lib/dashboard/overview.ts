@@ -19,6 +19,7 @@ import { bankByKey } from '@/lib/payments/card/bins'
 import type { ChannelKey } from '@/components/ui/channel-mark'
 import { channelLabel } from '@/components/crm/channel-badge'
 import { contactPhoneLookupVariants, normalizeContactPhone } from '@/lib/phone'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export type OverviewLang = 'fa' | 'en'
 
@@ -427,8 +428,8 @@ async function sentOrders(
     const first = lines[0]
     const more = lines.length - 1
     const title = first
-      ? `${first.name}${first.quantity > 1 ? ` ×${fa ? numberFormat(lang).format(first.quantity) : first.quantity}` : ''}${more > 0 ? (fa ? ` و ${numberFormat(lang).format(more)} کالای دیگر` : ` and ${more} more`) : ''}`
-      : row.description?.trim() || (fa ? `سفارش ${base.code}` : `Order ${base.code}`)
+      ? `${panelName(first.name, lang)}${first.quantity > 1 ? ` ×${fa ? numberFormat(lang).format(first.quantity) : first.quantity}` : ''}${more > 0 ? (fa ? ` و ${numberFormat(lang).format(more)} کالای دیگر` : ` and ${more} more`) : ''}`
+      : (row.description?.trim() ? panelName(row.description.trim(), lang) : '') || (fa ? `سفارش ${base.code}` : `Order ${base.code}`)
     // When the title is only the code, the tail would repeat it.
     const code = first || row.description?.trim() ? base.code : ''
     const product = productById.get(lines.find((line) => line.productId)?.productId ?? '')
@@ -453,12 +454,13 @@ async function sentOrders(
         channel: chat.channel,
         channelId: contact ? chat.channel : null,
         anonymousLabel: fa ? 'مشتری بدون نام' : 'Unnamed customer',
+        locale: lang,
       })
       return {
         ...base,
         code,
         title,
-        tag: product?.category?.name ?? null,
+        tag: product?.category?.name ? panelName(product.category.name, lang) : null,
         who: `${name} · ${channelLabel(chat.channel, lang)}`,
         lead: photo
           ? { kind: 'photo', src: photo }
@@ -475,7 +477,7 @@ async function sentOrders(
       ...base,
       code,
       title,
-      tag: product?.category?.name ?? null,
+      tag: product?.category?.name ? panelName(product.category.name, lang) : null,
       who,
       lead: photo ? { kind: 'photo', src: photo } : { kind: row.source === 'API' ? 'site' : row.source === 'LINK' ? 'link' : 'chat' },
     }
@@ -519,7 +521,7 @@ export async function loadHeroProducts(workspaceId: string, lang: OverviewLang):
     claimed: claimed.map((payment) => ({ ...row(payment, payment.claimedAt), card: `${overviewBankName(payment.card.bankKey, lang)} ${payment.card.last4}` })),
     claimedCount,
     recent: sent,
-    low: low.map((product) => ({ id: product.id, name: product.name, stock: product.stock ?? 0 })),
+    low: low.map((product) => ({ id: product.id, name: panelName(product.name, lang), stock: product.stock ?? 0 })),
   }
 }
 
@@ -599,6 +601,7 @@ export async function loadRecentChats(workspaceId: string, lang: OverviewLang, t
         channel: row.channel,
         channelId: contact ? row.channel : null,
         anonymousLabel: lang === 'fa' ? 'مشتری بدون نام' : 'Unnamed customer',
+        locale: lang,
       }),
       avatar: contact ? contactAvatarSrc({ contactId: contact.id, channel: row.channel, rawUrl: channelAvatarFor({ channel: row.channel, ...contact }) }) : null,
       topic: summaryHeadline(row.summary) || null,

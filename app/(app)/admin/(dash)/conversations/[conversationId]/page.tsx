@@ -50,7 +50,7 @@ export default async function AdminConversationDetailPage({ params }: { params: 
   const conversationUSD = usageRows.reduce((sum, row) => sum + (row._sum.cost ?? 0), 0)
   const conversationRequests = usageRows.reduce((sum, row) => sum + row._count, 0)
   const conversationCharged = usageRows.reduce((sum, row) => sum + (row._sum.chargedIRR ?? 0), 0)
-  const contactName = conversation.contact?.name || formatPhone(conversation.contact?.phone) || 'مخاطب ناشناس'
+  const contactName = conversation.contact?.name || formatPhone(conversation.contact?.phone, 'fa') || 'مخاطب ناشناس'
   const sessionBoundaries = conversationSessionBoundaries(conversation.messages)
 
   const statusTone = conversation.status === 'RESOLVED' ? 'success' : conversation.status === 'HANDED_OFF' ? 'warning' : 'info'

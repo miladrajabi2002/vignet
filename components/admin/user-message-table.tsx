@@ -352,7 +352,7 @@ export function UserMessageTable({ title, subtitle, rows }: { title: string; sub
                         {(showOwnerName || r.ownerPhone) && (
                           <span className="mt-0.5 flex max-w-[14rem] items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
                             {showOwnerName && <span className="truncate">{r.ownerName}</span>}
-                            {r.ownerPhone && <bdi dir="ltr" className="shrink-0 tabular-nums">{formatPhone(r.ownerPhone)}</bdi>}
+                            {r.ownerPhone && <bdi dir="ltr" className="shrink-0 tabular-nums">{formatPhone(r.ownerPhone, 'fa')}</bdi>}
                           </span>
                         )}
                       </td>

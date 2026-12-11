@@ -1,11 +1,12 @@
 import { notFound } from 'next/navigation'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { requireUser } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { ProductForm, type VariationInput } from '@/components/products/product-form'
 import { PencilLine } from '@/components/ui/icons'
 import { PageHeader } from '@/components/dashboard/page-header'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export const generateMetadata = dashboardTitle('ویرایش محصول', 'Edit product')
 
@@ -18,6 +19,7 @@ export default async function EditProductPage(
   const params = await props.params;
   const user = await requireUser()
   const t = await getTranslations('products')
+  const locale = await getLocale()
 
   const [product, categories] = await Promise.all([
     prisma.product.findFirst({
@@ -78,7 +80,7 @@ export default async function EditProductPage(
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <PageHeader icon={PencilLine} title={t('edit')} subtitle={product.name} back={{ href: '/products', label: t('title') }} />
+      <PageHeader icon={PencilLine} title={t('edit')} subtitle={panelName(product.name, locale)} back={{ href: '/products', label: t('title') }} />
       <ProductForm
         mode="edit"
         categories={categories}

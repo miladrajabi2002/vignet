@@ -54,7 +54,7 @@ const copy: Record<'fa' | 'en', {
     hours: true,
     channels: [
       { title: 'پیام در تلگرام', detail: `@${SUPPORT_TELEGRAM_USERNAME}`, ltr: true, href: SUPPORT_TELEGRAM_URL, external: true, icon: TelegramIcon },
-      { title: 'تماس تلفنی', detail: formatPhone(SUPPORT_PHONE_DISPLAY) ?? SUPPORT_PHONE_DISPLAY, href: `tel:${SUPPORT_PHONE_E164}`, copy: SUPPORT_PHONE_DISPLAY, icon: Phone },
+      { title: 'تماس تلفنی', detail: formatPhone(SUPPORT_PHONE_DISPLAY, 'fa') ?? SUPPORT_PHONE_DISPLAY, href: `tel:${SUPPORT_PHONE_E164}`, copy: SUPPORT_PHONE_DISPLAY, icon: Phone },
     ],
   },
   en: {

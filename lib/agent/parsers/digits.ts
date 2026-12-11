@@ -23,3 +23,20 @@ export function persianDigitToLatin(digit: string): string {
 export function latinDigitToPersian(digit: string): string {
 	return PERSIAN_DIGITS[Number(digit)]
 }
+
+/**
+ * A name the owner typed (product, category) as the panel shows it. In the
+ * English panel its Persian or Arabic-Indic digits, and the Persian thousands
+ * and decimal separators between them, read as Latin:
+ * «شارژ ۱٬۰۰۰٬۰۰۰ تومانی» → «شارژ 1,000,000 تومانی». The Persian panel shows
+ * the name as typed. Display only: the stored name, the edit form and what
+ * customers see keep the original.
+ */
+export function panelName(text: string, locale: string): string {
+	if (locale !== 'en' || !/[۰-۹٠-٩]/.test(text)) return text
+	return text
+		.replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
+		.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+		.replace(/(\d)٬(?=\d)/g, '$1,')
+		.replace(/(\d)٫(?=\d)/g, '$1.')
+}

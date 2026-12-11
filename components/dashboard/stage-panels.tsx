@@ -190,13 +190,13 @@ function Stat({ index, href, icon: Icon, value, label, format, bump = 0, feed, h
 	return href ? <Link href={href} className={className} style={style}>{body}</Link> : <div className={className} style={style}>{body}</div>
 }
 
-function Steps({ items, next }: { items: { label: string; done: boolean }[]; next: string }) {
+function Steps({ items, next, fa }: { items: { label: string; done: boolean }[]; next: string; fa: boolean }) {
 	const current = items.findIndex((item) => !item.done)
 	return (
 		<ol className="ls-steps">
 			{items.map((item, index) => (
 				<li key={item.label} className={cn(item.done && 'is-done', index === current && 'is-next')}>
-					<i>{item.done ? '✓' : new Intl.NumberFormat('fa-IR').format(index + 1)}</i>
+					<i>{item.done ? '✓' : new Intl.NumberFormat(fa ? 'fa-IR' : 'en-US').format(index + 1)}</i>
 					<span>{item.label}</span>
 					{index === current ? <em>{next}</em> : null}
 				</li>
@@ -257,7 +257,7 @@ export const PayPanel = forwardRef<PanelHandle, {
 					<BankCardFace bankKey="unknown" pan="•••• •••• •••• ••••" holder={fa ? 'کارت شما' : 'Your card'} lang={locale} muted />
 				</div>
 				<div className="ls-wside">
-					<Steps items={order.map(([key, faLabel, enLabel]) => ({ label: fa ? faLabel : enLabel, done: setup[key] }))} next={fa ? 'قدم بعد' : 'Next'} />
+					<Steps items={order.map(([key, faLabel, enLabel]) => ({ label: fa ? faLabel : enLabel, done: setup[key] }))} next={fa ? 'قدم بعد' : 'Next'} fa={fa} />
 					<Link href="/payments" className="ls-cta self-start"><CreditCard className="h-3.5 w-3.5" />{done ? (fa ? 'ادامهٔ راه‌اندازی' : 'Continue setup') : fa ? 'راه‌اندازی درگاه' : 'Set up the gateway'}</Link>
 				</div>
 			</div>
@@ -452,7 +452,7 @@ export const BookingsPanel = forwardRef<PanelHandle, { locale: Locale; data: Sta
 				<Head mod="bookings" title={fa ? 'نوبت‌دهی' : 'Bookings'} sub={data.steps.service ? (fa ? 'خدمت ثبت شده، هنوز ساعت کاری ندارد' : 'A service is in, no working hours yet') : fa ? 'هنوز خدمتی ثبت نشده' : 'No service yet'} />
 				<div className="ls-day opacity-75"><div className="absolute inset-x-0 bottom-[18px] top-0 grid place-items-center text-[12px] text-[var(--text-muted)]">{fa ? 'خط روز بعد از تعیین ساعت کاری پر می‌شود' : 'The day fills in once working hours are set'}</div></div>
 				<div className="mt-3 flex flex-wrap items-center justify-between gap-3.5">
-					<Steps items={[{ label: fa ? 'یک خدمت فعال' : 'An active service', done: data.steps.service }, { label: fa ? 'ساعت کاری برای خدمت' : 'Working hours on a service', done: data.steps.hours }]} next={fa ? 'قدم بعد' : 'Next'} />
+					<Steps items={[{ label: fa ? 'یک خدمت فعال' : 'An active service', done: data.steps.service }, { label: fa ? 'ساعت کاری برای خدمت' : 'Working hours on a service', done: data.steps.hours }]} next={fa ? 'قدم بعد' : 'Next'} fa={fa} />
 					<Link href="/appointments?tab=services" className="ls-cta"><Clock className="h-3.5 w-3.5" />{data.steps.service ? (fa ? 'تعیین ساعت کاری' : 'Set working hours') : fa ? 'افزودن خدمت' : 'Add a service'}</Link>
 				</div>
 			</>
@@ -546,7 +546,7 @@ export const CoursesPanel = forwardRef<PanelHandle, { locale: Locale; data: Stag
 			<>
 				<Head mod="courses" title={fa ? 'دوره‌ها' : 'Courses'} sub={data.steps.published ? (fa ? 'دوره منتشر شده، زمان جلسه ندارد' : 'Published, no session dates') : fa ? 'هنوز دوره‌ای منتشر نشده' : 'Nothing published yet'} />
 				<div className="flex flex-wrap items-center justify-between gap-3.5">
-					<Steps items={[{ label: fa ? 'یک دورهٔ منتشرشده' : 'A published course', done: data.steps.published }, { label: fa ? 'زمان جلسات دوره' : 'Session dates', done: data.steps.sessions }]} next={fa ? 'قدم بعد' : 'Next'} />
+					<Steps items={[{ label: fa ? 'یک دورهٔ منتشرشده' : 'A published course', done: data.steps.published }, { label: fa ? 'زمان جلسات دوره' : 'Session dates', done: data.steps.sessions }]} next={fa ? 'قدم بعد' : 'Next'} fa={fa} />
 					<Link href="/courses" className="ls-cta"><GraduationCap className="h-3.5 w-3.5" />{fa ? 'دوره‌ها' : 'Courses'}</Link>
 				</div>
 			</>

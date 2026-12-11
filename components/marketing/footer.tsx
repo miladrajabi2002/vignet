@@ -145,7 +145,7 @@ function PersianFooter() {
 						<nav aria-label={c.nav} className="mt-2.5 flex flex-col items-center lg:mt-0 lg:flex-row lg:justify-between">
 							<NavLinks links={c.links} />
 							<a href={`tel:${SUPPORT_PHONE_E164}`} aria-label={`${c.call} ${faNum('fa', SUPPORT_PHONE_DISPLAY)}`} className="mt-3 inline-flex min-h-10 items-center gap-2 text-[15px] font-medium text-vg-ink lg:mt-0">
-								<bdi dir="ltr">{formatPhone(SUPPORT_PHONE_DISPLAY)}</bdi>
+								<bdi dir="ltr">{formatPhone(SUPPORT_PHONE_DISPLAY, 'fa')}</bdi>
 								<Phone aria-hidden className="size-4 text-vg-cap" strokeWidth={1.8} />
 							</a>
 						</nav>

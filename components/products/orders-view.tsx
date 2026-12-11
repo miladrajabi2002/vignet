@@ -24,6 +24,7 @@ import { loadGatewayOrders, type Purchase } from '@/lib/payments/card/fulfilment
 import { PurchaseCard } from '@/components/payments/purchase-card'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 const PAGE_SIZE = 20
 const ORDER_STATUSES = [
@@ -194,8 +195,8 @@ export async function OrdersView({
       storeLabel: shortStoreUrl(order.integration.storeUrl),
       customerName: order.customerName || t('unknownCustomer'),
       customerKnown: Boolean(order.customerName),
-      customerContact: order.customerPhone ? formatPhone(order.customerPhone) : order.customerEmail || null,
-      itemsLabel: order.itemsSummary || t('itemsCount', { count: order.itemCount }),
+      customerContact: order.customerPhone ? formatPhone(order.customerPhone, locale === 'en' ? 'en' : 'fa') : order.customerEmail || null,
+      itemsLabel: order.itemsSummary ? panelName(order.itemsSummary, locale) : t('itemsCount', { count: order.itemCount }),
       itemsCountLabel: order.itemsSummary ? t('itemsCount', { count: order.itemCount }) : null,
       statusLabel: statusLabel(order.status),
       statusClassName: statusClassName(order.status),
@@ -212,7 +213,7 @@ export async function OrdersView({
   }
 
   function gatewayEntryProps(order: Purchase) {
-    const items = order.lines.map((line) => `${line.quantity > 1 ? `${new Intl.NumberFormat(numberLocale).format(line.quantity)}× ` : ''}${line.name}`).join('، ')
+    const items = order.lines.map((line) => `${line.quantity > 1 ? `${new Intl.NumberFormat(numberLocale).format(line.quantity)}× ` : ''}${panelName(line.name, locale)}`).join(locale === 'en' ? ', ' : '، ')
     const count = order.lines.reduce((sum, line) => sum + line.quantity, 0)
     const state = order.handledAt ? 'completed' : 'processing'
     // A connected site's order is delivered by the site once it verifies it.
@@ -224,7 +225,7 @@ export async function OrdersView({
         : locale === 'en' ? 'Vigent · card transfer' : 'ویجنت · کارت‌به‌کارت',
       customerName: order.customerName || t('unknownCustomer'),
       customerKnown: Boolean(order.customerName),
-      customerContact: order.customerPhone ? formatPhone(order.customerPhone) : null,
+      customerContact: order.customerPhone ? formatPhone(order.customerPhone, locale === 'en' ? 'en' : 'fa') : null,
       itemsLabel: items || t('itemsCount', { count }),
       itemsCountLabel: items ? t('itemsCount', { count }) : null,
       statusLabel: order.handledAt
@@ -269,7 +270,7 @@ export async function OrdersView({
         <div className="sm:col-span-2">
           <dt className="text-[var(--text-muted)]">{t('items')}</dt>
           <dd className="mt-1 whitespace-pre-line text-sm leading-6 text-[var(--text-primary)]">
-            {order.itemsSummary || t('itemsCount', { count: order.itemCount })}
+            {order.itemsSummary ? panelName(order.itemsSummary, locale) : t('itemsCount', { count: order.itemCount })}
           </dd>
           {order.itemsSummary && (
             <p className="mt-1 text-[var(--text-muted)]">{t('itemsCount', { count: order.itemCount })}</p>
@@ -280,7 +281,7 @@ export async function OrdersView({
           <dt className="text-[var(--text-muted)]">{t('customer')}</dt>
           <dd className="mt-1 font-medium text-[var(--text-primary)]">{order.customerName || t('unknownCustomer')}</dd>
           {order.customerPhone && (
-            <dd dir="ltr" className="mt-0.5 truncate text-start tabular-nums text-[var(--text-secondary)]">{formatPhone(order.customerPhone)}</dd>
+            <dd dir="ltr" className="mt-0.5 truncate text-start tabular-nums text-[var(--text-secondary)]">{formatPhone(order.customerPhone, locale === 'en' ? 'en' : 'fa')}</dd>
           )}
           {order.customerEmail && (
             <dd dir="ltr" className="mt-0.5 truncate text-start text-[var(--text-secondary)]">{order.customerEmail}</dd>

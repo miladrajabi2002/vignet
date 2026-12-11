@@ -42,6 +42,7 @@ export async function notifyOperatorMessage(workspaceId: string, conversationId:
       channel,
       channelId: channel,
       anonymousLabel: 'مشتری',
+      locale: 'fa',
     })
     const title = (name ?? anonymous).replace(/\s+/g, ' ')
     const body = english

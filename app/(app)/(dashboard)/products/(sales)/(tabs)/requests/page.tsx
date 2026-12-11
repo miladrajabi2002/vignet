@@ -15,6 +15,7 @@ import { dateLocaleTag } from '@/lib/localized-date'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
 import { loadCommerceAttention } from '@/lib/commerce/attention'
 import { REQUEST_ACTION_STATUSES, REQUEST_CLOSED_STATUSES, REQUEST_LISTED_STATUSES, REQUEST_PAYING_STATUSES, isDeletableRequest } from '@/lib/commerce/request-states'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export const generateMetadata = dashboardTitle('درخواست‌های چت', 'Chat requests')
 
@@ -147,7 +148,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
   const byProduct = new Map<string, { name: string; alerts: typeof alerts }>()
   for (const alert of alerts) {
     const key = `${alert.productId}:${alert.variationId ?? ''}`
-    const label = alert.variantLabel ? `${alert.productName} — ${alert.variantLabel}` : alert.productName
+    const label = panelName(alert.variantLabel ? `${alert.productName} — ${alert.variantLabel}` : alert.productName, locale)
     const entry = byProduct.get(key) ?? { name: label, alerts: [] }
     entry.alerts.push(alert)
     byProduct.set(key, entry)
@@ -260,7 +261,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                         {items.length ? items.map((item, index) => (
                           <p key={index} className="flex items-start gap-2 leading-6">
                             <span className="num-center mt-0.5 grid h-5 min-w-6 shrink-0 place-items-center rounded-md bg-[var(--bg-muted)] px-1 text-[12px] font-bold tabular-nums text-[var(--text-secondary)]">{num(item.quantity ?? 1)}×</span>
-                            <span className="min-w-0 break-words">{item.name ?? '—'}{item.variant ? <span className="text-[var(--text-muted)]"> · {item.variant}</span> : null}</span>
+                            <span className="min-w-0 break-words">{item.name ? panelName(item.name, locale) : '—'}{item.variant ? <span className="text-[var(--text-muted)]"> · {panelName(item.variant, locale)}</span> : null}</span>
                           </p>
                         )) : <p className="text-[var(--text-muted)]">—</p>}
                       </dd>
@@ -271,7 +272,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                         <span className="block font-medium">{draft.customerName ?? (fa ? 'بی‌نام' : 'No name')}</span>
                         {draft.customerPhone ? (
                           <a href={`tel:${draft.customerPhone}`} dir="ltr" className="mt-0.5 inline-flex min-h-8 items-center gap-1.5 text-[13px] tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-                            <Phone className="size-3.5" aria-hidden />{formatPhone(draft.customerPhone)}
+                            <Phone className="size-3.5" aria-hidden />{formatPhone(draft.customerPhone, isEn ? 'en' : 'fa')}
                           </a>
                         ) : null}
                       </dd>
@@ -365,7 +366,7 @@ export default async function ChatRequestsPage(props: { searchParams: Promise<{ 
                       <li key={alert.id} className="flex flex-wrap items-center gap-2 py-2">
                         <span className="text-[var(--text-primary)]">{alert.conversation.contact?.name ?? (fa ? 'بی‌نام' : 'No name')}</span>
                         {alert.conversation.contact?.phone && (
-                          <a href={`tel:${alert.conversation.contact.phone}`} dir="ltr" className="text-xs tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{formatPhone(alert.conversation.contact.phone)}</a>
+                          <a href={`tel:${alert.conversation.contact.phone}`} dir="ltr" className="text-xs tabular-nums text-[var(--text-secondary)] hover:text-[var(--text-primary)]">{formatPhone(alert.conversation.contact.phone, isEn ? 'en' : 'fa')}</a>
                         )}
                         <span className="text-xs text-[var(--text-muted)]">{channelLabel(alert.channel, locale)}</span>
                         <span className={cn('text-xs', alert.status === 'NEEDS_FOLLOW_UP' ? 'font-semibold text-red-700' : 'text-[var(--text-muted)]')}>

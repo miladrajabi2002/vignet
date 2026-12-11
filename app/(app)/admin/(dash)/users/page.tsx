@@ -261,7 +261,7 @@ export default async function AdminUsersPage(
       return {
         id: user.id,
         name: user.name ?? 'بدون نام',
-        phone: formatPhone(user.phone) ?? '—',
+        phone: formatPhone(user.phone, 'fa') ?? '—',
         joinedAt: fmtDay(user.createdAt),
         workspace: null,
       }
@@ -274,7 +274,7 @@ export default async function AdminUsersPage(
     return {
       id: user.id,
       name: user.name ?? 'بدون نام',
-      phone: formatPhone(user.phone) ?? '—',
+      phone: formatPhone(user.phone, 'fa') ?? '—',
       joinedAt: fmtDay(user.createdAt),
       workspace: {
         id: workspace.id,
@@ -312,7 +312,7 @@ export default async function AdminUsersPage(
             users={messageUsers.map((user) => ({
               id: user.id,
               name: user.name || 'بدون نام',
-              phone: formatPhone(user.phone) ?? user.phone ?? '—',
+              phone: formatPhone(user.phone, 'fa') ?? user.phone ?? '—',
               workspace: user.workspace.name,
               plan: user.workspace.plan,
             }))}
@@ -416,7 +416,7 @@ export default async function AdminUsersPage(
                   </Td>
                   <Td className="text-right text-[var(--text-secondary)]">
                     <span dir="ltr" className="inline-block">
-                      {formatPhone(u.phone)}
+                      {formatPhone(u.phone, 'fa')}
                     </span>
                   </Td>
                   <Td>

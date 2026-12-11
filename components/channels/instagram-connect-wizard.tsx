@@ -39,7 +39,7 @@ import {
 } from '@/lib/marketing/contact'
 import { IconSwap } from '@/components/ui/icon-swap'
 
-const SUPPORT_PHONE_FA = formatPhone(SUPPORT_PHONE_DISPLAY) ?? SUPPORT_PHONE_DISPLAY
+const SUPPORT_PHONE_FA = formatPhone(SUPPORT_PHONE_DISPLAY, 'fa') ?? SUPPORT_PHONE_DISPLAY
 const CONTACT_ACTION =
   'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-white px-4 text-xs font-bold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]'
 

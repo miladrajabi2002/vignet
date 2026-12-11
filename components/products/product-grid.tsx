@@ -17,6 +17,7 @@ import { rememberProductsView } from '@/lib/products/view-preference'
 import { ProductImage } from '@/components/products/product-image'
 import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { DANGER_QUIET_TONE } from '@/components/ui/button-styles'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export interface ProductCard {
   id: string
@@ -141,10 +142,10 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold text-[var(--text-primary)]">{p.name}</span>
+                  <span dir="auto" className="ui-name block truncate text-[13px] font-semibold text-[var(--text-primary)]">{panelName(p.name, locale)}</span>
                   <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
                     <span aria-hidden className={cn('size-1.5 shrink-0 rounded-full', stockDot)} />
-                    <span className="truncate">{p.category ? `${stockLabel} · ${p.category.name}` : stockLabel}</span>
+                    <span className="truncate">{p.category ? `${stockLabel} · ${panelName(p.category.name, locale)}` : stockLabel}</span>
                   </span>
                 </span>
                 {p.price != null && (
@@ -200,13 +201,13 @@ export function ProductGrid({ products }: { products: ProductCard[] }) {
 
               <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
                 {/* Title — no underline on hover; the whole card is the link. */}
-                <h3 className="line-clamp-2 font-medium leading-7 text-[var(--text-primary)]" title={p.name}>
+                <h3 className="line-clamp-2 font-medium leading-7 text-[var(--text-primary)]" title={panelName(p.name, locale)}>
                   <Link href={`/products/${p.id}`} className="outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-[var(--focus-ring)]">
-                    {p.name}
+                    {panelName(p.name, locale)}
                   </Link>
                 </h3>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[var(--text-muted)]">
-                  {p.category && <span>{p.category.name}</span>}
+                  {p.category && <span>{panelName(p.category.name, locale)}</span>}
                   <span className="inline-flex items-center gap-1.5 sm:hidden">
                     <span aria-hidden className={cn('size-1.5 rounded-full', stockDot)} />
                     {stockLabel}
@@ -597,7 +598,7 @@ export function ProductsToolbar({
               className="min-w-40"
               options={[
                 { value: '', label: t('allCategories') },
-                ...categories.map((category) => ({ value: category.id, label: category.name })),
+                ...categories.map((category) => ({ value: category.id, label: panelName(category.name, locale) })),
               ]}
             />
             <MaterialSelect
@@ -680,7 +681,7 @@ export function ProductsToolbar({
               ariaLabel={t('allCategories')}
               options={[
                 { value: '', label: t('allCategories') },
-                ...categories.map((category) => ({ value: category.id, label: category.name })),
+                ...categories.map((category) => ({ value: category.id, label: panelName(category.name, locale) })),
               ]}
             />
           </ProductFilterField>

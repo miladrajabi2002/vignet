@@ -9,6 +9,7 @@ import { SideSheet } from '@/components/ui/side-sheet'
 import { MaterialSelect } from '@/components/ui/material-select'
 import { DeleteCategoryDialog } from '@/components/products/delete-category-dialog'
 import { cn } from '@/lib/utils'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export interface CategoryNode {
   id: string
@@ -381,6 +382,7 @@ function CategoryRow({
   onDelete: () => void
 }) {
   const t = useTranslations('products.categories')
+  const locale = useLocale()
   const indent = Math.min(depth, 4) * 20
 
   return (
@@ -411,7 +413,7 @@ function CategoryRow({
         )}
 
         <div className="min-w-0 flex-1 py-2">
-          <p className="truncate text-[15px] font-semibold leading-6 text-[var(--text-primary)]">{category.name}</p>
+          <p className="truncate text-[15px] font-semibold leading-6 text-[var(--text-primary)]">{panelName(category.name, locale)}</p>
           <p className="text-xs leading-4 text-[var(--text-muted)]">
             {highlighted ? (
               <span className="inline-flex items-center gap-1 font-semibold text-amber-700"><Check className="h-3 w-3" />{addedLabel}</span>
@@ -461,6 +463,7 @@ function InlineEditor({
   onDone: (saved: boolean) => void
 }) {
   const t = useTranslations('products.categories')
+  const locale = useLocale()
   const reduceMotion = useReducedMotion()
   const [name, setName] = useState(category.name)
   const [parentId, setParentId] = useState(category.parentId ?? '')
@@ -540,7 +543,7 @@ function InlineEditor({
               onValueChange={setParentId}
               options={[
                 { value: '', label: t('noParent') },
-                ...categories.filter((item) => !unavailable.has(item.id)).map((item) => ({ value: item.id, label: item.name })),
+                ...categories.filter((item) => !unavailable.has(item.id)).map((item) => ({ value: item.id, label: panelName(item.name, locale) })),
               ]}
             />
           </div>

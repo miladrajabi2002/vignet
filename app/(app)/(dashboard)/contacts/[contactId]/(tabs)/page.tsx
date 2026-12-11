@@ -98,6 +98,7 @@ export default async function ContactDetailPage(
     channel: firstChannel,
     channelId: firstChannel ? (firstChannel as string) : null,
     anonymousLabel: t('anonymous'),
+    locale,
   })
 
   // Pick the first available avatar across channels (Instagram first since it
@@ -255,7 +256,7 @@ export default async function ContactDetailPage(
               {contact.phone && (
                 <span dir="ltr" className="inline-flex items-center gap-1 tabular-nums">
                   <Phone className="h-3.5 w-3.5" />
-                  {formatPhone(contact.phone)}
+                  {formatPhone(contact.phone, locale)}
                 </span>
               )}
             </p>

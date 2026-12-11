@@ -261,7 +261,7 @@ export default async function AdminPaymentsPage(
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-[var(--text-primary)]">
-                      {user ? (user.name || formatPhone(user.phone)) : 'کاربر نامشخص'}
+                      {user ? (user.name || formatPhone(user.phone, 'fa')) : 'کاربر نامشخص'}
                     </p>
                     <p dir="ltr" className="mt-1 truncate text-start text-[12px] text-[var(--text-muted)]">#{payment.id}</p>
                   </div>
@@ -303,7 +303,7 @@ export default async function AdminPaymentsPage(
                 <Td>
                   {user ? (
                     <Link href={`/admin/users/${user.id}`} className="font-medium text-[var(--text-primary)] transition-colors hover:text-[var(--signal-strong)]">
-                      {user.name || formatPhone(user.phone)}
+                      {user.name || formatPhone(user.phone, 'fa')}
                     </Link>
                   ) : (
                     <span className="text-[var(--text-muted)]">—</span>

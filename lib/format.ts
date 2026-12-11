@@ -30,7 +30,7 @@ function asDate(value: Date | string | number): Date {
 /** Compact relative time, e.g. "۳ دقیقه پیش" / "3 minutes ago". */
 export function relativeTime(
         date: Date | string | number,
-        locale: 'fa' | 'en' = 'fa',
+        locale: 'fa' | 'en',
 ): string {
         const d = asDate(date)
         // Guard against invalid/NaN input so a bad cached value never throws and
@@ -53,7 +53,7 @@ export function relativeTime(
 /** Short localized date+time. */
 export function formatDateTime(
         date: Date | string | number,
-        locale: 'fa' | 'en' = 'fa',
+        locale: 'fa' | 'en',
 ): string {
         return formatLocalizedDateTime(date, locale)
 }
@@ -65,7 +65,7 @@ export function formatDateTime(
  */
 export function smartTime(
         date: Date | string | number,
-        locale: 'fa' | 'en' = 'fa',
+        locale: 'fa' | 'en',
 ): string {
         const d = asDate(date)
         if (Number.isNaN(d.getTime())) return ''
@@ -106,7 +106,7 @@ export function compactFollowers(value: number): string {
 /** A message's clock in Tehran time: «۲۰:۰۳» (the day sits on the day pill above it). */
 export function formatClock(
         date: Date | string | number,
-        locale: 'fa' | 'en' = 'fa',
+        locale: 'fa' | 'en',
 ): string {
         const d = asDate(date)
         if (Number.isNaN(d.getTime())) return ''
@@ -121,7 +121,7 @@ export function formatClock(
 export function dayLabel(
         dayKey: string,
         todayKey: string,
-        locale: 'fa' | 'en' = 'fa',
+        locale: 'fa' | 'en',
 ): string {
         const fa = locale === 'fa'
         const at = (key: string) => Date.parse(`${key}T12:00:00.000Z`)

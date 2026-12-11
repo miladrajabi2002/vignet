@@ -26,6 +26,7 @@ import { contactAvatarSrc } from '@/lib/crm/avatar'
 import { LiveRefreshProbe } from '@/components/crm/live-arrivals'
 import { pageLiveVersion } from '@/lib/live/page-version'
 import { dashboardTitle } from '@/lib/dashboard/page-title'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export const generateMetadata = dashboardTitle('درگاه پرداخت', 'Payment gateway')
 
@@ -202,7 +203,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
       confirmedBy: payment.confirmedBy,
       source: payment.source,
       subject,
-      title: payment.description || payment.customerName || name || subject,
+      title: (payment.description ? panelName(payment.description, locale) : '') || payment.customerName || name || subject,
       customerName: payment.customerName,
       baseAmount: payment.baseAmount,
       payAmount: payment.payAmount,
@@ -366,6 +367,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
                       channel: conversation.channel,
                       channelId: conversation.externalId,
                       anonymousLabel: fa ? 'مشتری' : 'Customer',
+                      locale,
                     })
                   : (fa ? 'مشتری' : 'Customer'))
                 const avatar = conversation

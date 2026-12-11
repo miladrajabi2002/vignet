@@ -21,6 +21,7 @@ import type { PayItem } from '@/lib/payments/card/items'
 import { displayOrderCode } from '@/lib/commerce/order-ref'
 import { cn } from '@/lib/utils'
 import { DANGER_ICON_BUTTON, DANGER_QUIET_TONE } from '@/components/ui/button-styles'
+import { panelName } from '@/lib/agent/parsers/digits'
 
 export interface PaymentRowData {
 	id: string
@@ -390,7 +391,7 @@ function Detail({ row, onClose }: { row: PaymentRowData; onClose: () => void }) 
 						<ul className="grid gap-0 rounded-2xl border border-[var(--border-default)] px-3.5">
 							{row.items.map((item, index) => (
 								<li key={index} className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] py-2.5 text-[13px] last:border-b-0">
-									<span className="min-w-0"><span className="block truncate text-[var(--text-primary)]">{item.name}</span><span className="text-[12px] text-[var(--text-muted)]">{fa ? `${num(item.quantity)} عدد` : `× ${item.quantity}`}</span></span>
+									<span className="min-w-0"><span className="block truncate text-[var(--text-primary)]">{fa ? item.name : panelName(item.name, 'en')}</span><span className="text-[12px] text-[var(--text-muted)]">{fa ? `${num(item.quantity)} عدد` : `× ${item.quantity}`}</span></span>
 									{item.unitPrice != null ? <span className="shrink-0 tabular-nums font-medium">{num(item.unitPrice * item.quantity)}</span> : null}
 								</li>
 							))}

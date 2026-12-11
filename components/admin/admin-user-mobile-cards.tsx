@@ -82,7 +82,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
               <PlanRing standing={user.workspace?.standing ?? null} showDays className="h-11 w-11" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-[var(--text-primary)]">{user.name}</span>
-                <span dir="ltr" className="mt-1 block truncate text-start text-xs text-[var(--text-muted)]">{formatPhone(user.phone) ?? user.phone}</span>
+                <span dir="ltr" className="mt-1 block truncate text-start text-xs text-[var(--text-muted)]">{formatPhone(user.phone, 'fa') ?? user.phone}</span>
                 {user.workspace && (
                   <span className={cn('mt-1 block truncate text-xs tabular-nums', URGENCY_TEXT[planUrgency(user.workspace.standing)])}>
                     {planDaysLabel(user.workspace.standing)}
@@ -119,7 +119,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
       <MobileBottomSheet
         open={selected !== null}
         title={selected?.name ?? 'جزئیات کاربر'}
-        description={formatPhone(selected?.phone) ?? '—'}
+        description={formatPhone(selected?.phone, 'fa') ?? '—'}
         closeLabel="بستن جزئیات کاربر"
         size="large"
         largeTitle
@@ -166,7 +166,7 @@ export function AdminUserMobileCards({ users }: { users: AdminMobileUser[] }) {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--bg-muted)] text-[var(--text-secondary)]"><Phone className="h-4 w-4" aria-hidden="true" /></span>
-                      <div className="min-w-0"><p className="text-[12px] text-[var(--text-muted)]">شماره تلفن</p><p dir="ltr" className="mt-1 truncate text-start text-sm font-bold text-[var(--text-primary)]">{formatPhone(selected.phone) ?? selected.phone}</p></div>
+                      <div className="min-w-0"><p className="text-[12px] text-[var(--text-muted)]">شماره تلفن</p><p dir="ltr" className="mt-1 truncate text-start text-sm font-bold text-[var(--text-primary)]">{formatPhone(selected.phone, 'fa') ?? selected.phone}</p></div>
                     </div>
                     <CopyButton value={selected.phone} label="کپی شماره تلفن" copiedLabel="شماره کپی شد" />
                   </div>

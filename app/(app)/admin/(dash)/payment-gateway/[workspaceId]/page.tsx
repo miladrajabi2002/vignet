@@ -74,7 +74,7 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
             {workspace.name}
             <Badge tone={STATE_BADGE[state].tone}>{STATE_BADGE[state].label}</Badge>
           </h2>
-          <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{PLAN_FA[workspace.plan] ?? workspace.plan} · مالک {workspace.owner?.name ?? '—'} <span dir="ltr">{formatPhone(workspace.owner?.phone) ?? ''}</span></p>
+          <p className="mt-0.5 text-[13px] text-[var(--text-muted)]">{PLAN_FA[workspace.plan] ?? workspace.plan} · مالک {workspace.owner?.name ?? '—'} <span dir="ltr">{formatPhone(workspace.owner?.phone, 'fa') ?? ''}</span></p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={`/admin/workspaces/${workspace.id}`} className={buttonClass('secondary', 'sm', 'min-h-10 px-3.5 text-[13px]')}>پروفایل کسب‌وکار<ExternalLink className="size-3.5" aria-hidden /></Link>
@@ -144,7 +144,7 @@ export default async function AdminGatewayBusinessPage(props: { params: Promise<
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-[var(--text-primary)]">{device.name} <span className="text-[12px] font-normal text-[var(--text-muted)]">· {device.platform === 'IOS' ? 'آیفون' : 'اندروید'} · {device.method === 'URL' ? 'لینک' : 'پیامک'}</span></p>
                     <p className="text-[13px] text-[var(--text-secondary)]">
-                      {device.phone ? <span dir="ltr">{formatPhone(device.phone)}</span> : 'بدون شماره'} · آخرین پیامک {ago(device.lastSmsAt)} · {fa(device._count.messages)} پیامک
+                      {device.phone ? <span dir="ltr">{formatPhone(device.phone, 'fa')}</span> : 'بدون شماره'} · آخرین پیامک {ago(device.lastSmsAt)} · {fa(device._count.messages)} پیامک
                     </p>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {device.verifiedAt ? <Badge tone="success">تأییدشده با واریز</Badge> : device.connectedAt ? <Badge tone="info">وصل</Badge> : <Badge tone="warning">هنوز پیامکی نرسیده</Badge>}
