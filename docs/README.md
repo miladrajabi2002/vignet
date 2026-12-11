@@ -12,6 +12,7 @@
 | [CHANNELS.md](CHANNELS.md) | اینستاگرام، تلگرام، بله، روبیکا، ویجت، لینک چت | کانال را وصل یا عیب‌یابی می‌کنید |
 | [PAYMENTS.md](PAYMENTS.md) | پلن، اعتبار پاسخ، درگاه کارت‌به‌کارت | به پول دست می‌زنید |
 | [AUTH.md](AUTH.md) | ورود با OTP، دامنه‌ها، Session، ادمین | به ورود یا دسترسی دست می‌زنید |
+| [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md) | توکن‌ها، اجزا و الگوهای صفحهٔ پنل | به رابط کاربری دست می‌زنید (پیش از هر تغییر) |
 | [OPERATIONS.md](OPERATIONS.md) | انتشار، بکاپ، پایش، چک‌لیست انتشار | منتشر می‌کنید یا خطا را دنبال می‌کنید |
 | [SCENARIOS.md](SCENARIOS.md) | رفتارهای کاربر با شناسهٔ `S-AREA-NN` | قابلیت می‌سازید، تست می‌نویسید یا باگ گزارش می‌کنید |
 | [GLOSSARY.md](GLOSSARY.md) | واژه‌های دامنه | به اسمی برخوردید که معنایش روشن نیست |
@@ -38,6 +39,7 @@ docs/
 ├── README.md            ← همین فایل
 ├── PRODUCT.md  ARCHITECTURE.md  AGENT.md  CHANNELS.md
 ├── PAYMENTS.md  AUTH.md  OPERATIONS.md  SCENARIOS.md  GLOSSARY.md  BACKLOG.md
+├── DESIGN-SYSTEM.md     ← قانون ظاهر پنل؛ پیش از هر تغییر رابط
 ├── adr/                 ← NNNN-عنوان.md، یکی برای هر تصمیم
 ├── operations/          ← راهنماهای عملیاتی جزئی
 ├── proposals/           ← پیش‌نویس‌های اجرانشده
