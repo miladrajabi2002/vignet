@@ -540,7 +540,7 @@ export function ContactsView({
                         <div className="ct-list spatial-surface min-w-0 rounded-card">
                         <div className="ct-filters sticky-under-header z-20 md:rounded-t-card md:border-b md:border-[var(--border-subtle)] md:bg-white md:p-3">
                                 <div className="ui-fbar">
-                                        <div className="ui-fbar-compact flex items-center gap-2">
+                                        <div className="ui-fbar-compact search-row flex items-center gap-2">
                                                 <ContactSearchField
                                                         value={query}
                                                         loading={isSearching}
@@ -609,7 +609,7 @@ export function ContactsView({
                                                 </div>
                                         </div>
 
-                                        <div className="ui-fbar-full flex-wrap items-center gap-2">
+                                        <div className="ui-fbar-full search-bar flex-wrap items-center gap-2">
                                                 <ContactSearchField
                                                         value={query}
                                                         loading={isSearching}

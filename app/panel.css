@@ -26,7 +26,9 @@ html[data-theme] {
 	html[data-theme] .ui-seg,
 	html[data-theme] .ui-seg-tab,
 	html[data-theme] .ui-seg-indicator,
-	html[data-theme] input.input,
+	/* Search fields draw their own shape (globals.css, .search-field); :where
+	   keeps this rule's weight as it was for every other field. */
+	html[data-theme] input.input:not(:where(.search-field)),
 	html[data-theme] select.input {
 		border-radius: var(--radius-pill);
 	}
@@ -528,14 +530,14 @@ html[data-theme] {
 		/* Same inset field as every search (globals.css .search-field). */
 		border-radius: var(--radius-pill);
 		border: 1px solid transparent;
-		background: rgba(var(--ink-rgb), 0.055);
+		background: var(--search-fill);
 		color: var(--text-muted);
 		font-size: 13px;
 		box-shadow: none;
 		transition: border-color 160ms ease, background-color 160ms ease;
 		text-align: start;
 	}
-	.topbar-search:hover:not(:focus-within) { background: rgba(var(--ink-rgb), 0.075); }
+	.topbar-search:hover:not(:focus-within) { background: var(--search-fill-hover); }
 	.topbar-search:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 	.topbar-search span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.kbd {
@@ -815,14 +817,7 @@ html[data-theme] {
 			border-radius: 0;
 			background: var(--bg-base);
 		}
-		.cv-inbox:not(.cv-inbox-pane) .ui-fbar input[type='search'] {
-			min-height: 2.875rem;
-			height: 2.875rem;
-			border-radius: var(--radius-control);
-			border: 1px solid rgba(var(--ink-rgb), 0.09);
-			background: var(--bg-elevated);
-			box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
-		}
+		/* The search field itself: .search-row (globals.css). */
 		.cv-inbox:not(.cv-inbox-pane) .filter-chips {
 			margin-top: 0.625rem !important;
 			gap: 0.25rem;
@@ -913,14 +908,7 @@ html[data-theme] {
 			border-radius: 0;
 			background: var(--bg-base);
 		}
-		.ct-list .ct-filters input[type='search'] {
-			min-height: 2.875rem;
-			height: 2.875rem;
-			border-radius: var(--radius-control);
-			border: 1px solid rgba(var(--ink-rgb), 0.09);
-			background: var(--bg-elevated);
-			box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
-		}
+		/* The search field itself: .search-row (globals.css). */
 		.ct-list .ct-filters .ui-seg { margin-top: 0.625rem; border-radius: var(--radius-control); }
 		.ct-list .ct-filters :is(.ui-seg-tab, .ui-seg-indicator) { border-radius: var(--radius-chip, 10px); }
 		.ct-list .ct-filters .ui-seg-tab { min-height: 2rem; font-weight: 500; }
@@ -983,12 +971,7 @@ html[data-theme] {
 
 		/* Search: an inset field, no frame (artifact «search in»). */
 		.cv-inbox .ui-fbar-compact { padding-inline: 0.75rem; }
-		/* The look itself is the shared .search-field (globals.css). */
-		.cv-inbox .ui-fbar input[type='search'] {
-			min-height: 2.375rem;
-			height: 2.375rem;
-			font-size: 13px;
-		}
+		/* The look and the 38px height are the shared .search-field (globals.css). */
 
 		/* Statuses: underline tabs with a quiet count (artifact «ftabs»). */
 		.cv-inbox .filter-chips { margin-top: 0.375rem !important; gap: 0; padding-inline: 0.375rem; padding-block: 0; border-bottom: 1px solid var(--border-subtle); }

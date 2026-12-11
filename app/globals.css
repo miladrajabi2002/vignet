@@ -154,6 +154,12 @@
         --radius-card: 20px;
         --radius-sheet: 28px;
 
+        /* ─── Search fill: one solid grey on every surface (owner's pick D-A),
+           so a search reads the same on a white card and on the inbox's
+           grey pane. Solid, not ink at 5.5%, which takes the colour under it. */
+        --search-fill: #ebebea;
+        --search-fill-hover: #e4e4e1;
+
         /* ─── Elevation: three levels only ───
            0  hairline only (lists, tables, insets) — no shadow token
            1  resting card                 → --elev-1
@@ -1483,6 +1489,9 @@
         }
         /* Search: one look everywhere (the conversations list's inset field).
            A grey pill with no frame; on focus it turns white with a quiet border.
+           The rules for every search live here, never in a page's own CSS
+           (tests/search-field-rules.test.ts): phones get the white field of
+           `.search-row`, desktop one height. Owner's picks S1, D-A.
            `input.search-field` sits on an <input> (with or without .input);
            `.search-box` is a wrapper holding the icon and a bare <input>.
            Specificity is raised to beat .input:hover / .input:focus. */
@@ -1490,7 +1499,7 @@
         .search-box {
                 border: 1px solid transparent;
                 border-radius: var(--radius-pill, 999px);
-                background: rgba(var(--ink-rgb), 0.055);
+                background: var(--search-fill);
                 box-shadow: none;
                 color: var(--text-primary);
                 transition: border-color 0.16s ease, background-color 0.16s ease;
@@ -1502,7 +1511,7 @@
         input.search-field:hover:not(:disabled):not(:focus),
         .search-box:hover:not(:focus-within) {
                 border-color: transparent;
-                background: rgba(var(--ink-rgb), 0.075);
+                background: var(--search-fill-hover);
         }
         input.search-field:focus,
         input.search-field:focus-within,
@@ -1518,6 +1527,39 @@
                 background: transparent;
                 color: var(--text-primary);
                 outline: none;
+        }
+        /* Desktop: one height for every search, the top bar's and the inbox's
+           (38px, 13px text). Tablets keep the 44px touch target. */
+        @media (min-width: 1024px) {
+                input.search-field {
+                        min-height: 2.375rem;
+                        height: 2.375rem;
+                        font-size: 13px;
+                }
+                /* A desktop filter row (`search-bar`): the selects and square
+                   buttons beside the search take its height too. */
+                .search-bar > div > button.min-h-11,
+                .search-bar > button.h-11 {
+                        min-height: 2.375rem;
+                        height: 2.375rem;
+                }
+                .search-bar > button.w-11 { width: 2.375rem; }
+        }
+        /* Phones: a list's search row sits on the page colour (the inbox
+           pattern, docs/DESIGN-SYSTEM.md). Put `search-row` on the row that
+           holds the field and its one square button; the field turns white,
+           46px, radius 14. :hover is listed so a tap's sticky hover can't
+           grey it again. */
+        @media (max-width: 767px) {
+                html[data-theme] .search-row input.search-field,
+                html[data-theme] .search-row input.search-field:hover {
+                        min-height: 2.875rem;
+                        height: 2.875rem;
+                        border-radius: var(--radius-control);
+                        border: 1px solid rgba(var(--ink-rgb), 0.09);
+                        background: var(--bg-elevated);
+                        box-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
+                }
         }
 
         /* Grey fill means "cannot be edited"; every writable field stays white. */

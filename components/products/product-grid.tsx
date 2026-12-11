@@ -588,7 +588,7 @@ export function ProductsToolbar({
             </div>
           )}
 
-          <div className="hidden flex-wrap items-center gap-2 md:flex">
+          <div className="search-bar hidden flex-wrap items-center gap-2 md:flex">
             {searchField('min-w-[12rem]')}
             <MaterialSelect
               value={defaultCategory}

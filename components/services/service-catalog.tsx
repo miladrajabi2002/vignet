@@ -151,7 +151,7 @@ export function ServiceCatalog({
             ]}
           />
           <div className="space-y-2">
-            <label className="relative block">
+            <label className="search-row relative block">
               <span className="sr-only">جستجوی خدمات</span>
               <SearchFieldIcon />
               <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="جستجوی نام، توضیح یا محل…" className="input search-field min-h-11 w-full ps-9 text-base sm:text-sm" />

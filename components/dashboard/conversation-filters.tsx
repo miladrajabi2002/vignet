@@ -213,7 +213,7 @@ export function ConversationFilters({
                                 </div>
                         )}
                         <div className="ui-fbar-compact">
-                                <form onSubmit={submitSearch} className="flex items-center gap-2">
+                                <form onSubmit={submitSearch} className="search-row flex items-center gap-2">
                                         <ConversationSearchField {...searchProps} endSlot={channelPicker} endSlotDesktopOnly />
                                         {hasSheetFilters && (
                                                 <button

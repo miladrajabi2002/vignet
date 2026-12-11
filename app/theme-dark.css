@@ -94,6 +94,9 @@ html[data-theme='dark'] {
 	--toast-bg: #2b2723;
 	--toast-edge: rgba(255, 255, 255, 0.09);
 
+	--search-fill: rgba(255, 255, 255, 0.075);
+	--search-fill-hover: rgba(255, 255, 255, 0.1);
+
 	--am-bd: rgba(251, 146, 60, 0.3);
 	--am-bg: rgba(251, 146, 60, 0.1);
 	--am-t1: #fdba74;
@@ -109,6 +112,8 @@ html[data-theme='dark'] .theme-light {
 	--bg-elevated: #ffffff;
 	--bg-hover: #f0f0ee;
 	--bg-muted: #eeeeec;
+	--search-fill: #ebebea;
+	--search-fill-hover: #e4e4e1;
 	--border-subtle: rgba(17, 17, 17, 0.055);
 	--border-default: rgba(17, 17, 17, 0.09);
 	--border-hover: rgba(17, 17, 17, 0.17);
