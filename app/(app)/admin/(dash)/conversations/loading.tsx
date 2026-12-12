@@ -1,4 +1,5 @@
 import { Skeleton } from '@/components/ui/skeleton'
+import { PagerSkeleton } from '@/components/ui/pager'
 import { PageHeaderSkeleton, StatCardSkeleton, TableSkeleton } from '../admin-skeletons'
 
 /**
@@ -76,13 +77,7 @@ export default function AdminConversationsLoading() {
         <TableSkeleton rows={8} cols={8} minWidth={900} />
       </div>
 
-      {/* Pagination */}
-      <nav className="flex flex-wrap items-center justify-center gap-2">
-        <Skeleton className="h-11 w-24 rounded-xl" />
-        <Skeleton delay={-80} className="h-11 w-11 rounded-xl" />
-        <Skeleton delay={-160} className="h-11 w-11 rounded-xl" />
-        <Skeleton delay={-240} className="h-11 w-24 rounded-xl" />
-      </nav>
+      <PagerSkeleton />
     </div>
   )
 }

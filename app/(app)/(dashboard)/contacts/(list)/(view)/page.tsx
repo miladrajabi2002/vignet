@@ -10,6 +10,7 @@ import { conversationPreviewText } from '@/lib/conversations/preview'
 import { ContactsView, type ContactRow } from '@/components/crm/contacts-view'
 import { MetricsExplainer } from '@/components/dashboard/metrics-explainer'
 import { Pagination } from '@/components/ui/pagination'
+import { PagerRange } from '@/components/ui/pager'
 import { contactLiveVersion, LATEST_INSIGHT_ORDER } from '@/lib/crm/live-version'
 import { contactPhoneLookupVariants } from '@/lib/phone'
 import { contactAvatarSrc } from '@/lib/crm/avatar'
@@ -352,15 +353,7 @@ export default async function ContactsPage(
             page={page}
             totalPages={Math.max(1, Math.ceil(matchedCount / PAGE_SIZE))}
             hasNext={hasNext}
-            summary={(() => {
-              const nf = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US')
-              const from = Math.min(matchedCount, (page - 1) * PAGE_SIZE + 1)
-              const to = Math.min(matchedCount, page * PAGE_SIZE)
-              const noun = audienceView ? (locale === 'fa' ? 'مخاطب' : 'contacts') : (locale === 'fa' ? 'مشتری' : 'customers')
-              return locale === 'fa'
-                ? <>نمایش <b className="font-semibold text-[var(--text-primary)]">{nf.format(from)}–{nf.format(to)}</b> از {nf.format(matchedCount)} {noun}</>
-                : <>Showing <b className="font-semibold text-[var(--text-primary)]">{nf.format(from)}–{nf.format(to)}</b> of {nf.format(matchedCount)} {noun}</>
-            })()}
+            summary={<PagerRange page={page} pageSize={PAGE_SIZE} total={matchedCount} noun={audienceView ? (locale === 'fa' ? 'مخاطب' : 'contacts') : (locale === 'fa' ? 'مشتری' : 'customers')} fa={locale === 'fa'} />}
             makeHref={(nextPage) => {
               const params = new URLSearchParams()
               if (audienceView) params.set('view', 'audience')

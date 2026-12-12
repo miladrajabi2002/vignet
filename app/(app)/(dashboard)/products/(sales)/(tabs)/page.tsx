@@ -12,6 +12,7 @@ import { ProductGrid, ProductsToolbar } from '@/components/products/product-grid
 import { ProductTable } from '@/components/products/product-table'
 import { cn } from '@/lib/utils'
 import { Pagination } from '@/components/ui/pagination'
+import { PagerRange } from '@/components/ui/pager'
 import { DashboardPanel } from '@/components/dashboard/panel'
 import { DashboardBarList } from '@/components/dashboard/bar-list'
 import { ConversationChart } from '@/components/dashboard/charts/lazy'
@@ -384,6 +385,7 @@ export default async function ProductsPage(
             totalPages={totalPages}
             hasNext={hasNext}
             makeHref={makeHref}
+            summary={<PagerRange page={page} pageSize={PAGE_SIZE} total={totalProducts} noun={fa ? 'محصول' : 'products'} fa={fa} />}
           />
         </>
       )}

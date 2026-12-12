@@ -8,6 +8,7 @@
  * into the app without touching page logic:
  *   ط۱  .ui-seg / .ui-seg-tab      segmented tabs (grey track, white pill)
  *       .ui-ftabs / .ui-ftab       a list's status filter, on the card it filters
+ *       .ui-pager / .ui-pager-rail  the one pager rail (owner's pick PG-A), in globals.css
  *   ط۲  --focus-ring, press timing  one focus ring and one press feel
  *   ط۳  --signal*                   gold reserved for live / AI states
  *       --notif*                    gold reserved for notifications

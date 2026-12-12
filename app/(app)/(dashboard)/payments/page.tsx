@@ -8,6 +8,7 @@ import type { Prisma } from '@prisma/client'
 import { redirect } from 'next/navigation'
 import { PaymentsShell } from '@/components/payments/payments-shell'
 import { Pagination } from '@/components/ui/pagination'
+import { PagerRange } from '@/components/ui/pager'
 import { PaymentsSearchForm } from '@/components/payments/payments-search-form'
 import { PaymentReviewRow } from '@/components/payments/payment-review-sheet'
 import { UnmatchedDepositRow } from '@/components/payments/unmatched-deposit-row'
@@ -460,7 +461,7 @@ export default async function PaymentsPage(props: { searchParams: Promise<{ f?: 
           )}
           {totalPages > 1 ? (
             <div className="py-pages">
-              <Pagination page={page} totalPages={totalPages} hasNext={page < totalPages} makeHref={pageHref} />
+              <Pagination page={page} totalPages={totalPages} hasNext={page < totalPages} makeHref={pageHref} summary={<PagerRange page={page} pageSize={PAGE_SIZE} total={pagedTotal} noun={fa ? 'پرداخت' : 'payments'} fa={fa} />} />
             </div>
           ) : null}
         </section>

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Database, ExternalLink, LockKeyhole, RefreshCw } from '@/components/ui/icons'
 import { DATABASE_MODELS, readDatabaseModel } from '@/lib/admin/database-explorer'
 import { cn } from '@/lib/utils'
-import { Badge, EmptyState, PageHeader, fa } from '../ui'
+import { AdminPagination, Badge, EmptyState, PageHeader, fa } from '../ui'
 import { DatabaseMobileRows, DatabaseModelPicker } from '@/components/admin/database-mobile-view'
 import { buttonClass } from '@/components/ui/button-styles'
 
@@ -117,11 +117,11 @@ export default async function AdminDatabasePage({
                 </>
               )}
 
-              <nav aria-label="صفحه‌بندی" className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-3 text-xs">
-                <Link aria-disabled={result.page <= 1} href={result.page > 1 ? `/admin/database?model=${result.model.key}&page=${result.page - 1}` : '#'} className={cn(buttonClass('secondary', 'sm'), result.page <= 1 && 'pointer-events-none opacity-35')}>قبلی</Link>
-                <span className="text-[var(--text-muted)]">صفحه {fa(result.page)} از {fa(totalPages)}</span>
-                <Link aria-disabled={result.page >= totalPages} href={result.page < totalPages ? `/admin/database?model=${result.model.key}&page=${result.page + 1}` : '#'} className={cn(buttonClass('secondary', 'sm'), result.page >= totalPages && 'pointer-events-none opacity-35')}>بعدی</Link>
-              </nav>
+              {totalPages > 1 ? (
+                <div className="border-t border-[var(--border-subtle)] px-4 pb-3 pt-1">
+                  <AdminPagination page={result.page} hasNext={result.page < totalPages} totalPages={totalPages} makeHref={(next) => `/admin/database?model=${result.model.key}&page=${next}`} />
+                </div>
+              ) : null}
             </>
           ) : null}
         </section>

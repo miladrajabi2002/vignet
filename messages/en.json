@@ -18,7 +18,11 @@
     "error": "Something went wrong. Try once more; if it keeps happening, contact support",
     "retry": "Retry",
     "previous": "Previous",
-    "page": "Page {page}"
+    "page": "Page {page}",
+    "pageOf": "of {total}",
+    "pagination": "Pagination",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
   },
   "notifications": {
     "open": "View",

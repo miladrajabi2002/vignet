@@ -6,10 +6,11 @@ import Link from 'next/link'
 import { useLocale } from 'next-intl'
 import type { ChannelType, ConvStatus } from '@prisma/client'
 import {
-  AlertCircle, ArrowLeft, CalendarDays, Check, ChevronLeft, ChevronRight, CircleCheck, Clock3, Filter, History, MessageSquare, RotateCcw, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, WandSparkles, X } from '@/components/ui/icons'
+  AlertCircle, ArrowLeft, CalendarDays, Check, ChevronLeft, CircleCheck, Clock3, Filter, History, MessageSquare, RotateCcw, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, WandSparkles, X } from '@/components/ui/icons'
 import { SearchFieldIcon } from '@/components/ui/search-field-icon'
 import { Spinner } from '@/components/ui/spinner'
 import { FilterChips } from '@/components/ui/filter-chips'
+import { PAGER_LABELS_EN, PAGER_LABELS_FA, Pager } from '@/components/ui/pager'
 import { behaviorValues, draftSchema, type Draft, type ReviewResult, type Selection } from '@/lib/improvement/types'
 import { LearningLoopMotion } from '@/components/motion/explainers'
 import { useLearningCount } from '@/components/agents/learning-count'
@@ -872,8 +873,8 @@ function ConversationFilterDialog({
 }
 
 function Pagination({ page, total, setPage, fa }: { page: number; total: number; setPage: (p: number) => void; fa: boolean }) {
-  if (total <= 25) return null
-  return <nav className="flex items-center justify-between gap-3 px-1 pt-1" aria-label={fa ? 'صفحه‌بندی' : 'Pagination'}><Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronRight className="h-4 w-4 ltr:rotate-180" aria-hidden="true" />{fa ? 'قبلی' : 'Previous'}</Button><span className="text-xs font-semibold tabular-nums text-[var(--text-muted)]">{page.toLocaleString(fa ? 'fa-IR' : 'en-US')} / {Math.ceil(total / 25).toLocaleString(fa ? 'fa-IR' : 'en-US')}</span><Button variant="secondary" size="sm" disabled={page * 25 >= total} onClick={() => setPage(page + 1)}>{fa ? 'بعدی' : 'Next'}<ChevronLeft className="h-4 w-4 ltr:rotate-180" aria-hidden="true" /></Button></nav>
+  // The shared rail (components/ui/pager.tsx, owner's pick PG-A); these lists load 25 at a time.
+  return <Pager page={page} totalPages={Math.ceil(total / 25)} hasNext={page * 25 < total} onPage={setPage} labels={fa ? PAGER_LABELS_FA : PAGER_LABELS_EN} numberLocale={fa ? 'fa-IR' : 'en-US'} />
 }
 
 function SuggestionDetail({ item: s, pricing, agentId, fa, busy, error, act, triggerRef, onRequestRevert, onClose }: { item: Suggestion; pricing: Pricing; agentId: string; fa: boolean; busy: string; error: string; act: Action; triggerRef: { current: HTMLElement | null }; onRequestRevert: (changeId: string, title: string) => void; onClose: () => void }) {

@@ -18,7 +18,11 @@
     "error": "مشکلی پیش آمد. یک بار دیگر تلاش کنید؛ اگر تکرار شد با پشتیبانی تماس بگیرید",
     "retry": "تلاش دوباره",
     "previous": "قبلی",
-    "page": "صفحه {page}"
+    "page": "صفحهٔ {page}",
+    "pageOf": "از {total}",
+    "pagination": "صفحه‌بندی",
+    "previousPage": "صفحهٔ قبل",
+    "nextPage": "صفحهٔ بعد"
   },
   "notifications": {
     "open": "دیدن",

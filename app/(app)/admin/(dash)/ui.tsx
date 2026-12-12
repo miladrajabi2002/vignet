@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, ChevronLeft } from "@/components/ui/icons";
+import { ChevronLeft } from "@/components/ui/icons";
 import { Sparkline } from "@/components/admin/sparkline";
 import { StatValue } from "@/components/admin/stat-value";
 import { computePeriodTrend, computeTrend, isTrendGood } from "@/components/admin/series-trend";
@@ -7,8 +7,8 @@ import { TableLabels } from "@/components/admin/table-labels";
 import { cn } from "@/lib/utils";
 import { PERSIAN_DATE_LOCALE } from "@/lib/localized-date";
 import { PageHeader as DashboardPageHeader } from "@/components/dashboard/page-header";
-import { buttonClass } from '@/components/ui/button-styles';
 import { SegmentIndicator } from '@/components/ui/segment-indicator';
+import { PAGER_LABELS_FA, Pager } from '@/components/ui/pager';
 
 // ─── FORMATTERS ───────────────────────────────────────────────────
 
@@ -563,72 +563,29 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
 
 // ─── PAGINATION ───────────────────────────────────────────────────
 
-/** Prev/next pagination for the admin area (RTL). */
+/** The panel's pager rail (components/ui/pager.tsx, owner's pick PG-A).
+ *  Most console lists only know whether a next page exists: the rail then
+ *  reads «صفحهٔ ۳». Pass `totalPages` when the count is known. */
 export function AdminPagination({
   page,
   hasNext,
+  totalPages,
   makeHref,
 }: {
   page: number;
   hasNext: boolean;
+  totalPages?: number;
   makeHref: (page: number) => string;
 }) {
-  if (page <= 1 && !hasNext) return null;
   return (
-    <nav
-      aria-label="صفحه‌بندی"
-      className="flex items-center justify-between gap-3 pt-2"
-    >
-      <PageBtn
-        href={page > 1 ? makeHref(page - 1) : null}
-        label="قبلی"
-        icon={<ChevronRight className="h-4 w-4" />}
-      />
-      <span className="text-xs tabular-nums text-[var(--text-muted)]">
-        صفحه {page.toLocaleString("fa-IR")}
-      </span>
-      <PageBtn
-        href={hasNext ? makeHref(page + 1) : null}
-        label="بعدی"
-        icon={<ChevronLeft className="h-4 w-4" />}
-        after
-      />
-    </nav>
-  );
-}
-
-function PageBtn({
-  href,
-  label,
-  icon,
-  after = false,
-}: {
-  href: string | null;
-  label: string;
-  icon: React.ReactNode;
-  after?: boolean;
-}) {
-  if (!href) {
-    return (
-      <span
-        aria-disabled="true"
-        className={buttonClass('secondary', 'sm', 'min-h-11 cursor-not-allowed px-4 text-[13px] opacity-40 shadow-none md:min-h-10')}
-      >
-        {!after && icon}
-        {label}
-        {after && icon}
-      </span>
-    );
-  }
-  return (
-    <Link
-      href={href}
-      className={buttonClass('secondary', 'sm', 'min-h-11 px-4 text-[13px] text-[var(--text-primary)] md:min-h-10')}
-    >
-      {!after && icon}
-      {label}
-      {after && icon}
-    </Link>
+    <Pager
+      page={page}
+      hasNext={hasNext}
+      totalPages={totalPages}
+      href={makeHref}
+      labels={PAGER_LABELS_FA}
+      numberLocale="fa-IR"
+    />
   );
 }
 

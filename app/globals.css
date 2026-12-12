@@ -2137,6 +2137,103 @@ html[dir='rtl'] .blog-content td {
 			background: rgba(255, 255, 255, 0.55);
 		}
 	}
+
+	/* ── Pager: one rail for every list (components/ui/pager.tsx, owner's pick PG-A)
+	   The segmented control's grey track; the current page is the ink pill, the
+	   other numbers carry no box, line or shadow. Always seven slots, so the row
+	   never shifts. Narrower than 30rem (phones, the inbox column) the numbers
+	   give way to «صفحهٔ ۵ از ۵۱» between two 44px steps, the range line under it. */
+	.ui-pager { container-type: inline-size; width: 100%; min-width: 0; padding-top: 0.5rem; }
+	.ui-pager-in { display: flex; justify-content: center; }
+	.ui-pager--summary .ui-pager-in {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: center;
+		gap: 0.75rem;
+	}
+	.ui-pager--summary .ui-pager-in::after { content: ''; }
+	.ui-pager-summary { margin: 0; min-width: 0; font-size: 13px; color: var(--text-secondary); text-align: start; }
+	.ui-pager-rail {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		padding: 4px;
+		border-radius: 999px;
+		background: rgba(var(--ink-rgb), 0.055);
+	}
+	.ui-pager-nums { display: contents; }
+	.ui-pager-btn {
+		position: relative;
+		display: inline-flex;
+		height: 2.25rem;
+		min-width: 2.25rem;
+		align-items: center;
+		justify-content: center;
+		padding-inline: 0.625rem;
+		border-radius: 999px;
+		color: var(--text-secondary);
+		font-size: 13px;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		-webkit-tap-highlight-color: transparent;
+		touch-action: manipulation;
+	}
+	.ui-pager-step { padding-inline: 0; }
+	@media (hover: hover) and (pointer: fine) {
+		.ui-pager-btn:not([aria-disabled='true']):not(:disabled):not([aria-current='page']):hover {
+			background: var(--bg-elevated);
+			color: var(--text-primary);
+		}
+	}
+	.ui-pager-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+	.ui-pager-btn[aria-current='page'] {
+		background: var(--text-primary);
+		color: var(--bg-elevated);
+		font-weight: 700;
+		box-shadow: 0 1px 2px rgba(17, 17, 17, 0.22);
+	}
+	.ui-pager-btn:is([aria-disabled='true'], :disabled) { opacity: 0.38; cursor: default; }
+	.ui-pager-btn.spatial-press:is([aria-disabled='true'], :disabled):active { transform: none; }
+	.ui-pager-gap { display: inline-flex; width: 1.25rem; justify-content: center; font-size: 12px; color: var(--text-muted); }
+	.ui-pager-count { padding-inline: 0.875rem; font-size: 13px; font-weight: 500; color: var(--text-primary); white-space: nowrap; }
+	.ui-pager-of { font-weight: 400; color: var(--text-muted); }
+	.ui-pager-count--compact { display: none; }
+	/* On the way (LinkPending): the tapped number turns ink and spins in place
+	   of the page-wide pulse; a step shows the spinner in ink. */
+	.ui-pager-btn:has(> .link-pending) { animation: none; cursor: progress; color: transparent; }
+	.ui-pager-num:has(> .link-pending) { background: var(--text-primary); }
+	.ui-pager-btn > .link-pending {
+		position: absolute;
+		inset: 0;
+		width: 12px;
+		height: 12px;
+		margin: auto;
+		border: 2px solid rgba(255, 255, 255, 0.35);
+		border-top-color: #fff;
+		border-radius: 999px;
+		animation: ui-pager-spin 700ms linear infinite;
+	}
+	.ui-pager-step > .link-pending { border-color: rgba(var(--ink-rgb), 0.15); border-top-color: var(--text-primary); }
+	@keyframes ui-pager-spin { to { transform: rotate(360deg); } }
+	/* Mid-width lists (tablets): the side columns are too narrow for the range
+	   line, so it moves under the centred rail. */
+	@container (max-width: 48rem) {
+		.ui-pager--summary .ui-pager-in { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+		.ui-pager--summary .ui-pager-in::after { display: none; }
+		.ui-pager-summary { order: 2; font-size: 12px; color: var(--text-muted); text-align: center; }
+	}
+	@container (max-width: 30rem) {
+		.ui-pager-in,
+		.ui-pager--summary .ui-pager-in { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+		.ui-pager--summary .ui-pager-in::after { display: none; }
+		.ui-pager-rail { display: flex; justify-content: space-between; }
+		.ui-pager-nums { display: none; }
+		.ui-pager-count--compact { display: inline; }
+		.ui-pager-btn { height: 2.75rem; min-width: 2.75rem; }
+		.ui-pager-count { font-size: 14px; }
+		.ui-pager-summary { order: 2; font-size: 12px; color: var(--text-muted); text-align: center; }
+	}
+
 	/* A count beside a tab label: plain grey figures, never a filled badge —
 	   the label is what the tab is, the number is only a detail. Callers do
 	   not render it at all for zero. */

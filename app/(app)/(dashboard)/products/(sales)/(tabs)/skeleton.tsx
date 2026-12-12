@@ -5,6 +5,7 @@ import {
   ProductCardSkeleton,
 } from '@/components/dashboard/dashboard-skeletons'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PagerSkeleton } from '@/components/ui/pager'
 import { PRODUCTS_VIEW_COOKIE } from '@/lib/products/view-preference'
 
 /**
@@ -63,14 +64,7 @@ export default async function ProductsLoading() {
 
       {view === 'table' ? <ProductTableSkeleton /> : <ProductCardsSkeleton />}
 
-      {/* Pagination */}
-      <nav className="flex items-center justify-center gap-1.5 pt-2 sm:gap-2">
-        <Skeleton className="h-9 w-9 rounded-control" />
-        <Skeleton delay={-90} className="h-9 min-w-9 rounded-control" />
-        <Skeleton delay={-180} className="h-9 min-w-9 rounded-control" />
-        <Skeleton delay={-270} className="h-9 min-w-9 rounded-control" />
-        <Skeleton delay={-360} className="h-9 w-9 rounded-control" />
-      </nav>
+      <PagerSkeleton />
 
       {/* Trend chart + top products — under the list, like the page */}
       <div className="grid gap-4 lg:grid-cols-2">

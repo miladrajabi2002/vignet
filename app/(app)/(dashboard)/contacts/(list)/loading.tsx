@@ -3,6 +3,7 @@ import {
   DashboardHeaderSkeleton,
 } from '@/components/dashboard/dashboard-skeletons'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PagerSkeleton } from '@/components/ui/pager'
 
 /**
  * Route-level skeleton for /contacts — an exact mirror of the default page
@@ -111,18 +112,8 @@ export default function ContactsLoading() {
           <ContactsListSkeleton className="hidden overflow-hidden rounded-b-card md:block" rows={6} delay={-160} />
         </div>
 
-        {/* Pagination with the range line («نمایش ۱–۲۰ از …») */}
-        <div className="grid grid-cols-1 items-center gap-2 pt-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-          <span className="flex justify-center md:justify-start">
-            <Skeleton className="h-3.5 w-40 rounded-full" />
-          </span>
-          <span className="flex items-center justify-center gap-1.5">
-            {[0, 1, 2, 3, 4].map((index) => (
-              <Skeleton key={index} delay={-90 * index} className="h-10 w-10 rounded-full" />
-            ))}
-          </span>
-          <span aria-hidden="true" className="hidden md:block" />
-        </div>
+        {/* Pager rail with the range line («نمایش ۱–۲۰ از …») */}
+        <PagerSkeleton summary />
       </div>
 
       {/* Collapsed metrics explainer («این مشتریان از کجا می‌آیند؟») */}
