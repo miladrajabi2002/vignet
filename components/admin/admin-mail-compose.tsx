@@ -59,7 +59,6 @@ export function AdminMailCompose({
       const now = new Date().toISOString()
       onSent({
         id: `sent-${Date.now()}`,
-        direction: 'out',
         from,
         to: recipients,
         subject: subject.trim(),
@@ -67,9 +66,6 @@ export function AdminMailCompose({
         html: null,
         preview: text.trim().slice(0, 180),
         receivedAt: now,
-        readAt: now,
-        repliedAt: null,
-        replyText: null,
         attachments: files.map((file) => ({ id: null, filename: file.name, size: file.size, contentType: file.type || null })),
         mailbox: from,
       })

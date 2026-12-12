@@ -296,7 +296,7 @@ export function AdminMobileNav({ badges = {} }: { badges?: AdminNavBadges }) {
                           </span>
                           {count > 0 && (
                             <span className="num-center absolute end-2 top-2 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--signal)] px-1 text-[12px] font-bold leading-none tabular-nums text-white">
-                              <span className="sr-only">{item.href === '/admin/mail' ? 'خوانده‌نشده: ' : 'در انتظار: '}</span>
+                              <span className="sr-only">در انتظار: </span>
                               {count > 99 ? `${nf.format(99)}+` : nf.format(count)}
                             </span>
                           )}

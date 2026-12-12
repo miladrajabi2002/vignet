@@ -81,7 +81,7 @@ const sectionMatches = (key: AdminSectionKey) => ADMIN_SECTIONS[key].tabs.map((t
  * never be reachable on one and missing on another.
  *
  * Order of the groups is the order of the owner's day: who the customers
- * are, what waits for an answer (pages to approve, mail), the money, what
+ * are, what waits for an answer (pages to approve) and the mail sent, the money, what
  * the platform runs on (AI, content, prices), and the machine room last.
  */
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
@@ -100,7 +100,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: 'منتظر شما',
     items: [
       { href: '/admin/instagram', label: 'درخواست‌های اینستاگرام', short: 'اینستاگرام', icon: Camera },
-      { href: '/admin/mail', label: 'صندوق ایمیل', short: 'ایمیل', icon: Mail },
+      { href: '/admin/mail', label: 'ایمیل‌های ارسالی', short: 'ایمیل', icon: Mail },
     ],
   },
   {
@@ -130,7 +130,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   },
 ]
 
-/** Counts drawn on nav items, by href (unread mail, pages waiting to be added). */
+/** Counts drawn on nav items, by href (pages waiting to be added). */
 export type AdminNavBadges = Partial<Record<string, number>>
 
 export const ADMIN_NAV_ITEMS: AdminNavItem[] = ADMIN_NAV_GROUPS.flatMap((group) => group.items)

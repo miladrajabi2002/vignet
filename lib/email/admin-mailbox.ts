@@ -71,7 +71,7 @@ export function isAdminMailboxRecipient(recipients: string[]): boolean {
   })
 }
 
-/** Persist one verified Resend inbound event, notify the owner and forward it. */
+/** Persist one verified Resend inbound event and forward it to the owner's inbox. */
 export async function ingestAdminMailboxEmail(
   event: InboundEmailEventData,
   webhookEventId: string,
@@ -117,7 +117,7 @@ export async function ingestAdminMailboxEmail(
     }
   }
 
-  // New mail is counted on the admin panel's Mail item; it is not written into
+  // New mail is only forwarded (the console lists sent mail only); it is not written into
   // the admin's own business workspace, where it mixed sales offers in with
   // that business's orders and handoffs.
 

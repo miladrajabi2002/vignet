@@ -41,12 +41,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     if (!current) redirect('/login?next=/admin')
     notFound()
   }
-  const [mailUnreadCount, instagramPendingCount, cookieStore] = await Promise.all([
-    prisma.adminMailboxMessage.count({ where: { readAt: null } }),
+  // Received mail is forwarded to the owner's own inbox, so it is not counted
+  // here; Instagram access requests are what wait on the owner in the console.
+  const [instagramPendingCount, cookieStore] = await Promise.all([
     prisma.instagramAccessRequest.count({ where: { status: 'PENDING' } }),
     cookies(),
   ])
-  const badges = { '/admin/mail': mailUnreadCount, '/admin/instagram': instagramPendingCount }
+  const badges = { '/admin/instagram': instagramPendingCount }
   const railCollapsed = readFlag(cookieStore.get(ADMIN_RAIL_COOKIE)?.value)
 
   return (
@@ -64,7 +65,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <AdminRail badges={badges} ownerName={ADMIN_OWNER_NAME} initialCollapsed={railCollapsed} />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <AdminHeader mailUnreadCount={mailUnreadCount} />
+          <AdminHeader instagramPendingCount={instagramPendingCount} />
 
           <main id="admin-main" tabIndex={-1} className="dashboard-shell-content flex-1 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-2 md:pb-10 md:pt-1 focus:outline-none">
             <div className="dashboard-main">{children}</div>

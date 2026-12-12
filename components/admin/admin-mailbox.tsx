@@ -4,13 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FileText,
   ImageIcon,
-  Inbox,
-  Loader2,
   Mail,
-  MailOpen,
   Paperclip,
   PenSquare,
-  Reply,
   Search,
   Send,
   X,
@@ -29,27 +25,24 @@ export interface AdminMailAttachmentMeta {
   contentType: string | null
 }
 
+/**
+ * One mail the panel sent. Received mail is not listed here: it is forwarded
+ * to the owner's own inbox (lib/email/admin-mailbox.ts), where it is read.
+ */
 export interface AdminMailboxItem {
   id: string
-  direction: 'in' | 'out'
   from: string
   to: string[]
   subject: string
   text: string | null
   html: string | null
   preview: string
+  /** When it was sent. */
   receivedAt: string
-  readAt: string | null
-  repliedAt: string | null
-  replyText: string | null
   attachments: AdminMailAttachmentMeta[]
   /** Which of our mailboxes it belongs to (info@vigent.ir / info@vigent.me). */
   mailbox: string
 }
-
-type Folder = 'in' | 'out'
-
-const MAX_REPLY_BYTES = 20 * 1024 * 1024
 
 /** "Name <a@b.c>" → { name: "Name", address: "a@b.c" } */
 function parseAddress(value: string): { name: string; address: string } {
@@ -93,7 +86,6 @@ function formatSize(bytes: number | null): string {
 
 export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminMailboxItem[]; mailboxes: readonly string[] }) {
   const [allItems, setItems] = useState(initialItems)
-  const [folder, setFolder] = useState<Folder>('in')
   // '' = every mailbox; otherwise one address.
   const [mailboxFilter, setMailboxFilter] = useState('')
   const [query, setQuery] = useState('')
@@ -109,70 +101,24 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
   const items = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return allItems.filter((item) =>
-      item.direction === folder &&
       (!mailboxFilter || item.mailbox === mailboxFilter) &&
       (!needle || `${item.from} ${item.to.join(' ')} ${item.subject} ${item.preview}`.toLowerCase().includes(needle)),
     )
-  }, [allItems, folder, mailboxFilter, query])
-  const unread = allItems.filter((item) => item.direction === 'in' && !item.readAt).length
+  }, [allItems, mailboxFilter, query])
   const selected = useMemo(() => allItems.find((item) => item.id === selectedId) ?? null, [allItems, selectedId])
 
-  // Desktop opens the newest unread (or newest) message of the folder.
+  // Desktop opens the newest mail of the list.
   useEffect(() => {
     if (selectedId && items.some((item) => item.id === selectedId)) return
     if (!window.matchMedia('(min-width: 768px)').matches) return
-    const next = items.find((item) => !item.readAt) ?? items[0]
-    if (next) void open(next.id, false)
+    if (items[0]) open(items[0].id, false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folder, mailboxFilter])
+  }, [mailboxFilter])
 
-  async function open(id: string, mobile = true) {
+  function open(id: string, mobile = true) {
     setSelectedId(id)
     if (mobile) setMobileOpen(true)
-    const item = allItems.find((row) => row.id === id)
-    if (!item || item.readAt) return
-    const readAt = new Date().toISOString()
-    setItems((current) => current.map((row) => (row.id === id ? { ...row, readAt } : row)))
-    await fetch(`/api/admin/mail/${id}/read`, { method: 'POST' }).catch(() => undefined)
   }
-
-  async function markUnread(id: string) {
-    setItems((current) => current.map((row) => (row.id === id ? { ...row, readAt: null } : row)))
-    setMobileOpen(false)
-    await fetch(`/api/admin/mail/${id}/read`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ unread: true }),
-    }).catch(() => undefined)
-  }
-
-  const onReplied = useCallback((id: string, text: string, files: File[]) => {
-    const repliedAt = new Date().toISOString()
-    setItems((current) => {
-      const original = current.find((row) => row.id === id)
-      const updated = current.map((row) => (row.id === id ? { ...row, replyText: text, repliedAt, readAt: row.readAt || repliedAt } : row))
-      if (!original) return updated
-      const to = parseAddress(original.from).address
-      const sent: AdminMailboxItem = {
-        id: `sent-${Date.now()}`,
-        direction: 'out',
-        from: original.mailbox,
-        to: [to],
-        subject: /^re:/i.test(original.subject) ? original.subject : `Re: ${original.subject}`,
-        text,
-        html: null,
-        preview: text.slice(0, 180),
-        receivedAt: repliedAt,
-        readAt: repliedAt,
-        repliedAt: null,
-        replyText: null,
-        attachments: files.map((file) => ({ id: null, filename: file.name, size: file.size, contentType: file.type || null })),
-        mailbox: original.mailbox,
-      }
-      return [sent, ...updated]
-    })
-    notify.success('پاسخ ارسال شد')
-  }, [])
 
   return (
     <div className="space-y-3">
@@ -185,10 +131,8 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
         <section aria-label="فهرست ایمیل‌ها" className="flex min-w-0 flex-col overflow-hidden rounded-card border border-black/[0.07] bg-white md:w-[22rem] md:shrink-0 md:rounded-none md:border-0 md:border-e md:border-[var(--border-subtle)] lg:w-[25rem]">
           <div className="flex items-center gap-2 px-4 pb-2 pt-4">
             <div className="min-w-0 flex-1">
-              <h1 className="text-[18px] font-bold text-[var(--text-primary)]">ایمیل</h1>
-              <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
-                {unread ? `${unread.toLocaleString('fa-IR')} پیام خوانده‌نشده` : 'همهٔ پیام‌ها خوانده شده‌اند'}
-              </p>
+              <h1 className="text-[18px] font-bold text-[var(--text-primary)]">ایمیل‌های ارسالی</h1>
+              <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">ایمیل‌های رسیده به ایمیل شخصی شما فوروارد می‌شوند.</p>
             </div>
             <button
               type="button"
@@ -201,22 +145,6 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
           </div>
 
           <div className="space-y-2 px-4 pb-3">
-            <div role="tablist" aria-label="پوشه" className="ui-seg ui-seg-solid grid w-full grid-cols-2 text-[13px]">
-              {([['in', 'ورودی', Inbox], ['out', 'ارسال‌شده', Send]] as const).map(([key, label, Icon]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={folder === key}
-                  onClick={() => setFolder(key)}
-                  className="ui-seg-tab inline-flex min-h-9 items-center justify-center gap-1.5"
-                >
-                  <Icon className="size-3.5" aria-hidden="true" />
-                  {label}
-                  {key === 'in' && unread > 0 && <span className="tabular-nums text-[var(--signal-strong)]">{unread.toLocaleString('fa-IR')}</span>}
-                </button>
-              ))}
-            </div>
             {mailboxes.length > 1 && (
               <div className="no-scrollbar flex gap-1.5 overflow-x-auto" role="group" aria-label="صندوق">
                 {['', ...mailboxes].map((mailbox) => (
@@ -257,38 +185,35 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
           <ul className="admin-scroll min-h-0 flex-1 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)] md:overflow-y-auto">
             {items.map((item) => {
               const active = item.id === selectedId
-              const who = parseAddress(folder === 'in' ? item.from : item.to[0] ?? '')
-              const isUnread = item.direction === 'in' && !item.readAt
+              const who = parseAddress(item.to[0] ?? '')
               return (
                 <li key={item.id}>
                   <button
                     type="button"
-                    onClick={() => void open(item.id)}
+                    onClick={() => open(item.id)}
                     aria-current={active ? 'true' : undefined}
                     className={cn(
                       'relative flex w-full items-start gap-3 px-4 py-3 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]',
                       active ? 'md:bg-[var(--bg-muted)]' : 'hover:bg-[var(--bg-surface)]',
                     )}
                   >
-                    {isUnread && <span className="absolute start-1.5 top-[1.35rem] size-2 rounded-full bg-[var(--signal)]" aria-label="خوانده‌نشده" />}
                     <span className="grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-bold text-white" style={{ background: toneOf(who.address) }} aria-hidden="true">
                       {initialOf(who.name)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
-                        <bdi className={cn('min-w-0 flex-1 truncate text-[15px]', isUnread ? 'font-bold text-[var(--text-primary)]' : 'font-semibold text-[var(--text-secondary)]')}>
-                          {folder === 'out' && <span className="font-normal text-[var(--text-muted)]">به </span>}
+                        <bdi className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[var(--text-secondary)]">
+                          <span className="font-normal text-[var(--text-muted)]">به </span>
                           {who.name}
                         </bdi>
-                        <time className={cn('shrink-0 text-[12px] tabular-nums', isUnread ? 'font-bold text-[var(--text-secondary)]' : 'text-[var(--text-muted)]')}>{shortWhen(item.receivedAt, now)}</time>
+                        <time className="shrink-0 text-[12px] tabular-nums text-[var(--text-muted)]">{shortWhen(item.receivedAt, now)}</time>
                       </span>
-                      <span className={cn('mt-0.5 block truncate text-[13px]', isUnread ? 'font-bold text-[var(--text-primary)]' : 'text-[var(--text-primary)]')} dir="auto">
+                      <span className="mt-0.5 block truncate text-[13px] text-[var(--text-primary)]" dir="auto">
                         {item.subject}
                       </span>
                       <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-[var(--text-muted)]">
                         <span className="min-w-0 flex-1 truncate" dir="auto">{item.preview}</span>
                         {item.attachments.length > 0 && <Paperclip className="size-3.5 shrink-0" aria-label="پیوست دارد" />}
-                        {item.repliedAt && <Reply className="size-3.5 shrink-0 text-[var(--ok)]" aria-label="پاسخ داده شده" />}
                       </span>
                       {mailboxes.length > 1 && !mailboxFilter && (
                         <span dir="ltr" className="mt-1.5 inline-block rounded-md bg-[var(--bg-muted)] px-1.5 py-0.5 text-[12px] text-[var(--text-muted)]">{item.mailbox}</span>
@@ -301,13 +226,13 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
             {!items.length && (
               <li className="px-6 py-16 text-center">
                 <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-[var(--bg-muted)] text-[var(--text-muted)]">
-                  {query ? <Search className="size-5" /> : folder === 'in' ? <Inbox className="size-5" /> : <Send className="size-5" />}
+                  {query ? <Search className="size-5" /> : <Send className="size-5" />}
                 </span>
                 <p className="mt-3 text-[15px] font-bold text-[var(--text-primary)]">
-                  {query ? 'چیزی پیدا نشد' : folder === 'in' ? 'صندوق ورودی خالی است' : 'هنوز ایمیلی نفرستاده‌اید'}
+                  {query ? 'چیزی پیدا نشد' : 'هنوز ایمیلی نفرستاده‌اید'}
                 </p>
                 <p className="mt-1 text-[13px] text-[var(--text-muted)]">
-                  {query ? 'کلمهٔ دیگری را امتحان کنید.' : folder === 'in' ? <>پیام‌های <bdi dir="ltr">{mailboxes.join('، ')}</bdi> اینجا می‌آیند.</> : 'ایمیل‌هایی که از پنل می‌فرستید اینجا می‌مانند.'}
+                  {query ? 'کلمهٔ دیگری را امتحان کنید.' : 'ایمیل‌هایی که از پنل می‌فرستید اینجا می‌مانند.'}
                 </p>
               </li>
             )}
@@ -327,8 +252,6 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
               key={selected.id}
               item={selected}
               onBack={() => setMobileOpen(false)}
-              onMarkUnread={() => void markUnread(selected.id)}
-              onReplied={onReplied}
             />
           ) : (
             <div className="grid flex-1 place-items-center p-8 text-center">
@@ -351,7 +274,6 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
         onSent={(sent) => {
           setItems((current) => [sent, ...current])
           setComposeOpen(false)
-          setFolder('out')
           setSelectedId(sent.id)
           notify.success('ایمیل ارسال شد')
         }}
@@ -360,38 +282,16 @@ export function AdminMailbox({ initialItems, mailboxes }: { initialItems: AdminM
   )
 }
 
-function MailReader({
-  item,
-  onBack,
-  onMarkUnread,
-  onReplied,
-}: {
-  item: AdminMailboxItem
-  onBack: () => void
-  onMarkUnread: () => void
-  onReplied: (id: string, text: string, files: File[]) => void
-}) {
+function MailReader({ item, onBack }: { item: AdminMailboxItem; onBack: () => void }) {
   const sender = parseAddress(item.from)
-  const replyRef = useRef<HTMLTextAreaElement>(null)
-  const incoming = item.direction === 'in'
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex shrink-0 items-center gap-1 border-b border-[var(--border-subtle)] px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:px-4 md:py-2.5">
+      {/* Phones only: the way back to the list. */}
+      <header className="flex shrink-0 items-center gap-1 border-b border-[var(--border-subtle)] px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:hidden">
         <button type="button" onClick={onBack} aria-label="بازگشت به فهرست" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-black/[0.05] md:hidden">
           <BackArrow className="size-5" />
         </button>
-        <span className="min-w-0 flex-1" />
-        {incoming && (
-          <>
-            <button type="button" onClick={() => replyRef.current?.focus()} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-semibold text-[var(--text-secondary)] hover:bg-black/[0.05] hover:text-[var(--text-primary)]">
-              <Reply className="size-4" /> پاسخ
-            </button>
-            <button type="button" onClick={onMarkUnread} title="علامت خوانده‌نشده" aria-label="علامت خوانده‌نشده" className="grid size-10 place-items-center rounded-xl text-[var(--text-secondary)] hover:bg-black/[0.05] hover:text-[var(--text-primary)]">
-              <MailOpen className="size-4" />
-            </button>
-          </>
-        )}
       </header>
 
       <div className="admin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -439,13 +339,7 @@ function MailReader({
                   )
                   return (
                     <li key={`${file.filename}-${index}`}>
-                      {incoming && file.id ? (
-                        <a href={`/api/admin/mail/${item.id}/attachments/${file.id}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 rounded-xl border border-black/[0.08] p-2 transition-colors hover:border-[var(--signal-border)] hover:bg-[var(--signal-soft)]">
-                          {body}
-                        </a>
-                      ) : (
-                        <div className="flex items-center gap-2.5 rounded-xl border border-black/[0.08] p-2">{body}</div>
-                      )}
+                      <div className="flex items-center gap-2.5 rounded-xl border border-black/[0.08] p-2">{body}</div>
                     </li>
                   )
                 })}
@@ -453,19 +347,8 @@ function MailReader({
             </div>
           )}
 
-          {item.replyText && (
-            <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3">
-              <p className="flex items-center gap-1.5 text-[12px] font-bold text-emerald-800">
-                <Reply className="size-3.5" /> پاسخ شما
-                {item.repliedAt && <span className="font-normal text-emerald-800/70">· {faFull.format(new Date(item.repliedAt))}</span>}
-              </p>
-              <p className="mt-2 whitespace-pre-wrap text-[15px] leading-7 text-emerald-950/80" dir="auto">{item.replyText}</p>
-            </div>
-          )}
         </div>
       </div>
-
-      {incoming && <ReplyBox item={item} inputRef={replyRef} onReplied={onReplied} />}
     </div>
   )
 }
@@ -520,129 +403,6 @@ function HtmlBody({ html }: { html: string }) {
         className="block w-full border-0"
         style={{ height }}
       />
-    </div>
-  )
-}
-
-function ReplyBox({
-  item,
-  inputRef,
-  onReplied,
-}: {
-  item: AdminMailboxItem
-  inputRef: React.RefObject<HTMLTextAreaElement | null>
-  onReplied: (id: string, text: string, files: File[]) => void
-}) {
-  const [text, setText] = useState('')
-  const [files, setFiles] = useState<File[]>([])
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const total = files.reduce((sum, file) => sum + file.size, 0)
-  const tooLarge = total > MAX_REPLY_BYTES
-  const to = parseAddress(item.from)
-
-  async function send() {
-    if (sending || !text.trim() || tooLarge) return
-    setSending(true)
-    setError(null)
-    try {
-      let response: Response
-      if (files.length) {
-        const body = new FormData()
-        body.set('text', text)
-        files.forEach((file) => body.append('files', file))
-        response = await fetch(`/api/admin/mail/${item.id}/reply`, { method: 'POST', body })
-      } else {
-        response = await fetch(`/api/admin/mail/${item.id}/reply`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
-        })
-      }
-      if (!response.ok) throw new Error(String(response.status))
-      onReplied(item.id, text.trim(), files)
-      setText('')
-      setFiles([])
-      if (inputRef.current) inputRef.current.style.height = 'auto'
-    } catch (e) {
-      setError(e instanceof Error && e.message === '413' ? 'حجم پیوست‌ها بیش از ۲۰ مگابایت است.' : 'پاسخ ارسال نشد؛ تنظیمات Resend را بررسی کنید.')
-    } finally {
-      setSending(false)
-    }
-  }
-
-  return (
-    <div className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:px-6 md:pb-4">
-      <div className="mx-auto max-w-3xl">
-        <p className="mb-1.5 truncate px-1 text-[12px] text-[var(--text-muted)]">
-          پاسخ به <bdi className="font-semibold text-[var(--text-secondary)]">{to.name}</bdi> از <bdi dir="ltr">{item.mailbox}</bdi>
-        </p>
-        <div className="rounded-2xl border border-black/[0.09] bg-white p-1.5 transition-shadow focus-within:shadow-[0_0_0_1.5px_var(--focus-ring)]">
-          <textarea
-            ref={inputRef}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value)
-              event.target.style.height = 'auto'
-              event.target.style.height = `${Math.min(event.target.scrollHeight, 220)}px`
-            }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault()
-                void send()
-              }
-            }}
-            rows={2}
-            maxLength={10_000}
-            dir="auto"
-            placeholder="پاسخ را بنویسید…"
-            aria-label="متن پاسخ"
-            className="block max-h-56 min-h-14 w-full resize-none bg-transparent px-2.5 py-2 text-[15px] leading-7 outline-none placeholder:text-[var(--text-hint)] md:text-[15px]"
-          />
-          {files.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5 px-1.5 pb-1.5">
-              {files.map((file, index) => (
-                <li key={`${file.name}-${index}`} className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-[var(--bg-muted)] py-1 pe-1 ps-2.5 text-[12px]">
-                  <bdi dir="ltr" className="max-w-[12rem] truncate">{file.name}</bdi>
-                  <span dir="ltr" className="text-[var(--text-muted)]">{formatSize(file.size)}</span>
-                  <button type="button" aria-label={`حذف ${file.name}`} onClick={() => setFiles((current) => current.filter((_, i) => i !== index))} className="grid size-6 place-items-center rounded-md hover:bg-black/[0.06]">
-                    <X className="size-3.5" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex items-center gap-1 border-t border-[var(--border-subtle)] px-1 pt-1.5">
-            <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-semibold text-[var(--text-secondary)] hover:bg-black/[0.05]">
-              <Paperclip className="size-4" /> پیوست
-            </button>
-            <input
-              ref={fileInput}
-              type="file"
-              multiple
-              hidden
-              onChange={(event) => {
-                const picked = Array.from(event.target.files ?? [])
-                setFiles((current) => [...current, ...picked].slice(0, 10))
-                event.target.value = ''
-              }}
-            />
-            <span className={cn('min-w-0 flex-1 truncate text-[12px]', error || tooLarge ? 'text-[var(--danger-ink)]' : 'text-[var(--text-hint)]')} role={error ? 'alert' : undefined}>
-              {error ?? (tooLarge ? 'حجم پیوست‌ها بیش از ۲۰ مگابایت است.' : <span className="hidden md:inline">Ctrl + Enter برای ارسال</span>)}
-            </span>
-            <button
-              type="button"
-              onClick={() => void send()}
-              disabled={sending || !text.trim() || tooLarge}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#111] px-4 text-[13px] font-bold text-white transition-opacity disabled:opacity-40"
-            >
-              {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-              {sending ? 'در حال ارسال…' : 'ارسال پاسخ'}
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

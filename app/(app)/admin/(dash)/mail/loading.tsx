@@ -2,8 +2,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 
 /**
  * Skeleton for /admin/mail — mirrors components/admin/admin-mailbox.tsx: the
- * list pane (title + write, folder tabs, mailbox chips, search, rows) and,
- * from md, the reader beside it.
+ * list pane (title + write, mailbox chips, search, rows) and, from md, the
+ * reader beside it.
  */
 export default function AdminMailLoading() {
   return (
@@ -18,7 +18,6 @@ export default function AdminMailLoading() {
           <Skeleton className="h-10 w-24 rounded-xl" />
         </div>
         <div className="space-y-2 px-4 pb-3">
-          <Skeleton className="h-10 w-full rounded-xl" />
           <div className="flex gap-1.5">
             <Skeleton className="h-8 w-14 rounded-full" />
             <Skeleton className="h-8 w-28 rounded-full" />
@@ -40,7 +39,6 @@ export default function AdminMailLoading() {
         </div>
       </div>
       <div className="hidden min-w-0 flex-1 flex-col md:flex">
-        <div className="border-b border-[var(--border-subtle)] px-4 py-3"><Skeleton className="h-8 w-24 rounded-xl" /></div>
         <div className="mx-auto w-full max-w-3xl space-y-3 px-8 py-7">
           <Skeleton className="h-7 w-2/3 rounded-lg" />
           <div className="flex items-center gap-3 pt-2">

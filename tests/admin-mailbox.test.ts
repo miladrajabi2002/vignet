@@ -119,7 +119,7 @@ describe('admin mailbox', () => {
       message_id: stored.messageId,
     }, 'svix-1')).resolves.toEqual({ created: true, forwarded: true })
 
-    // The admin panel counts unread mail itself; the admin's business inbox stays clean.
+    // Forwarded to the owner's own inbox; the console lists only sent mail and the admin's business inbox stays clean.
     expect(mocks.notificationCreate).not.toHaveBeenCalled()
     expect(mocks.forward).toHaveBeenCalledWith(expect.objectContaining({
       emailId: 'provider-1',

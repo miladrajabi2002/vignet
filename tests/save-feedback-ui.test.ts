@@ -85,6 +85,12 @@ describe('admin panel way back', () => {
     const mobileNav = source('app/(app)/admin/(dash)/mobile-nav.tsx')
     expect(header).toContain('href="/overview"')
     expect(header).toContain('بازگشت به پنل کاربر')
+    // Phones get the way back too, as a quiet round button (S-ADM-02).
+    expect(header).toMatch(/className="shell-qbtn" aria-label="بازگشت به پنل کاربر"/)
+    // Received mail is forwarded to the owner, so nothing counts it (S-ADM-01).
+    expect(header).not.toContain('/admin/mail')
+    expect(source('app/(app)/admin/(dash)/layout.tsx')).not.toContain('adminMailboxMessage')
+    expect(source('app/(app)/admin/(dash)/mail/page.tsx')).toContain("where: { direction: 'out' }")
     expect(rail).toContain('action={adminLogout}')
     expect(mobileNav).toContain('action={adminLogout}')
   })

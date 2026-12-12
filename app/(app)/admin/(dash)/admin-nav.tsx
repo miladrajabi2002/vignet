@@ -115,7 +115,7 @@ export function AdminRail({
                   <Icon aria-hidden="true" />
                   <span className="rail-label">{label}</span>
                   {count > 0 ? (
-                    <em className="rail-count" aria-label={href === '/admin/mail' ? `${nf.format(count)} ایمیل خوانده‌نشده` : `${nf.format(count)} در انتظار`}>
+                    <em className="rail-count" aria-label={`${nf.format(count)} در انتظار`}>
                       {count > 99 ? `${nf.format(99)}+` : nf.format(count)}
                     </em>
                   ) : openInNewTab ? (
